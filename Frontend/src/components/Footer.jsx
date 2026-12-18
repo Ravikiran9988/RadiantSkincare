@@ -45,13 +45,10 @@ const Footer = () => {
             <h2 className="footer-title">Support</h2>
             <ul className="footer-links">
               <li>
-                <Link to="/consultation">Chat With Doctor</Link>
-              </li>
-              <li>
                 <Link to="/dashboard">Your Dashboard</Link>
               </li>
               <li>
-                <Link to="/doctor-login">Doctor Login</Link>
+                <Link to="/profile">Profile &amp; Settings</Link>
               </li>
             </ul>
             <div className="footer-socials">

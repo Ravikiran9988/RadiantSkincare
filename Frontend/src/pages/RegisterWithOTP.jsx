@@ -131,9 +131,6 @@ const RegisterWithOTP = () => {
           <p>
             Already have an account? <Link to="/login">Login</Link>
           </p>
-          <p>
-            Are you a doctor? <Link to="/doctor-login">Login as Doctor</Link>
-          </p>
         </div>
       </div>
     </div>

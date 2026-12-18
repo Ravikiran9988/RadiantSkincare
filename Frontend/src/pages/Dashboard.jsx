@@ -316,11 +316,11 @@ function Dashboard() {
             <p>Get customized skincare insights and tools.</p>
           </div>
           <div className="dashboard-hero-actions">
+            <Link to="/products" className="btn btn-primary btn-sm">
+              <Icon name="leaf" size={15} /> Browse products
+            </Link>
             <Link to="/profile" className="btn btn-secondary btn-sm">
               <Icon name="user" size={15} /> Profile &amp; settings
-            </Link>
-            <Link to="/consultation" className="btn btn-primary btn-sm">
-              Chat with a doctor
             </Link>
           </div>
         </header>

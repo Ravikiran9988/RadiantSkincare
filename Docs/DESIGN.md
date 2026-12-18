@@ -19,8 +19,8 @@ enterprise SaaS tool. The interface should feel:
   copy and generous whitespace.
 - **Clear and reassuring** — one obvious primary action per section, plain-language
   labels and readable insight cards.
-- **Smart but human** — AI is presented as "Glow with AI", a supportive guide,
-  paired with doctor chat when human expertise is appropriate.
+- **Smart but human** - AI is presented as "Glow with AI", a supportive guide
+  paired with gentle, plain-language skincare education.
 - **Calm, not dark or neon** — light surfaces, subtle shadows and controlled
   gradients; no glassmorphism walls, no neon glows, no dark AI sections.
 
@@ -100,7 +100,7 @@ and are imported before the global stylesheet in `Frontend/src/main.jsx`. Use
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--gradient-brand` | `linear-gradient(135deg, #6B46C1 0%, #A63B8F 100%)` | Primary buttons, logo mark, chat bubbles, quote mark, CTA banners |
+| `--gradient-brand` | `linear-gradient(135deg, #6B46C1 0%, #A63B8F 100%)` | Primary buttons, logo mark, quote mark, CTA banners |
 | `--gradient-brand-hover` | `linear-gradient(135deg, #5A32A3 0%, #8E2F7B 100%)` | Primary button hover |
 | `--gradient-pink` | `linear-gradient(135deg, #EC4899 0%, #ED64A6 100%)` | Decorative pink accents only |
 | `--gradient-hero` | `linear-gradient(155deg, #FFF1F2 0%, #FDE2E4 46%, #E6E6FA 100%)` | Hero, auth shell, content page hero |
@@ -128,7 +128,7 @@ text.
 | `--font-size-sm` | `0.875rem` (14px) | Body in cards, forms, nav small controls |
 | `--font-size-base` | `1rem` (16px) | Default body, inputs |
 | `--font-size-md` | `1.125rem` (18px) | Card titles, result values |
-| `--font-size-lg` | `1.25rem` (20px) | Chat titles, compact section headings |
+| `--font-size-lg` | `1.25rem` (20px) | Compact section headings, card titles |
 | `--font-size-xl` | `1.5rem` (24px) | Stat values, prominent subheadings |
 | `--font-size-2xl` | `1.875rem` (30px) | Page titles (clamped on small screens) |
 | `--font-size-3xl` | `2.25rem` (36px) | Large display headings |
@@ -188,11 +188,10 @@ The layout uses intentionally simple, content-driven breakpoints:
 | `≤ 1024px` | Dashboard stats become 2 columns; dashboard main/sidebar becomes a single column with side cards in 2 columns |
 | `≤ 960px` | Desktop nav links collapse into the accessible mobile menu toggle; nav CTA buttons stack below links |
 | `≤ 940px` | Homepage hero switches from 2 columns to stacked copy + visual |
-| `≤ 900px` | About, product CTA, AI consultation and booking split layouts stack; value/highlight grids use one column |
+| `≤ 900px` | About, product CTA and AI consultation split layouts stack; value/highlight grids use one column |
 | `≤ 820px` | Footer switches to 2 columns (brand spans full width) |
-| `≤ 760px` | Profile and doctor profile grids stack; doctor info fields become 1 column |
+| `≤ 760px` | Profile grid stacks to one column |
 | `≤ 720px` | Dashboard hero stacks; stats become 1 column; product form row stacks |
-| `≤ 640px` | Chat container adopts full mobile height and tighter rounding; bubbles widen to 88% |
 | `≤ 560px` | Navbar shrinks to 68px; footer becomes 1 column; buttons allow wrapping; card headers stack; CTA actions go full-width |
 | `≤ 480px` | Dashboard buttons and climate controls go full-width and stack |
 
@@ -289,8 +288,8 @@ Every data-driven view must implement these explicitly:
 - On ≤960px, `.menu-toggle` controls `#primary-navigation` with
   `aria-expanded` and `aria-controls`; closes on Escape, outside click/route
   change. Menu is scrollable within viewport height.
-- Logged-in users/doctors see a greeting chip linking to their dashboard/profile
-  and a Logout button; logged-out users see Login and Register.
+- Logged-in users see a greeting chip linking to their dashboard/profile and a
+  Logout button; logged-out users see Login and Register.
 - Skip link is the first focusable element and moves focus to `<main id="main-content">`.
 
 ### 4.7 Modal
@@ -305,20 +304,7 @@ Every data-driven view must implement these explicitly:
 - Backdrop (`modal-backdrop`) and dialog (`modal-dialog`) share the purple
   overlay token and white rounded surface.
 
-### 4.8 Chat
-
-- Shared room layout `.chat-page` / `.chat-container` with sticky-style header,
-  scrollable message area and fixed input row.
-- Doctor/own messages align right with the brand gradient bubble; patient/other
-  messages align left on a white bordered bubble.
-- Message list auto-scrolls its **own container** (`scrollTop`) — never scrolls
-  the page/window.
-- Enter sends; Shift+Enter is reserved for future multiline; Send button is
-  disabled for empty input.
-- Error loading history shows a warning alert with Retry, while still allowing
-  new messages to be sent.
-
-### 4.10 Iconography & illustration
+### 4.8 Iconography & illustration
 
 All UI iconography comes from [`Frontend/src/components/GlowIcon.jsx`](Frontend/src/components/GlowIcon.jsx).
 Do not use emoji, symbol characters or text glyphs as icons anywhere in the UI.
@@ -327,11 +313,10 @@ Do not use emoji, symbol characters or text glyphs as icons anywhere in the UI.
   footer, eyebrow pills, hero title, quote mark and CTA ornaments. Auth pages
   use a clean centered heading without a decorative mark.
 - **`Icon`**: one coherent 24×24 rounded-stroke SVG family (`strokeWidth` 1.8
-  default) — sparkle, scan, leaf, sun, shield, chat, lock, user, stethoscope,
-  clipboard, calendar, chart, checkCircle, cloudSun, history, settings, search,
-  copy, arrowRight, arrowLeft, menu, close, mail, bulb, alert, check, drop,
-  heart, target, eye, clock, upload, info, bottle, send, facebook, instagram,
-  xSocial.
+  default) — sparkle, scan, leaf, sun, shield, lock, user, clipboard,
+  calendar, chart, checkCircle, cloudSun, history, settings, search, copy,
+  arrowRight, arrowLeft, menu, close, mail, bulb, alert, check, drop, heart,
+  target, eye, clock, upload, info, bottle, facebook, instagram, xSocial.
 - **`ProductGlyph`**: hand-drawn 120×120 product packaging illustrations with
   eight variants — `cleanser`, `moisturizer`, `sunscreen`, `mist`, `cream`,
   `lipbalm`, `mattifying`, `daily` — coloured via `tone` (`purple`, `pink`,
@@ -346,7 +331,7 @@ Do not use emoji, symbol characters or text glyphs as icons anywhere in the UI.
   `.catalog-thumb` backdrops from `--gradient-scan` and stay inside the light
   lavender/soft-pink brand palette.
 
-### 4.11 Footer
+### 4.9 Footer
 
 Three-part footer on the soft gradient wash: brand summary, Explore links,
 Support links and social icon links. Collapses to two columns at ≤820px and one
@@ -362,12 +347,10 @@ column at ≤560px. Copyright year is dynamic.
 | `/about` | `page-hero` + highlights + story/quote split + values grid + CTA banner | Uses shared `.page-shell`, `.page-cta`, `.content-disclaimer` |
 | `/products` | `page-hero` + accessible filter chips + responsive catalog grid + empty state + CTA | Client-side filtering by concern and skin type; matches product names used in dashboard weather/recommendation logic |
 | `/ai-consultation` | Two-column form + guidance sidebar | Quick-concern chips fill the textarea; preserves placeholder AI response behaviour until backend endpoint is wired |
-| `/login`, `/register`, `/verify-otp`, `/doctor-login` | `.auth-shell` + `.auth-card` | Shared accessible form, show-password, inline errors, loading states; preserve OTP flow and localStorage keys |
+| `/login`, `/register`, `/verify-otp` | `.auth-shell` + `.auth-card` | Shared accessible form, show-password, inline errors, loading states; preserve OTP flow and localStorage keys |
 | `/dashboard` | Dashboard hero + 4 stat cards + main/sidebar grid | Analysis upload with image preview modal, result card, product recommendation, routine progress checklist, weather/climate card, history, account shortcuts |
 | `/profile` | Profile header + 2-card grid | Update username/email and change password; toast confirmations |
-| `/consultation` | Booking form + "what to expect" aside | Date/time inputs with min=today, inline errors, loading; schedules via API helper |
-| `/doctor/dashboard` | Doctor hero + profile card + consultations list | Avatar fallback initial, specialization/experience/languages badges, resilient patient name resolution, empty/error/loading states |
-| `/chat/:consultationId` | Shared chat room | Accessible to both patient and doctor sessions via `ChatPrivateRoute`; socket messaging preserved |
+| `*` | Redirect to `/` | Unknown or removed routes return gracefully to the homepage |
 
 ### Cross-cutting page layout
 
@@ -460,18 +443,15 @@ Target: **WCAG 2.2 AA** for semantics, keyboard operation, contrast and focus.
 | Global reset, utilities, shared components, nav, footer, auth shell, responsive rules | `Frontend/src/styles.css` |
 | Entry point importing tokens + global styles | `Frontend/src/main.jsx` |
 | App shell: skip link, `<main>`, all routes | `Frontend/src/App.jsx` |
-| Route guards | `Frontend/src/Routes/PrivateRoute.jsx`, `DoctorPrivateRoute.jsx`, `ChatPrivateRoute.jsx` |
+| Route guards | `Frontend/src/Routes/PrivateRoute.jsx` |
 | Brand sparkle, icon family & product glyphs | `Frontend/src/components/GlowIcon.jsx` |
 | Reusable modal | `Frontend/src/components/Modal.jsx` |
 | Navbar / Footer | `Frontend/src/components/Navbar.jsx`, `Footer.jsx` |
 | Homepage | `Frontend/src/components/Herosection.jsx`, `HeroSection.css` |
 | AI consultation | `Frontend/src/components/AIConsultation.jsx`, `AIConsultation.css` |
-| Auth pages | `Frontend/src/pages/Login.jsx` (+ `Login.css`), `RegisterWithOTP.jsx`, `VerifyOTP.jsx`, `DoctorLogin.jsx`, `Frontend/src/components/OTPVerification.jsx` |
+| Auth pages | `Frontend/src/pages/Login.jsx` (+ `Login.css`), `RegisterWithOTP.jsx`, `VerifyOTP.jsx`, `Frontend/src/components/OTPVerification.jsx` |
 | Dashboard & Profile | `Frontend/src/pages/Dashboard.jsx` + `Dashboard.css`, `Profile.jsx` + `Profile.css` |
 | About & Products | `Frontend/src/pages/About.jsx`, `Products.jsx`, `ContentPages.css` |
-| Consultation booking | `Frontend/src/pages/Consultation.jsx` + `Consultation.css` |
-| Doctor dashboard | `Frontend/src/pages/DoctorDashboard.jsx` + `DoctorDashboard.css` |
-| Chat | `Frontend/src/pages/ChatPage.jsx` + `ChatPage.css` |
 | Font loading, meta, favicon | `Frontend/index.html`, `Frontend/public/favicon.svg` |
 
 ### CSS conventions
@@ -479,7 +459,7 @@ Target: **WCAG 2.2 AA** for semantics, keyboard operation, contrast and focus.
 1. **Tokens first** — no raw brand hexes in new component CSS; add a token if a
    new shade is genuinely required.
 2. **Scope page CSS** under a page root class (`.dashboard-page`,
-   `.profile-page`, `.chat-page`, `.auth-shell`, etc.). Never write global
+   `.profile-page`, `.auth-shell`, etc.). Never write global
    selectors for `h1`, `p`, `button`, `body` or `input` in page stylesheets.
 3. **Mobile-last overrides** — start from the shared desktop-friendly rules and
    add `max-width` media queries per breakpoint table.
@@ -507,8 +487,7 @@ Before considering a frontend change complete:
   register → OTP → login, product filtering + empty state, AI consultation
   validation, dashboard image preview modal + Escape, skin analysis result and
   history update, product recommendation, routine checklist toggle, manual
-  climate, profile update toast, consultation booking navigation, doctor
-  dashboard profile/consultations, doctor chat room loading and message sending.
+  climate, profile update toast, and removed-route redirects.
 - `impeccable detect --json Frontend/src Frontend/index.html` reports no
   findings (no gradient text, no accent stripes, no glyph hacks).
 - `npm run lint` has no errors in app source (the standalone

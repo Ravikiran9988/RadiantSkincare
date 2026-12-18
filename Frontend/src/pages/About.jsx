@@ -38,10 +38,10 @@ const highlights = [
     detail: 'Match products to your skin type and needs.',
   },
   {
-    icon: 'chat',
+    icon: 'cloudSun',
     tone: 'green',
-    label: 'Doctor support',
-    detail: 'Book a consultation and chat when you want expert input.',
+    label: 'Weather-aware routines',
+    detail: 'Daily tips and a simple checklist that adapt to your local climate.',
   },
 ];
 
@@ -142,8 +142,8 @@ function About() {
             <Link to="/" className="btn btn-light">
               Get started
             </Link>
-            <Link to="/consultation" className="btn btn-on-brand">
-              Chat with a doctor
+            <Link to="/products" className="btn btn-on-brand">
+              Explore products
             </Link>
           </div>
         </section>

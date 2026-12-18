@@ -1,6 +1,4 @@
 const express = require('express');
-const http = require('http');
-const socketIo = require('socket.io');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
@@ -13,14 +11,9 @@ dotenv.config();
 const authRoutes = require('./routes/auth');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const submissionRoutes = require('./routes/submission');
-const consultationRoutes = require('./routes/consultation');
-const chatRoutes = require('./routes/chat');
-const doctorAuthRoutes = require('./routes/doctorAuth');
-const doctorRoutes = require('./routes/doctor');
 const routineRoutes = require('./routes/routine');
 const aiRoutes = require('./routes/ai');
 const weatherRoutes = require('./routes/weather');
-const chatSocket = require('./sockets/chatSocket');
 
 function buildAllowedOrigins() {
   const configured = (process.env.FRONTEND_URL || '')
@@ -81,20 +74,15 @@ function createApp() {
     });
   });
 
-  // API Routes (preserving all V1 endpoints)
+  // API Routes
   app.use('/api/register', authLimiter);
   app.use('/api/verify-otp', authLimiter);
   app.use('/api/resend-otp', authLimiter);
   app.use('/api/login', authLimiter);
-  app.use('/api/doctor/login', authLimiter);
 
   app.use('/api', authRoutes);
   app.use('/api/dashboard', dashboardRoutes);
   app.use('/api/submit', submissionRoutes);
-  app.use('/api/consultation', consultationRoutes);
-  app.use('/api/chat', chatRoutes);
-  app.use('/api/doctor', doctorAuthRoutes);
-  app.use('/api/doctor', doctorRoutes);
   app.use('/api/routine', routineRoutes);
   app.use('/api/ai', aiLimiter, aiRoutes);
   app.use('/api/weather', weatherRoutes);
@@ -132,25 +120,15 @@ async function startServer() {
 
   await connectDB();
 
-  const { app, allowedOrigins } = createApp();
-  const server = http.createServer(app);
-  const io = socketIo(server, {
-    cors: {
-      origin: allowedOrigins,
-      credentials: true,
-    },
-  });
-
-  chatSocket(io);
+  const { app } = createApp();
 
   const PORT = process.env.PORT || 5000;
-  server.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(`🚀 Server running on http://localhost:${PORT}`);
   });
 
   const shutdown = async (signal) => {
     console.log(`\n${signal} received. Closing server gracefully...`);
-    io.close();
     server.close(async () => {
       try {
         await mongoose.connection.close();

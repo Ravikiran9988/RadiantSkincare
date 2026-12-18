@@ -17,13 +17,6 @@ const routineStepSchema = new mongoose.Schema({
   productName: { type: String, trim: true, default: null },
 });
 
-const chatMessageSchema = new mongoose.Schema({
-  doctorName: { type: String, required: true },
-  sender: { type: String, required: true }, // 'user' or 'doctor'
-  message: { type: String, required: true },
-  timestamp: { type: Date, default: Date.now }
-});
-
 const userSchema = new mongoose.Schema({
   username: {
     type: String,
@@ -58,9 +51,6 @@ const userSchema = new mongoose.Schema({
   // Real-time Dashboard:
   analysisHistory: [analysisEntrySchema],
   routineChecklist: [routineStepSchema],
-
-  // 🟢 Chat history with doctors
-  chatHistory: [chatMessageSchema],
 },
 { timestamps: true });
 

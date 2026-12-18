@@ -140,9 +140,6 @@ const Login = () => {
           <p>
             New to Radiant Skincare? <Link to="/register">Create an account</Link>
           </p>
-          <p>
-            Are you a doctor? <Link to="/doctor-login">Login as Doctor</Link>
-          </p>
         </div>
       </div>
     </div>

@@ -133,18 +133,19 @@ function AIConsultation() {
 
             <div className="card consultation-next">
               <span className="icon-badge icon-badge--pink" aria-hidden="true">
-                <Icon name="chat" size={22} />
+                <Icon name="scan" size={22} />
               </span>
-              <h2 className="card-title">Want a deeper review?</h2>
+              <h2 className="card-title">Want a closer look?</h2>
               <p className="card-subtitle">
-                Upload a photo in your dashboard for a skin analysis, or book time with a doctor.
+                Upload a photo in your dashboard for a skin analysis, or browse products matched to
+                your skin type and concerns.
               </p>
               <div className="consultation-links">
                 <Link to="/dashboard" className="btn btn-primary btn-sm">
                   Go to dashboard
                 </Link>
-                <Link to="/consultation" className="btn btn-secondary btn-sm">
-                  Chat with a doctor
+                <Link to="/products" className="btn btn-secondary btn-sm">
+                  Browse products
                 </Link>
               </div>
             </div>

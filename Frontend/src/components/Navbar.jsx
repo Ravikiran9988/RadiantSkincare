@@ -5,7 +5,6 @@ import { BrandSparkle, Icon } from './GlowIcon.jsx';
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [user, setUser] = useState(null);
-  const [doctor, setDoctor] = useState(null);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -14,7 +13,6 @@ const Navbar = () => {
 
   const fetchProfile = async () => {
     const token = localStorage.getItem('token');
-    const doctorToken = localStorage.getItem('doctorToken');
 
     try {
       if (token) {
@@ -24,29 +22,14 @@ const Navbar = () => {
         const data = await res.json();
         if (res.ok && data.username) {
           setUser(data);
-          setDoctor(null);
-          return;
-        }
-      }
-
-      if (doctorToken) {
-        const res = await fetch('http://localhost:5000/api/doctor/me', {
-          headers: { Authorization: `Bearer ${doctorToken}` },
-        });
-        const data = await res.json();
-        if (res.ok && data.name) {
-          setDoctor(data);
-          setUser(null);
           return;
         }
       }
 
       setUser(null);
-      setDoctor(null);
     } catch (err) {
       console.error('Profile fetch error:', err);
       setUser(null);
-      setDoctor(null);
     }
   };
 
@@ -81,42 +64,25 @@ const Navbar = () => {
   const handleLogout = () => {
     localStorage.clear();
     setUser(null);
-    setDoctor(null);
     window.dispatchEvent(new Event('storage'));
     closeMenu();
     navigate('/');
   };
 
   const renderGreeting = () => {
-    if (user) {
-      return (
-        <button
-          type="button"
-          className="nav-user"
-          onClick={() => navigate('/dashboard')}
-          aria-label={`Go to ${user.username}'s dashboard`}
-        >
-          <Icon name="user" size={16} />
-          <span>Hi, {user.username}</span>
-        </button>
-      );
-    }
+    if (!user) return null;
 
-    if (doctor) {
-      return (
-        <button
-          type="button"
-          className="nav-user"
-          onClick={() => navigate('/doctor/dashboard')}
-          aria-label={`Go to Dr. ${doctor.name}'s dashboard`}
-        >
-          <Icon name="stethoscope" size={16} />
-          <span>Dr. {doctor.name}</span>
-        </button>
-      );
-    }
-
-    return null;
+    return (
+      <button
+        type="button"
+        className="nav-user"
+        onClick={() => navigate('/dashboard')}
+        aria-label={`Go to ${user.username}'s dashboard`}
+      >
+        <Icon name="user" size={16} />
+        <span>Hi, {user.username}</span>
+      </button>
+    );
   };
 
   const navLinkClass = ({ isActive }) => `nav-link${isActive ? ' active' : ''}`;
@@ -149,9 +115,6 @@ const Navbar = () => {
           <NavLink to="/ai-consultation" className={navLinkClass} onClick={closeMenu}>
             AI Consultation
           </NavLink>
-          <NavLink to="/consultation" className={navLinkClass} onClick={closeMenu}>
-            Chat With Doctor
-          </NavLink>
           <NavLink to="/products" className={navLinkClass} onClick={closeMenu}>
             Products
           </NavLink>
@@ -160,7 +123,7 @@ const Navbar = () => {
           </NavLink>
 
           <div className="nav-buttons">
-            {user || doctor ? (
+            {user ? (
               <>
                 {renderGreeting()}
                 <button type="button" className="btn btn-secondary btn-sm" onClick={handleLogout}>

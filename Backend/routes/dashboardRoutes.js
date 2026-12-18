@@ -2,7 +2,6 @@ const express = require('express');
 const router = express.Router();
 const auth = require('../middleware/auth');
 const User = require('../models/User1');
-const Consultation = require('../models/Consultation');
 
 const DEFAULT_CHECKLIST = [
   { step: 'Gentle Cleanser', done: false, timeOfDay: 'AM' },
@@ -25,11 +24,6 @@ router.get('/data', auth, async (req, res) => {
       await user.save();
     }
 
-    const consultations = await Consultation.find({ userId: req.user.id })
-      .populate('doctorId', 'title name specialization avatar')
-      .sort({ date: -1 })
-      .lean();
-
     const sortedHistory = [...(user.analysisHistory || [])].sort(
       (a, b) => new Date(b.date) - new Date(a.date)
     );
@@ -45,7 +39,6 @@ router.get('/data', auth, async (req, res) => {
       },
       routineChecklist: user.routineChecklist,
       analysisHistory: sortedHistory,
-      consultations,
     });
   } catch (err) {
     console.error('Dashboard fetch error:', err.message);

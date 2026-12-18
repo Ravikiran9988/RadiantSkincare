@@ -60,14 +60,6 @@ const ICON_PATHS = {
       <path d="m8.8 12.1 2.2 2.2 4.3-4.5" />
     </>
   ),
-  chat: (
-    <>
-      <path d="M20 11.6a7.6 7.6 0 0 1-11.2 6.7L4 20l1.5-4.6A7.6 7.6 0 1 1 20 11.6Z" />
-      <circle cx="8.7" cy="11.7" r="0.9" fill="currentColor" stroke="none" />
-      <circle cx="12" cy="11.7" r="0.9" fill="currentColor" stroke="none" />
-      <circle cx="15.3" cy="11.7" r="0.9" fill="currentColor" stroke="none" />
-    </>
-  ),
   lock: (
     <>
       <rect x="5" y="10" width="14" height="10.5" rx="2.6" />
@@ -78,13 +70,6 @@ const ICON_PATHS = {
     <>
       <circle cx="12" cy="8" r="4" />
       <path d="M4.5 20c.5-3.6 3.6-5.8 7.5-5.8s7 2.2 7.5 5.8" />
-    </>
-  ),
-  stethoscope: (
-    <>
-      <path d="M5 3.5v5a5 5 0 0 0 10 0v-5M3.5 3.5h3M13.5 3.5h3" />
-      <path d="M10 13.5v2.7a4.3 4.3 0 0 0 8.6 0v-2.4" />
-      <circle cx="18.6" cy="11.2" r="2.2" />
     </>
   ),
   clipboard: (
@@ -216,11 +201,6 @@ const ICON_PATHS = {
     <>
       <path d="M9.5 3.5h5M10.5 3.5v3.2l-2.3 2.6a4 4 0 0 0-1 2.7v6.5A2.5 2.5 0 0 0 9.7 21h4.6a2.5 2.5 0 0 0 2.5-2.5V12a4 4 0 0 0-1-2.7l-2.3-2.6V3.5" />
       <path d="M9 14h6" />
-    </>
-  ),
-  send: (
-    <>
-      <path d="M21 3 10.5 13.5M21 3l-6.6 18-3.9-7.5L3 9.6 21 3Z" />
     </>
   ),
   facebook: (

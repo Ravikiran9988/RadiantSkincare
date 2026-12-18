@@ -80,20 +80,20 @@ const trustItems = [
     text: "Your photos and skin details are used only to generate your personal insights and history.",
   },
   {
-    icon: "stethoscope",
+    icon: "bulb",
     tone: "pink",
     title: "Guidance, not a diagnosis",
     text: "AI insights are educational. For persistent or severe concerns, always speak with a qualified professional.",
   },
   {
-    icon: "chat",
+    icon: "history",
     tone: "green",
-    title: "Human support when needed",
-    text: "Book a consultation and chat directly with a doctor when you want personalized medical guidance.",
+    title: "Progress you can follow",
+    text: "Your skin analysis history and daily routine progress stay saved in your personal dashboard.",
   },
 ];
 
-const heroTrust = ["Personalized insights", "Private by design", "Doctor support"];
+const heroTrust = ["Personalized insights", "Private by design", "Routine tracking"];
 
 const HeroSection = () => {
   const navigate = useNavigate();
@@ -443,8 +443,8 @@ const HeroSection = () => {
               <button type="button" className="btn btn-lg btn-light" onClick={handleClick}>
                 Start Your Consultation <Icon name="arrowRight" size={18} />
               </button>
-              <Link to="/consultation" className="btn btn-lg btn-on-brand">
-                Chat with a doctor
+              <Link to="/products" className="btn btn-lg btn-on-brand">
+                Explore products
               </Link>
             </div>
           </div>

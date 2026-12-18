@@ -1139,7 +1139,7 @@ button {
   color: var(--color-muted);
 }
 
-/* ---------- Auth shell (Login, Register, Verify OTP, Doctor Login) ---------- */
+/* ---------- Auth shell (Login, Register, Verify OTP) ---------- */
 .auth-shell {
   position: relative;
   display: flex;
