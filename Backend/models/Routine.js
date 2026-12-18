@@ -7,8 +7,8 @@ const routineStepSchema = new mongoose.Schema({
 });
 
 const routineSchema = new mongoose.Schema({
-  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User1' },
   steps: [routineStepSchema],
 });
 
-module.exports = mongoose.model('Routine', routineSchema);
+module.exports = mongoose.models.Routine || mongoose.model('Routine', routineSchema);

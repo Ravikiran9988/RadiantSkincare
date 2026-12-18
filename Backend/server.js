@@ -1,71 +1,152 @@
 const express = require('express');
-const http = require('http');
 const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 const mongoose = require('mongoose');
-const path = require('path');
-const socketIO = require('socket.io');
-require('dotenv').config();
+const dotenv = require('dotenv');
+const connectDB = require('./config/db');
 
-// ✅ Route files
+dotenv.config();
+
+const authRoutes = require('./routes/auth');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const submissionRoutes = require('./routes/submission');
-const authRoutes = require('./routes/auth');
-const consultationRoutes = require('./routes/consultation');
-const chatRoutes = require('./routes/chat');
-const doctorAuthRoutes = require('./routes/doctorAuth');
-const doctorRoutes = require('./routes/doctor'); // <-- Make sure this file exists and is implemented
+const routineRoutes = require('./routes/routine');
+const aiRoutes = require('./routes/ai');
+const weatherRoutes = require('./routes/weather');
 
-// ✅ Express app & HTTP server
-const app = express();
-const server = http.createServer(app);
+function buildAllowedOrigins() {
+  const configured = (process.env.FRONTEND_URL || '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  if (configured.length > 0) return configured;
+  return ['http://localhost:5173', 'http://127.0.0.1:5173'];
+}
 
-// ✅ Socket.IO setup
-const io = socketIO(server, {
-  cors: {
-    origin: ['http://localhost:5173'], // Replace with frontend URL when deploying
-    credentials: true,
-  },
-});
+function createApp() {
+  const app = express();
+  const allowedOrigins = buildAllowedOrigins();
 
-// ✅ Port
-const PORT = process.env.PORT || 5000;
+  app.use(helmet());
+  app.use(
+    cors({
+      origin(origin, callback) {
+        // Allow server-to-server / curl / test clients without Origin header
+        if (!origin || allowedOrigins.includes(origin)) {
+          return callback(null, true);
+        }
+        return callback(new Error('Origin not allowed by CORS'));
+      },
+      credentials: true,
+    })
+  );
+  app.use(express.json({ limit: '10mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// ✅ Middleware
-app.use(cors());
-app.use(express.json());
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+  const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 60,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'Too many authentication requests. Please try again later.' },
+  });
 
-// ✅ MongoDB Connection
-mongoose.connect(process.env.MONGO_URI, {
-  useNewUrlParser: true,
-  useUnifiedTopology: true,
-})
-.then(() => console.log('✅ MongoDB connected'))
-.catch((err) => console.error('❌ DB connection error:', err));
+  const aiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'Too many AI analysis requests. Please wait a few minutes.' },
+  });
 
-// ✅ Routes
-app.use('/api', dashboardRoutes);
-app.use('/api', submissionRoutes);
-app.use('/api', authRoutes);
-app.use('/api/consultation', consultationRoutes);
-app.use('/api/chat', chatRoutes);
-app.use('/api/doctor', doctorAuthRoutes);  // For doctor login/register
-app.use('/api/doctor', doctorRoutes);      // For doctor profile and consultations
+  // Health & root
+  app.get('/', (_req, res) => {
+    res.send('🌟 Radiant Skincare API is running');
+  });
 
-// ✅ Health Check
-app.get('/', (req, res) => {
-  res.send('🌟 Radiant Skincare API is running');
-});
+  app.get('/health', (_req, res) => {
+    res.json({
+      status: 'healthy',
+      service: 'radiant-skincare-api',
+      timestamp: new Date().toISOString(),
+      dbState: mongoose.connection.readyState,
+    });
+  });
 
-// ✅ 404 for unknown API routes
-app.use((req, res, next) => {
-  res.status(404).json({ message: 'API route not found' });
-});
+  // API Routes
+  app.use('/api/register', authLimiter);
+  app.use('/api/verify-otp', authLimiter);
+  app.use('/api/resend-otp', authLimiter);
+  app.use('/api/login', authLimiter);
 
-// ✅ Socket.IO events
-require('./sockets/chatSocket')(io);
+  app.use('/api', authRoutes);
+  app.use('/api/dashboard', dashboardRoutes);
+  app.use('/api/submit', submissionRoutes);
+  app.use('/api/routine', routineRoutes);
+  app.use('/api/ai', aiLimiter, aiRoutes);
+  app.use('/api/weather', weatherRoutes);
 
-// ✅ Start server
-server.listen(PORT, () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`);
-});
+  // 404 Handler
+  app.use((_req, res) => {
+    res.status(404).json({ message: 'API route not found' });
+  });
+
+  // Global error handler (no stack leaks in production)
+  app.use((err, _req, res, _next) => {
+    if (err.message === 'Origin not allowed by CORS') {
+      return res.status(403).json({ message: 'CORS origin denied' });
+    }
+    if (err.name === 'MulterError' || err.message?.includes('image files are allowed')) {
+      return res.status(400).json({ message: err.message });
+    }
+    console.error('Unhandled server error:', err.message);
+    return res.status(err.status || 500).json({
+      message:
+        process.env.NODE_ENV === 'development'
+          ? err.message
+          : 'Internal server error',
+    });
+  });
+
+  return { app, allowedOrigins };
+}
+
+async function startServer() {
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 16) {
+    console.error('❌ FATAL: JWT_SECRET environment variable must be set (min 16 chars).');
+    process.exit(1);
+  }
+
+  await connectDB();
+
+  const { app } = createApp();
+
+  const PORT = process.env.PORT || 5000;
+  const server = app.listen(PORT, () => {
+    console.log(`🚀 Server running on http://localhost:${PORT}`);
+  });
+
+  const shutdown = async (signal) => {
+    console.log(`\n${signal} received. Closing server gracefully...`);
+    server.close(async () => {
+      try {
+        await mongoose.connection.close();
+      } finally {
+        process.exit(0);
+      }
+    });
+  };
+
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+}
+
+if (require.main === module) {
+  startServer().catch((err) => {
+    console.error('❌ Failed to start server:', err.message);
+    process.exit(1);
+  });
+}
+
+module.exports = { createApp, buildAllowedOrigins };

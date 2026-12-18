@@ -245,7 +245,6 @@ OPENWEATHER_API_KEY=your_api_key
 
 * Mobile Application
 * Deep Learning-Based Skin Classification
-* Dermatologist Consultation Booking
 * Multi-language Support
 * AI Chat Assistant
 * Product Purchase Integration

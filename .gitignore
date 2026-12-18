@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+Frontend/node_modules/
+Backend/node_modules/
+
+# Build outputs
+Frontend/dist/
+Frontend/dist-ssr/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+Backend/.env
+Frontend/.env
+
+# Uploads & runtime artifacts
+Backend/uploads/*
+!Backend/uploads/.gitkeep
+model1/uploads/*
+
+# Python environments & caches
+venv/
+.venv/
+model1/venv/
+model2/venv/
+__pycache__/
+*.py[cod]
+
+# Logs & OS
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

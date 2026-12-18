@@ -1,16 +1,19 @@
 import React, { useState } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { Icon } from "../components/GlowIcon.jsx";
 import "../styles.css";
 
 const RegisterWithOTP = () => {
   const [formData, setFormData] = useState({
-    username: "",  // changed from "name"
+    username: "",
     email: "",
     password: "",
   });
 
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
 
   const handleChange = (e) => {
@@ -19,60 +22,116 @@ const RegisterWithOTP = () => {
 
   const sendOTP = async (e) => {
     e.preventDefault();
+    setError("");
+    setSubmitting(true);
     try {
-      const res = await axios.post("http://localhost:5000/api/register", formData);
-      alert(res.data.message || "OTP sent to your email!");
+      await axios.post("http://localhost:5000/api/register", formData);
       navigate("/verify-otp", { state: formData });
     } catch (err) {
-      console.error("❌ OTP Error:", err.response?.data || err.message);
-      alert(err.response?.data?.message || "Error sending OTP. Please try again.");
+      console.error("OTP Error:", err.response?.data || err.message);
+      setError(err.response?.data?.message || "Error sending OTP. Please try again.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="register-container">
-      <div className="register-box">
-        <h2>Create Your Radiant Skincare Account</h2>
-        <p className="subtitle">Sign up and get started with AI-powered skincare ✨</p>
-        <form onSubmit={sendOTP}>
-          <input
-            type="text"
-            name="username"
-            placeholder="Username"
-            value={formData.username}
-            onChange={handleChange}
-            required
-          />
-          <input
-            type="email"
-            name="email"
-            placeholder="Email"
-            value={formData.email}
-            onChange={handleChange}
-            required
-          />
-          <div className="password-wrapper">
+    <div className="auth-shell">
+      <div className="auth-card auth-card--wide">
+        <div className="auth-header">
+          <h1>Create your account</h1>
+          <p>Sign up and get started with AI-powered skincare</p>
+        </div>
+
+        {error && (
+          <div className="alert alert-error" role="alert">
+            <span className="alert-icon" aria-hidden="true">
+              <Icon name="alert" size={17} />
+            </span>
+            <span>{error}</span>
+          </div>
+        )}
+
+        <form className="auth-form" onSubmit={sendOTP}>
+          <div className="form-field">
+            <label className="form-label" htmlFor="register-username">
+              Username
+            </label>
             <input
-              type={showPassword ? "text" : "password"}
-              name="password"
-              placeholder="Password"
-              value={formData.password}
+              id="register-username"
+              type="text"
+              name="username"
+              className="form-input"
+              placeholder="How should we call you?"
+              value={formData.username}
               onChange={handleChange}
+              autoComplete="username"
               required
             />
-            <label className="show-password">
-              <input
-                type="checkbox"
-                checked={showPassword}
-                onChange={() => setShowPassword(!showPassword)}
-              />
-              Show Password
-            </label>
           </div>
-          <button className="otp-button" type="submit">
-            Send OTP
+
+          <div className="form-field">
+            <label className="form-label" htmlFor="register-email">
+              Email address
+            </label>
+            <input
+              id="register-email"
+              type="email"
+              name="email"
+              className="form-input"
+              placeholder="you@example.com"
+              value={formData.email}
+              onChange={handleChange}
+              autoComplete="email"
+              required
+            />
+          </div>
+
+          <div className="form-field">
+            <label className="form-label" htmlFor="register-password">
+              Password
+            </label>
+            <div className="password-field">
+              <input
+                id="register-password"
+                type={showPassword ? "text" : "password"}
+                name="password"
+                className="form-input"
+                placeholder="Create a secure password"
+                value={formData.password}
+                onChange={handleChange}
+                autoComplete="new-password"
+                required
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
+            <p className="form-hint">We'll email you a 6-digit code to verify your address.</p>
+          </div>
+
+          <button type="submit" className="btn btn-primary btn-lg" disabled={submitting}>
+            {submitting ? (
+              <>
+                <span className="spinner" aria-hidden="true" /> Sending OTP…
+              </>
+            ) : (
+              "Send OTP"
+            )}
           </button>
         </form>
+
+        <div className="auth-footer">
+          <p>
+            Already have an account? <Link to="/login">Login</Link>
+          </p>
+        </div>
       </div>
     </div>
   );

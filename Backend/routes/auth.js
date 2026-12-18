@@ -1,150 +1,324 @@
+const crypto = require('crypto');
 const express = require('express');
-const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User1');
+const Otp = require('../models/otp');
 const sendEmail = require('../utils/sendEmail');
-const authMiddleware = require('../middleware/auth');
+const auth = require('../middleware/auth');
 
-// ✅ POST /register - Register & send OTP
+const router = express.Router();
+
+const MAX_OTP_ATTEMPTS = 5;
+
+function generateNumericOtp() {
+  return crypto.randomInt(100000, 1000000).toString();
+}
+
+// 1. Register & Send OTP
 router.post('/register', async (req, res) => {
-  const { username, email, password } = req.body;
+  const { username, email, password } = req.body || {};
 
-  if (!username || !email || !password) {
-    return res.status(400).json({ message: 'All fields are required' });
+  if (
+    typeof username !== 'string' ||
+    typeof email !== 'string' ||
+    typeof password !== 'string' ||
+    !username.trim() ||
+    !email.trim() ||
+    password.length < 6
+  ) {
+    return res.status(400).json({
+      message: 'Valid username, email, and password (at least 6 characters) are required',
+    });
   }
 
+  const cleanUsername = username.trim();
+  const cleanEmail = email.trim().toLowerCase();
+
   try {
-    const existing = await User.findOne({ email: email.trim() });
-    if (existing) {
+    const existing = await User.findOne({ email: cleanEmail });
+    if (existing && existing.isVerified) {
       return res.status(400).json({ message: 'Email already registered' });
     }
 
-    const hashed = await bcrypt.hash(password, 10);
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const hashedPassword = await bcrypt.hash(password, 10);
+    const otp = generateNumericOtp();
+    const hashedOtp = await bcrypt.hash(otp, 10);
 
-    const user = new User({
-      username: username.trim(),
-      email: email.trim(),
-      password: hashed,
-      otp,
-      isVerified: false
+    let createdNewUser = false;
+    if (existing && !existing.isVerified) {
+      existing.username = cleanUsername;
+      existing.password = hashedPassword;
+      existing.otp = null;
+      await existing.save();
+    } else {
+      const user = new User({
+        username: cleanUsername,
+        email: cleanEmail,
+        password: hashedPassword,
+        otp: null,
+        isVerified: false,
+      });
+      await user.save();
+      createdNewUser = true;
+    }
+
+    await Otp.deleteMany({ email: cleanEmail });
+    await Otp.create({ email: cleanEmail, otp: hashedOtp, attempts: 0 });
+
+    try {
+      await sendEmail(
+        cleanEmail,
+        'Radiant Skincare - Email Verification OTP',
+        `Your verification code is: ${otp}\n\nThis code expires in 5 minutes.`
+      );
+    } catch (emailErr) {
+      console.error('Registration email delivery failed:', emailErr.message);
+      await Otp.deleteMany({ email: cleanEmail });
+      if (createdNewUser) {
+        await User.deleteOne({ email: cleanEmail, isVerified: false });
+      }
+      return res.status(503).json({
+        message: 'Could not send verification email. Please check email configuration and try again.',
+      });
+    }
+
+    return res.status(201).json({
+      success: true,
+      message: 'OTP sent to email',
+      email: cleanEmail,
     });
-
-    await user.save();
-
-    // Fix template string
-    await sendEmail(
-      email.trim(),
-      'Verify your Radiant Skincare account',
-      `Your OTP is ${otp}`
-    );
-
-    res.status(201).json({ message: 'OTP sent to email' });
   } catch (err) {
-    console.error('Register Error:', err);
-    res.status(500).json({ message: 'Error registering user' });
+    console.error('Register error:', err.message);
+    return res.status(500).json({ message: 'Server error' });
   }
 });
 
-// ✅ POST /verify-otp
+// 2. Verify OTP
 router.post('/verify-otp', async (req, res) => {
-  const { email, otp } = req.body;
+  const { email, otp } = req.body || {};
 
-  if (!email || !otp) {
+  if (typeof email !== 'string' || typeof otp !== 'string' || !email.trim() || !otp.trim()) {
     return res.status(400).json({ message: 'Email and OTP are required' });
   }
 
+  const cleanEmail = email.trim().toLowerCase();
+  const cleanOtp = otp.trim();
+
   try {
-    const user = await User.findOne({ email: email.trim() });
-    if (!user || user.otp !== otp) {
+    const user = await User.findOne({ email: cleanEmail });
+    if (!user) {
+      return res.status(400).json({ message: 'Invalid or expired OTP' });
+    }
+    if (user.isVerified) {
+      return res.status(200).json({ success: true, message: 'Email already verified' });
+    }
+
+    const otpDoc = await Otp.findOne({ email: cleanEmail }).sort({ createdAt: -1 });
+    if (!otpDoc) {
+      return res.status(400).json({ message: 'OTP expired or not found. Please request a new code.' });
+    }
+
+    if (otpDoc.attempts >= MAX_OTP_ATTEMPTS) {
+      await Otp.deleteMany({ email: cleanEmail });
+      return res.status(429).json({ message: 'Too many failed attempts. Please register or request a new OTP.' });
+    }
+
+    const isValid = await bcrypt.compare(cleanOtp, otpDoc.otp);
+    if (!isValid) {
+      otpDoc.attempts += 1;
+      await otpDoc.save();
       return res.status(400).json({ message: 'Invalid OTP' });
     }
 
     user.isVerified = true;
     user.otp = null;
     await user.save();
+    await Otp.deleteMany({ email: cleanEmail });
 
-    res.json({ message: 'Email verified successfully' });
+    return res.json({ success: true, message: 'Email verified successfully' });
   } catch (err) {
-    console.error('OTP Verification Error:', err);
-    res.status(500).json({ message: 'Error verifying OTP' });
+    console.error('OTP verification error:', err.message);
+    return res.status(500).json({ message: 'Server error' });
   }
 });
 
-// ✅ POST /login
-router.post('/login', async (req, res) => {
-  const { email, password } = req.body;
+// 2b. Resend OTP
+router.post('/resend-otp', async (req, res) => {
+  const { email } = req.body || {};
+  if (typeof email !== 'string' || !email.trim()) {
+    return res.status(400).json({ message: 'Email is required' });
+  }
 
-  if (!email || !password) {
+  const cleanEmail = email.trim().toLowerCase();
+
+  try {
+    const user = await User.findOne({ email: cleanEmail });
+    if (!user || user.isVerified) {
+      return res.json({ success: true, message: 'If an unverified account exists, a new OTP has been sent.' });
+    }
+
+    const otp = generateNumericOtp();
+    const hashedOtp = await bcrypt.hash(otp, 10);
+    await Otp.deleteMany({ email: cleanEmail });
+    await Otp.create({ email: cleanEmail, otp: hashedOtp, attempts: 0 });
+
+    await sendEmail(
+      cleanEmail,
+      'Radiant Skincare - New Verification OTP',
+      `Your new verification code is: ${otp}\n\nThis code expires in 5 minutes.`
+    );
+
+    return res.json({ success: true, message: 'If an unverified account exists, a new OTP has been sent.' });
+  } catch (err) {
+    console.error('Resend OTP error:', err.message);
+    return res.status(500).json({ message: 'Could not resend OTP' });
+  }
+});
+
+// 3. Login (Verified users only)
+router.post('/login', async (req, res) => {
+  const { email, password } = req.body || {};
+
+  if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
     return res.status(400).json({ message: 'Email and password are required' });
   }
 
-  try {
-    const user = await User.findOne({ email: email.trim() });
-    if (!user) {
-      return res.status(400).json({ message: 'Invalid credentials' });
-    }
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    return res.status(500).json({ message: 'Server authentication configuration error' });
+  }
 
-    if (!user.isVerified) {
-      return res.status(403).json({ message: 'Please verify your email first.' });
+  try {
+    const cleanEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ email: cleanEmail }).select('+password');
+
+    if (!user) {
+      return res.status(401).json({ message: 'Invalid credentials' });
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      return res.status(400).json({ message: 'Invalid credentials' });
+      return res.status(401).json({ message: 'Invalid credentials' });
     }
 
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
-      expiresIn: '7d'
-    });
+    if (!user.isVerified) {
+      return res.status(403).json({ message: 'Please verify your email before logging in.' });
+    }
 
-    res.json({ token });
-  } catch (err) {
-    console.error('Login Error:', err);
-    res.status(500).json({ message: 'Login error' });
-  }
-});
-
-// ✅ GET /user/me
-router.get('/user/me', authMiddleware, async (req, res) => {
-  try {
-    const user = await User.findById(req.user.id).select('username email');
-    if (!user) return res.status(404).json({ message: 'User not found' });
-
-    res.json({ username: user.username, email: user.email });
-  } catch (err) {
-    console.error('Fetch Profile Error:', err);
-    res.status(500).json({ message: 'Server error' });
-  }
-});
-
-// ✅ PUT /user/update-profile
-router.put('/user/update-profile', authMiddleware, async (req, res) => {
-  const { username, email } = req.body;
-
-  if (!username || !email) {
-    return res.status(400).json({ message: 'Username and email are required' });
-  }
-
-  try {
-    const updated = await User.findByIdAndUpdate(
-      req.user.id,
-      {
-        username: username.trim(),
-        email: email.trim()
-      },
-      { new: true, runValidators: true }
+    const token = jwt.sign(
+      { id: user._id.toString(), role: 'user' },
+      secret,
+      { expiresIn: '7d' }
     );
 
-    if (!updated) {
+    return res.json({
+      success: true,
+      token,
+      user: {
+        id: user._id,
+        username: user.username,
+        name: user.username,
+        email: user.email,
+      },
+    });
+  } catch (err) {
+    console.error('Login error:', err.message);
+    return res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// 4. Get current user info
+router.get('/user/me', auth, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select('username email isVerified');
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    return res.json({
+      success: true,
+      id: user._id,
+      username: user.username,
+      email: user.email,
+      isVerified: user.isVerified,
+    });
+  } catch (err) {
+    console.error('Fetch user error:', err.message);
+    return res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// 5. Update user profile
+router.put('/user/update-profile', auth, async (req, res) => {
+  const { username, email } = req.body || {};
+
+  if (typeof username !== 'string' || !username.trim()) {
+    return res.status(400).json({ message: 'Username is required' });
+  }
+
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    res.json({ username: updated.username, email: updated.email });
+    if (typeof email === 'string' && email.trim() && email.trim().toLowerCase() !== user.email) {
+      return res.status(400).json({
+        message: 'Email address changes require re-verification and cannot be applied directly here.',
+      });
+    }
+
+    user.username = username.trim();
+    await user.save();
+
+    return res.json({
+      success: true,
+      message: 'Profile updated successfully',
+      username: user.username,
+      email: user.email,
+    });
   } catch (err) {
-    console.error('Update Profile Error:', err);
-    res.status(500).json({ message: 'Error updating profile' });
+    if (err.code === 11000) {
+      return res.status(409).json({ message: 'Email is already in use' });
+    }
+    console.error('Update profile error:', err.message);
+    return res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// 6. Change user password
+router.put('/user/change-password', auth, async (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
+
+  if (
+    typeof currentPassword !== 'string' ||
+    typeof newPassword !== 'string' ||
+    !currentPassword ||
+    newPassword.length < 6
+  ) {
+    return res.status(400).json({
+      message: 'Current password and a new password (at least 6 characters) are required',
+    });
+  }
+
+  try {
+    const user = await User.findById(req.user.id).select('+password');
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const isMatch = await bcrypt.compare(currentPassword, user.password);
+    if (!isMatch) {
+      return res.status(401).json({ message: 'Current password is incorrect' });
+    }
+
+    user.password = await bcrypt.hash(newPassword, 10);
+    await user.save();
+
+    return res.json({ success: true, message: 'Password updated successfully' });
+  } catch (err) {
+    console.error('Change password error:', err.message);
+    return res.status(500).json({ message: 'Server error' });
   }
 });
 

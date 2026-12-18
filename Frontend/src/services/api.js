@@ -37,13 +37,4 @@ export const submitSkinAnalysis = (formData) =>
     headers: { 'Content-Type': 'multipart/form-data' },
   });
 
-// ✅ Consultation
-export const getDoctors = () => api.get('/consultation/doctors');
-export const scheduleConsultation = (data) => api.post('/consultation/book', data); // ✅ Correct one
-export const getConsultationById = (id) => api.get(`/consultation/${id}`);
-
-// ✅ Chat
-export const fetchChatHistory = (consultationId) =>
-  api.get(`/chat/history/${consultationId}`);
-
 export default api;

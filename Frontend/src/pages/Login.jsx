@@ -1,11 +1,16 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
+import { Icon } from '../components/GlowIcon.jsx';
 import './Login.css';
 
 const Login = () => {
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const successMessage = location.state?.message || '';
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -14,6 +19,7 @@ const Login = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setSubmitting(true);
     const endpoint = '/api/login';
 
     try {
@@ -37,56 +43,105 @@ const Login = () => {
 
         window.dispatchEvent(new Event('storage'));
         navigate('/dashboard');
+      } else {
+        setError('Login failed. Please try again.');
       }
-    } catch (err) {
+    } catch {
       setError('Network error. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="form-container">
-      <h2 className="text-2xl font-bold text-gray-800">Login to Radiant Skincare</h2>
+    <div className="auth-shell">
+      <div className="auth-card auth-card--login">
+        <div className="auth-header">
+          <h1>Welcome back</h1>
+          <p>Login to Radiant Skincare and continue your glow journey.</p>
+        </div>
 
-      {error && <p className="error-msg">{error}</p>}
+        {successMessage && !error && (
+          <div className="alert alert-success" role="status">
+            <span className="alert-icon" aria-hidden="true">
+              <Icon name="checkCircle" size={17} />
+            </span>
+            <span>{successMessage}</span>
+          </div>
+        )}
 
-      <form onSubmit={handleSubmit}>
-        <input
-          type="email"
-          name="email"
-          className="input-field"
-          placeholder="Email"
-          value={form.email}
-          onChange={handleChange}
-          required
-        />
-        <input
-          type="password"
-          name="password"
-          className="input-field"
-          placeholder="Password"
-          value={form.password}
-          onChange={handleChange}
-          required
-        />
-        <button type="submit" className="btn">
-          Login
-        </button>
-      </form>
+        {error && (
+          <div className="alert alert-error" role="alert">
+            <span className="alert-icon" aria-hidden="true">
+              <Icon name="alert" size={17} />
+            </span>
+            <span>{error}</span>
+          </div>
+        )}
 
-      <p className="text-sm mt-4 text-gray-600">
-        New user?{' '}
-        <Link to="/register" className="text-blue-600 hover:underline">
-          Register
-        </Link>
-      </p>
+        <form className="auth-form" onSubmit={handleSubmit}>
+          <div className="form-field">
+            <label className="form-label" htmlFor="login-email">
+              Email address
+            </label>
+            <input
+              id="login-email"
+              type="email"
+              name="email"
+              className="form-input"
+              placeholder="you@example.com"
+              value={form.email}
+              onChange={handleChange}
+              autoComplete="email"
+              required
+            />
+          </div>
 
-      {/* Doctor login link */}
-      <p className="text-sm mt-2 text-gray-600">
-        Are you a doctor?{' '}
-        <Link to="/doctor-Login" className="text-purple-600 hover:underline font-medium">
-          Login as Doctor
-        </Link>
-      </p>
+          <div className="form-field">
+            <label className="form-label" htmlFor="login-password">
+              Password
+            </label>
+            <div className="password-field">
+              <input
+                id="login-password"
+                type={showPassword ? 'text' : 'password'}
+                name="password"
+                className="form-input"
+                placeholder="Enter your password"
+                value={form.password}
+                onChange={handleChange}
+                autoComplete="current-password"
+                required
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" className="btn btn-primary btn-lg" disabled={submitting}>
+            {submitting ? (
+              <>
+                <span className="spinner" aria-hidden="true" /> Logging in…
+              </>
+            ) : (
+              'Login'
+            )}
+          </button>
+        </form>
+
+        <div className="auth-footer">
+          <p>
+            New to Radiant Skincare? <Link to="/register">Create an account</Link>
+          </p>
+        </div>
+      </div>
     </div>
   );
 };

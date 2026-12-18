@@ -1,0 +1,133 @@
+/* ============================================================
+   Radiant Skincare — Design Tokens (V1 Identity)
+   Single source of truth for colour, type, spacing, radii,
+   elevation, motion and layout.
+   ============================================================ */
+
+:root {
+  /* ---------- Brand colour palette ---------- */
+  --color-lavender: #e6e6fa;
+  --color-canvas: #f7fafc;
+  --color-soft-pink: #fff1f2;
+  --color-blush-pink: #fde2e4;
+  --color-primary: #6b46c1;
+  --color-primary-hover: #5a32a3;
+  --color-primary-soft: #f3effc;
+  --color-pink: #ec4899;
+  --color-pink-secondary: #ed64a6;
+  --color-pink-hover: #d53f8c;
+  --color-pink-strong: #a63b8f;
+  --color-pink-soft: #fdf2f8;
+  --color-pink-ink: #9d2c6b;
+  --color-heading: #2d3748;
+  --color-body: #4a5568;
+  --color-muted: #6b7280;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #fbfcfe;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e0;
+  --color-overlay: rgba(45, 55, 72, 0.55);
+
+  /* ---------- Status colours ---------- */
+  --color-success: #276749;
+  --color-success-bg: #f0fff4;
+  --color-success-border: #9ae6b4;
+  --color-error: #c53030;
+  --color-error-bg: #fff5f5;
+  --color-error-border: #feb2b2;
+  --color-warning: #975a16;
+  --color-warning-bg: #fffaf0;
+  --color-warning-border: #fbd38d;
+  --color-info: #2b6cb0;
+  --color-info-bg: #ebf8ff;
+  --color-info-border: #90cdf4;
+
+  /* ---------- Gradients (decorative & brand accents) ---------- */
+  --gradient-brand: linear-gradient(135deg, #6b46c1 0%, #a63b8f 100%);
+  --gradient-brand-hover: linear-gradient(135deg, #5a32a3 0%, #8e2f7b 100%);
+  --gradient-pink: linear-gradient(135deg, #ec4899 0%, #ed64a6 100%);
+  --gradient-hero: linear-gradient(155deg, #fff1f2 0%, #fde2e4 46%, #e6e6fa 100%);
+  --gradient-canvas: linear-gradient(135deg, #f7fafc 0%, #e6e6fa 100%);
+  --gradient-footer: linear-gradient(180deg, #fff5f7 0%, #f5f0fb 100%);
+  --gradient-spotlight: linear-gradient(145deg, #f3effc 0%, #fdf2f8 100%);
+  --gradient-scan: linear-gradient(150deg, #fff1f2 0%, #ede9fe 54%, #e6e6fa 100%);
+
+  /* ---------- Typography ---------- */
+  --font-family-base: 'Poppins', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-md: 1.125rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.5rem;
+  --font-size-2xl: 1.875rem;
+  --font-size-3xl: 2.25rem;
+  --font-size-4xl: 2.75rem;
+  --font-size-5xl: 3.25rem;
+
+  --line-height-tight: 1.2;
+  --line-height-snug: 1.35;
+  --line-height-base: 1.6;
+  --line-height-relaxed: 1.75;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --letter-spacing-tight: -0.02em;
+  --letter-spacing-wide: 0.04em;
+
+  /* ---------- Spacing scale (4px base) ---------- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 1.75rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+
+  /* ---------- Border radii ---------- */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-2xl: 32px;
+  --radius-full: 9999px;
+
+  /* ---------- Elevation ---------- */
+  --shadow-xs: 0 1px 2px rgba(45, 55, 72, 0.05);
+  --shadow-sm: 0 2px 8px rgba(45, 55, 72, 0.06);
+  --shadow-md: 0 8px 24px rgba(45, 55, 72, 0.08);
+  --shadow-lg: 0 16px 40px rgba(45, 55, 72, 0.1);
+  --shadow-card: 0 1px 2px rgba(45, 55, 72, 0.04), 0 16px 36px -18px rgba(107, 70, 193, 0.26);
+  --shadow-float: 0 24px 48px -20px rgba(107, 70, 193, 0.38);
+  --shadow-brand: 0 10px 24px rgba(107, 70, 193, 0.22);
+  --shadow-pink: 0 10px 24px rgba(236, 73, 153, 0.18);
+  --shadow-focus: 0 0 0 4px rgba(107, 70, 193, 0.22);
+
+  /* ---------- Layout ---------- */
+  --container-sm: 640px;
+  --container-md: 820px;
+  --container-lg: 1120px;
+  --container-xl: 1200px;
+  --navbar-height: 76px;
+
+  /* ---------- Motion ---------- */
+  --transition-fast: 150ms ease;
+  --transition-base: 220ms ease;
+  --transition-slow: 320ms ease;
+
+  /* ---------- Layering ---------- */
+  --z-navbar: 1000;
+  --z-dropdown: 1100;
+  --z-modal: 1200;
+  --z-toast: 1300;
+}

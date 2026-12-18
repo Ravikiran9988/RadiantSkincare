@@ -1,5 +1,5 @@
 import React from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import OTPVerification from "../components/OTPVerification";
 
 const VerifyOTP = () => {
@@ -8,10 +8,20 @@ const VerifyOTP = () => {
 
   if (!email) {
     return (
-      <div className="verify-container">
-        <div className="verify-box">
-          <h2>Session Expired</h2>
-          <p>Please register again to receive a new OTP.</p>
+      <div className="auth-shell">
+        <div className="auth-card">
+          <div className="auth-header">
+            <h1>Session expired</h1>
+            <p>Please register again to receive a new OTP.</p>
+          </div>
+          <div className="auth-form">
+            <Link to="/register" className="btn btn-primary btn-lg btn-block">
+              Register again
+            </Link>
+            <Link to="/login" className="btn btn-secondary btn-block">
+              Back to login
+            </Link>
+          </div>
         </div>
       </div>
     );

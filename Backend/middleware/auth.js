@@ -7,23 +7,29 @@ const auth = (req, res, next) => {
     return res.status(401).json({ message: 'Authorization token missing or malformed' });
   }
 
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    return res.status(500).json({ message: 'Server authentication configuration error' });
+  }
+
   const token = authHeader.split(' ')[1];
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    
-    // Attach user ID to request object for use in routes
-    req.user = { id: decoded.id } ;
+    const decoded = jwt.verify(token, secret);
 
-    
-    next();
+    if (decoded.role && decoded.role !== 'user') {
+      return res.status(403).json({ message: 'Forbidden: user access required' });
+    }
+    if (!decoded.role || !decoded.id) {
+      return res.status(401).json({ message: 'Invalid token claims' });
+    }
+
+    req.user = { id: decoded.id, role: decoded.role };
+    return next();
   } catch (err) {
-    console.error('❌ JWT verification failed:', err.message);
-    
     if (err.name === 'TokenExpiredError') {
       return res.status(401).json({ message: 'Token expired' });
     }
-
     return res.status(401).json({ message: 'Invalid token' });
   }
 };
