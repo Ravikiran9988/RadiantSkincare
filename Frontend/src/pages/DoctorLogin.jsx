@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Icon } from '../components/GlowIcon.jsx';
 
 const DoctorLogin = () => {
   const [form, setForm] = useState({ email: '', password: '' });
@@ -52,9 +51,6 @@ const DoctorLogin = () => {
     <div className="auth-shell">
       <div className="auth-card">
         <div className="auth-header">
-          <span className="auth-mark" aria-hidden="true">
-            <Icon name="stethoscope" size={24} />
-          </span>
           <h1>Doctor Login</h1>
           <p>Sign in to view your consultations and connect with patients.</p>
         </div>

@@ -1215,30 +1215,6 @@ button {
   text-align: center;
 }
 
-.auth-mark {
-  display: grid;
-  place-items: center;
-  width: 58px;
-  height: 58px;
-  margin: 0 auto var(--space-4);
-  border-radius: 18px;
-  background: var(--gradient-brand);
-  color: #ffffff;
-  font-size: 1.5rem;
-  line-height: 1;
-  box-shadow: var(--shadow-brand), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
-
-.auth-mark .brand-sparkle {
-  width: 30px;
-  height: 30px;
-}
-
-.auth-mark .icon {
-  width: 27px;
-  height: 27px;
-}
-
 .auth-header h1,
 .auth-header h2 {
   margin: 0 0 var(--space-2);

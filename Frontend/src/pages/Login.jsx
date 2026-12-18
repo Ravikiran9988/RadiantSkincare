@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
-import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import { Icon } from '../components/GlowIcon.jsx';
 import './Login.css';
 
 const Login = () => {
@@ -57,9 +57,6 @@ const Login = () => {
     <div className="auth-shell">
       <div className="auth-card auth-card--login">
         <div className="auth-header">
-          <span className="auth-mark" aria-hidden="true">
-            <BrandSparkle size={24} />
-          </span>
           <h1>Welcome back</h1>
           <p>Login to Radiant Skincare and continue your glow journey.</p>
         </div>

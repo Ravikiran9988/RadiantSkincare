@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
-import { BrandSparkle, Icon } from "../components/GlowIcon.jsx";
+import { Icon } from "../components/GlowIcon.jsx";
 import "../styles.css";
 
 const RegisterWithOTP = () => {
@@ -39,9 +39,6 @@ const RegisterWithOTP = () => {
     <div className="auth-shell">
       <div className="auth-card auth-card--wide">
         <div className="auth-header">
-          <span className="auth-mark" aria-hidden="true">
-            <BrandSparkle size={24} />
-          </span>
           <h1>Create your account</h1>
           <p>Sign up and get started with AI-powered skincare</p>
         </div>

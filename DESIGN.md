@@ -324,7 +324,8 @@ All UI iconography comes from [`Frontend/src/components/GlowIcon.jsx`](Frontend/
 Do not use emoji, symbol characters or text glyphs as icons anywhere in the UI.
 
 - **`BrandSparkle`**: the signature four-point sparkle mark used in the navbar,
-  footer, auth marks, eyebrow pills, hero title, quote mark and CTA ornaments.
+  footer, eyebrow pills, hero title, quote mark and CTA ornaments. Auth pages
+  use a clean centered heading without a decorative mark.
 - **`Icon`**: one coherent 24×24 rounded-stroke SVG family (`strokeWidth` 1.8
   default) — sparkle, scan, leaf, sun, shield, chat, lock, user, stethoscope,
   clipboard, calendar, chart, checkCircle, cloudSun, history, settings, search,
@@ -339,7 +340,7 @@ Do not use emoji, symbol characters or text glyphs as icons anywhere in the UI.
   `focusable="false"`; pass `title` to `Icon`/`BrandSparkle` when the icon
   carries meaning on its own.
 - Icon sizes are set by the `size` prop and refined per context in CSS
-  (`.eyebrow`, `.card-icon`, `.icon-badge`, `.stat-icon`, `.auth-mark`, `.btn`).
+  (`.eyebrow`, `.card-icon`, `.icon-badge`, `.stat-icon`, `.btn`).
 - Illustrations (hero skin-profile card, floating reminder pills, product
   thumbnails, analysis preview) use `.hero-stage` / `.product-thumb` /
   `.catalog-thumb` backdrops from `--gradient-scan` and stay inside the light

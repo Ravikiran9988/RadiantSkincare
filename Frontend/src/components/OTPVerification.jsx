@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
-import { Icon } from "./GlowIcon.jsx";
 
 const OTPVerification = ({ email }) => {
   const [otp, setOtp] = useState("");
@@ -35,9 +34,6 @@ const OTPVerification = ({ email }) => {
     <div className="auth-shell">
       <div className="auth-card">
         <div className="auth-header">
-          <span className="auth-mark" aria-hidden="true">
-            <Icon name="mail" size={24} />
-          </span>
           <h1>Verify your email</h1>
           <p>
             Enter the 6-digit code sent to <strong>{email}</strong>
