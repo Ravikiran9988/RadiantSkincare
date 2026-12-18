@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Icon } from '../components/GlowIcon.jsx';
 
 const DoctorLogin = () => {
   const [form, setForm] = useState({ email: '', password: '' });
@@ -40,7 +41,7 @@ const DoctorLogin = () => {
       window.dispatchEvent(new Event('profileUpdated'));
 
       navigate('/doctor/dashboard');
-    } catch (err) {
+    } catch {
       setError('Network error. Please try again.');
     } finally {
       setSubmitting(false);
@@ -52,7 +53,7 @@ const DoctorLogin = () => {
       <div className="auth-card">
         <div className="auth-header">
           <span className="auth-mark" aria-hidden="true">
-            ✚
+            <Icon name="stethoscope" size={24} />
           </span>
           <h1>Doctor Login</h1>
           <p>Sign in to view your consultations and connect with patients.</p>
@@ -61,7 +62,7 @@ const DoctorLogin = () => {
         {error && (
           <div className="alert alert-error" role="alert">
             <span className="alert-icon" aria-hidden="true">
-              !
+              <Icon name="alert" size={17} />
             </span>
             <span>{error}</span>
           </div>

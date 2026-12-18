@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
+import { BrandSparkle, Icon } from "../components/GlowIcon.jsx";
 import "../styles.css";
 
 const RegisterWithOTP = () => {
@@ -27,7 +28,7 @@ const RegisterWithOTP = () => {
       await axios.post("http://localhost:5000/api/register", formData);
       navigate("/verify-otp", { state: formData });
     } catch (err) {
-      console.error("❌ OTP Error:", err.response?.data || err.message);
+      console.error("OTP Error:", err.response?.data || err.message);
       setError(err.response?.data?.message || "Error sending OTP. Please try again.");
     } finally {
       setSubmitting(false);
@@ -39,16 +40,16 @@ const RegisterWithOTP = () => {
       <div className="auth-card auth-card--wide">
         <div className="auth-header">
           <span className="auth-mark" aria-hidden="true">
-            ✦
+            <BrandSparkle size={24} />
           </span>
           <h1>Create your account</h1>
-          <p>Sign up and get started with AI-powered skincare ✨</p>
+          <p>Sign up and get started with AI-powered skincare</p>
         </div>
 
         {error && (
           <div className="alert alert-error" role="alert">
             <span className="alert-icon" aria-hidden="true">
-              !
+              <Icon name="alert" size={17} />
             </span>
             <span>{error}</span>
           </div>

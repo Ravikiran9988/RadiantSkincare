@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import { scheduleConsultation } from '../services/api';
 import './Consultation.css';
 
@@ -36,7 +37,9 @@ const Consultation = () => {
     <div className="consultation-booking-page">
       <div className="page-shell">
         <header className="page-hero">
-          <span className="eyebrow">Doctor consultation</span>
+          <span className="eyebrow">
+            <BrandSparkle size={13} /> Doctor consultation
+          </span>
           <h1>Schedule a Doctor Consultation</h1>
           <p>
             Pick a date and time that suits you. We will connect you with an available doctor for a
@@ -54,14 +57,14 @@ const Consultation = () => {
                 </p>
               </div>
               <span className="card-icon" aria-hidden="true">
-                📅
+                <Icon name="calendar" size={22} />
               </span>
             </div>
 
             {error && (
               <div className="alert alert-error booking-alert" role="alert">
                 <span className="alert-icon" aria-hidden="true">
-                  !
+                  <Icon name="alert" size={17} />
                 </span>
                 <span>{error}</span>
               </div>
@@ -112,9 +115,9 @@ const Consultation = () => {
           </div>
 
           <aside className="booking-aside" aria-label="What to expect">
-            <div className="card">
+            <div className="card booking-aside-card">
               <span className="icon-badge" aria-hidden="true">
-                💬
+                <Icon name="chat" size={22} />
               </span>
               <h2 className="card-title">What to expect</h2>
               <ul className="booking-list">
@@ -142,9 +145,11 @@ const Consultation = () => {
         </div>
 
         <p className="content-disclaimer">
-          <span aria-hidden="true">💡</span>
-          For urgent medical concerns, please contact your local healthcare provider or emergency
-          services directly.
+          <Icon name="bulb" size={15} />
+          <span>
+            For urgent medical concerns, please contact your local healthcare provider or emergency
+            services directly.
+          </span>
         </p>
       </div>
     </div>

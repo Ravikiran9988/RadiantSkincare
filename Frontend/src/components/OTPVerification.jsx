@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
+import { Icon } from "./GlowIcon.jsx";
 
 const OTPVerification = ({ email }) => {
   const [otp, setOtp] = useState("");
@@ -35,7 +36,7 @@ const OTPVerification = ({ email }) => {
       <div className="auth-card">
         <div className="auth-header">
           <span className="auth-mark" aria-hidden="true">
-            ✉
+            <Icon name="mail" size={24} />
           </span>
           <h1>Verify your email</h1>
           <p>
@@ -46,7 +47,7 @@ const OTPVerification = ({ email }) => {
         {error && (
           <div className="alert alert-error" role="alert">
             <span className="alert-icon" aria-hidden="true">
-              !
+              <Icon name="alert" size={17} />
             </span>
             <span>{error}</span>
           </div>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { BrandSparkle, Icon } from './GlowIcon.jsx';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -95,7 +96,7 @@ const Navbar = () => {
           onClick={() => navigate('/dashboard')}
           aria-label={`Go to ${user.username}'s dashboard`}
         >
-          <span aria-hidden="true">✦</span>
+          <Icon name="user" size={16} />
           <span>Hi, {user.username}</span>
         </button>
       );
@@ -109,7 +110,7 @@ const Navbar = () => {
           onClick={() => navigate('/doctor/dashboard')}
           aria-label={`Go to Dr. ${doctor.name}'s dashboard`}
         >
-          <span aria-hidden="true">✚</span>
+          <Icon name="stethoscope" size={16} />
           <span>Dr. {doctor.name}</span>
         </button>
       );
@@ -125,7 +126,7 @@ const Navbar = () => {
       <nav className="navbar-container" aria-label="Primary navigation">
         <Link to="/" className="logo" aria-label="Radiant Skincare — Home" onClick={closeMenu}>
           <span className="logo-mark" aria-hidden="true">
-            ✦
+            <BrandSparkle size={22} />
           </span>
           Radiant<span className="logo-accent">Skincare</span>
         </Link>
@@ -138,15 +139,7 @@ const Navbar = () => {
           aria-controls="primary-navigation"
           aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
         >
-          {isOpen ? (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          ) : (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-          )}
+          {isOpen ? <Icon name="close" size={22} strokeWidth={2.2} /> : <Icon name="menu" size={22} strokeWidth={2.2} />}
         </button>
 
         <div id="primary-navigation" className={`nav-links${isOpen ? ' open' : ''}`}>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { BrandSparkle, Icon } from './GlowIcon.jsx';
 import './AIConsultation.css';
 
 const quickConcerns = [
@@ -29,7 +30,9 @@ function AIConsultation() {
     <section id="aiConsultation" className="consultation-page">
       <div className="page-shell">
         <header className="page-hero">
-          <span className="eyebrow">✨ AI consultation</span>
+          <span className="eyebrow">
+            <BrandSparkle size={13} /> AI consultation
+          </span>
           <h1>Start Your AI Consultation</h1>
           <p>
             Describe what your skin is experiencing. The more detail you share, the more helpful
@@ -47,7 +50,7 @@ function AIConsultation() {
                 </p>
               </div>
               <span className="card-icon" aria-hidden="true">
-                ✨
+                <Icon name="sparkle" size={22} />
               </span>
             </div>
 
@@ -97,14 +100,14 @@ function AIConsultation() {
               </div>
 
               <button type="submit" className="btn btn-primary btn-lg">
-                Get AI Advice
+                Get AI Advice <Icon name="arrowRight" size={17} />
               </button>
             </form>
 
             {response && (
               <div className="alert alert-info consultation-response" role="status" aria-live="polite">
                 <span className="alert-icon" aria-hidden="true">
-                  ✨
+                  <Icon name="sparkle" size={17} />
                 </span>
                 <div>
                   <strong>Preliminary insight</strong>
@@ -115,9 +118,9 @@ function AIConsultation() {
           </div>
 
           <aside className="consultation-aside" aria-label="Consultation tips and next steps">
-            <div className="card">
+            <div className="card consultation-aside-card">
               <span className="icon-badge" aria-hidden="true">
-                📝
+                <Icon name="clipboard" size={22} />
               </span>
               <h2 className="card-title">What to share</h2>
               <ul className="aside-list">
@@ -130,7 +133,7 @@ function AIConsultation() {
 
             <div className="card consultation-next">
               <span className="icon-badge icon-badge--pink" aria-hidden="true">
-                💬
+                <Icon name="chat" size={22} />
               </span>
               <h2 className="card-title">Want a deeper review?</h2>
               <p className="card-subtitle">
@@ -149,9 +152,11 @@ function AIConsultation() {
         </div>
 
         <p className="consultation-disclaimer">
-          <span aria-hidden="true">💡</span>
-          AI advice is for general skincare education and is not a medical diagnosis. For
-          persistent, painful or severe concerns, please consult a qualified professional.
+          <Icon name="bulb" size={15} />
+          <span>
+            AI advice is for general skincare education and is not a medical diagnosis. For
+            persistent, painful or severe concerns, please consult a qualified professional.
+          </span>
         </p>
       </div>
     </section>

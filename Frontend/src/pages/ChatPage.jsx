@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import io from 'socket.io-client';
+import { Icon } from '../components/GlowIcon.jsx';
 import './ChatPage.css';
 
 // Socket connection
@@ -105,7 +106,7 @@ const ChatPage = () => {
             to={doctorToken ? '/doctor/dashboard' : '/consultation'}
             className="btn btn-secondary btn-sm"
           >
-            ← {doctorToken ? 'Dashboard' : 'Consultations'}
+            <Icon name="arrowLeft" size={15} /> {doctorToken ? 'Dashboard' : 'Consultations'}
           </Link>
         </header>
 
@@ -119,7 +120,7 @@ const ChatPage = () => {
             {error && (
               <div className="alert alert-warning chat-alert" role="alert">
                 <span className="alert-icon" aria-hidden="true">
-                  !
+                  <Icon name="alert" size={17} />
                 </span>
                 <span>{error}</span>
                 <button
@@ -141,7 +142,7 @@ const ChatPage = () => {
               {messages.length === 0 ? (
                 <div className="empty-state chat-empty">
                   <span className="empty-state-icon" aria-hidden="true">
-                    💬
+                    <Icon name="chat" size={20} />
                   </span>
                   <span>
                     <strong>No messages yet.</strong> Send a message below to start the
@@ -183,7 +184,7 @@ const ChatPage = () => {
                 disabled={!newMessage.trim()}
                 aria-label="Send message"
               >
-                Send
+                <Icon name="send" size={16} /> Send
               </button>
             </form>
           </>

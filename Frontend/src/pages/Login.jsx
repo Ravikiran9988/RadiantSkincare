@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
+import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import './Login.css';
 
 const Login = () => {
@@ -45,7 +46,7 @@ const Login = () => {
       } else {
         setError('Login failed. Please try again.');
       }
-    } catch (err) {
+    } catch {
       setError('Network error. Please try again.');
     } finally {
       setSubmitting(false);
@@ -57,7 +58,7 @@ const Login = () => {
       <div className="auth-card auth-card--login">
         <div className="auth-header">
           <span className="auth-mark" aria-hidden="true">
-            ✦
+            <BrandSparkle size={24} />
           </span>
           <h1>Welcome back</h1>
           <p>Login to Radiant Skincare and continue your glow journey.</p>
@@ -66,7 +67,7 @@ const Login = () => {
         {successMessage && !error && (
           <div className="alert alert-success" role="status">
             <span className="alert-icon" aria-hidden="true">
-              ✓
+              <Icon name="checkCircle" size={17} />
             </span>
             <span>{successMessage}</span>
           </div>
@@ -75,7 +76,7 @@ const Login = () => {
         {error && (
           <div className="alert alert-error" role="alert">
             <span className="alert-icon" aria-hidden="true">
-              !
+              <Icon name="alert" size={17} />
             </span>
             <span>{error}</span>
           </div>

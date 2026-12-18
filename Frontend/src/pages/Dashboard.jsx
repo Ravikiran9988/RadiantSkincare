@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import Modal from '../components/Modal.jsx';
+import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import './Dashboard.css';
 
 function Dashboard() {
@@ -308,13 +309,15 @@ function Dashboard() {
       <div className="dashboard-container">
         <header className="dashboard-hero">
           <div>
-            <span className="eyebrow">Your skin space</span>
+            <span className="eyebrow">
+              <BrandSparkle size={13} /> Your skin space
+            </span>
             <h1>Welcome, {displayName}!</h1>
             <p>Get customized skincare insights and tools.</p>
           </div>
           <div className="dashboard-hero-actions">
             <Link to="/profile" className="btn btn-secondary btn-sm">
-              Profile &amp; settings
+              <Icon name="user" size={15} /> Profile &amp; settings
             </Link>
             <Link to="/consultation" className="btn btn-primary btn-sm">
               Chat with a doctor
@@ -325,7 +328,7 @@ function Dashboard() {
         {dashboardError && (
           <div className="alert alert-warning dashboard-alert" role="alert">
             <span className="alert-icon" aria-hidden="true">
-              !
+              <Icon name="alert" size={17} />
             </span>
             <span>{dashboardError}</span>
             <button
@@ -341,7 +344,7 @@ function Dashboard() {
         <section className="stats-grid" aria-label="Dashboard overview">
           <div className="stat-card">
             <span className="stat-icon" aria-hidden="true">
-              📊
+              <Icon name="chart" size={21} />
             </span>
             <div>
               <p className="stat-label">Analyses saved</p>
@@ -350,7 +353,7 @@ function Dashboard() {
           </div>
           <div className="stat-card">
             <span className="stat-icon stat-icon--pink" aria-hidden="true">
-              ✅
+              <Icon name="checkCircle" size={21} />
             </span>
             <div>
               <p className="stat-label">Routine progress</p>
@@ -361,7 +364,7 @@ function Dashboard() {
           </div>
           <div className="stat-card">
             <span className="stat-icon stat-icon--green" aria-hidden="true">
-              🌤️
+              <Icon name="cloudSun" size={21} />
             </span>
             <div>
               <p className="stat-label">Weather picks</p>
@@ -371,8 +374,8 @@ function Dashboard() {
             </div>
           </div>
           <div className="stat-card">
-            <span className="stat-icon" aria-hidden="true">
-              🌟
+            <span className="stat-icon stat-icon--pink" aria-hidden="true">
+              <Icon name="sparkle" size={21} />
             </span>
             <div>
               <p className="stat-label">Latest insight</p>
@@ -402,7 +405,7 @@ function Dashboard() {
                   </p>
                 </div>
                 <span className="card-icon" aria-hidden="true">
-                  🔍
+                  <Icon name="scan" size={22} />
                 </span>
               </div>
 
@@ -465,7 +468,7 @@ function Dashboard() {
                 {formError && (
                   <div className="alert alert-error" role="alert">
                     <span className="alert-icon" aria-hidden="true">
-                      !
+                      <Icon name="alert" size={17} />
                     </span>
                     <span>{formError}</span>
                   </div>
@@ -491,7 +494,7 @@ function Dashboard() {
                   aria-live="polite"
                 >
                   <span className="alert-icon" aria-hidden="true">
-                    {resultType === 'error' ? '!' : '✓'}
+                    <Icon name={resultType === 'error' ? 'alert' : 'checkCircle'} size={18} />
                   </span>
                   <div className="result-content">
                     <strong>Analysis result</strong>
@@ -506,7 +509,7 @@ function Dashboard() {
                             className="btn btn-secondary btn-sm"
                             onClick={copyToClipboard}
                           >
-                            Copy
+                            <Icon name="copy" size={14} /> Copy
                           </button>
                           {copySuccess && (
                             <span className="copy-success" role="status">
@@ -522,7 +525,7 @@ function Dashboard() {
                 !loading && (
                   <div className="empty-state dashboard-empty">
                     <span className="empty-state-icon" aria-hidden="true">
-                      ✨
+                      <Icon name="sparkle" size={20} />
                     </span>
                     <span>
                       <strong>Your next insight will appear here.</strong> Add a photo and concerns
@@ -545,7 +548,7 @@ function Dashboard() {
                   </p>
                 </div>
                 <span className="card-icon card-icon--pink" aria-hidden="true">
-                  🌿
+                  <Icon name="leaf" size={22} />
                 </span>
               </div>
 
@@ -597,7 +600,7 @@ function Dashboard() {
                 {productError && (
                   <div className="alert alert-error" role="alert">
                     <span className="alert-icon" aria-hidden="true">
-                      !
+                      <Icon name="alert" size={17} />
                     </span>
                     <span>{productError}</span>
                   </div>
@@ -639,7 +642,7 @@ function Dashboard() {
               ) : (
                 <div className="empty-state dashboard-empty">
                   <span className="empty-state-icon" aria-hidden="true">
-                    🌿
+                    <Icon name="leaf" size={20} />
                   </span>
                   <span>
                     <strong>No recommendation yet.</strong> Select your skin concern and skin type
@@ -663,7 +666,7 @@ function Dashboard() {
                   </p>
                 </div>
                 <span className="card-icon" aria-hidden="true">
-                  ✅
+                  <Icon name="checkCircle" size={22} />
                 </span>
               </div>
 
@@ -674,7 +677,7 @@ function Dashboard() {
               ) : routineChecklist.length === 0 ? (
                 <div className="empty-state">
                   <span className="empty-state-icon" aria-hidden="true">
-                    🧴
+                    <Icon name="bottle" size={20} />
                   </span>
                   <span>
                     <strong>No routine yet.</strong> Complete your first skin analysis to build your
@@ -724,7 +727,7 @@ function Dashboard() {
                   <p className="card-subtitle">Climate-aware care for today.</p>
                 </div>
                 <span className="card-icon card-icon--pink" aria-hidden="true">
-                  🌤️
+                  <Icon name="cloudSun" size={22} />
                 </span>
               </div>
 
@@ -794,7 +797,7 @@ function Dashboard() {
                   <p className="card-subtitle">Your saved insights over time.</p>
                 </div>
                 <span className="card-icon" aria-hidden="true">
-                  🗂️
+                  <Icon name="history" size={22} />
                 </span>
               </div>
 
@@ -805,7 +808,7 @@ function Dashboard() {
               ) : analysisHistory.length === 0 ? (
                 <div className="empty-state">
                   <span className="empty-state-icon" aria-hidden="true">
-                    ✨
+                    <Icon name="sparkle" size={20} />
                   </span>
                   <span>
                     <strong>No analyses yet.</strong> Upload a photo above to start your history.
@@ -836,7 +839,7 @@ function Dashboard() {
                   <p className="card-subtitle">Manage your profile and password.</p>
                 </div>
                 <span className="card-icon" aria-hidden="true">
-                  ⚙️
+                  <Icon name="settings" size={22} />
                 </span>
               </div>
               <button

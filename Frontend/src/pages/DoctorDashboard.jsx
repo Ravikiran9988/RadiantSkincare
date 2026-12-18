@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import './DoctorDashboard.css';
 
 const DoctorDashboard = () => {
@@ -72,19 +73,21 @@ const DoctorDashboard = () => {
       <div className="doctor-dashboard-container">
         <header className="doctor-hero">
           <div>
-            <span className="eyebrow">Doctor workspace</span>
+            <span className="eyebrow">
+              <BrandSparkle size={13} /> Doctor workspace
+            </span>
             <h1>Welcome to Your Dashboard, Dr. {doctorName}</h1>
             <p>Review your profile and connect with patients in upcoming consultations.</p>
           </div>
           <Link to="/" className="btn btn-secondary btn-sm">
-            Back to home
+            <Icon name="arrowLeft" size={15} /> Back to home
           </Link>
         </header>
 
         {error && (
           <div className="alert alert-error doctor-alert" role="alert">
             <span className="alert-icon" aria-hidden="true">
-              !
+              <Icon name="alert" size={17} />
             </span>
             <span>{error}</span>
             <button
@@ -117,7 +120,9 @@ const DoctorDashboard = () => {
                 </div>
 
                 <div className="doctor-details">
-                  <span className="eyebrow">Your profile</span>
+                  <span className="eyebrow">
+                    <BrandSparkle size={12} /> Your profile
+                  </span>
                   <h2 id="doctor-profile-title">{doctor.name}</h2>
 
                   <div className="doctor-meta">
@@ -162,14 +167,14 @@ const DoctorDashboard = () => {
                   </p>
                 </div>
                 <span className="card-icon" aria-hidden="true">
-                  💬
+                  <Icon name="chat" size={22} />
                 </span>
               </div>
 
               {consultations.length === 0 ? (
                 <div className="empty-state">
                   <span className="empty-state-icon" aria-hidden="true">
-                    📅
+                    <Icon name="calendar" size={20} />
                   </span>
                   <span>
                     <strong>No consultations scheduled at the moment.</strong> When a patient books
@@ -200,7 +205,7 @@ const DoctorDashboard = () => {
                           <p className="consultation-patient">{patientName}</p>
                           <p className="consultation-concern">{concern}</p>
                           <p className="consultation-date">
-                            <span aria-hidden="true">🗓</span> {dateLabel}
+                            <Icon name="calendar" size={13} /> {dateLabel}
                           </p>
                         </div>
                         <button
@@ -208,7 +213,7 @@ const DoctorDashboard = () => {
                           onClick={() => navigate(`/chat/${c._id}`)}
                           className="btn btn-primary btn-sm chat-btn"
                         >
-                          Start Chat
+                          Start Chat <Icon name="arrowRight" size={15} />
                         </button>
                       </li>
                     );

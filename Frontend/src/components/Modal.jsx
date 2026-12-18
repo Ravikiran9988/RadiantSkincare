@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { Icon } from './GlowIcon.jsx';
 
 /**
  * Accessible modal dialog built on the shared .modal-* design system classes.
@@ -48,7 +49,7 @@ const Modal = ({ isOpen, onClose, title, children, closeLabel = 'Close dialog' }
           aria-label={closeLabel}
           data-modal-close
         >
-          ✕
+          <Icon name="close" size={18} />
         </button>
         {title && (
           <div className="modal-header">

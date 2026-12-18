@@ -4,8 +4,10 @@
 
 .doctor-dashboard-page {
   min-height: calc(100vh - var(--navbar-height));
-  padding: clamp(1.5rem, 4vw, 2.75rem) 0;
-  background: var(--gradient-canvas);
+  padding: clamp(1.75rem, 4vw, 2.75rem) 0 clamp(2.5rem, 5vw, 4rem);
+  background:
+    radial-gradient(45% 40% at 94% 0%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0) 70%),
+    var(--gradient-canvas);
 }
 
 .doctor-dashboard-container {
@@ -33,6 +35,8 @@
 .doctor-hero h1 {
   margin: 0 0 var(--space-2);
   font-size: clamp(1.6rem, 3.6vw, var(--font-size-2xl));
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.03em;
   color: var(--color-heading);
 }
 
@@ -55,6 +59,9 @@
   display: flex;
   align-items: center;
   gap: clamp(1.25rem, 4vw, var(--space-8));
+  background: linear-gradient(180deg, #ffffff 0%, #fdfcff 100%);
+  border-color: rgba(226, 232, 240, 0.9);
+  box-shadow: var(--shadow-card);
 }
 
 .doctor-avatar-container {
@@ -92,6 +99,8 @@
 .doctor-details h2 {
   margin: 0 0 var(--space-3);
   font-size: clamp(1.35rem, 3vw, var(--font-size-xl));
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.02em;
   color: var(--color-heading);
 }
 
@@ -135,6 +144,12 @@
 }
 
 /* ---------- Consultations ---------- */
+.consultations-section {
+  background: linear-gradient(180deg, #ffffff 0%, #fdfcff 100%);
+  border-color: rgba(226, 232, 240, 0.9);
+  box-shadow: var(--shadow-card);
+}
+
 .consultations-section .card-header {
   margin-bottom: var(--space-5);
 }
@@ -156,11 +171,12 @@
   background: var(--color-surface-subtle);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
 }
 
 .consultation-item:hover {
   border-color: rgba(107, 70, 193, 0.3);
+  background: var(--color-surface);
   box-shadow: var(--shadow-sm);
 }
 
@@ -172,6 +188,7 @@
   height: 46px;
   border-radius: var(--radius-full);
   background: var(--color-primary-soft);
+  box-shadow: inset 0 0 0 1px rgba(107, 70, 193, 0.14);
   color: var(--color-primary-hover);
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-bold);
@@ -197,9 +214,16 @@
 }
 
 .consultation-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   margin: 0;
   color: var(--color-muted);
   font-size: var(--font-size-xs);
+}
+
+.consultation-date .icon {
+  color: var(--color-primary);
 }
 
 .chat-btn {

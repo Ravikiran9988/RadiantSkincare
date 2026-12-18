@@ -1,19 +1,4 @@
-/* Login page accents — all base styles come from the design system. */
-.auth-card--login {
-  overflow: hidden;
-}
-
-.auth-card--login::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: var(--space-6);
-  right: var(--space-6);
-  height: 4px;
-  border-radius: 0 0 var(--radius-full) var(--radius-full);
-  background: var(--gradient-brand);
-}
-
+/* Login page accents - top brand hairline comes from the shared auth card. */
 .auth-card--login .alert {
   margin-bottom: var(--space-5);
 }

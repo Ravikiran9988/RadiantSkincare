@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { BrandSparkle, Icon } from "./GlowIcon.jsx";
 import "../styles.css";
 
 const Footer = () => {
@@ -12,12 +13,12 @@ const Footer = () => {
           <div className="footer-brand">
             <Link to="/" className="logo" aria-label="Radiant Skincare — Home">
               <span className="logo-mark" aria-hidden="true">
-                ✦
+                <BrandSparkle size={20} />
               </span>
               Radiant<span className="logo-accent">Skincare</span>
             </Link>
             <p className="footer-text">
-              Stay beautiful with smart skincare powered by AI ✨ Personalized insights, gentle
+              Stay beautiful with smart skincare powered by AI. Personalized insights, gentle
               product picks and routines that fit your day.
             </p>
           </div>
@@ -60,7 +61,7 @@ const Footer = () => {
                 rel="noreferrer noopener"
                 aria-label="Radiant Skincare on Facebook"
               >
-                f
+                <Icon name="facebook" size={18} />
               </a>
               <a
                 href="https://www.instagram.com"
@@ -68,7 +69,7 @@ const Footer = () => {
                 rel="noreferrer noopener"
                 aria-label="Radiant Skincare on Instagram"
               >
-                ig
+                <Icon name="instagram" size={18} />
               </a>
               <a
                 href="https://twitter.com"
@@ -76,7 +77,7 @@ const Footer = () => {
                 rel="noreferrer noopener"
                 aria-label="Radiant Skincare on Twitter"
               >
-                x
+                <Icon name="xSocial" size={18} />
               </a>
             </div>
           </div>

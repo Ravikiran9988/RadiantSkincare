@@ -30,7 +30,7 @@ enterprise SaaS tool. The interface should feel:
 | --- | --- |
 | Typeface | **Poppins** (Google Fonts in `Frontend/index.html`) |
 | Signature line | **"Glow with AI"** |
-| Logo | Brand mark (`✦` in a purple-to-magenta rounded square) + "Radiant" in purple and "Skincare" in pink |
+| Logo | Brand mark (custom SVG brand sparkle in a purple-to-magenta rounded square) + "Radiant" in purple and "Skincare" in pink |
 | Atmosphere | Lavender, soft pink and blush-pink backgrounds; white cards; rounded corners |
 | Primary action | Purple-to-magenta gradient pill button with white text |
 | Tone | Friendly, concise, encouraging, never alarming or overly medical |
@@ -64,6 +64,7 @@ and are imported before the global stylesheet in `Frontend/src/main.jsx`. Use
 | `--color-pink-hover` | `#D53F8C` | Pink hover |
 | `--color-pink-strong` | `#A63B8F` | Gradient end for contrast-safe primary buttons |
 | `--color-pink-soft` | `#FDF2F8` | Pink-tinted chips, icon tiles |
+| `--color-pink-ink` | `#9D2C6B` | High-contrast pink text on soft pink chips |
 | `--color-surface` | `#FFFFFF` | Cards, nav, inputs, modal |
 | `--color-surface-subtle` | `#FBFCFE` | Nested panels, list rows |
 | `--color-border` | `#E2E8F0` | Default borders and dividers |
@@ -105,7 +106,11 @@ and are imported before the global stylesheet in `Frontend/src/main.jsx`. Use
 | `--gradient-hero` | `linear-gradient(155deg, #FFF1F2 0%, #FDE2E4 46%, #E6E6FA 100%)` | Hero, auth shell, content page hero |
 | `--gradient-canvas` | `linear-gradient(135deg, #F7FAFC 0%, #E6E6FA 100%)` | Body and app page backgrounds |
 | `--gradient-footer` | `linear-gradient(180deg, #FFF5F7 0%, #F5F0FB 100%)` | Footer wash |
-| `--gradient-text` | `linear-gradient(115deg, #6B46C1 0%, #B13A94 55%, #EC4899 100%)` | Select display headings only |
+| `--gradient-spotlight` | `linear-gradient(145deg, #F3EFFC 0%, #FDF2F8 100%)` | Soft tinted panels and icon-tile washes |
+| `--gradient-scan` | `linear-gradient(150deg, #FFF1F2 0%, #EDE9FE 54%, #E6E6FA 100%)` | Illustration backdrops (hero stage, product thumbs) |
+
+Display headings keep a single solid colour (`.hero-accent` uses `--color-primary`
+with a pink marker underline); do not use gradient-filled text.
 
 **Contrast rule:** all interactive buttons with white text use either
 `--gradient-brand` / `--gradient-brand-hover` or a solid token whose white-text
@@ -152,7 +157,7 @@ Use token steps for gaps and padding. Fluid section padding uses
 | Token group | Values |
 | --- | --- |
 | Radii | `--radius-xs` 6px · `sm` 10px · `md` 14px · `lg` 18px · `xl` 24px · `2xl` 32px · `full` 9999px |
-| Shadows | `--shadow-xs` subtle 1px · `sm` 2px/8px · `md` 8px/24px · `lg` 16px/40px · `brand` purple glow · `pink` pink glow · `focus` 4px purple ring |
+| Shadows | `--shadow-xs` subtle 1px · `sm` 2px/8px · `md` 8px/24px · `lg` 16px/40px · `card` soft card lift · `float` layered floating card · `brand` purple glow · `pink` pink glow · `focus` 4px purple ring |
 | Transitions | `--transition-fast` 150ms ease · `base` 220ms ease · `slow` 320ms ease |
 | Layers | navbar 1000 · dropdown 1100 · modal 1200 · toast 1300 |
 
@@ -246,8 +251,10 @@ leak across routes.
 - `.card-title` and `.card-subtitle` establish the standard heading hierarchy.
 - `.card-hover` adds a subtle lift/border highlight for interactive-feeling
   content cards (catalog items, value cards).
-- `.icon-badge` is a 40–48px rounded-square emoji tile with purple or pink soft
-  background.
+- `.icon-badge` is a 40–52px rounded-square SVG icon tile (purple default,
+  `--pink` or `--green` tone) with a soft tinted gradient background.
+- Content cards use white or near-white surfaces with `--shadow-card`; hover
+  states lift gently and deepen the border rather than adding top accent bars.
 
 ### 4.4 Alerts, Badges & Chips
 
@@ -311,7 +318,34 @@ Every data-driven view must implement these explicitly:
 - Error loading history shows a warning alert with Retry, while still allowing
   new messages to be sent.
 
-### 4.9 Footer
+### 4.10 Iconography & illustration
+
+All UI iconography comes from [`Frontend/src/components/GlowIcon.jsx`](Frontend/src/components/GlowIcon.jsx).
+Do not use emoji, symbol characters or text glyphs as icons anywhere in the UI.
+
+- **`BrandSparkle`**: the signature four-point sparkle mark used in the navbar,
+  footer, auth marks, eyebrow pills, hero title, quote mark and CTA ornaments.
+- **`Icon`**: one coherent 24×24 rounded-stroke SVG family (`strokeWidth` 1.8
+  default) — sparkle, scan, leaf, sun, shield, chat, lock, user, stethoscope,
+  clipboard, calendar, chart, checkCircle, cloudSun, history, settings, search,
+  copy, arrowRight, arrowLeft, menu, close, mail, bulb, alert, check, drop,
+  heart, target, eye, clock, upload, info, bottle, send, facebook, instagram,
+  xSocial.
+- **`ProductGlyph`**: hand-drawn 120×120 product packaging illustrations with
+  eight variants — `cleanser`, `moisturizer`, `sunscreen`, `mist`, `cream`,
+  `lipbalm`, `mattifying`, `daily` — coloured via `tone` (`purple`, `pink`,
+  `green`) inheriting `currentColor`.
+- Decorative icons and illustrations are `aria-hidden="true"` /
+  `focusable="false"`; pass `title` to `Icon`/`BrandSparkle` when the icon
+  carries meaning on its own.
+- Icon sizes are set by the `size` prop and refined per context in CSS
+  (`.eyebrow`, `.card-icon`, `.icon-badge`, `.stat-icon`, `.auth-mark`, `.btn`).
+- Illustrations (hero skin-profile card, floating reminder pills, product
+  thumbnails, analysis preview) use `.hero-stage` / `.product-thumb` /
+  `.catalog-thumb` backdrops from `--gradient-scan` and stay inside the light
+  lavender/soft-pink brand palette.
+
+### 4.11 Footer
 
 Three-part footer on the soft gradient wash: brand summary, Explore links,
 Support links and social icon links. Collapses to two columns at ≤820px and one
@@ -323,7 +357,7 @@ column at ≤560px. Copyright year is dynamic.
 
 | Route | Shell / pattern | Notes |
 | --- | --- | --- |
-| `/` | Hero + feature cards + 3-step how-it-works + analysis preview + product discovery + trust panel + gradient CTA | Preserves "Glow with AI", primary CTA routes logged-in users to `/dashboard` and guests to `/login` with `redirectAfterLogin` |
+| `/` | Hero with layered glow stage and skin-profile card + feature cards + connected 3-step timeline + illustrated analysis preview + product discovery with `ProductGlyph` thumbnails + trust panel + gradient CTA | Preserves "Glow with AI", primary CTA routes logged-in users to `/dashboard` and guests to `/login` with `redirectAfterLogin` |
 | `/about` | `page-hero` + highlights + story/quote split + values grid + CTA banner | Uses shared `.page-shell`, `.page-cta`, `.content-disclaimer` |
 | `/products` | `page-hero` + accessible filter chips + responsive catalog grid + empty state + CTA | Client-side filtering by concern and skin type; matches product names used in dashboard weather/recommendation logic |
 | `/ai-consultation` | Two-column form + guidance sidebar | Quick-concern chips fill the textarea; preserves placeholder AI response behaviour until backend endpoint is wired |
@@ -371,8 +405,8 @@ Target: **WCAG 2.2 AA** for semantics, keyboard operation, contrast and focus.
 
 ### Names, states & feedback
 
-- Decorative icons/emoji in visual tiles use `aria-hidden="true"`; meaningful
-  icons carry accessible labels.
+- Decorative icons and illustrations (`GlowIcon` SVG components) use
+  `aria-hidden="true"`; meaningful icons carry accessible labels or `title`.
 - Active nav links expose `aria-current="page"`; toggle buttons expose
   `aria-expanded` / `aria-pressed`.
 - Errors use `role="alert"`; success/status content uses `role="status"` or
@@ -426,6 +460,7 @@ Target: **WCAG 2.2 AA** for semantics, keyboard operation, contrast and focus.
 | Entry point importing tokens + global styles | `Frontend/src/main.jsx` |
 | App shell: skip link, `<main>`, all routes | `Frontend/src/App.jsx` |
 | Route guards | `Frontend/src/Routes/PrivateRoute.jsx`, `DoctorPrivateRoute.jsx`, `ChatPrivateRoute.jsx` |
+| Brand sparkle, icon family & product glyphs | `Frontend/src/components/GlowIcon.jsx` |
 | Reusable modal | `Frontend/src/components/Modal.jsx` |
 | Navbar / Footer | `Frontend/src/components/Navbar.jsx`, `Footer.jsx` |
 | Homepage | `Frontend/src/components/Herosection.jsx`, `HeroSection.css` |
@@ -473,14 +508,21 @@ Before considering a frontend change complete:
   history update, product recommendation, routine checklist toggle, manual
   climate, profile update toast, consultation booking navigation, doctor
   dashboard profile/consultations, doctor chat room loading and message sending.
+- `impeccable detect --json Frontend/src Frontend/index.html` reports no
+  findings (no gradient text, no accent stripes, no glyph hacks).
+- `npm run lint` has no errors in app source (the standalone
+  `scripts/validateProducts.js` script still uses Node `process` without an ESLint
+  env declaration).
 - Manual visual review confirms brand identity: Poppins, lavender/soft-pink
   atmosphere, white rounded cards, purple→magenta primary actions, "Glow with
   AI", no dark AI theme, no palette drift.
 
 ### Tooling note
 
-The Impeccable design skill was not available in this environment (no
-`SKILL.md` and not listed in the skill catalog), so this system was implemented
-using the repository's original V1 identity plus standard design-system and
-WCAG 2.2 accessibility practices. All checks above were run with the local Vite
-production build and headless Chromium via `playwright-core`.
+The Impeccable design skill is installed globally at
+`~/.config/opencode/skills/impeccable` and used for this refinement pass
+(`impeccable context`, `detect` and its craft/polish guidance). This system
+keeps the repository's original V1 identity and WCAG 2.2 accessibility
+practices. All checks above were run with the local Vite production build and
+headless Chromium via `playwright-core` (27 route/viewport screenshots, 20
+interaction checks, zero overflow/a11y/console errors).

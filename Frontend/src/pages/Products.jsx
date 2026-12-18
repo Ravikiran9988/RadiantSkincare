@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { BrandSparkle, Icon, ProductGlyph } from '../components/GlowIcon.jsx';
 import './ContentPages.css';
 
 const products = [
@@ -9,7 +10,7 @@ const products = [
     concerns: ['Daily care', 'Sensitivity'],
     skinTypes: ['Dry', 'Normal', 'Sensitive'],
     description: 'A soft, low-foam cleanser that removes daily buildup without stripping your skin barrier.',
-    icon: '🧴',
+    variant: 'cleanser',
     tone: 'purple',
   },
   {
@@ -18,7 +19,7 @@ const products = [
     concerns: ['Acne', 'Oiliness'],
     skinTypes: ['Oily', 'Combination', 'Acne-prone'],
     description: 'Lightweight hydration that keeps skin comfortable without a heavy or greasy finish.',
-    icon: '💧',
+    variant: 'moisturizer',
     tone: 'pink',
   },
   {
@@ -27,7 +28,7 @@ const products = [
     concerns: ['Sun protection', 'Dark spots'],
     skinTypes: ['All skin types'],
     description: 'Broad-spectrum daily protection with a smooth, non-greasy finish.',
-    icon: '☀️',
+    variant: 'sunscreen',
     tone: 'green',
   },
   {
@@ -36,7 +37,7 @@ const products = [
     concerns: ['Dryness', 'Dullness'],
     skinTypes: ['Dry', 'Normal', 'Sensitive'],
     description: 'A refreshing mist for quick hydration at home or on the go.',
-    icon: '💦',
+    variant: 'mist',
     tone: 'purple',
   },
   {
@@ -45,7 +46,7 @@ const products = [
     concerns: ['Dryness', 'Barrier care'],
     skinTypes: ['Dry', 'Normal'],
     description: 'A rich, comforting cream made for dry skin and cold-weather days.',
-    icon: '🌙',
+    variant: 'cream',
     tone: 'pink',
   },
   {
@@ -54,7 +55,7 @@ const products = [
     concerns: ['Sun protection', 'Dryness'],
     skinTypes: ['All skin types'],
     description: 'A nourishing balm with SPF to keep lips soft, soothed and protected.',
-    icon: '💋',
+    variant: 'lipbalm',
     tone: 'green',
   },
   {
@@ -63,7 +64,7 @@ const products = [
     concerns: ['Oiliness', 'Sun protection'],
     skinTypes: ['Oily', 'Combination'],
     description: 'A mattifying daily sunscreen designed for shine-prone skin.',
-    icon: '🛡️',
+    variant: 'mattifying',
     tone: 'purple',
   },
   {
@@ -72,7 +73,7 @@ const products = [
     concerns: ['Daily care', 'Dryness', 'Sensitivity'],
     skinTypes: ['Normal', 'Dry', 'Combination'],
     description: 'A balanced everyday moisturizer for soft, calm and comfortable skin.',
-    icon: '🌸',
+    variant: 'daily',
     tone: 'pink',
   },
 ];
@@ -121,7 +122,9 @@ function Products() {
     <div className="content-page">
       <div className="page-shell">
         <header className="page-hero">
-          <span className="eyebrow">Product discovery</span>
+          <span className="eyebrow">
+            <BrandSparkle size={13} /> Product discovery
+          </span>
           <h1>Our Products</h1>
           <p>
             Explore a curated collection of skincare products recommended by our AI based on your
@@ -185,7 +188,7 @@ function Products() {
         {filteredProducts.length === 0 ? (
           <div className="empty-state catalog-empty">
             <span className="empty-state-icon" aria-hidden="true">
-              🔍
+              <Icon name="search" size={20} />
             </span>
             <span>
               <strong>No products match those filters.</strong> Try a different concern or skin
@@ -200,7 +203,7 @@ function Products() {
             {filteredProducts.map((product) => (
               <article key={product.name} className="card card-hover catalog-card">
                 <div className={`catalog-thumb catalog-thumb--${product.tone}`} aria-hidden="true">
-                  <span>{product.icon}</span>
+                  <ProductGlyph variant={product.variant} tone={product.tone} />
                 </div>
                 <div className="catalog-body">
                   <div className="catalog-heading">
@@ -228,7 +231,10 @@ function Products() {
         )}
 
         <section className="page-cta" aria-labelledby="products-cta-title">
-          <div>
+          <span className="page-cta-ornament" aria-hidden="true">
+            <BrandSparkle size={52} />
+          </span>
+          <div className="page-cta-copy">
             <h2 id="products-cta-title">Want picks tailored to you?</h2>
             <p>
               Use the product recommendation tool in your dashboard for matches based on your exact
@@ -237,7 +243,7 @@ function Products() {
           </div>
           <div className="page-cta-actions">
             <Link to="/dashboard" className="btn btn-light">
-              Get personalized picks
+              Get personalized picks <Icon name="arrowRight" size={17} />
             </Link>
             <Link to="/ai-consultation" className="btn btn-on-brand">
               Try AI consultation
@@ -246,9 +252,11 @@ function Products() {
         </section>
 
         <p className="content-disclaimer">
-          <span aria-hidden="true">💡</span>
-          Product suggestions are for general skincare education. Always patch test new products
-          and consult a professional for persistent skin concerns.
+          <Icon name="bulb" size={15} />
+          <span>
+            Product suggestions are for general skincare education. Always patch test new products
+            and consult a professional for persistent skin concerns.
+          </span>
         </p>
       </div>
     </div>

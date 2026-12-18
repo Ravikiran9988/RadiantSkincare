@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import './Profile.css';
 
 function Profile() {
@@ -126,9 +127,11 @@ function Profile() {
       <div className="profile-container">
         <header className="profile-header">
           <Link to="/dashboard" className="back-link">
-            <span aria-hidden="true">←</span> Back to Dashboard
+            <Icon name="arrowLeft" size={16} /> Back to Dashboard
           </Link>
-          <span className="eyebrow">Account</span>
+          <span className="eyebrow">
+            <BrandSparkle size={13} /> Account
+          </span>
           <h1>My Profile</h1>
           <p>Update your personal details and keep your account secure.</p>
         </header>
@@ -149,7 +152,7 @@ function Profile() {
                   <p className="card-subtitle">Your name and email used across Radiant Skincare.</p>
                 </div>
                 <span className="card-icon" aria-hidden="true">
-                  👤
+                  <Icon name="user" size={22} />
                 </span>
               </div>
 
@@ -210,7 +213,7 @@ function Profile() {
                   <p className="card-subtitle">Choose a strong password you do not use elsewhere.</p>
                 </div>
                 <span className="card-icon card-icon--pink" aria-hidden="true">
-                  🔒
+                  <Icon name="lock" size={22} />
                 </span>
               </div>
 

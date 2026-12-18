@@ -1,29 +1,48 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import './ContentPages.css';
 
 const values = [
   {
-    icon: '🎯',
+    icon: 'target',
+    tone: 'purple',
     title: 'Personal, not generic',
     text: 'Guidance is shaped around your skin type, concerns and daily climate — not one-size-fits-all advice.',
   },
   {
-    icon: '🧠',
+    icon: 'bulb',
+    tone: 'pink',
     title: 'Clarity over complexity',
     text: 'We turn skin data into calm, readable insights so you always know what to focus on next.',
   },
   {
-    icon: '🔒',
+    icon: 'lock',
+    tone: 'green',
     title: 'Care with privacy',
     text: 'Your photos and personal details are treated with respect and used only to support your skin journey.',
   },
 ];
 
 const highlights = [
-  { icon: '🔍', label: 'AI skin analysis', detail: 'Understand likely concerns from a photo and description.' },
-  { icon: '🌿', label: 'Smart product picks', detail: 'Match products to your skin type and needs.' },
-  { icon: '💬', label: 'Doctor support', detail: 'Book a consultation and chat when you want expert input.' },
+  {
+    icon: 'scan',
+    tone: 'purple',
+    label: 'AI skin analysis',
+    detail: 'Understand likely concerns from a photo and description.',
+  },
+  {
+    icon: 'leaf',
+    tone: 'pink',
+    label: 'Smart product picks',
+    detail: 'Match products to your skin type and needs.',
+  },
+  {
+    icon: 'chat',
+    tone: 'green',
+    label: 'Doctor support',
+    detail: 'Book a consultation and chat when you want expert input.',
+  },
 ];
 
 function About() {
@@ -31,7 +50,9 @@ function About() {
     <div className="content-page">
       <div className="page-shell">
         <header className="page-hero">
-          <span className="eyebrow">About Radiant Skincare</span>
+          <span className="eyebrow">
+            <BrandSparkle size={13} /> About Radiant Skincare
+          </span>
           <h1>Skincare that understands you</h1>
           <p>
             Radiant Skincare is dedicated to helping you understand your skin through AI insights.
@@ -41,9 +62,9 @@ function About() {
 
         <section className="about-highlights" aria-label="What Radiant Skincare offers">
           {highlights.map((item) => (
-            <div key={item.label} className="card about-highlight">
-              <span className="icon-badge" aria-hidden="true">
-                {item.icon}
+            <div key={item.label} className="card card-hover about-highlight">
+              <span className={`icon-badge icon-badge--${item.tone}`} aria-hidden="true">
+                <Icon name={item.icon} size={23} />
               </span>
               <h2>{item.label}</h2>
               <p>{item.detail}</p>
@@ -53,7 +74,9 @@ function About() {
 
         <section className="about-split" aria-labelledby="story-title">
           <div className="about-story card">
-            <span className="eyebrow">Our story</span>
+            <span className="eyebrow">
+              <BrandSparkle size={13} /> Our story
+            </span>
             <h2 id="story-title">A friendlier way to care for your skin</h2>
             <p>
               Skincare advice can feel overwhelming — endless products, conflicting tips and
@@ -69,7 +92,7 @@ function About() {
             </p>
             <div className="about-story-actions">
               <Link to="/ai-consultation" className="btn btn-primary">
-                Start an AI consultation
+                Start an AI consultation <Icon name="arrowRight" size={17} />
               </Link>
               <Link to="/products" className="btn btn-secondary">
                 Explore products
@@ -78,7 +101,9 @@ function About() {
           </div>
 
           <div className="about-quote" aria-hidden="true">
-            <span className="about-quote-mark">✦</span>
+            <span className="about-quote-mark">
+              <BrandSparkle size={22} />
+            </span>
             <p>“Smart skincare should feel simple, gentle and made for you.”</p>
             <span className="about-quote-brand">Radiant Skincare</span>
           </div>
@@ -86,15 +111,17 @@ function About() {
 
         <section className="about-values" aria-labelledby="values-title">
           <div className="section-intro">
-            <span className="eyebrow">What we believe</span>
+            <span className="eyebrow">
+              <BrandSparkle size={13} /> What we believe
+            </span>
             <h2 id="values-title">Our values</h2>
             <p>Everything we build starts with care, clarity and respect for your skin.</p>
           </div>
           <div className="value-grid">
             {values.map((value) => (
               <article key={value.title} className="card card-hover value-card">
-                <span className="icon-badge icon-badge--pink" aria-hidden="true">
-                  {value.icon}
+                <span className={`icon-badge icon-badge--${value.tone}`} aria-hidden="true">
+                  <Icon name={value.icon} size={23} />
                 </span>
                 <h3>{value.title}</h3>
                 <p>{value.text}</p>
@@ -104,7 +131,10 @@ function About() {
         </section>
 
         <section className="page-cta" aria-labelledby="about-cta-title">
-          <div>
+          <span className="page-cta-ornament" aria-hidden="true">
+            <BrandSparkle size={52} />
+          </span>
+          <div className="page-cta-copy">
             <h2 id="about-cta-title">Ready to start your glow journey?</h2>
             <p>Discover personalized insights and gentle product picks in moments.</p>
           </div>
@@ -119,9 +149,11 @@ function About() {
         </section>
 
         <p className="content-disclaimer">
-          <span aria-hidden="true">💡</span>
-          Radiant Skincare provides educational skincare guidance and is not a substitute for
-          professional medical advice, diagnosis or treatment.
+          <Icon name="bulb" size={15} />
+          <span>
+            Radiant Skincare provides educational skincare guidance and is not a substitute for
+            professional medical advice, diagnosis or treatment.
+          </span>
         </p>
       </div>
     </div>
