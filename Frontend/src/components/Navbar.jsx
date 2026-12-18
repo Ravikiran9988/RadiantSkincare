@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import '../styles.css';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [user, setUser] = useState(null);
   const [doctor, setDoctor] = useState(null);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const toggleMenu = () => setIsOpen((prev) => !prev);
+  const closeMenu = () => setIsOpen(false);
 
   const fetchProfile = async () => {
     const token = localStorage.getItem('token');
@@ -20,7 +21,7 @@ const Navbar = () => {
           headers: { Authorization: `Bearer ${token}` },
         });
         const data = await res.json();
-        if (data.username) {
+        if (res.ok && data.username) {
           setUser(data);
           setDoctor(null);
           return;
@@ -32,7 +33,7 @@ const Navbar = () => {
           headers: { Authorization: `Bearer ${doctorToken}` },
         });
         const data = await res.json();
-        if (data.name) {
+        if (res.ok && data.name) {
           setDoctor(data);
           setUser(null);
           return;
@@ -61,83 +62,132 @@ const Navbar = () => {
     };
   }, []);
 
+  // Close the mobile menu whenever the route changes.
+  useEffect(() => {
+    setIsOpen(false);
+  }, [location.pathname]);
+
+  // Close the mobile menu with Escape.
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setIsOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen]);
+
   const handleLogout = () => {
     localStorage.clear();
     setUser(null);
     setDoctor(null);
     window.dispatchEvent(new Event('storage'));
+    closeMenu();
     navigate('/');
   };
 
-  const renderUserGreeting = () => {
+  const renderGreeting = () => {
     if (user) {
       return (
-        <span
-          className="welcome-text cursor-pointer font-medium hover:underline"
+        <button
+          type="button"
+          className="nav-user"
           onClick={() => navigate('/dashboard')}
+          aria-label={`Go to ${user.username}'s dashboard`}
         >
-          Welcome, {user.username}
-        </span>
-      );
-    } else if (doctor) {
-      return (
-        <span
-          className="welcome-text cursor-pointer font-medium hover:underline"
-          onClick={() => navigate('/doctor/dashboard')}
-        >
-          Dr. {doctor.name}
-        </span>
+          <span aria-hidden="true">✦</span>
+          <span>Hi, {user.username}</span>
+        </button>
       );
     }
+
+    if (doctor) {
+      return (
+        <button
+          type="button"
+          className="nav-user"
+          onClick={() => navigate('/doctor/dashboard')}
+          aria-label={`Go to Dr. ${doctor.name}'s dashboard`}
+        >
+          <span aria-hidden="true">✚</span>
+          <span>Dr. {doctor.name}</span>
+        </button>
+      );
+    }
+
     return null;
   };
 
-  // Add this function to force an update when the user logs in
-  const handleLoginSuccess = () => {
-    fetchProfile(); // Ensure this is called after login
-  };
+  const navLinkClass = ({ isActive }) => `nav-link${isActive ? ' active' : ''}`;
 
   return (
-    <nav className="navbar shadow-md">
-      <div className="navbar-container">
-        <Link to="/" className="logo brand-name">
-          Radiant<span>Skincare</span>
+    <header className="navbar">
+      <nav className="navbar-container" aria-label="Primary navigation">
+        <Link to="/" className="logo" aria-label="Radiant Skincare — Home" onClick={closeMenu}>
+          <span className="logo-mark" aria-hidden="true">
+            ✦
+          </span>
+          Radiant<span className="logo-accent">Skincare</span>
         </Link>
 
-        <div className="menu-icon" onClick={toggleMenu}>
-          <div className={isOpen ? 'bar rotate' : 'bar'} />
-          <div className={isOpen ? 'bar hide' : 'bar'} />
-          <div className={isOpen ? 'bar rotate-reverse' : 'bar'} />
-        </div>
+        <button
+          type="button"
+          className="menu-toggle"
+          onClick={toggleMenu}
+          aria-expanded={isOpen}
+          aria-controls="primary-navigation"
+          aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
+        >
+          {isOpen ? (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          )}
+        </button>
 
-        <div className={`nav-links ${isOpen ? 'active' : ''}`}>
-          <Link to="/">Home</Link>
-          <Link to="/Consultation">Chat With Doctor</Link>
-          <Link to="/products">Products</Link>
-          <Link to="/about">About</Link>
+        <div id="primary-navigation" className={`nav-links${isOpen ? ' open' : ''}`}>
+          <NavLink to="/" end className={navLinkClass} onClick={closeMenu}>
+            Home
+          </NavLink>
+          <NavLink to="/ai-consultation" className={navLinkClass} onClick={closeMenu}>
+            AI Consultation
+          </NavLink>
+          <NavLink to="/consultation" className={navLinkClass} onClick={closeMenu}>
+            Chat With Doctor
+          </NavLink>
+          <NavLink to="/products" className={navLinkClass} onClick={closeMenu}>
+            Products
+          </NavLink>
+          <NavLink to="/about" className={navLinkClass} onClick={closeMenu}>
+            About
+          </NavLink>
 
           <div className="nav-buttons">
-            {(user || doctor) ? (
+            {user || doctor ? (
               <>
-                {renderUserGreeting()}
-                <button className="btn logout-btn" onClick={handleLogout}>
+                {renderGreeting()}
+                <button type="button" className="btn btn-secondary btn-sm" onClick={handleLogout}>
                   Logout
                 </button>
               </>
             ) : (
               <>
-                <Link to="/login" className="btn login-btn">
+                <Link to="/login" className="btn btn-secondary btn-sm" onClick={closeMenu}>
                   Login
                 </Link>
-                <Link to="/register" className="btn register-btn">
+                <Link to="/register" className="btn btn-primary btn-sm" onClick={closeMenu}>
                   Register
                 </Link>
               </>
             )}
           </div>
         </div>
-      </div>
-    </nav>
+      </nav>
+    </header>
   );
 };
 

@@ -8,11 +8,11 @@ const checklistItemSchema = new mongoose.Schema({
 const dashboardDataSchema = new mongoose.Schema({
   userId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
+    ref: 'User1',
     required: true,
     unique: true,
   },
   routineChecklist: [checklistItemSchema],
 });
 
-module.exports = mongoose.model('DashboardData', dashboardDataSchema);
+module.exports = mongoose.models.DashboardData || mongoose.model('DashboardData', dashboardDataSchema);

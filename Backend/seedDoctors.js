@@ -1,130 +1,82 @@
 const mongoose = require('mongoose');
-require('dotenv').config();
-const Doctor = require('./models/Doctor'); // adjust path if needed
+const dotenv = require('dotenv');
+const Doctor = require('./models/Doctor');
 
-const doctors = [
+dotenv.config();
+
+const DEFAULT_AVATAR =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" rx="40" fill="#FCE7F3"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="26" fill="#6B46C1">MD</text></svg>'
+  );
+
+const seedPassword = process.env.SEED_DOCTOR_PASSWORD;
+if (!seedPassword || seedPassword.length < 8) {
+  console.error('❌ SEED_DOCTOR_PASSWORD (min 8 chars) environment variable is required.');
+  process.exit(1);
+}
+
+const doctorProfiles = [
   {
-    title: 'Dr.',
-    name: 'Aarti Sharma',
-    avatar: 'https://i.imgur.com/aarti-avatar.jpg',
-    specialization: 'Dermatologist - Acne & Scars',
+    name: 'Dr. Aarti Rao',
+    specialization: 'Acne, Rosacea & Inflammatory Conditions',
     experience: '12 years',
     languages: ['English', 'Hindi'],
     email: 'aarti@radiantskin.in',
-    password: 'aarti123',
   },
   {
-    title: 'Dr.',
-    name: 'Ravi Teja Reddy',
-    avatar: 'https://i.imgur.com/raviteja-avatar.jpg',
-    specialization: 'Skincare & Cosmetology',
+    name: 'Dr. Kabir Mehta',
+    specialization: 'Eczema, Sensitivity & Barrier Repair',
     experience: '9 years',
-    languages: ['English', 'Telugu'],
-    email: 'raviteja@radiantskin.in',
-    password: 'raviteja123',
+    languages: ['English', 'Gujarati', 'Hindi'],
+    email: 'kabir@radiantskin.in',
   },
   {
-    title: 'Dr.',
-    name: 'Nisha Gupta',
-    avatar: 'https://i.imgur.com/nisha-avatar.jpg',
-    specialization: 'Pigmentation & Anti-Aging',
-    experience: '10 years',
-    languages: ['Hindi', 'English'],
-    email: 'nisha@radiantskin.in',
-    password: 'nisha123',
-  },
-  {
-    title: 'Dr.',
-    name: 'Vinay Kumar',
-    avatar: 'https://i.imgur.com/vinay-avatar.jpg',
-    specialization: 'Pediatric Skincare',
-    experience: '8 years',
-    languages: ['Telugu', 'English'],
-    email: 'vinay@radiantskin.in',
-    password: 'vinay123',
-  },
-  {
-    title: 'Dr.',
-    name: 'Sneha Rani',
-    avatar: 'https://i.imgur.com/sneha-avatar.jpg',
-    specialization: 'Eczema & Psoriasis Specialist',
-    experience: '14 years',
-    languages: ['Hindi', 'English', 'Telugu'],
-    email: 'sneha@radiantskin.in',
-    password: 'sneha123',
-  },
-  {
-    title: 'Dr.',
-    name: 'Arjun Deshmukh',
-    avatar: 'https://i.imgur.com/arjun-avatar.jpg',
-    specialization: 'Cosmetic Dermatology',
-    experience: '11 years',
-    languages: ['Hindi', 'English'],
-    email: 'arjun@radiantskin.in',
-    password: 'arjun123',
-  },
-  {
-    title: 'Dr.',
-    name: 'Meena Iyer',
-    avatar: 'https://i.imgur.com/meena-avatar.jpg',
-    specialization: 'Skincare for Women',
-    experience: '15 years',
-    languages: ['English', 'Telugu'],
-    email: 'meena@radiantskin.in',
-    password: 'meena123',
-  },
-  {
-    title: 'Dr.',
-    name: 'Prakash Naidu',
-    avatar: 'https://i.imgur.com/prakash-avatar.jpg',
-    specialization: 'Acne & Sun Damage',
-    experience: '13 years',
-    languages: ['Telugu', 'Hindi', 'English'],
-    email: 'prakash@radiantskin.in',
-    password: 'prakash123',
-  },
-  {
-    title: 'Dr.',
-    name: 'Pooja Joshi',
-    avatar: 'https://i.imgur.com/pooja-avatar.jpg',
-    specialization: 'Laser Skincare Treatments',
+    name: 'Dr. Sneha Iyer',
+    specialization: 'Pigmentation, Melasma & Brightening',
     experience: '7 years',
-    languages: ['English', 'Hindi'],
-    email: 'pooja@radiantskin.in',
-    password: 'pooja123',
+    languages: ['English', 'Tamil'],
+    email: 'sneha@radiantskin.in',
   },
   {
-    title: 'Dr.',
-    name: 'Kiran Babu',
-    avatar: 'https://i.imgur.com/kiran-avatar.jpg',
-    specialization: 'Clinical Dermatology',
+    name: 'Dr. Rohan Verma',
+    specialization: 'Psoriasis & Chronic Scalp Care',
+    experience: '11 years',
+    languages: ['English', 'Hindi', 'Punjabi'],
+    email: 'rohan@radiantskin.in',
+  },
+  {
+    name: 'Dr. Nidhi Kulkarni',
+    specialization: 'Pediatric & Sensitive Dermatology',
     experience: '10 years',
-    languages: ['English', 'Telugu'],
-    email: 'kiran@radiantskin.in',
-    password: 'kiran123',
+    languages: ['English', 'Marathi'],
+    email: 'nidhi@radiantskin.in',
   },
 ];
 
-const seedDoctors = async () => {
-  try {
-    await mongoose.connect(process.env.MONGO_URI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
-
-    await Doctor.deleteMany(); // Optional: clears existing doctors
-
-    for (let doc of doctors) {
-      const newDoc = new Doctor(doc);
-      await newDoc.save(); // Password hashing via pre-save hook
-    }
-
-    console.log('✅ Doctors seeded successfully!');
-    process.exit();
-  } catch (err) {
-    console.error('❌ Error seeding doctors:', err);
+async function seedDoctors() {
+  if (!process.env.MONGO_URI) {
+    console.error('❌ MONGO_URI environment variable is required.');
     process.exit(1);
   }
-};
+
+  try {
+    await mongoose.connect(process.env.MONGO_URI);
+    await Doctor.deleteMany({});
+    await Doctor.create(
+      doctorProfiles.map((doc) => ({
+        ...doc,
+        avatar: DEFAULT_AVATAR,
+        password: seedPassword,
+      }))
+    );
+    console.log(`✅ Seeded ${doctorProfiles.length} doctor profiles.`);
+  } catch (err) {
+    console.error('❌ Error seeding doctors:', err.message);
+    process.exitCode = 1;
+  } finally {
+    await mongoose.connection.close();
+  }
+}
 
 seedDoctors();

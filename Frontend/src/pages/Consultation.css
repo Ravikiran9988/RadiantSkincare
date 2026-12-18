@@ -1,0 +1,102 @@
+/* ============================================================
+   Radiant Skincare — Consultation booking page
+   ============================================================ */
+
+.consultation-booking-page {
+  min-height: calc(100vh - var(--navbar-height));
+  background: var(--gradient-hero);
+}
+
+.booking-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.booking-card {
+  padding: clamp(1.25rem, 3.5vw, var(--space-8));
+}
+
+.booking-alert {
+  margin-bottom: var(--space-5);
+}
+
+.booking-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.booking-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.booking-form .btn {
+  align-self: flex-start;
+}
+
+.booking-aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.booking-aside .icon-badge {
+  margin-bottom: var(--space-3);
+}
+
+.booking-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.booking-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--color-body);
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+}
+
+.booking-list li::before {
+  content: '✓';
+  flex-shrink: 0;
+  color: var(--color-primary);
+  font-weight: var(--font-weight-bold);
+}
+
+.booking-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+@media (max-width: 900px) {
+  .booking-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .booking-aside {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .booking-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .booking-form .btn {
+    width: 100%;
+  }
+}

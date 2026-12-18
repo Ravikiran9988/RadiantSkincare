@@ -1,46 +1,19 @@
-body {
-    background: linear-gradient(to right, #fff5f8, #ffe4e8);
-    font-family: 'Poppins', sans-serif;
-  }
-  
-  .form-container {
-    background: white;
-    padding: 30px;
-    border-radius: 12px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-    width: 350px;
-    text-align: center;
-    margin: 100px auto;
-  }
-  
-  .input-field {
-    width: 100%;
-    padding: 10px;
-    margin-top: 10px;
-    border: 1px solid #ccc;
-    border-radius: 8px;
-  }
-  
-  .btn {
-    width: 100%;
-    padding: 10px;
-    background: #ff4f7b;
-    color: white;
-    font-size: 16px;
-    border: none;
-    border-radius: 8px;
-    margin-top: 15px;
-    cursor: pointer;
-    transition: 0.3s;
-  }
-  
-  .btn:hover {
-    background: #ff2e5f;
-  }
-  
-  .toggle-text {
-    color: #ff4f7b;
-    cursor: pointer;
-    font-weight: bold;
-  }
-  
+/* Login page accents — all base styles come from the design system. */
+.auth-card--login {
+  overflow: hidden;
+}
+
+.auth-card--login::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: var(--space-6);
+  right: var(--space-6);
+  height: 4px;
+  border-radius: 0 0 var(--radius-full) var(--radius-full);
+  background: var(--gradient-brand);
+}
+
+.auth-card--login .alert {
+  margin-bottom: var(--space-5);
+}

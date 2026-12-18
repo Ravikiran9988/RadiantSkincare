@@ -1,57 +1,73 @@
+const fs = require('fs');
 const express = require('express');
-const multer = require('multer');
-const path = require('path');
 const router = express.Router();
-const verifyToken = require('../middleware/auth');
+const auth = require('../middleware/auth');
+const { upload, hasValidImageMagicBytes } = require('../middleware/upload');
 const UserSubmission = require('../models/submission');
+const User = require('../models/User1');
 
-// ✅ Multer config
-const storage = multer.diskStorage({
-  destination: './uploads',
-  filename: (req, file, cb) => {
-    cb(null, Date.now() + '-' + file.originalname);
-  }
-});
-const upload = multer({ storage });
-
-// ✅ Recommendation logic
 function generateRecommendations(skinType, skinIssues) {
-  let tips = '';
-
-  if (skinType === 'Oily') tips += 'Use a gel-based cleanser. ';
-  if (skinType === 'Dry') tips += 'Use a hydrating cream cleanser. ';
-  if (skinType === 'Combination') tips += 'Use a balancing cleanser. ';
-  if (skinType === 'Sensitive') tips += 'Use fragrance-free products. ';
-
-  const issues = skinIssues.toLowerCase();
-  if (issues.includes('acne')) tips += 'Include salicylic acid. ';
-  if (issues.includes('redness')) tips += 'Try niacinamide. ';
-  if (issues.includes('pigmentation')) tips += 'Use vitamin C. ';
-
-  return tips.trim();
+  const issues = String(skinIssues || '').toLowerCase();
+  if (issues.includes('acne')) {
+    return 'Gentle salicylic acid cleanser and lightweight oil-free moisturizer.';
+  }
+  if (issues.includes('dry') || String(skinType || '').toLowerCase() === 'dry') {
+    return 'Hyaluronic acid serum paired with a ceramide barrier moisturizer.';
+  }
+  if (issues.includes('dark') || issues.includes('pigment')) {
+    return 'Vitamin C serum in the morning and broad-spectrum SPF 50+.';
+  }
+  return 'Daily gentle cleanser, barrier moisturizer, and broad-spectrum sunscreen.';
 }
 
-// ✅ POST /api/submit - Submit skin data
-router.post('/', verifyToken, upload.single('image'), async (req, res) => {
-  const { skinType, skinIssues } = req.body;
-  const imagePath = req.file ? req.file.path : null;
+// POST /api/submit
+router.post('/', auth, upload.single('image'), async (req, res) => {
+  const skinType = typeof req.body?.skinType === 'string' ? req.body.skinType.trim() : '';
+  const skinIssues = typeof req.body?.skinIssues === 'string' ? req.body.skinIssues.trim() : '';
+
+  if (!skinType || !skinIssues) {
+    if (req.file?.path) await fs.promises.unlink(req.file.path).catch(() => {});
+    return res.status(400).json({ message: 'skinType and skinIssues are required' });
+  }
 
   try {
-    const Disease = generateRecommendations(skinType, skinIssues);
+    if (req.file) {
+      const buf = await fs.promises.readFile(req.file.path);
+      if (!hasValidImageMagicBytes(buf)) {
+        await fs.promises.unlink(req.file.path).catch(() => {});
+        return res.status(400).json({ message: 'Invalid image file content' });
+      }
+    }
 
-    const submission = new UserSubmission({
+    const disease = generateRecommendations(skinType, skinIssues);
+
+    const newSubmission = await UserSubmission.create({
       userId: req.user.id,
       skinType,
       skinIssues,
-      imagePath,
-      Disease
+      imagePath: req.file ? req.file.filename : '',
+      Disease: disease,
     });
 
-    await submission.save();
-    res.status(200).json({ message: 'Submission saved', Disease });
+    await User.findByIdAndUpdate(req.user.id, {
+      $push: {
+        analysisHistory: {
+          $each: [{ skinType, skinIssues, result: disease, source: 'submission', date: new Date() }],
+          $position: 0,
+        },
+      },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Submission saved',
+      Disease: newSubmission.Disease,
+      disease: newSubmission.Disease,
+    });
   } catch (err) {
-    console.error('Submission Error:', err);
-    res.status(500).json({ message: 'Submission failed' });
+    if (req.file?.path) await fs.promises.unlink(req.file.path).catch(() => {});
+    console.error('Submission error:', err.message);
+    return res.status(500).json({ message: 'Submission failed' });
   }
 });
 

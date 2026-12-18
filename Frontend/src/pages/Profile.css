@@ -1,77 +1,92 @@
+/* ============================================================
+   Radiant Skincare — Profile page (scoped)
+   ============================================================ */
+
+.profile-page {
+  min-height: calc(100vh - var(--navbar-height));
+  padding: clamp(1.5rem, 4vw, 2.75rem) 0;
+  background: var(--gradient-canvas);
+}
 
 .profile-container {
-  max-width: 600px;
-  margin: 40px auto;
-  padding: 20px;
-  background-color: #fdfdfd;
-  border-radius: 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-}
-
-h2 {
-  text-align: center;
-  margin-bottom: 30px;
-  color: #333;
-}
-
-.profile-section,
-.password-section {
-  margin-bottom: 30px;
-}
-
-h3 {
-  margin-bottom: 15px;
-  color: #555;
-}
-
-label {
-  display: block;
-  margin-bottom: 15px;
-  color: #444;
-  font-weight: 500;
-}
-
-input {
   width: 100%;
-  padding: 10px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-  font-size: 15px;
-  margin-top: 5px;
-  box-sizing: border-box;
-  transition: border-color 0.2s ease;
+  max-width: var(--container-md);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2rem);
 }
 
-input:focus {
-  border-color: #4caf50;
-  outline: none;
+.profile-header {
+  margin-bottom: var(--space-6);
 }
 
-button {
-  padding: 10px 20px;
-  background-color: #4caf50;
-  border: none;
-  border-radius: 8px;
-  color: white;
-  font-size: 16px;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
 }
 
-button:hover {
-  background-color: #45a049;
+.back-link:hover {
+  color: var(--color-primary-hover);
+  text-decoration: underline;
 }
 
-.back-button {
-  text-align: center;
-  margin-top: 20px;
+.profile-header .eyebrow {
+  margin-bottom: var(--space-3);
 }
 
-.back-button button {
-  background-color: #555;
+.profile-header h1 {
+  margin: 0 0 var(--space-2);
+  font-size: clamp(1.75rem, 4vw, var(--font-size-2xl));
+  color: var(--color-heading);
 }
 
-.back-button button:hover {
-  background-color: #333;
+.profile-header p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-base);
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.profile-card {
+  min-width: 0;
+}
+
+.profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.profile-form .btn {
+  align-self: flex-start;
+  margin-top: var(--space-1);
+}
+
+.profile-header .back-link {
+  display: flex;
+  width: fit-content;
+  margin-bottom: var(--space-5);
+}
+
+@media (max-width: 760px) {
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .profile-form .btn {
+    width: 100%;
+  }
 }

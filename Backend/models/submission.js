@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const submissionSchema = new mongoose.Schema({
   userId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'User'
+    ref: 'User1'
   },
   skinType: {
     type: String,
@@ -26,4 +26,4 @@ const submissionSchema = new mongoose.Schema({
   }
 });
 
-module.exports = mongoose.model('UserSubmission', submissionSchema);
+module.exports = mongoose.models.UserSubmission || mongoose.model('UserSubmission', submissionSchema);

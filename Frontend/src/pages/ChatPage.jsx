@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import io from 'socket.io-client';
 import './ChatPage.css';
 
@@ -7,27 +7,41 @@ import './ChatPage.css';
 const socket = io('http://localhost:5000');
 
 const ChatPage = () => {
-  const { consultationId } = useParams(); // Get the consultation ID from URL params
-  const navigate = useNavigate();
+  const { consultationId } = useParams();
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
-  const [patientName, setPatientName] = useState('');
-  const [doctorName, setDoctorName] = useState('Dr. Test'); // Replace with actual doctor data
+  const [error, setError] = useState('');
+  const [patientName, setPatientName] = useState('Patient');
+  const [reloadKey, setReloadKey] = useState(0);
+  const messagesContainerRef = useRef(null);
+  const doctorToken = localStorage.getItem('doctorToken');
 
   useEffect(() => {
+    let active = true;
+
     const fetchMessages = async () => {
+      setLoading(true);
+      setError('');
       try {
-        const token = localStorage.getItem('doctorToken');
-        const res = await fetch(`http://localhost:5000/api/consultation/${consultationId}/messages`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await fetch(
+          `http://localhost:5000/api/consultation/${consultationId}/messages`,
+          {
+            headers: { Authorization: `Bearer ${doctorToken}` },
+          }
+        );
+        if (!res.ok) throw new Error('Failed to load messages');
         const data = await res.json();
-        setMessages(data.messages);
-        setPatientName(data.patientName); // Assuming this is returned from API
-        setLoading(false);
+        if (!active) return;
+        setMessages(Array.isArray(data.messages) ? data.messages : []);
+        setPatientName(data.patientName || 'Patient');
       } catch (err) {
-        console.error("Error fetching messages:", err);
+        console.error('Error fetching messages:', err);
+        if (active) {
+          setError('We could not load this conversation. You can still send a message below.');
+        }
+      } finally {
+        if (active) setLoading(false);
       }
     };
 
@@ -40,51 +54,140 @@ const ChatPage = () => {
     });
 
     return () => {
+      active = false;
       socket.off('new-message');
       socket.emit('leave-room', consultationId);
     };
-  }, [consultationId]);
+  }, [consultationId, doctorToken, reloadKey]);
 
-  const handleSendMessage = () => {
-    if (newMessage.trim()) {
-      const message = {
-        sender: 'doctor',
-        content: newMessage,
-        time: new Date().toLocaleString(),
-      };
+  useEffect(() => {
+    const container = messagesContainerRef.current;
+    if (container) {
+      container.scrollTop = container.scrollHeight;
+    }
+  }, [messages, loading]);
 
-      socket.emit('send-message', { consultationId, message });
+  const handleSendMessage = (e) => {
+    if (e) e.preventDefault();
+    if (!newMessage.trim()) return;
 
-      setMessages((prevMessages) => [...prevMessages, message]);
-      setNewMessage('');
+    const message = {
+      sender: 'doctor',
+      content: newMessage.trim(),
+      time: new Date().toLocaleString(),
+    };
+
+    socket.emit('send-message', { consultationId, message });
+    setMessages((prevMessages) => [...prevMessages, message]);
+    setNewMessage('');
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      handleSendMessage(e);
     }
   };
 
-  if (loading) return <div className="loading">Loading chat...</div>;
-
   return (
-    <div className="chat-container">
-      <header className="chat-header">
-        <h1>Chat with {patientName}</h1>
-      </header>
-
-      <div className="chat-messages">
-        {messages.map((msg, index) => (
-          <div key={index} className={`message ${msg.sender}`}>
-            <p>{msg.content}</p>
-            <span>{msg.time}</span>
+    <div className="chat-page">
+      <div className="chat-container">
+        <header className="chat-header">
+          <div className="chat-peer">
+            <span className="chat-peer-avatar" aria-hidden="true">
+              {patientName.charAt(0).toUpperCase()}
+            </span>
+            <div>
+              <h1>Chat with {patientName}</h1>
+              <p className="chat-header-sub">Private consultation chat</p>
+            </div>
           </div>
-        ))}
-      </div>
+          <Link
+            to={doctorToken ? '/doctor/dashboard' : '/consultation'}
+            className="btn btn-secondary btn-sm"
+          >
+            ← {doctorToken ? 'Dashboard' : 'Consultations'}
+          </Link>
+        </header>
 
-      <div className="chat-input">
-        <input
-          type="text"
-          value={newMessage}
-          onChange={(e) => setNewMessage(e.target.value)}
-          placeholder="Type your message..."
-        />
-        <button onClick={handleSendMessage}>Send</button>
+        {loading ? (
+          <div className="chat-state" role="status">
+            <span className="spinner" aria-hidden="true" />
+            Loading chat…
+          </div>
+        ) : (
+          <>
+            {error && (
+              <div className="alert alert-warning chat-alert" role="alert">
+                <span className="alert-icon" aria-hidden="true">
+                  !
+                </span>
+                <span>{error}</span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setReloadKey((key) => key + 1)}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+
+            <div
+              ref={messagesContainerRef}
+              className="chat-messages"
+              aria-live="polite"
+              aria-label="Chat messages"
+            >
+              {messages.length === 0 ? (
+                <div className="empty-state chat-empty">
+                  <span className="empty-state-icon" aria-hidden="true">
+                    💬
+                  </span>
+                  <span>
+                    <strong>No messages yet.</strong> Send a message below to start the
+                    conversation.
+                  </span>
+                </div>
+              ) : (
+                messages.map((msg, index) => {
+                  const isDoctor = msg.sender === 'doctor';
+                  return (
+                    <div
+                      key={index}
+                      className={`chat-message ${isDoctor ? 'chat-message--doctor' : 'chat-message--patient'}`}
+                    >
+                      <p>{msg.content}</p>
+                      {msg.time && <span className="chat-message-time">{msg.time}</span>}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <form className="chat-input" onSubmit={handleSendMessage}>
+              <label className="sr-only" htmlFor="chat-message-input">
+                Type your message
+              </label>
+              <input
+                id="chat-message-input"
+                type="text"
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Type your message..."
+                autoComplete="off"
+              />
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={!newMessage.trim()}
+                aria-label="Send message"
+              >
+                Send
+              </button>
+            </form>
+          </>
+        )}
       </div>
     </div>
   );

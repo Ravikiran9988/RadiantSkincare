@@ -12,6 +12,7 @@ import AIConsultation from "./components/AIConsultation.jsx";
 import Profile from "./pages/Profile.jsx";
 import PrivateRoute from "./Routes/PrivateRoute.jsx";
 import DoctorPrivateRoute from "./Routes/DoctorPrivateRoute.jsx";
+import ChatPrivateRoute from "./Routes/ChatPrivateRoute.jsx";
 import Footer from "./components/Footer.jsx";
 import Consultation from "./pages/Consultation.jsx";
 import ChatPage from "./pages/ChatPage.jsx";
@@ -23,65 +24,70 @@ import "react-toastify/dist/ReactToastify.css";
 function App() {
   return (
     <Router>
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
       <Navbar />
 
-      <Routes>
-        {/* Public Routes */}
-        <Route path="/" element={<HeroSection />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<RegisterWithOTP />} />
-        <Route path="/verify-otp" element={<VerifyOTP />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/products" element={<Products />} />
-        <Route path="/ai-consultation" element={<AIConsultation />} />
+      <main id="main-content">
+        <Routes>
+          {/* Public Routes */}
+          <Route path="/" element={<HeroSection />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<RegisterWithOTP />} />
+          <Route path="/verify-otp" element={<VerifyOTP />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/products" element={<Products />} />
+          <Route path="/ai-consultation" element={<AIConsultation />} />
 
-        {/* Doctor Public Route */}
-        <Route path="/doctor-login" element={<DoctorLogin />} />
+          {/* Doctor Public Route */}
+          <Route path="/doctor-login" element={<DoctorLogin />} />
 
-        {/* User Protected Routes */}
-        <Route
-          path="/dashboard"
-          element={
-            <PrivateRoute>
-              <Dashboard />
-            </PrivateRoute>
-          }
-        />
-        <Route
-          path="/profile"
-          element={
-            <PrivateRoute>
-              <Profile />
-            </PrivateRoute>
-          }
-        />
-        <Route
-          path="/consultation"
-          element={
-            <PrivateRoute>
-              <Consultation />
-            </PrivateRoute>
-          }
-        />
-        <Route
-          path="/chat/:consultationId"
-          element={
-            <PrivateRoute>
-              <ChatPage />
-            </PrivateRoute>
-          }
-        />
+          {/* User Protected Routes */}
+          <Route
+            path="/dashboard"
+            element={
+              <PrivateRoute>
+                <Dashboard />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <PrivateRoute>
+                <Profile />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/consultation"
+            element={
+              <PrivateRoute>
+                <Consultation />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/chat/:consultationId"
+            element={
+              <ChatPrivateRoute>
+                <ChatPage />
+              </ChatPrivateRoute>
+            }
+          />
 
-        {/* Doctor Protected Route */}
-        <Route
-          path="/doctor/dashboard"
-          element={
-            <DoctorPrivateRoute>
-              <DoctorDashboard />
-            </DoctorPrivateRoute>
-          }
-        />
-      </Routes>
+          {/* Doctor Protected Route */}
+          <Route
+            path="/doctor/dashboard"
+            element={
+              <DoctorPrivateRoute>
+                <DoctorDashboard />
+              </DoctorPrivateRoute>
+            }
+          />
+        </Routes>
+      </main>
 
       <Footer />
       <ToastContainer position="top-right" autoClose={3000} />

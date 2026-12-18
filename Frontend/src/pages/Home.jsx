@@ -1,18 +1,8 @@
 import React from 'react';
-import Navbar from '../components/Navbar';
-import Hero from '../components/Hero';
-import AIConsultation from '../components/AIConsultation';
-import Footer from '../components/Footer';
+import HeroSection from '../components/Herosection';
 
 function Home() {
-  return (
-    <>
-      <Navbar />
-      <Hero />
-      <AIConsultation />
-      <Footer />
-    </>
-  );
+  return <HeroSection />;
 }
 
 export default Home;
