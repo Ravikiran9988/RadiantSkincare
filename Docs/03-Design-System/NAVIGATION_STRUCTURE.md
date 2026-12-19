@@ -12,12 +12,15 @@
 | `Products` | `/products` | Always | Public (Add-to-Routine prompts auth modal if logged out; links to `/intelligence`) |
 | `Product Intel` | `/intelligence` | Always | Public (`optionalAuth` explorer, analyzer, compatibility, compare; Saved tab & Save actions require sign-in) |
 | `Haircare` | `/haircare` | Always | Public (education + guest preview; auth enables saving `HairProfile` & recommendations) |
+| `Discover` | `/discover` | Always | Public (`optionalAuth` daily tip, feed, Ingredient Spotlights, challenges; auth unlocks Save, Dismiss, Join & Achievements) |
 | `My Routine` | `/routines` | Signed-in main nav | Protected via `PrivateRoute` (Today, Builder, Calendar, My Products, Patch Tests, Reminders & History) |
 | `About` | `/about` | Guest only | Public |
 | `Dashboard` (compact primary button) | `/dashboard` | Signed-in only | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
 | Profile avatar (gradient circle; real image only when the API supplies a safe http(s)/root-relative URL, else initials or user icon) | Account dropdown | Signed-in only | Semantic `<button>` with `aria-haspopup="menu"`, `aria-expanded`, `aria-controls` |
 | → `Skincare Plan` | `/skincare-plan` | Signed-in (account menu) | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
 | → `Beauty Journal` | `/journal` | Signed-in (account menu) | Protected via `PrivateRoute` |
+| → `Admin Console` | `/admin` | `admin` / `super_admin` (account menu) | Protected via `PrivateRoute` + live backend RBAC (`requirePermission`) |
+| → `Super-admin` | `/super-admin` | `super_admin` (account menu) | Protected via `PrivateRoute` + live backend `requireRole('super_admin')` |
 | → `My Profile` | `/profile` | Signed-in (account menu) | Protected via `PrivateRoute` |
 | → `Sign out` | `/` (clears session) | Signed-in (account menu) | `POST /api/logout` with current token, then clears `token`, `isLoggedIn`, `username` |
 | `Sign in` | `/login` | Guest only | Public |

@@ -417,6 +417,28 @@ const Navbar = () => {
                         <Icon name="chart" size={16} />
                         <span>Beauty Journal</span>
                       </NavLink>
+                      {(user.role === 'admin' || user.role === 'super_admin') && (
+                        <NavLink
+                          to="/admin"
+                          role="menuitem"
+                          className={menuLinkClass}
+                          onClick={closeMenus}
+                        >
+                          <Icon name="shield" size={16} />
+                          <span>Admin Console</span>
+                        </NavLink>
+                      )}
+                      {user.role === 'super_admin' && (
+                        <NavLink
+                          to="/super-admin"
+                          role="menuitem"
+                          className={menuLinkClass}
+                          onClick={closeMenus}
+                        >
+                          <Icon name="lock" size={16} />
+                          <span>Super-admin</span>
+                        </NavLink>
+                      )}
                       <NavLink
                         to="/profile"
                         role="menuitem"

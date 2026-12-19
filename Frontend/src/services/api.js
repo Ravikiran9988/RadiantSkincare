@@ -277,6 +277,28 @@ export const updateChallengeStatus = (challengeId, status) =>
   api.patch(`/engagement/challenges/${encodeURIComponent(challengeId)}/status`, { status });
 export const getAchievements = () => api.get('/engagement/achievements');
 
+// Admin & Super-admin Workspaces (Task 08A)
+export const getMyAdminPermissions = () => api.get('/admin/me/permissions');
+export const getAdminDashboard = () => api.get('/admin/dashboard');
+export const listAdminUsers = (params) => api.get('/admin/users', { params });
+export const getAdminUserSummary = (id) => api.get(`/admin/users/${encodeURIComponent(id)}`);
+export const suspendOrdinaryUser = (id, reason) =>
+  api.patch(`/admin/users/${encodeURIComponent(id)}/suspend`, { reason });
+export const reactivateOrdinaryUser = (id, reason) =>
+  api.patch(`/admin/users/${encodeURIComponent(id)}/reactivate`, { reason });
+export const getSuperAdminDashboard = () => api.get('/admin/super/dashboard');
+export const listSuperAdmins = (q) =>
+  api.get('/admin/super/admins', { params: q ? { q } : undefined });
+export const provisionAdminAccount = (payload) => api.post('/admin/super/admins', payload);
+export const updateAdminPermissions = (id, permissions) =>
+  api.patch(`/admin/super/admins/${encodeURIComponent(id)}/permissions`, { permissions });
+export const suspendAdminAccount = (id, reason) =>
+  api.patch(`/admin/super/admins/${encodeURIComponent(id)}/suspend`, { reason });
+export const reactivateAdminAccount = (id) =>
+  api.patch(`/admin/super/admins/${encodeURIComponent(id)}/reactivate`);
+export const getRolesAndPermissions = () => api.get('/admin/super/roles');
+export const listAuditLogs = (params) => api.get('/admin/super/audit', { params });
+
 // Legacy unused helpers retained only to avoid breaking external imports during WS 1 transition
 export const getDoctors = () => api.get('/consultation/doctors');
 export const getMyConsultations = () => api.get('/consultation/my');
