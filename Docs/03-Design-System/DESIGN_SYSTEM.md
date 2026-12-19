@@ -25,8 +25,8 @@ RadiantSkincare uses a custom, light, calming V1 design system built with **plai
 | `Frontend/src/pages/Dashboard.css` | 619 | `/dashboard` layout *(contains ~40 unused pre-refactor selectors — see `DESIGN_AUDIT.md`)* |
 | `Frontend/src/pages/Login.css` | 4 | `.auth-card--login .alert` spacing override |
 | `Frontend/src/pages/Profile.css` | 112 | `/profile` two-column grid & back link |
-| `Frontend/src/components/RecommendationCard.css` | — | Task 03A suitability badges, 5-layer tags, conflict/notice boxes |
-| `Frontend/src/pages/SkincarePlan.css` | — | Task 03B `/skincare-plan` responsive AM/PM grid, step disclosures, weather panel, beginner education cards |
+| `Frontend/src/components/RecommendationCard.css` | 174 | Task 03A suitability badges, 5-layer tags, conflict/notice boxes |
+| `Frontend/src/pages/SkincarePlan.css` | 459 | Task 03B `/skincare-plan` responsive AM/PM grid, step disclosures, weather panel, beginner education cards |
 
 ## Companion Design Docs
 

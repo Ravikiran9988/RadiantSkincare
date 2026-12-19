@@ -1,19 +1,17 @@
 # Feature Status Matrix
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (Commit `173547e`)  
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (Branch `feature/task-03b-skincare-plans`, code commit `3e33e6c`)  
 > **Classification Values:** `IMPLEMENTED` · `PARTIALLY_IMPLEMENTED` · `BROKEN` · `MISSING` · `UNVERIFIED` · `DEPRECATED`
 
 ## Summary Counts (Current Active Codebase)
 
-- **Fully `IMPLEMENTED` (verified in source & unit tests):** Core auth/OTP code, JWT route guards, 132-product catalog & matcher, 5-active ingredient guide, AM/PM checklist persistence, history chart, navigation.
-- **`PARTIALLY_IMPLEMENTED`:** Change password (no rate limit/complexity/session revocation), `Profile` (no email change re-verify or account delete), AI Screening (implemented in code, live HF `UNVERIFIED`), Weather Proxy (implemented in code, live OpenWeather `UNVERIFIED`), Beginner Mode (4/8 tips shown), `Modal` (no Tab focus trap).
+- **Fully `IMPLEMENTED` (verified in source & unit tests):** Core auth/OTP/password-reset/email-change/onboarding (Task 01), JWT route guards & RBAC, 132-product catalog & matcher, 5-active ingredient guide, Task 03A deterministic recommendation engine (`/api/recommendations/*`), Task 03B personalized AM/PM skincare plans (`/api/skincare-plan/*`, `/skincare-plan`), usage education & 10 beginner modules, AM/PM checklist persistence, history chart, navigation.
+- **`PARTIALLY_IMPLEMENTED`:** AI Screening (consent & `analysisType` guard added in `9414c3c`; live HF `UNVERIFIED`), Weather Proxy (`weatherCache` bounded to 100, `updatedAt`, `uvIndex: null`, empty `lat`/`lon` fixed; live OpenWeather `UNVERIFIED`), Skin Profile & Assessment models/services (`9414c3c`; full API/UI integration ongoing), Legacy Beginner Mode on `/products` (`4/8` `beginnerTips`), `Modal` (no Tab focus trap).
 - **`BROKEN` / Defective Items Verified in Source:**
-  1. `Backend/utils/sendEmail.js:35` placeholder guard `'your_resend_api_key'` mismatches `Backend/.env.example:9` `'re_your_resend_api_key'`.
-  2. `Backend/routes/ai.js:16` non-string `analysisType` crashes before `try/finally` and leaks temp upload.
-  3. `Backend/routes/dashboardRoutes.js:140` `Number(null)` coerces missing confidence to `0`.
-  4. `Frontend/src/pages/Products.jsx` selecting `Complete Routine` causes `filteredCatalog` (5 routines) to diverge from `recommendedMatches` (normalizes `'Complete Routine'` to `''`).
-  5. `Frontend/src/components/AIConsultation.jsx:310` uses undefined `.badge-success` class.
-  6. `Frontend/src/components/Herosection.jsx:12,28` swaps destination links for AI Skin Analysis (`/dashboard`) and Weather-Aware Routines (`/ai-consultation`), and L298 promises a copy button that does not exist.
+  1. `Backend/routes/dashboardRoutes.js:140` `Number(null)` coerces missing confidence to `0`.
+  2. `Frontend/src/pages/Products.jsx` selecting `Complete Routine` causes `filteredCatalog` (5 routines) to diverge from `recommendedMatches` (normalizes `'Complete Routine'` to `''`).
+  3. `Frontend/src/components/AIConsultation.jsx:310` uses undefined `.badge-success` class.
+  4. `Frontend/src/components/Herosection.jsx:12,28` swaps destination links for AI Skin Analysis (`/dashboard`) and Weather-Aware Routines (`/ai-consultation`), and L298 promises a copy button that does not exist.
 - **`UNVERIFIED` (No live credentials on disk):** Live MongoDB Atlas/local persistence, Resend API delivery, Gmail SMTP fallback, Hugging Face Router Inference (all 4 models), OpenWeatherMap API responses.
 - **`DEPRECATED` (Removed from active tree; historical in tag `v1.0.0`):** Doctor login, Doctor dashboard, Consultation booking, Real-time Socket.IO chat, Python Flask `model1/` (ResNet50), Python Flask `model2/` (RandomForest + unsafe `test.csv`).
 
@@ -35,9 +33,9 @@
 | `RS-012` | Onboarding quiz & beauty prefs | `IMPLEMENTED` | Optional/skippable `/onboarding` saving general beauty/budget/privacy prefs (skin/hair modules deferred). |
 | `RS-013` | Skin Profile model | `PARTIALLY_IMPLEMENTED` | Task 02 models `SkinProfile.js`, `SkinAssessment.js`, and `services/skin/*` exist on branch; API routes still in progress in Task 02. |
 | `RS-014` | Image upload validation | `IMPLEMENTED` | Anchored ext/MIME regex, 5 MB cap, JPEG/PNG/WebP magic bytes (`upload.js`, routes). Ext↔magic-byte match not enforced. |
-| `RS-015` | Photo consent & disclosure | `MISSING` | Short text note only; no explicit consent checkbox or processing modal. |
+| `RS-015` | Photo consent & disclosure | `PARTIALLY_IMPLEMENTED` | Backend `POST /api/ai/analyze-skin` enforces explicit `consentGiven`/`consent`/`consentAccepted` (`ai.js:75-85`, `9414c3c`); verify frontend consent UI in Task 02. |
 | `RS-016` | Image preview & remove control | `PARTIALLY_IMPLEMENTED` | Remove exists in `AIConsultation.jsx`; missing in `Dashboard.jsx` (`fileInputRef` unused); `<img>` click not keyboard-operable. |
-| `RS-017`–`RS-018` | AI skin screening (HF Router) | `PARTIALLY_IMPLEMENTED` / `UNVERIFIED` | Code hardened (`finally` cleanup, retry, no `Math.random()`); `analysisType` bug (`ai.js:16`); live HF endpoint path/models `UNVERIFIED`. |
+| `RS-017`–`RS-018` | AI skin screening (HF Router) | `PARTIALLY_IMPLEMENTED` / `UNVERIFIED` | Code hardened (`finally` cleanup, retry, no `Math.random()`, `analysisType` type guard fixed at `ai.js:66-72`); live HF endpoint path/models `UNVERIFIED`. |
 | `RS-019` | AI explanation summary | `PARTIALLY_IMPLEMENTED` | Safe fallback tested & passes (`api.test.js:89-112`); live LLM endpoint `UNVERIFIED`; `AIConsultation.jsx` swallows errors silently. |
 | `RS-020` | Non-diagnostic disclaimer | `IMPLEMENTED` | Present in `AIConsultation.jsx`, `Dashboard.jsx`, `Products.jsx`, `About.jsx`, `Herosection.jsx`, `llmService.js`. |
 | `RS-022` | Screening → Products handoff | `IMPLEMENTED` | `location.state` passed from `AIConsultation.jsx:372` & `Dashboard.jsx:728`, read in `Products.jsx:54-61`. |
@@ -57,4 +55,4 @@
 | `RS-106` | `Number(null)` confidence bug & `$slice: 50` | `BROKEN` | `dashboardRoutes.js:140` stores `0` for `null`; `submission.js:52` omits `$slice: 50`. |
 | `RS-107`–`RS-140` | Journal, Content, Admin/Super Admin, AI Beauty Assistant | `MISSING` | Planned in WS 11–14. |
 | `RS-141`–`RS-150` | Full hardening, privacy lifecycle, a11y fixes, CI/CD, E2E, launch | `PARTIALLY_IMPLEMENTED` | Helmet/CORS/rate-limit/tests partially present; CI/CD, E2E, account deletion, `Modal` focus trap absent. |
-| *(Legacy V1)* | Doctor login/dashboard, booking, Socket.IO chat, `model1/`, `model2/` | `DEPRECATED` | Removed from active tree (`92036b3`–`5470449`). Unused consultation stubs remain in `Frontend/src/services/api.js:79-83`. |
+| *(Legacy V1)* | Doctor login/dashboard, booking, Socket.IO chat, `model1/`, `model2/` | `DEPRECATED` | Removed from active tree (`92036b3`–`5470449`). Unused consultation stubs remain in `Frontend/src/services/api.js:118-122`. |

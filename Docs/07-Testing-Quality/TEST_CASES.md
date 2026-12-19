@@ -17,11 +17,11 @@
 | TC-011 | AI | Unauthenticated `POST /api/ai/analyze-skin` & `explain-results` | `401` | `[DONE]` |
 | TC-012 | AI | Authenticated `POST /api/ai/analyze-skin` missing image | `400` | `[DONE]` |
 | TC-013 | AI | Spoofed `.jpg` containing non-JPEG bytes | `400`, temp file removed | `PLANNED` |
-| TC-014 | AI | Non-string `analysisType` multipart array | `400`, temp file removed (currently `500` leak!) | `PLANNED` (WS 1) |
+| TC-014 | AI | Non-string `analysisType` multipart array | `400`, temp file removed (type guard added in `ai.js:66-72`, `9414c3c`) | `PLANNED` (add test) |
 | TC-015 | AI | `explain-results` with `HF_TOKEN` unset | `200`, safe non-diagnostic fallback | `[DONE]` |
 | TC-016 | Weather | Unauthenticated `GET /api/weather` | `401` | `[DONE]` |
 | TC-017 | Weather | Missing `OPENWEATHER_API_KEY` | `503` | `[DONE]` |
-| TC-018 | Weather | `?lat=&lon=` empty params | `400` (currently coerces to `0,0`!) | `PLANNED` (WS 1) |
+| TC-018 | Weather | `?lat=&lon=` empty params | `400` (fixed in Task 03B; returns `503` when `OPENWEATHER_API_KEY` unset) | `[DONE]` (key-unset path) |
 | TC-019 | Catalog | `validateProducts.js` (132 items) | Exit `0`, zero violations | `[DONE]` |
 | TC-020 | Recommender | Explicit `Cleanser`, skin-type-only, AI alias, `Not Sure` | All assertions pass | `[DONE]` |
 | TC-021 | Routine | Add product from `/products` preserves existing items | Atomic push, no duplicates | `PLANNED` (E2E) |

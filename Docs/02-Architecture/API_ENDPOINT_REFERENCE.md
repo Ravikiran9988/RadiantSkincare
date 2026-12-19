@@ -1,6 +1,6 @@
 # API Endpoint Reference
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (All 33 mounted routes in `Backend/`)
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (All 41 mounted routes in `Backend/`)
 
 ## Root & Health (`Backend/server.js`)
 
@@ -94,4 +94,4 @@
 
 ## Unused Frontend API Helpers (`Frontend/src/services/api.js`)
 
-The following exported functions point to removed `DEPRECATED` backend routes and must be cleaned up in Workstream 1: `getDoctors`, `getMyConsultations`, `scheduleConsultation`, `getConsultationById`, `fetchConsultationMessages` (plus unused `submitSkinAnalysis` at `L69-72`).
+The following exported functions point to removed `DEPRECATED` backend routes and must be cleaned up in Workstream 1: `getDoctors`, `getMyConsultations`, `scheduleConsultation`, `getConsultationById`, `fetchConsultationMessages` (`L118-122`), plus unused `submitSkinAnalysis` (`L85-88`).
