@@ -114,6 +114,23 @@ export const removeSkincarePlanStep = (stepId) =>
 export const getSkincareEducation = () => api.get('/skincare-plan/education');
 export const getSkincareRoutineDraft = () => api.get('/skincare-plan/routine-draft');
 
+// Hair Intelligence, Hair Profiles & Recommendations (Task 04A)
+export const getHaircareEducation = () => api.get('/haircare/education');
+export const getHaircareQuestionnaire = () => api.get('/haircare/questionnaire');
+export const getHaircareCatalogStatus = () => api.get('/haircare/catalog-status');
+export const previewHairAssessment = (answers) => api.post('/haircare/assessment/preview', { answers });
+export const getHairProfile = () => api.get('/haircare/profile');
+export const createHairProfile = (payload) => api.post('/haircare/profile', payload);
+export const saveHairProfile = (payload) => api.put('/haircare/profile', payload);
+export const updateHairPreferences = (prefs) => api.patch('/haircare/preferences', prefs);
+export const submitHairAssessment = (answers, saveToProfile = true) =>
+  api.post('/haircare/assessment', { answers, saveToProfile });
+export const getHairRecommendations = (params) => api.get('/haircare/recommendations', { params });
+export const generateHairRecommendations = (payload) =>
+  api.post('/haircare/recommendations/generate', payload);
+export const explainHairRecommendation = (category) =>
+  api.get(`/haircare/recommendations/explain/${encodeURIComponent(category)}`);
+
 // Legacy unused helpers retained only to avoid breaking external imports during WS 1 transition
 export const getDoctors = () => api.get('/consultation/doctors');
 export const getMyConsultations = () => api.get('/consultation/my');

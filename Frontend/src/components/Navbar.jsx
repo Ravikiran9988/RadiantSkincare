@@ -128,6 +128,9 @@ const Navbar = () => {
           <NavLink to="/products" className={navLinkClass} onClick={closeMenu}>
             Products
           </NavLink>
+          <NavLink to="/haircare" className={navLinkClass} onClick={closeMenu}>
+            Haircare
+          </NavLink>
           <NavLink to="/dashboard" className={navLinkClass} onClick={closeMenu}>
             Dashboard
           </NavLink>
