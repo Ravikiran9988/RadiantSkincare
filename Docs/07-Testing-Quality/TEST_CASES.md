@@ -1,0 +1,30 @@
+# Test Cases Catalog
+
+> **Status:** `PLANNED` (some covered today — marked `[DONE]`) | **Last Verified:** 2026-12-19
+
+| ID | Domain | Scenario | Expected Result | Status |
+|---|---|---|---|---|
+| TC-001 | Health | `GET /health` | `200 { status: 'healthy', service: 'radiant-skincare-api' }` | `[DONE]` |
+| TC-002 | Auth | `POST /api/register` invalid email | `400` | `[DONE]` |
+| TC-003 | Auth | `POST /api/register` valid new user (mock email) | `201`, hashed pwd + hashed TTL `Otp`, no OTP in body | `PLANNED` |
+| TC-004 | Auth | `POST /api/verify-otp` non-6-digit OTP | `400` | `[DONE]` |
+| TC-005 | Auth | `POST /api/verify-otp` 5 wrong guesses then 6th concurrent | Atomic `429` lock, `Otp` deleted | `PLANNED` |
+| TC-006 | Auth | Refresh `/verify-otp` page | Email retained via `sessionStorage` | `PLANNED` (E2E) |
+| TC-007 | Auth | Login unverified user | `403`, Frontend displays Verify/Resend button | `PLANNED` (E2E) |
+| TC-008 | RBAC | Unauthenticated `GET /api/dashboard/data` | `401` | `[DONE]` |
+| TC-009 | RBAC | `role: 'doctor'` JWT on `GET /api/dashboard/data` | `403` | `[DONE]` |
+| TC-010 | Auth | `PUT /api/user/change-password` brute force | `429` after rate-limit threshold | `PLANNED` (WS 1) |
+| TC-011 | AI | Unauthenticated `POST /api/ai/analyze-skin` & `explain-results` | `401` | `[DONE]` |
+| TC-012 | AI | Authenticated `POST /api/ai/analyze-skin` missing image | `400` | `[DONE]` |
+| TC-013 | AI | Spoofed `.jpg` containing non-JPEG bytes | `400`, temp file removed | `PLANNED` |
+| TC-014 | AI | Non-string `analysisType` multipart array | `400`, temp file removed (currently `500` leak!) | `PLANNED` (WS 1) |
+| TC-015 | AI | `explain-results` with `HF_TOKEN` unset | `200`, safe non-diagnostic fallback | `[DONE]` |
+| TC-016 | Weather | Unauthenticated `GET /api/weather` | `401` | `[DONE]` |
+| TC-017 | Weather | Missing `OPENWEATHER_API_KEY` | `503` | `[DONE]` |
+| TC-018 | Weather | `?lat=&lon=` empty params | `400` (currently coerces to `0,0`!) | `PLANNED` (WS 1) |
+| TC-019 | Catalog | `validateProducts.js` (132 items) | Exit `0`, zero violations | `[DONE]` |
+| TC-020 | Recommender | Explicit `Cleanser`, skin-type-only, AI alias, `Not Sure` | All assertions pass | `[DONE]` |
+| TC-021 | Routine | Add product from `/products` preserves existing items | Atomic push, no duplicates | `PLANNED` (E2E) |
+| TC-022 | History | Save `confidence: null` | Persists `null`, NOT `0` (bug at `dashboardRoutes.js:140`) | `PLANNED` (WS 1) |
+| TC-023 | A11y | Open/Tab/Escape `Modal` | Focus trapped, returns to trigger button | `PLANNED` (WS 15) |
+| TC-024 | Security | Unknown API route | `404 { message: 'API route not found' }` | `[DONE]` |

@@ -10,11 +10,14 @@ const api = axios.create({
   timeout: 20000,
 });
 
-export function clearAuthSession() {
+export function clearAuthSession({ expired = false } = {}) {
   localStorage.removeItem('token');
   localStorage.removeItem('isLoggedIn');
   localStorage.removeItem('username');
   window.dispatchEvent(new Event('storage'));
+  if (expired) {
+    window.dispatchEvent(new CustomEvent('auth:expired'));
+  }
 }
 
 api.interceptors.request.use((config) => {
@@ -31,24 +34,37 @@ api.interceptors.response.use(
     const status = error.response?.status;
     const url = error.config?.url || '';
     const isAuthRoute =
-      url.includes('/login') || url.includes('/register') || url.includes('/verify-otp');
+      url.includes('/login') ||
+      url.includes('/register') ||
+      url.includes('/verify-otp') ||
+      url.includes('/resend-otp') ||
+      url.includes('/forgot-password') ||
+      url.includes('/reset-password') ||
+      url.includes('/change-password');
 
     if (status === 401 && !isAuthRoute && localStorage.getItem('token')) {
-      clearAuthSession();
+      clearAuthSession({ expired: true });
     }
     return Promise.reject(error);
   }
 );
 
-// Auth
+// Auth & Account Lifecycle
 export const register = (data) => api.post('/register', data);
 export const verifyOtp = (data) => api.post('/verify-otp', data);
 export const resendOtp = (email) => api.post('/resend-otp', { email });
 export const login = (credentials) => api.post('/login', credentials);
+export const logout = () => api.post('/logout');
+export const forgotPassword = (email) => api.post('/forgot-password', { email });
+export const resetPassword = (data) => api.post('/reset-password', data);
 export const getCurrentUser = () => api.get('/user/me');
 
-// Profile
+// Profile, Preferences, Privacy & Onboarding
 export const updateProfile = (data) => api.put('/user/update-profile', data);
+export const updatePrivacy = (data) => api.put('/user/privacy', data);
+export const saveOnboarding = (data) => api.put('/user/onboarding', data);
+export const requestEmailChange = (data) => api.post('/user/request-email-change', data);
+export const verifyEmailChange = (otp) => api.post('/user/verify-email-change', { otp });
 export const changePassword = (data) => api.put('/user/change-password', data);
 
 // Dashboard, Routines & Screening History
@@ -75,7 +91,7 @@ export const submitSkinAnalysis = (formData) =>
 export const fetchWeatherByCoords = (lat, lon) => api.get('/weather', { params: { lat, lon } });
 export const fetchWeatherByCity = (city) => api.get('/weather', { params: { city } });
 
-// Consultations (Backend preserved)
+// Legacy unused helpers retained only to avoid breaking external imports during WS 1 transition
 export const getDoctors = () => api.get('/consultation/doctors');
 export const getMyConsultations = () => api.get('/consultation/my');
 export const scheduleConsultation = (data) => api.post('/consultation/book', data);

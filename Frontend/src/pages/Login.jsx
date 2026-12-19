@@ -13,7 +13,7 @@ const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const successMessage = location.state?.message || '';
-  const redirectPath = location.state?.from || '/dashboard';
+  const explicitFrom = location.state?.from;
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -23,24 +23,48 @@ const Login = () => {
     e.preventDefault();
     setError('');
     setNeedsVerification(false);
+
+    const cleanEmail = form.email.trim().toLowerCase();
+    if (!cleanEmail || !form.password) {
+      setError('Please enter both your email address and password.');
+      return;
+    }
+
     setSubmitting(true);
 
     try {
-      const { data } = await login(form);
+      const { data } = await login({ email: cleanEmail, password: form.password });
 
       if (data.token) {
         localStorage.setItem('token', data.token);
         localStorage.setItem('isLoggedIn', 'true');
-        localStorage.setItem('username', data.user?.name || data.user?.username || data.user?.email || form.email);
+        localStorage.setItem(
+          'username',
+          data.user?.name || data.user?.username || data.user?.email || cleanEmail
+        );
 
         window.dispatchEvent(new Event('storage'));
-        navigate(redirectPath, { replace: true });
+
+        const needsOnboarding =
+          data.user?.onboarding &&
+          !data.user.onboarding.completed &&
+          !data.user.onboarding.skipped;
+        const target =
+          explicitFrom && explicitFrom !== '/login'
+            ? explicitFrom
+            : needsOnboarding
+              ? '/onboarding'
+              : '/dashboard';
+
+        navigate(target, { replace: true });
       } else {
         setError('Login failed. Please try again.');
       }
     } catch (err) {
-      if (err.response?.status === 403) {
-        setNeedsVerification(true);
+      if (err.response?.status === 403 && err.response?.data?.needsVerification !== false) {
+        if (String(err.response?.data?.message || '').toLowerCase().includes('verify')) {
+          setNeedsVerification(true);
+        }
       }
       setError(err.response?.data?.message || 'Network error. Please try again.');
     } finally {
@@ -54,7 +78,7 @@ const Login = () => {
     try {
       await resendOtp(cleanEmail);
     } catch {
-      // Navigate to verify screen even if resend hits rate limit
+      // Navigate to verify screen even if cooldown is active
     }
     sessionStorage.setItem('pendingVerifyEmail', cleanEmail);
     navigate('/verify-otp', { state: { email: cleanEmail } });
@@ -78,18 +102,24 @@ const Login = () => {
         )}
 
         {error && (
-          <div className="alert alert-error" role="alert" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '0.5rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <span className="alert-icon" aria-hidden="true">
-                <Icon name="alert" size={17} />
-              </span>
+          <div className="alert alert-error" role="alert">
+            <span className="alert-icon" aria-hidden="true">
+              <Icon name="alert" size={17} />
+            </span>
+            <div>
               <span>{error}</span>
+              {needsVerification && form.email.trim() && (
+                <div style={{ marginTop: '0.5rem' }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={handleGoVerify}
+                  >
+                    Verify Email / Resend OTP
+                  </button>
+                </div>
+              )}
             </div>
-            {needsVerification && form.email.trim() && (
-              <button type="button" className="btn btn-secondary btn-sm" onClick={handleGoVerify}>
-                Verify Email / Resend OTP
-              </button>
-            )}
           </div>
         )}
 
@@ -151,6 +181,9 @@ const Login = () => {
         </form>
 
         <div className="auth-footer">
+          <p>
+            <Link to="/forgot-password">Forgot your password?</Link>
+          </p>
           <p>
             New to Radiant Skincare? <Link to="/register">Create an account</Link>
           </p>

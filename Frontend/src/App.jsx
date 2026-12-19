@@ -5,6 +5,8 @@ import HeroSection from "./components/Herosection.jsx";
 import Login from "./pages/Login.jsx";
 import RegisterWithOTP from "./pages/RegisterWithOTP.jsx";
 import VerifyOTP from "./pages/VerifyOTP.jsx";
+import ForgotPassword from "./pages/ForgotPassword.jsx";
+import Onboarding from "./pages/Onboarding.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import About from "./pages/About.jsx";
 import Products from "./pages/Products.jsx";
@@ -30,8 +32,17 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<RegisterWithOTP />} />
           <Route path="/verify-otp" element={<VerifyOTP />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/about" element={<About />} />
           <Route path="/products" element={<Products />} />
+          <Route
+            path="/onboarding"
+            element={
+              <PrivateRoute>
+                <Onboarding />
+              </PrivateRoute>
+            }
+          />
           <Route
             path="/ai-consultation"
             element={
