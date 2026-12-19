@@ -116,5 +116,16 @@
 | `ReminderPreference` (`Backend/models/ReminderPreference.js`) | `reminderpreferences` | Unique `userId`, `timezone` (IANA), `globalPaused`, `expiryLeadDays`, `emailEnabled`, `categorySettings`, `rules[]` |
 | `InAppNotification` (`Backend/models/InAppNotification.js`) | `inappnotifications` | Unique `{ userId, dedupeKey }`, `category`, `title`, `message`, `status`, `snoozedUntil`, TTL `expiresAt` (90 days) |
 
-## 9. `Routine`, `UserSubmission`, `DashboardData`
-Unchanged by Tasks 01–06 (see [`DATABASE_ARCHITECTURE.md`](./DATABASE_ARCHITECTURE.md) and [`DATABASE_AUDIT.md`](../09-Audit-Reports/DATABASE_AUDIT.md)).
+## 9. Beauty Journal, Check-ins, Goals & Experiences (Task 07A)
+
+> Private per-user collections enforcing strict `userId` (`req.user.id`) ownership.
+
+| Model / File | Collection | Key Fields / Indexes |
+|---|---|---|
+| `BeautyJournalEntry` (`Backend/models/BeautyJournalEntry.js`) | `beautyjournalentries` | `userId`, `title`, `entryType`, `entryDate`, `skinObservations`, `hairObservations`, `notes`, `mood`, `tags[]`, `productNames[]`, optional refs |
+| `DailyCheckIn` (`Backend/models/DailyCheckIn.js`) | `dailycheckins` | Unique `{ userId, type, dateKey }`, subjective skincare/haircare levels & notes |
+| `PersonalGoal` (`Backend/models/PersonalGoal.js`) | `personalgoals` | `userId`, `title`, `category`, `status`, `startDate`, `targetDate`, `targetFrequency`, `history[]` |
+| `ProductExperience` (`Backend/models/ProductExperience.js`) | `productexperiences` | `userId`, `productName`, `domain`, `startedDate`, `stoppedDate`, `perceivedSuitability`, `discomfortReported`, `discontinued`, `notes` |
+
+## 10. `Routine`, `UserSubmission`, `DashboardData`
+Unchanged by Tasks 01–07A (see [`DATABASE_ARCHITECTURE.md`](./DATABASE_ARCHITECTURE.md) and [`DATABASE_AUDIT.md`](../09-Audit-Reports/DATABASE_AUDIT.md)).

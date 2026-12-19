@@ -1,6 +1,6 @@
 # Feature Status Matrix
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (Branch `feature/task-06-routine-product-management`)  
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (Branch `feature/task-07a-beauty-journal-insights`)  
 > **Classification Values:** `IMPLEMENTED` · `PARTIALLY_IMPLEMENTED` · `BROKEN` · `MISSING` · `UNVERIFIED` · `DEPRECATED`
 
 ## Summary Counts (Current Active Codebase)
@@ -54,6 +54,7 @@
 | `RS-093`–`RS-102` | Personal Product Shelf, printed expiry, PAO tracking & Patch Tests | `IMPLEMENTED` *(live DB `UNVERIFIED`)* | Task 06: `ShelfProduct`, `expiryService.js` (printed vs est. PAO), `PatchTestRecord`, expiry overview dashboard. |
 | `RS-103`–`RS-105` | Screening history, filter, confidence Chart.js chart | `IMPLEMENTED` | Renders chart only with `>= 2` numeric confidence records (`Dashboard.jsx:375-395`). |
 | `RS-106` | `Number(null)` confidence bug & `$slice: 50` | `BROKEN` | `dashboardRoutes.js:140` stores `0` for `null`; `submission.js:52` omits `$slice: 50`. |
-| `RS-107`–`RS-140` | Journal, Content, Admin/Super Admin, AI Beauty Assistant | `MISSING` | Planned in WS 11–14. |
+| `RS-107`–`RS-116` | Beauty Journal, Daily Check-ins, Personal Goals, Product Experiences & Progress Insights | `IMPLEMENTED` *(live DB `UNVERIFIED`; photo journal deferred)* | Task 07A: `/api/journal-hub/*` (`15` routes), `/journal` UI, Chart.js activity bar chart, `118/118` backend tests pass. Private photo journaling deferred pending secure object storage. |
+| `RS-117`–`RS-140` | Engagement Content, Admin/Super Admin, AI Beauty Assistant | `MISSING` | Planned in WS 12–14. |
 | `RS-141`–`RS-150` | Full hardening, privacy lifecycle, a11y fixes, CI/CD, E2E, launch | `PARTIALLY_IMPLEMENTED` | Helmet/CORS/rate-limit/tests partially present; CI/CD, E2E, account deletion, `Modal` focus trap absent. |
 | *(Legacy V1)* | Doctor login/dashboard, booking, Socket.IO chat, `model1/`, `model2/` | `DEPRECATED` | Removed from active tree (`92036b3`–`5470449`). Unused consultation stubs remain in `Frontend/src/services/api.js:118-122`. |

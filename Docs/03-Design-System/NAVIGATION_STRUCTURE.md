@@ -15,6 +15,7 @@
 | `Dashboard` | `/dashboard` | Always | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
 | `My Routine` | `/routines` | Signed-in main nav | Protected via `PrivateRoute` (Today, Builder, Calendar, My Products, Patch Tests, Reminders & History) |
 | `Skincare Plan` | `/skincare-plan` | Signed-in account menu | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
+| `Beauty Journal` | `/journal` | Signed-in account menu | Protected via `PrivateRoute` (Journal, Check-in, Goals, Product Experiences, Progress Insights) |
 | `Profile` | `/profile` | Signed-in only | Protected via `PrivateRoute` |
 | `About` | `/about` | Always | Public |
 | `Hi, {username}` | `/dashboard` | Signed-in only | Button |

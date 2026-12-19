@@ -1,6 +1,6 @@
 # API Endpoint Reference
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (All 105 `router.*` handlers + 3 root/health routes in `Backend/`)
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (All 120 `router.*` handlers + 3 root/health routes in `Backend/`)
 
 ## Root & Health (`Backend/server.js`)
 
@@ -157,6 +157,18 @@
 | Personal Shelf & Expiry | `GET /shelf`, `GET /shelf/expiry-overview`, `POST /shelf`, `PUT /shelf/:id`, `DELETE /shelf/:id` | Catalog-linked or private custom products; separate printed expiry & estimated PAO |
 | Patch Tests | `GET /patch-tests`, `POST /patch-tests`, `PUT /patch-tests/:id`, `DELETE /patch-tests/:id` | Statuses, observations, reaction flag, non-medical safety guidance |
 | Reminders & Notifications | `GET /reminders/preferences`, `PUT /reminders/preferences`, `POST /notifications/sync`, `GET /notifications`, `PATCH /notifications/:id` | IANA timezone validation, global pause, expiry lead days, idempotent `dedupeKey` in-app alerts, read/snooze/dismiss |
+
+## Beauty Journal, Check-ins & Progress Insights (`Backend/routes/journalHub.js` — Task 07A)
+
+> 15 routes mounted at `/api/journal-hub`. Every route requires `auth` and enforces strict `req.user.id` ownership.
+
+| Group | Routes | Notes |
+|---|---|---|
+| Journal Entries | `GET /entries`, `POST /entries`, `PUT /entries/:id`, `DELETE /entries/:id` | Text-based private journal (search/type/tag/date filters); photo journaling deferred pending secure object storage |
+| Daily Check-ins | `GET /check-ins`, `POST /check-ins`, `DELETE /check-ins/:id` | Upsert unique per `{ userId, type, dateKey }`; subjective observations only |
+| Personal Goals | `GET /goals`, `POST /goals`, `PUT /goals/:id`, `DELETE /goals/:id` | Flexible skincare/haircare/custom goals with status history |
+| Product Experiences | `GET /product-experiences`, `POST /product-experiences`, `DELETE /product-experiences/:id` | Private personal notes (never public reviews/ratings) |
+| Progress Insights | `GET /insights?days=7\|14\|30\|90` | Descriptive summaries from actual saved records across Tasks 02–07A (`insufficientData` when empty) |
 | `GET` | `/api/haircare-plan` | `auth` | Saved plan (or unsaved preview), `isOutdated`, `outdatedReasons`, `profileOverview` |
 | `POST` | `/api/haircare-plan/generate` | `auth` | Generates (and optionally saves w/ `save: true`) with version history |
 | `PUT` | `/api/haircare-plan` | `auth` | Saves customized wash-day, between-wash & weekly plan (enforces rules) |

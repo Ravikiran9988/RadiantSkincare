@@ -1,6 +1,6 @@
 # Implementation Tracker
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (Branch `feature/task-06-routine-product-management`, working tree verified)  
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (Branch `feature/task-07a-beauty-journal-insights`, working tree verified)  
 > **Rule:** Update status only after code & verification checks pass.
 
 | WS | Workstream | Status | Progress | Next Gate / Blocker |
@@ -16,7 +16,7 @@
 | 8 | Smart Product Tools | `IMPLEMENTED` *(live DB `UNVERIFIED`)* | ~85% | Task 05 `productCompatibilityService.js` (5-tier personalized match reusing Tasks 03A/04A + exclusions), `productComparisonService.js` (2–4 side-by-side, currency/unit guards, `overallWinner: null`), `budgetAlternativesService.js` (strict matching-currency deltas only), `SavedProductComparison` CRUD. |
 | 9 | Routine Management | `IMPLEMENTED` *(live DB `UNVERIFIED`)* | ~90% | Task 06 unified `TrackedRoutine`, `RoutineLog` (unique per step+dateKey), plan conversion (`skincare-plan-to-routine-v1`, `haircare-plan-to-routine-v1`), Daily Checklist, 14-day Calendar, IANA timezone utils, idempotent `InAppNotification` reminders, Task 05 compatibility check reuse. Legacy `Routine.js` / `/api/routine` preserved. |
 | 10 | Product Shelf & Tracking | `IMPLEMENTED` *(live DB `UNVERIFIED`)* | ~90% | Task 06 private `ShelfProduct` (catalog-linked or custom), separate printed expiry & PAO estimation (`expiryService.js`), Expiry Overview dashboard, `PatchTestRecord` tracking w/ observations & safety guidance, `/routines` UI. |
-| 11 | Beauty Journal & Progress | `PARTIAL` | ~25% | History + confidence chart done; missing diary, adherence heatmap, export |
+| 11 | Beauty Journal & Progress | `IMPLEMENTED` *(live DB `UNVERIFIED`; photo journal deferred)* | ~85% | Task 07A: `BeautyJournalEntry`, `DailyCheckIn` (unique per user+type+dateKey), `PersonalGoal` (+history), `ProductExperience`, `progressInsightsService.js` (descriptive real-data summaries + Chart.js bar chart), `/journal` UI. Optional private photo journaling deferred until secure object storage is configured. |
 | 12 | Engagement & Personalized Content | `NOT_STARTED` | 0% | Depends on WS 9, WS 10, WS 13 |
 | 13 | Admin & Super Admin | `NOT_STARTED` | 0% | Depends on WS 2, WS 6, WS 7 |
 | 14 | AI Beauty Assistant | `NOT_STARTED` | 0% | Depends on WS 3–13 |
@@ -25,4 +25,4 @@
 
 ## Recommended Immediate Next Implementation Task
 
-Continue **Workstream 11 (Beauty Journal & Progress)** or **Workstream 13 (Admin & Super Admin)** — or finish remaining **Workstream 1 cleanup**.
+Continue **Workstream 12 (Task 07B Engagement & Personalized Content)** or **Workstream 13 (Task 08 Admin & Super Admin)**.
