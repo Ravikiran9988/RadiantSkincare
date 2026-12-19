@@ -308,7 +308,7 @@ function AIConsultation() {
                   <span>I consent to my skin photo being sent to Hugging Face Inference Providers solely to generate non-diagnostic skincare observations.</span>
                 </label>
                 <p className="card-subtitle" style={{ margin: '0.4rem 0 0 1.6rem' }}>
-                  Your uploaded photo is discarded after analysis by default unless site-level retention is enabled. A saved assessment remains in your account until you delete it. This is not medical diagnosis or advertising use.
+                  Your uploaded photo is discarded after analysis by default unless site-level retention is enabled. The assessment result may be saved to your RadiantSkincare account history. This is not medical diagnosis or advertising use.
                 </p>
               </div>
 
@@ -372,17 +372,22 @@ function AIConsultation() {
                 )}
 
                 {result.skinSignals?.available && (
-                  <p style={{ margin: 0 }}>
-                    <strong>Skin Health Signals:</strong>{' '}
-                    {[
-                      result.skinSignals.hydration !== null && `Hydration: ${result.skinSignals.hydration}%`,
-                      result.skinSignals.structure !== null && `Structure: ${result.skinSignals.structure}%`,
-                      result.skinSignals.elasticity !== null && `Elasticity: ${result.skinSignals.elasticity}%`,
-                      result.skinSignals.sunDamage !== null && `Sun Exposure: ${result.skinSignals.sunDamage}%`,
-                    ]
-                      .filter(Boolean)
-                      .join(' • ')}
-                  </p>
+                  <div>
+                    <p style={{ margin: 0 }}>
+                      <strong>Model-reported visual signal scores:</strong>{' '}
+                      {[
+                        result.skinSignals.hydration !== null && `Hydration signal: ${result.skinSignals.hydration}%`,
+                        result.skinSignals.structure !== null && `Structure signal: ${result.skinSignals.structure}%`,
+                        result.skinSignals.elasticity !== null && `Elasticity signal: ${result.skinSignals.elasticity}%`,
+                        result.skinSignals.sunDamage !== null && `Sun-exposure signal: ${result.skinSignals.sunDamage}%`,
+                      ]
+                        .filter(Boolean)
+                        .join(' • ')}
+                    </p>
+                    <p style={{ margin: 0, fontSize: '0.82rem' }}>
+                      These are raw model scores, not measured hydration, elasticity, skin structure, or sun damage.
+                    </p>
+                  </div>
                 )}
 
                 {explanation && <p style={{ margin: 0 }}>{explanation}</p>}
