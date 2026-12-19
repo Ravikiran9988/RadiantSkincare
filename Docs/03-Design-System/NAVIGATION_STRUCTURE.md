@@ -9,10 +9,12 @@
 | Logo (`RadiantSkincare`) | `/` | Always | Public |
 | `Home` | `/` | Always | Public |
 | `AI Consultation` | `/ai-consultation` | Always | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
-| `Products` | `/products` | Always | Public (Add-to-Routine prompts auth modal if logged out) |
+| `Products` | `/products` | Always | Public (Add-to-Routine prompts auth modal if logged out; links to `/intelligence`) |
+| `Product Intel` | `/intelligence` | Always | Public (`optionalAuth` explorer, analyzer, compatibility, compare; Saved tab & Save actions require sign-in) |
 | `Haircare` | `/haircare` | Always | Public (education + guest preview; auth enables saving `HairProfile` & recommendations) |
 | `Dashboard` | `/dashboard` | Always | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
-| `Skincare Plan` | `/skincare-plan` | Always | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
+| `My Routine` | `/routines` | Signed-in main nav | Protected via `PrivateRoute` (Today, Builder, Calendar, My Products, Patch Tests, Reminders & History) |
+| `Skincare Plan` | `/skincare-plan` | Signed-in account menu | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
 | `Profile` | `/profile` | Signed-in only | Protected via `PrivateRoute` |
 | `About` | `/about` | Always | Public |
 | `Hi, {username}` | `/dashboard` | Signed-in only | Button |

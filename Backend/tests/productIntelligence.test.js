@@ -532,7 +532,7 @@ test('Task 05: API routes, optionalAuth, saved-item CRUD & cross-user isolation'
     return { deletedCount: 0 };
   };
 
-  const app = createApp();
+  const { app } = createApp();
   const server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();

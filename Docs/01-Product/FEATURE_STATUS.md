@@ -1,6 +1,6 @@
 # Feature Status Matrix
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (Branch `feature/task-04b-haircare-plans`)  
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (Branch `feature/task-06-routine-product-management`)  
 > **Classification Values:** `IMPLEMENTED` · `PARTIALLY_IMPLEMENTED` · `BROKEN` · `MISSING` · `UNVERIFIED` · `DEPRECATED`
 
 ## Summary Counts (Current Active Codebase)
@@ -46,12 +46,12 @@
 | `RS-035`–`RS-043` | Hair Intelligence, Profile, Assessment, Weekly Plan & Seasonal Guidance | `IMPLEMENTED` *(live DB/weather `UNVERIFIED`; `0` haircare SKUs)* | Task 04A (`HairProfile.js`, `services/haircare/*`, `/api/haircare/*`, `/haircare` public edu + guest preview + auth profile/recs) + Task 04B (`HaircarePlan.js`, `services/haircarePlan/*`, `/api/haircare-plan/*`, `/haircare-plan` UI, 15 beginner modules, Task 06 contract `haircare-plan-to-routine-v1`). 93/93 backend tests pass (mock DB). |
 | `RS-044`–`RS-046` | Full haircare catalog, advanced hair ingredient analyzer & hair progress log | `MISSING` | Current catalog is skincare-only (0 verified haircare items). Reserved for Tasks 05–07. |
 | `RS-047`–`RS-052` | 132-product catalog, search, filter, matcher, modal, pagination | `IMPLEMENTED` | Validated via `validateProducts.js` & `testRecommender.js`. Minor bugs: `Complete Routine` matcher mismatch, `visibleCount` reset on filter change. |
-| `RS-053`–`RS-058` | Catalog DB backend, third-party refs, bookmarks, URL filters | `MISSING` | Static JS file only. |
-| `RS-059`–`RS-061` | 5-active ingredient guide, lookup, basic warnings | `IMPLEMENTED` | Verified in `testRecommender.js`. Missing `Vit C + Salicylic` rule & routine-wide check. |
-| `RS-062`–`RS-080` | Full INCI, routine checker, smart tools | `MISSING` | Planned in WS 7–8. |
+| `RS-053`–`RS-058` | Unified Catalog schema (`CatalogProduct`), discovery filters, search, sort, bookmarks | `IMPLEMENTED` *(live DB `UNVERIFIED`; `0` verified retail SKUs)* | Task 05: `140` non-branded `formulation_reference` records (`132` + `8`), `/api/product-intelligence/products`, `/intelligence` Explorer tab, `SavedProductItem` CRUD. URL filter sync & Admin CMS remain pending. |
+| `RS-059`–`RS-061` | Ingredient guide, lookup & curated KB | `IMPLEMENTED` | Legacy 5-active guide + Task 05 `52`-ingredient curated KB with `evidenceLevel`, `sourceReference`, and `lastReviewedAt`. |
+| `RS-062`–`RS-080` | Ingredient Analyzer, Compatibility Checker (`Vit C + Salicylic`), 5-tier personalized compatibility, Product Comparison & Budget Alternatives | `IMPLEMENTED` *(live DB `UNVERIFIED`)* | Task 05: `ingredientAnalyzerService.js`, `compatibilityRulesEngine.js` (22 rules), `productCompatibilityService.js`, `productComparisonService.js` (2–4, `overallWinner: null`), `budgetAlternativesService.js`, `/intelligence` UI, `111/111` backend tests pass (mock DB). |
 | `RS-081`–`RS-084` | AM/PM checklist, tabs, completion %, atomic add | `IMPLEMENTED` | `User1.routineChecklist` + `dashboardRoutes.js`. Visual progress bar missing (`Dashboard.jsx`). |
-| `RS-085`–`RS-092` | Unified routine model, cycling, schedules, templates | `MISSING` | Legacy `models/Routine.js` overlaps `User1.routineChecklist` (unused by UI). |
-| `RS-093`–`RS-102` | Product Shelf & PAO tracking | `MISSING` | Planned in WS 10. |
+| `RS-085`–`RS-092` | Unified tracked routines, plan conversion, calendar, reminders & completion logs | `IMPLEMENTED` *(live DB `UNVERIFIED`)* | Task 06: `/api/routine-hub/*` (`28` routes), `/routines` UI, `TrackedRoutine`, `RoutineLog`, `ReminderPreference`, `InAppNotification`, IANA timezone handling, idempotent dedupe sync. |
+| `RS-093`–`RS-102` | Personal Product Shelf, printed expiry, PAO tracking & Patch Tests | `IMPLEMENTED` *(live DB `UNVERIFIED`)* | Task 06: `ShelfProduct`, `expiryService.js` (printed vs est. PAO), `PatchTestRecord`, expiry overview dashboard. |
 | `RS-103`–`RS-105` | Screening history, filter, confidence Chart.js chart | `IMPLEMENTED` | Renders chart only with `>= 2` numeric confidence records (`Dashboard.jsx:375-395`). |
 | `RS-106` | `Number(null)` confidence bug & `$slice: 50` | `BROKEN` | `dashboardRoutes.js:140` stores `0` for `null`; `submission.js:52` omits `$slice: 50`. |
 | `RS-107`–`RS-140` | Journal, Content, Admin/Super Admin, AI Beauty Assistant | `MISSING` | Planned in WS 11–14. |
