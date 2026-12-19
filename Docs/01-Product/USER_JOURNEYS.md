@@ -34,11 +34,13 @@
 4. User adjusts weather via geolocation, city lookup, or manual climate mode; live weather shows real `updatedAt` and explicit `uvIndex: null` when unavailable, with general seasonal fallback if weather API is unreachable.
 5. Suggested plans stay explicitly separate from daily tracked routines; **Preview Task 06 Routine Handoff** exposes `skincare-plan-to-routine-v1` (`trackingCreated: false`).
 
-## Journey 4 — First-Time Haircare Routine Setup (`PLANNED` · WS 5 & WS 9)
+## Journey 4 — Hair Intelligence, Profile & Weekly Haircare Plan (`CURRENT` · Tasks 04A & 04B)
 
-1. User completes Hair & Scalp profile (type, porosity, scalp, concerns).
-2. Receives wash-day cadence + third-party non-branded hair product categories.
-3. Saves Wash Day routine alongside AM/PM skincare routines; logs scalp comfort in Beauty Journal.
+1. Guests or signed-in users open `/haircare` to read public education (4 hair types + optional 1A–4C, porosity, scalp care incl. non-diagnostic dandruff note, 14 cosmetic concerns, 8 ingredient groups) and run a stateless **Guided Hair Self-Check** preview (`POST /api/haircare/assessment/preview`).
+2. Authenticated users save their separate `HairProfile` (`PUT /api/haircare/profile`) or apply manual assessment results (`POST /api/haircare/assessment`), keeping hair attributes strictly independent of `SkinProfile`.
+3. Users open `/haircare-plan` (protected) to review flexible washing-schedule guidance, wash-day & between-wash steps, an editable 7-day suggested weekly outline, usage education (distinguishing general education vs unavailable manufacturer directions), seasonal/weather guidance, and 15 beginner haircare modules.
+4. Users customize preferences (minimal/balanced, wash frequency, activity level, sensitivities), add/remove optional steps or weekly activities, save versioned plans (`PUT /api/haircare-plan`), see `isOutdated` notices after profile changes, and preview the Task 06 handoff contract (`haircare-plan-to-routine-v1`, `trackingCreated: false`).
+5. *Note:* The current product catalog is skincare-only (`0` verified haircare items), so recommendations display honest category-level guidance until verified haircare entries are added.
 
 ## Journey 5 — Product Shelf, PAO Expiry & Reaction Triage (`PLANNED` · WS 10 & WS 11)
 

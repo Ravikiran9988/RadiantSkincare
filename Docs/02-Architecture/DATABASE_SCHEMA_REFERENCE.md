@@ -58,5 +58,38 @@
 | `warnings` / `conflicts` / `dataNotices` / `educationalNotes` | `[String]` | — | Safety & transparency notices |
 | `history` | `[planHistoryEntrySchema]` | Capped at 10 prior snapshots | Preserves previous version metadata |
 
-## 5. `Routine`, `UserSubmission`, `DashboardData`
-Unchanged by Task 01, Task 03A, or Task 03B (see [`DATABASE_ARCHITECTURE.md`](./DATABASE_ARCHITECTURE.md) and [`DATABASE_AUDIT.md`](../09-Audit-Reports/DATABASE_AUDIT.md)).
+## 5. `HairProfile` (`Backend/models/HairProfile.js`, collection: `hairprofiles`, `timestamps: true` — Task 04A)
+
+> Strictly separate from `SkinProfile` (skin type never drives hair type).
+
+| Field | Type | Notes |
+|---|---|---|
+| `userId` | `ObjectId` | `ref: 'User1'`, `required`, `unique`, `index` |
+| `hairType` | `{ value, subcategory, origin, sourceAssessmentId, updatedAt }` | `Straight`/`Wavy`/`Curly`/`Coily`/`Unknown`; optional `1A`–`4C` validated against broad type |
+| `porosity` | `{ value, origin, sourceAssessmentId, updatedAt }` | `Low`/`Medium`/`High`/`Unknown` (non-definitive) |
+| `scalpType` | `{ value, origin, sourceAssessmentId, updatedAt }` | `Oily`/`Dry`/`Balanced`/`Combination`/`Sensitive`/`Unknown` |
+| `concerns` | `[{ value, origin, sourceAssessmentId, updatedAt }]` | 14 cosmetic hair/scalp concerns |
+| `preferences` | `Object` | Optional `length`, `density`, `strandThickness`, `chemicalHistory[]`, `heatStylingFrequency`, `washFrequencyPreference`, `fragrancePreference`, `productPreferences[]`, `knownSensitivities[]`, `goals[]` |
+| `notes` | `String` | Max 500 chars |
+| `assessmentHistory` | `[hairManualAssessmentEntrySchema]` | Capped at 20 manual assessments (no duplicate skin assessment collection) |
+| `history` | `[hairHistorySchema]` | Capped at 50 pre-change snapshots |
+
+## 6. `HaircarePlan` (`Backend/models/HaircarePlan.js`, collection: `haircareplans`, `timestamps: true` — Task 04B)
+
+> Stores **suggested** wash-day, between-wash, and weekly haircare plans separately from `HairProfile` (data), Task 04A recommendations, and future Task 06 tracked routines.
+
+| Field | Type | Notes |
+|---|---|---|
+| `userId` | `ObjectId` | `ref: 'User1'`, `required`, `unique`, `index` |
+| `version` / `status` / `generatedAt` | `Number`/`String`/`Date` | Tracks saved versions & regeneration timestamps |
+| `task06ContractVersion` | `String` | `'haircare-plan-to-routine-v1'` (shared contract pattern with `'skincare-plan-to-routine-v1'`) |
+| `preferences` | `Object` | `planComplexity`, `includeOptionalSteps`, `washFrequencyPreference`, `activityLevel`, `climatePreference`, `fragrancePreference`, `knownSensitivities[]` |
+| `profileSnapshot` | `Mixed` | Snapshot used by `computeHairPlanOutdated()` |
+| `washingSchedule` | `Mixed` | Flexible suggested range, selected frequency, rationale, non-medical note |
+| `washDaySteps` / `betweenWashSteps` | `[hairPlanStepSchema]` | Core/optional steps, `usageGuidance` (general vs unavailable manufacturer directions), `precautions[]`, `whatToLookFor` |
+| `weeklySchedule` | `[weeklyActivitySchema]` | 7-day suggested outline (editable optional items) |
+| `seasonalGuidance` | `Mixed` | Live weather (`updatedAt`), manual selection, or honest general fallback |
+| `warnings` / `notices` / `history` | `[String]` / `[Object]` | `history` capped at 10 prior snapshots |
+
+## 7. `Routine`, `UserSubmission`, `DashboardData`
+Unchanged by Tasks 01–04B (see [`DATABASE_ARCHITECTURE.md`](./DATABASE_ARCHITECTURE.md) and [`DATABASE_AUDIT.md`](../09-Audit-Reports/DATABASE_AUDIT.md)).

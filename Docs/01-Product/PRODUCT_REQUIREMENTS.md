@@ -22,7 +22,7 @@ RadiantSkincare empowers users to understand their skin and hair, decode cosmeti
 | Foundation, Auth & Onboarding | `RS-001`–`RS-012` | `PARTIALLY_IMPLEMENTED` | Email/OTP signup, login, JWT/session security, password reset, email re-verification, onboarding quiz |
 | Skin Profile & Assessment | `RS-013`–`RS-024` | `PARTIALLY_IMPLEMENTED` | Persisted skin profile, photo assessment, lighting guidance, history, consent, export |
 | Skincare Intelligence | `RS-025`–`RS-034` | `IMPLEMENTED` *(live APIs `UNVERIFIED`)* | Deterministic recommendation engine (Task 03A), personalized AM/PM suggested skincare plans with customization/saving, usage education, beginner basics, and seasonal/weather fallback guidance (Task 03B) |
-| Haircare | `RS-035`–`RS-046` | `MISSING` | Scalp/hair profile, porosity/texture guide, wash-day routines, hair product categories |
+| Haircare | `RS-035`–`RS-046` | `IMPLEMENTED` *(live DB `UNVERIFIED`; no haircare product catalog yet)* | Task 04A (`HairProfile`, guided assessment, education hub, deterministic category recommendations) + Task 04B (`HaircarePlan`, `/haircare-plan`, flexible wash schedule, weekly care outline, 15 beginner modules, Task 06 contract `haircare-plan-to-routine-v1`). Haircare catalog entries & progress logs deferred. |
 | Product Library | `RS-047`–`RS-058` | `PARTIALLY_IMPLEMENTED` | 132 non-branded skincare items today; haircare + third-party product references, reviews/notes, filters, URL state |
 | Ingredient Intelligence | `RS-059`–`RS-070` | `PARTIALLY_IMPLEMENTED` | 5 core actives today; INCI dictionary, conflict/pairing engine, routine-wide checker |
 | Smart Product Tools | `RS-071`–`RS-080` | `MISSING` | INCI paste decoder, product comparison, dupe/alternative finder, comedogenic/irritant flags |
