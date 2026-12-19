@@ -109,6 +109,13 @@ const userSchema = new mongoose.Schema(
       default: [],
     },
 
+    // Distinguishes an intentionally empty permission set from legacy accounts
+    // that have not yet had delegated permissions explicitly configured.
+    adminPermissionsConfigured: {
+      type: Boolean,
+      default: false,
+    },
+
     isVerified: {
       type: Boolean,
       default: false,
