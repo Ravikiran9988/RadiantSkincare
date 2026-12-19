@@ -17,6 +17,7 @@ const routineRoutes = require('./routes/routine');
 const aiRoutes = require('./routes/ai');
 const weatherRoutes = require('./routes/weather');
 const recommendationRoutes = require('./routes/recommendations');
+const skincarePlanRoutes = require('./routes/skincarePlan');
 
 function buildAllowedOrigins() {
   return parseOrigins(process.env.FRONTEND_URL);
@@ -105,6 +106,7 @@ function createApp() {
   app.use('/api/ai', aiLimiter, aiRoutes);
   app.use('/api/weather', weatherRoutes);
   app.use('/api/recommendations', recommendationRoutes);
+  app.use('/api/skincare-plan', skincarePlanRoutes);
 
   // 404 Handler
   app.use((_req, res) => {
