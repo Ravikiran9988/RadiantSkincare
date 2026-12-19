@@ -137,8 +137,11 @@ router.post('/add-history', auth, async (req, res) => {
   const skinType = typeof entry.skinType === 'string' ? entry.skinType.trim().slice(0, 60) : '';
   const skinIssues = typeof entry.skinIssues === 'string' ? entry.skinIssues.trim().slice(0, 200) : '';
   const result = typeof entry.result === 'string' ? entry.result.trim().slice(0, 300) : '';
-  const rawConf = Number(entry.confidence);
-  const confidence = Number.isFinite(rawConf) && rawConf >= 0 && rawConf <= 100 ? rawConf : null;
+  const rawConf = entry.confidence;
+  const confidence =
+    typeof rawConf === 'number' && Number.isFinite(rawConf) && rawConf >= 0 && rawConf <= 100
+      ? rawConf
+      : null;
   const source = typeof entry.source === 'string' ? entry.source.trim().slice(0, 40) : 'ai';
 
   if (!result && !skinIssues) {
