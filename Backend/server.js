@@ -26,6 +26,7 @@ const journalHubRoutes = require('./routes/journalHub');
 const engagementRoutes = require('./routes/engagement');
 const adminRoutes = require('./routes/admin');
 const adminCmsRoutes = require('./routes/adminCms');
+const assistantRoutes = require('./routes/assistant');
 
 function buildAllowedOrigins() {
   return parseOrigins(process.env.FRONTEND_URL);
@@ -123,6 +124,7 @@ function createApp() {
   app.use('/api/engagement', engagementRoutes);
   app.use('/api/admin/cms', adminCmsRoutes);
   app.use('/api/admin', adminRoutes);
+  app.use('/api/assistant', assistantRoutes);
 
   // 404 Handler
   app.use((_req, res) => {

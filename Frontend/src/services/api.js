@@ -320,6 +320,31 @@ export const exportAuditCsv = () => api.get('/admin/cms/audit/export', { respons
 export const getPlatformSettings = () => api.get('/admin/cms/settings');
 export const savePlatformSettings = (payload) => api.put('/admin/cms/settings', payload);
 
+// AI Beauty Assistant (Task 09)
+export const getAssistantStatus = () => api.get('/assistant/status');
+export const sendGuestAssistantMessage = (message) =>
+  api.post('/assistant/guest-chat', { message });
+export const listAssistantConversations = () => api.get('/assistant/conversations');
+export const createAssistantConversation = (title) =>
+  api.post('/assistant/conversations', { title });
+export const getAssistantConversation = (id) =>
+  api.get(`/assistant/conversations/${encodeURIComponent(id)}`);
+export const renameAssistantConversation = (id, title) =>
+  api.patch(`/assistant/conversations/${encodeURIComponent(id)}`, { title });
+export const deleteAssistantConversation = (id) =>
+  api.delete(`/assistant/conversations/${encodeURIComponent(id)}`);
+export const clearAssistantConversation = (id) =>
+  api.post(`/assistant/conversations/${encodeURIComponent(id)}/clear`);
+export const sendAssistantMessage = (id, message) =>
+  api.post(`/assistant/conversations/${encodeURIComponent(id)}/messages`, { message });
+export const confirmAssistantAction = (id, messageId) =>
+  api.post(`/assistant/conversations/${encodeURIComponent(id)}/actions/confirm`, {
+    messageId,
+    confirm: true,
+  });
+export const submitAssistantFeedback = (id, payload) =>
+  api.post(`/assistant/conversations/${encodeURIComponent(id)}/feedback`, payload);
+
 // Legacy unused helpers retained only to avoid breaking external imports during WS 1 transition
 export const getDoctors = () => api.get('/consultation/doctors');
 export const getMyConsultations = () => api.get('/consultation/my');
