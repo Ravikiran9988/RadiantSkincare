@@ -117,7 +117,11 @@ function Haircare() {
               Learn about hair types, porosity, and scalp comfort, try a guided self-check, and receive explainable category-level haircare guidance with zero medical claims or invented products.
             </p>
           </div>
-          {!isAuthenticated && (
+          {isAuthenticated ? (
+            <div className="hair-chip-row">
+              <Link to="/haircare-plan" className="btn btn-primary">Open My Haircare Plan</Link>
+            </div>
+          ) : (
             <div className="hair-chip-row">
               <Link to="/login" className="btn btn-secondary">Log In</Link>
               <Link to="/register" className="btn btn-primary">Create Account</Link>

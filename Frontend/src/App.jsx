@@ -12,6 +12,7 @@ import SkincarePlan from "./pages/SkincarePlan.jsx";
 import About from "./pages/About.jsx";
 import Products from "./pages/Products.jsx";
 import Haircare from "./pages/Haircare.jsx";
+import HaircarePlan from "./pages/HaircarePlan.jsx";
 import AIConsultation from "./components/AIConsultation.jsx";
 import Profile from "./pages/Profile.jsx";
 import PrivateRoute from "./Routes/PrivateRoute.jsx";
@@ -69,6 +70,14 @@ function App() {
             element={
               <PrivateRoute>
                 <SkincarePlan />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/haircare-plan"
+            element={
+              <PrivateRoute>
+                <HaircarePlan />
               </PrivateRoute>
             }
           />
