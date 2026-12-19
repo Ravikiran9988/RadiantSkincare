@@ -1,6 +1,6 @@
 # Changelog
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-19
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-20
 
 ## [Unreleased] — Task 10B: MongoDB Integration Test Foundation (`2026-12-20`)
 - Added `Backend/tests/mongodb.integration.test.js` with real MongoDB-backed API tests for readiness, user-isolated dashboard reads, checklist/history persistence, and JWT revocation after `tokenVersion` changes.
