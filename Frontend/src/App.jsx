@@ -8,6 +8,7 @@ import VerifyOTP from "./pages/VerifyOTP.jsx";
 import ForgotPassword from "./pages/ForgotPassword.jsx";
 import Onboarding from "./pages/Onboarding.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
+import SkincarePlan from "./pages/SkincarePlan.jsx";
 import About from "./pages/About.jsx";
 import Products from "./pages/Products.jsx";
 import AIConsultation from "./components/AIConsultation.jsx";
@@ -58,6 +59,14 @@ function App() {
             element={
               <PrivateRoute>
                 <Dashboard />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/skincare-plan"
+            element={
+              <PrivateRoute>
+                <SkincarePlan />
               </PrivateRoute>
             }
           />

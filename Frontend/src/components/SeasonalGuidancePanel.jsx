@@ -116,7 +116,7 @@ function SeasonalGuidancePanel({
           )}
 
           <form onSubmit={handleCitySubmit} className="plan-weather-form">
-            <label htmlFor="plan-city-input" className="visually-hidden">
+            <label htmlFor="plan-city-input" className="sr-only">
               City name for weather guidance
             </label>
             <input
@@ -145,7 +145,7 @@ function SeasonalGuidancePanel({
           )}
 
           <form onSubmit={handleManualSubmit} className="plan-weather-form">
-            <label htmlFor="plan-manual-climate" className="visually-hidden">
+            <label htmlFor="plan-manual-climate" className="sr-only">
               Choose climate manually
             </label>
             <select

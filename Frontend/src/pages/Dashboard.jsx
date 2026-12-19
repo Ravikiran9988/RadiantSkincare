@@ -408,14 +408,43 @@ function Dashboard() {
             </p>
           </div>
           <div className="dashboard-header-actions">
-            <Link to="/products" className="btn btn-secondary">
-              Explore 132 Formulations
+            <Link to="/skincare-plan" className="btn btn-primary">
+              My Skincare Plan
             </Link>
-            <Link to="/profile" className="btn btn-primary">
+            <Link to="/products" className="btn btn-secondary">
+              Explore Formulations
+            </Link>
+            <Link to="/profile" className="btn btn-secondary">
               Account Settings
             </Link>
           </div>
         </header>
+
+        <section
+          className="card"
+          style={{
+            marginBottom: '1.5rem',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '1rem',
+            flexWrap: 'wrap',
+            background: 'var(--gradient-spotlight)',
+          }}
+          aria-labelledby="dashboard-plan-cta-title"
+        >
+          <div>
+            <h2 id="dashboard-plan-cta-title" className="card-title" style={{ margin: '0 0 0.25rem' }}>
+              Personalized AM &amp; PM Skincare Plan
+            </h2>
+            <p className="card-subtitle" style={{ margin: 0 }}>
+              View your suggested morning &amp; evening plan, product usage guidance, seasonal adaptations, and beginner basics—separate from your daily checklist below.
+            </p>
+          </div>
+          <Link to="/skincare-plan" className="btn btn-primary btn-sm">
+            Open Skincare Plan <Icon name="arrowRight" size={16} />
+          </Link>
+        </section>
 
         {dashboardError && (
           <div className="alert alert-error" role="alert">
@@ -629,6 +658,11 @@ function Dashboard() {
                   {weatherData.humidity !== null && ` · ${weatherData.humidity}% humidity`}
                   {weatherData.condition && ` (${weatherData.condition})`}
                 </p>
+                {weatherData.updatedAt && (
+                  <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--color-muted)' }}>
+                    Updated: {new Date(weatherData.updatedAt).toLocaleString()} · UV index: {weatherData.uvIndex ?? 'Not available'}
+                  </p>
+                )}
                 <p style={{ margin: 0 }}>{weatherData.tips}</p>
                 {Array.isArray(weatherData.recommendedProductTypes) && (
                   <div className="catalog-tags">
