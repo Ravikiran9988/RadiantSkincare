@@ -1,0 +1,59 @@
+# Feature Status Matrix
+
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (Commit `173547e`)  
+> **Classification Values:** `IMPLEMENTED` · `PARTIALLY_IMPLEMENTED` · `BROKEN` · `MISSING` · `UNVERIFIED` · `DEPRECATED`
+
+## Summary Counts (Current Active Codebase)
+
+- **Fully `IMPLEMENTED` (verified in source & unit tests):** Core auth/OTP code, JWT route guards, 132-product catalog & matcher, 5-active ingredient guide, AM/PM checklist persistence, history chart, navigation.
+- **`PARTIALLY_IMPLEMENTED`:** Change password (no rate limit/complexity/session revocation), `Profile` (no email change re-verify or account delete), AI Screening (implemented in code, live HF `UNVERIFIED`), Weather Proxy (implemented in code, live OpenWeather `UNVERIFIED`), Beginner Mode (4/8 tips shown), `Modal` (no Tab focus trap).
+- **`BROKEN` / Defective Items Verified in Source:**
+  1. `Backend/utils/sendEmail.js:35` placeholder guard `'your_resend_api_key'` mismatches `Backend/.env.example:9` `'re_your_resend_api_key'`.
+  2. `Backend/routes/ai.js:16` non-string `analysisType` crashes before `try/finally` and leaks temp upload.
+  3. `Backend/routes/dashboardRoutes.js:140` `Number(null)` coerces missing confidence to `0`.
+  4. `Frontend/src/pages/Products.jsx` selecting `Complete Routine` causes `filteredCatalog` (5 routines) to diverge from `recommendedMatches` (normalizes `'Complete Routine'` to `''`).
+  5. `Frontend/src/components/AIConsultation.jsx:310` uses undefined `.badge-success` class.
+  6. `Frontend/src/components/Herosection.jsx:12,28` swaps destination links for AI Skin Analysis (`/dashboard`) and Weather-Aware Routines (`/ai-consultation`), and L298 promises a copy button that does not exist.
+- **`UNVERIFIED` (No live credentials on disk):** Live MongoDB Atlas/local persistence, Resend API delivery, Gmail SMTP fallback, Hugging Face Router Inference (all 4 models), OpenWeatherMap API responses.
+- **`DEPRECATED` (Removed from active tree; historical in tag `v1.0.0`):** Doctor login, Doctor dashboard, Consultation booking, Real-time Socket.IO chat, Python Flask `model1/` (ResNet50), Python Flask `model2/` (RandomForest + unsafe `test.csv`).
+
+## Feature-by-Feature Status Table
+
+| Feature ID(s) | Feature Area | Status | Evidence / Notes |
+|---|---|---|---|
+| `RS-001` | Registration | `PARTIALLY_IMPLEMENTED` | `Backend/routes/auth.js:34-115` works structurally; overwrites unverified accounts without proof; DB persistence `UNVERIFIED`. |
+| `RS-002` | 6-digit OTP verification | `PARTIALLY_IMPLEMENTED` | Hashed TTL `Otp` doc, 5-attempt cap; non-atomic `attempts += 1` race (`auth.js:146-154`). |
+| `RS-003` | Resend OTP (Resend API / SMTP) | `BROKEN` (placeholder guard) / `UNVERIFIED` (live) | `sendEmail.js:35` checks wrong placeholder string; no per-email cooldown; live delivery `UNVERIFIED`. |
+| `RS-004` | Refresh-safe VerifyOTP page | `IMPLEMENTED` | `sessionStorage.pendingVerifyEmail` in `RegisterWithOTP.jsx`, `VerifyOTP.jsx`, `OTPVerification.jsx`. |
+| `RS-005` | Login & JWT + unverified recovery | `IMPLEMENTED` | `auth.js:205-254`, `Login.jsx:29-60` (403 → Verify/Resend button). Live DB `UNVERIFIED`. |
+| `RS-006` | Protected route guards | `IMPLEMENTED` | `PrivateRoute.jsx` checks token, `isLoggedIn`, JWT `exp`, passes `state.from`. |
+| `RS-007` | Logout & 401 session cleanup | `PARTIALLY_IMPLEMENTED` | `api.js:13-41` clears storage on 401; omits `/resend-otp` from `isAuthRoute`; no server-side revocation. |
+| `RS-008` | View & update profile | `IMPLEMENTED` | `GET /user/me`, `PUT /user/update-profile` (`username` only; rejects email swap). |
+| `RS-009` | Change password | `PARTIALLY_IMPLEMENTED` | Works structurally; missing `authLimiter`, strength rules, confirm field, `currentPassword` toggle, JWT revocation. |
+| `RS-010` | Forgot-password reset | `MISSING` | No route or UI. |
+| `RS-011` | Email re-verification flow | `MISSING` | Rejected at `auth.js:293-297` until implemented. |
+| `RS-012`–`RS-013` | Onboarding quiz & Skin Profile model | `MISSING` | Only ad-hoc dropdowns & history entries exist. |
+| `RS-014` | Image upload validation | `IMPLEMENTED` | Anchored ext/MIME regex, 5 MB cap, JPEG/PNG/WebP magic bytes (`upload.js`, routes). Ext↔magic-byte match not enforced. |
+| `RS-015` | Photo consent & disclosure | `MISSING` | Short text note only; no explicit consent checkbox or processing modal. |
+| `RS-016` | Image preview & remove control | `PARTIALLY_IMPLEMENTED` | Remove exists in `AIConsultation.jsx`; missing in `Dashboard.jsx` (`fileInputRef` unused); `<img>` click not keyboard-operable. |
+| `RS-017`–`RS-018` | AI skin screening (HF Router) | `PARTIALLY_IMPLEMENTED` / `UNVERIFIED` | Code hardened (`finally` cleanup, retry, no `Math.random()`); `analysisType` bug (`ai.js:16`); live HF endpoint path/models `UNVERIFIED`. |
+| `RS-019` | AI explanation summary | `PARTIALLY_IMPLEMENTED` | Safe fallback tested & passes (`api.test.js:89-112`); live LLM endpoint `UNVERIFIED`; `AIConsultation.jsx` swallows errors silently. |
+| `RS-020` | Non-diagnostic disclaimer | `IMPLEMENTED` | Present in `AIConsultation.jsx`, `Dashboard.jsx`, `Products.jsx`, `About.jsx`, `Herosection.jsx`, `llmService.js`. |
+| `RS-022` | Screening → Products handoff | `IMPLEMENTED` | `location.state` passed from `AIConsultation.jsx:372` & `Dashboard.jsx:728`, read in `Products.jsx:54-61`. |
+| `RS-023`–`RS-024` | Summary export & delete history | `MISSING` | Copy-ready summary advertised at `Herosection.jsx:298` but absent. |
+| `RS-025` | Profile skincare tips (`29` + `5`) | `IMPLEMENTED` | Zero dead keys verified by `testRecommender.js`. |
+| `RS-027` | Beginner mode (`8` essentials + tips) | `PARTIALLY_IMPLEMENTED` | Renders `8` essentials and `4/8` `beginnerTips` (`Products.jsx:312`). |
+| `RS-028`–`RS-030` | Weather proxy, city & manual fallback | `PARTIALLY_IMPLEMENTED` / `UNVERIFIED` | Key removed from frontend, backend proxy + 10-min cache built; unbounded `weatherCache` Map; live OpenWeather `UNVERIFIED`. |
+| `RS-035`–`RS-046` | Haircare module | `MISSING` | No haircare data, models, APIs, or UI exist. |
+| `RS-047`–`RS-052` | 132-product catalog, search, filter, matcher, modal, pagination | `IMPLEMENTED` | Validated via `validateProducts.js` & `testRecommender.js`. Minor bugs: `Complete Routine` matcher mismatch, `visibleCount` reset on filter change. |
+| `RS-053`–`RS-058` | Catalog DB backend, third-party refs, bookmarks, URL filters | `MISSING` | Static JS file only. |
+| `RS-059`–`RS-061` | 5-active ingredient guide, lookup, basic warnings | `IMPLEMENTED` | Verified in `testRecommender.js`. Missing `Vit C + Salicylic` rule & routine-wide check. |
+| `RS-062`–`RS-080` | Full INCI, routine checker, smart tools | `MISSING` | Planned in WS 7–8. |
+| `RS-081`–`RS-084` | AM/PM checklist, tabs, completion %, atomic add | `IMPLEMENTED` | `User1.routineChecklist` + `dashboardRoutes.js`. Visual progress bar missing (`Dashboard.jsx`). |
+| `RS-085`–`RS-092` | Unified routine model, cycling, schedules, templates | `MISSING` | Legacy `models/Routine.js` overlaps `User1.routineChecklist` (unused by UI). |
+| `RS-093`–`RS-102` | Product Shelf & PAO tracking | `MISSING` | Planned in WS 10. |
+| `RS-103`–`RS-105` | Screening history, filter, confidence Chart.js chart | `IMPLEMENTED` | Renders chart only with `>= 2` numeric confidence records (`Dashboard.jsx:375-395`). |
+| `RS-106` | `Number(null)` confidence bug & `$slice: 50` | `BROKEN` | `dashboardRoutes.js:140` stores `0` for `null`; `submission.js:52` omits `$slice: 50`. |
+| `RS-107`–`RS-140` | Journal, Content, Admin/Super Admin, AI Beauty Assistant | `MISSING` | Planned in WS 11–14. |
+| `RS-141`–`RS-150` | Full hardening, privacy lifecycle, a11y fixes, CI/CD, E2E, launch | `PARTIALLY_IMPLEMENTED` | Helmet/CORS/rate-limit/tests partially present; CI/CD, E2E, account deletion, `Modal` focus trap absent. |
+| *(Legacy V1)* | Doctor login/dashboard, booking, Socket.IO chat, `model1/`, `model2/` | `DEPRECATED` | Removed from active tree (`92036b3`–`5470449`). Unused consultation stubs remain in `Frontend/src/services/api.js:79-83`. |

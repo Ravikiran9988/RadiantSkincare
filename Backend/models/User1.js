@@ -1,5 +1,12 @@
 const mongoose = require('mongoose');
 
+const USER_ROLES = ['user', 'admin', 'super_admin'];
+const FOCUS_AREAS = ['skincare', 'haircare', 'ingredients', 'routines'];
+const ROUTINE_COMPLEXITY = ['minimal', 'balanced', 'detailed'];
+const FRAGRANCE_PREFERENCES = ['no_preference', 'fragrance_free'];
+const BUDGET_RANGES = ['any', 'budget', 'mid_range', 'premium'];
+const CLIMATE_PREFERENCES = ['', 'humid', 'dry', 'sunny', 'cold', 'mild'];
+
 const analysisEntrySchema = new mongoose.Schema({
   skinType: { type: String, trim: true, default: '' },
   skinIssues: { type: String, trim: true, default: '' },
@@ -17,41 +24,143 @@ const routineStepSchema = new mongoose.Schema({
   productName: { type: String, trim: true, default: null },
 });
 
-const userSchema = new mongoose.Schema({
-  username: {
-    type: String,
-    required: true,
-    trim: true,
+const onboardingSchema = new mongoose.Schema(
+  {
+    completed: { type: Boolean, default: false },
+    skipped: { type: Boolean, default: false },
+    completedAt: { type: Date, default: null },
   },
+  { _id: false }
+);
 
-  email: {
-    type: String,
-    required: true,
-    unique: true,
-    lowercase: true,
-    trim: true,
+const preferencesSchema = new mongoose.Schema(
+  {
+    displayName: { type: String, trim: true, maxLength: 80, default: '' },
+    focusAreas: {
+      type: [{ type: String, enum: FOCUS_AREAS }],
+      default: [],
+    },
+    routineComplexity: {
+      type: String,
+      enum: ROUTINE_COMPLEXITY,
+      default: 'balanced',
+    },
+    fragrancePreference: {
+      type: String,
+      enum: FRAGRANCE_PREFERENCES,
+      default: 'no_preference',
+    },
+    budgetRange: {
+      type: String,
+      enum: BUDGET_RANGES,
+      default: 'any',
+    },
+    climatePreference: {
+      type: String,
+      enum: CLIMATE_PREFERENCES,
+      default: '',
+    },
   },
+  { _id: false }
+);
 
-  password: {
-    type: String,
-    required: true,
-    select: false,
+const privacySchema = new mongoose.Schema(
+  {
+    aiConsentAcknowledged: { type: Boolean, default: false },
+    marketingEmails: { type: Boolean, default: false },
+    productUpdates: { type: Boolean, default: false },
   },
+  { _id: false }
+);
 
-  otp: {
-    type: String,
-    default: null,
+const userSchema = new mongoose.Schema(
+  {
+    username: {
+      type: String,
+      required: true,
+      trim: true,
+      maxLength: 80,
+    },
+
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+      maxLength: 160,
+    },
+
+    password: {
+      type: String,
+      required: true,
+      select: false,
+    },
+
+    role: {
+      type: String,
+      enum: USER_ROLES,
+      default: 'user',
+    },
+
+    isVerified: {
+      type: Boolean,
+      default: false,
+    },
+
+    isSuspended: {
+      type: Boolean,
+      default: false,
+    },
+
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
+
+    pendingEmail: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      default: null,
+      select: false,
+    },
+
+    // Legacy unused field kept select: false for backward compatibility
+    otp: {
+      type: String,
+      default: null,
+      select: false,
+    },
+
+    onboarding: {
+      type: onboardingSchema,
+      default: () => ({}),
+    },
+
+    preferences: {
+      type: preferencesSchema,
+      default: () => ({}),
+    },
+
+    privacy: {
+      type: privacySchema,
+      default: () => ({}),
+    },
+
+    // Real-time Dashboard:
+    analysisHistory: [analysisEntrySchema],
+    routineChecklist: [routineStepSchema],
   },
+  { timestamps: true }
+);
 
-  isVerified: {
-    type: Boolean,
-    default: false,
-  },
+const User1 = mongoose.models.User1 || mongoose.model('User1', userSchema);
 
-  // Real-time Dashboard:
-  analysisHistory: [analysisEntrySchema],
-  routineChecklist: [routineStepSchema],
-},
-{ timestamps: true });
-
-module.exports = mongoose.models.User1 || mongoose.model('User1', userSchema);
+module.exports = User1;
+module.exports.USER_ROLES = USER_ROLES;
+module.exports.FOCUS_AREAS = FOCUS_AREAS;
+module.exports.ROUTINE_COMPLEXITY = ROUTINE_COMPLEXITY;
+module.exports.FRAGRANCE_PREFERENCES = FRAGRANCE_PREFERENCES;
+module.exports.BUDGET_RANGES = BUDGET_RANGES;
+module.exports.CLIMATE_PREFERENCES = CLIMATE_PREFERENCES;

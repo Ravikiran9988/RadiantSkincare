@@ -5,6 +5,8 @@ const rateLimit = require('express-rate-limit');
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 const connectDB = require('./config/db');
+const { getEnv, validateEnv, parseOrigins } = require('./config/env');
+const logger = require('./utils/logger');
 
 dotenv.config();
 
@@ -16,17 +18,17 @@ const aiRoutes = require('./routes/ai');
 const weatherRoutes = require('./routes/weather');
 
 function buildAllowedOrigins() {
-  const configured = (process.env.FRONTEND_URL || '')
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
-  if (configured.length > 0) return configured;
-  return ['http://localhost:5173', 'http://127.0.0.1:5173'];
+  return parseOrigins(process.env.FRONTEND_URL);
 }
 
 function createApp() {
   const app = express();
+  const env = getEnv();
   const allowedOrigins = buildAllowedOrigins();
+
+  if (env.trustProxy !== false) {
+    app.set('trust proxy', env.trustProxy);
+  }
 
   app.use(helmet());
   app.use(
@@ -60,9 +62,9 @@ function createApp() {
     message: { message: 'Too many AI analysis requests. Please wait a few minutes.' },
   });
 
-  // Health & root
+  // Liveness & readiness probes
   app.get('/', (_req, res) => {
-    res.send('🌟 Radiant Skincare API is running');
+    res.send('Radiant Skincare API is running');
   });
 
   app.get('/health', (_req, res) => {
@@ -74,12 +76,27 @@ function createApp() {
     });
   });
 
-  // API Routes
+  app.get('/ready', (_req, res) => {
+    const ready = mongoose.connection.readyState === 1;
+    return res.status(ready ? 200 : 503).json({
+      status: ready ? 'ready' : 'not_ready',
+      dbState: mongoose.connection.readyState,
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  // Rate limits on sensitive authentication & account endpoints
   app.use('/api/register', authLimiter);
   app.use('/api/verify-otp', authLimiter);
   app.use('/api/resend-otp', authLimiter);
   app.use('/api/login', authLimiter);
+  app.use('/api/forgot-password', authLimiter);
+  app.use('/api/reset-password', authLimiter);
+  app.use('/api/user/change-password', authLimiter);
+  app.use('/api/user/request-email-change', authLimiter);
+  app.use('/api/user/verify-email-change', authLimiter);
 
+  // API Routes
   app.use('/api', authRoutes);
   app.use('/api/dashboard', dashboardRoutes);
   app.use('/api/submit', submissionRoutes);
@@ -92,15 +109,21 @@ function createApp() {
     res.status(404).json({ message: 'API route not found' });
   });
 
-  // Global error handler (no stack leaks in production)
+  // Global error handler (never leaks stack traces or sensitive values)
   app.use((err, _req, res, _next) => {
+    if (err.type === 'entity.parse.failed' && err instanceof SyntaxError) {
+      return res.status(400).json({ message: 'Invalid JSON request payload' });
+    }
     if (err.message === 'Origin not allowed by CORS') {
       return res.status(403).json({ message: 'CORS origin denied' });
     }
     if (err.name === 'MulterError' || err.message?.includes('image files are allowed')) {
       return res.status(400).json({ message: err.message });
     }
-    console.error('Unhandled server error:', err.message);
+    logger.error('Unhandled server error', {
+      status: err.status || 500,
+      message: err.message,
+    });
     return res.status(err.status || 500).json({
       message:
         process.env.NODE_ENV === 'development'
@@ -113,27 +136,33 @@ function createApp() {
 }
 
 async function startServer() {
-  if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 16) {
-    console.error('❌ FATAL: JWT_SECRET environment variable must be set (min 16 chars).');
-    process.exit(1);
-  }
-
-  await connectDB();
+  const env = validateEnv({ requireDb: true });
+  await connectDB(env.mongoUri);
 
   const { app } = createApp();
 
-  const PORT = process.env.PORT || 5000;
-  const server = app.listen(PORT, () => {
-    console.log(`🚀 Server running on http://localhost:${PORT}`);
+  const server = app.listen(env.port, () => {
+    logger.info('Server started', { port: env.port, nodeEnv: env.nodeEnv });
   });
 
-  const shutdown = async (signal) => {
-    console.log(`\n${signal} received. Closing server gracefully...`);
+  const shutdown = (signal) => {
+    logger.info('Shutdown initiated', { signal });
+    const forceTimer = setTimeout(() => {
+      logger.error('Forced shutdown after timeout');
+      process.exit(1);
+    }, 10000);
+    forceTimer.unref();
+
     server.close(async () => {
       try {
         await mongoose.connection.close();
-      } finally {
+        logger.info('Graceful shutdown complete');
+        clearTimeout(forceTimer);
         process.exit(0);
+      } catch (err) {
+        logger.error('Error closing MongoDB connection', { message: err.message });
+        clearTimeout(forceTimer);
+        process.exit(1);
       }
     });
   };
@@ -144,7 +173,7 @@ async function startServer() {
 
 if (require.main === module) {
   startServer().catch((err) => {
-    console.error('❌ Failed to start server:', err.message);
+    logger.error('Failed to start server', { message: err.message });
     process.exit(1);
   });
 }

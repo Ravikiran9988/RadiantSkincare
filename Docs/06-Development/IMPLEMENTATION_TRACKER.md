@@ -1,0 +1,28 @@
+# Implementation Tracker
+
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (Commit `173547e`)  
+> **Rule:** Update status only after code & verification checks pass.
+
+| WS | Workstream | Status | Progress | Next Gate / Blocker |
+|---|---|---|---|---|
+| 0 | Repository Audit & Complete Documentation | `DONE` | 100% | Task 00 documentation ecosystem validated |
+| 1 | Baseline Validation & Architecture Cleanup | `NOT_STARTED` | 0% | **Recommended Next Task** (fixes `sendEmail.js:35`, `ai.js:16`, `dashboardRoutes.js:140`, `weatherCache`, dead files, `README.md`, `Complete Routine` bugs) |
+| 2 | Authentication & Onboarding | `PARTIAL` | ~55% | Register/OTP/Login/Profile done; missing reset, email re-verify, quiz, atomic OTP lock |
+| 3 | Skin Profile & Assessment | `PARTIAL` | ~45% | HF screening & fallback done; live HF `UNVERIFIED`; missing `SkinProfile`, consent, delete/export |
+| 4 | Skincare Intelligence | `PARTIAL` | ~45% | Weather proxy & 29/60 tips done; live OpenWeather `UNVERIFIED`; missing remaining 31 tips & guides |
+| 5 | Haircare | `NOT_STARTED` | 0% | Depends on WS 2 & WS 6 catalog pattern |
+| 6 | Product Library | `PARTIAL` | ~45% | 132 static non-branded items + matcher done; missing DB API, bookmarks, URL filters, third-party refs |
+| 7 | Ingredient Intelligence | `PARTIAL` | ~25% | 5 core actives & 3 rules done; missing `Vit C + Salicylic` rule, routine-wide check, INCI dictionary |
+| 8 | Smart Product Tools | `NOT_STARTED` | 0% | Depends on WS 6 & WS 7 |
+| 9 | Routine Management | `PARTIAL` | ~35% | AM/PM checklist done; dual model conflict (`Routine` vs `User1.routineChecklist`); missing cycling/templates |
+| 10 | Product Shelf & Tracking | `NOT_STARTED` | 0% | Depends on WS 6 & WS 9 |
+| 11 | Beauty Journal & Progress | `PARTIAL` | ~25% | History + confidence chart done; missing diary, adherence heatmap, export |
+| 12 | Engagement & Personalized Content | `NOT_STARTED` | 0% | Depends on WS 9, WS 10, WS 13 |
+| 13 | Admin & Super Admin | `NOT_STARTED` | 0% | Depends on WS 2, WS 6, WS 7 |
+| 14 | AI Beauty Assistant | `NOT_STARTED` | 0% | Depends on WS 3–13 |
+| 15 | Security, Accessibility & Quality | `PARTIAL` | ~30% | Helmet/CORS/rate-limit/12 tests/ESLint done; missing Modal trap, CI/CD, E2E, dep upgrades |
+| 16 | Landing Page & Production Launch | `NOT_STARTED` | 0% | Strictly after WS 1–15 |
+
+## Recommended Immediate Next Implementation Task
+
+Execute **Workstream 1 (Baseline Validation & Architecture Cleanup)** in a dedicated feature branch before starting any new feature work (WS 2–14).

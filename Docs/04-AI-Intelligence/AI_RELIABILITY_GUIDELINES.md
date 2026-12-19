@@ -1,0 +1,16 @@
+# AI Reliability Guidelines
+
+> **Status:** `CURRENT` / `PLANNED` | **Last Verified:** 2026-12-19
+
+## Non-Negotiable Principles
+
+1. **Zero Fabrication:** Never invent predictions, random scores (`Math.random()`), fake confidence values, or placeholder history presented as real user data.
+2. **Honest Confidence Semantics:** Confidence percentages represent **model certainty**, never skin health scores or medical improvement. Always display that disclaimer next to trend charts and screening cards.
+3. **Graceful Degradation:**
+   - Partial vision-model failure returns surviving model results + clear `warnings[]` (sanitize upstream raw errors before client display in WS 1).
+   - LLM failure or missing `HF_TOKEN` returns a deterministic, non-diagnostic fallback summary.
+   - Missing `confidence` must persist as `null` — fix `Number(null) === 0` in `dashboardRoutes.js:140`.
+4. **Bounded Latency & Cost:** All upstream AI calls must have explicit timeouts (`12–20s`), bounded retries (`1×` on `503`), and per-IP/per-user rate limiting (`aiLimiter`).
+5. **Conservative Mapping:** Never force unrecognized concern/medical labels into `'Sensitivity'` silently (`skinConcernService.js:16`); return explicit `'Unclassified'` / `'Consult a professional'` messaging when appropriate.
+6. **Transparent Model Metadata:** Persist `source` (`huggingface`, `model1-resnet50`, `submission`) on every history record so users and evaluations know which pipeline generated each entry.
+7. **Evaluation Before Swapping Models:** Any model upgrade requires benchmark evaluation in [`AI_EVALUATION.md`](../07-Testing-Quality/AI_EVALUATION.md).

@@ -1,0 +1,39 @@
+# Navigation Structure
+
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-19
+
+## Primary Navbar (`Frontend/src/components/Navbar.jsx`)
+
+| Item | Target Route | Visibility | Auth Behavior |
+|---|---|---|---|
+| Logo (`RadiantSkincare`) | `/` | Always | Public |
+| `Home` | `/` | Always | Public |
+| `AI Consultation` | `/ai-consultation` | Always | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
+| `Products` | `/products` | Always | Public (Add-to-Routine prompts auth modal if logged out) |
+| `Dashboard` | `/dashboard` | Always | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
+| `Profile` | `/profile` | Signed-in only | Protected via `PrivateRoute` |
+| `About` | `/about` | Always | Public |
+| `Hi, {username}` | `/dashboard` | Signed-in only | Button |
+| `Logout` | `/` (clears session) | Signed-in only | Clears `token`, `isLoggedIn`, `username` |
+| `Login` / `Register` | `/login`, `/register` | Signed-out only | Public |
+
+- Initializes `user` synchronously from `localStorage` (`token`, `isLoggedIn`, `username`) to prevent UI flicker, then verifies via `GET /api/user/me`.
+- Listens to `storage` and custom `profileUpdated` events.
+
+## Footer (`Frontend/src/components/Footer.jsx`)
+
+- **Explore:** `/`, `/ai-consultation`, `/products`, `/about`.
+- **Support:** `/dashboard`, `/profile`.
+- **Socials:** Generic placeholder URLs (`facebook.com`, `instagram.com`, `twitter.com`) — update when official handles exist.
+
+## Verified Navigation Issues to Fix (`CURRENT`)
+
+1. `Herosection.jsx:12` links **"AI Skin Analysis"** feature card to `/dashboard` while `L28` links **"Weather-Aware Routines"** to `/ai-consultation` — **swapped** relative to where each dedicated experience lives.
+2. `Herosection.jsx:363-368` links featured product cards to `/products` with no pre-selected `location.state`.
+3. `App.jsx:28` comment `{/* Public Routes */}` incorrectly sits above protected `/ai-consultation`.
+4. `Navbar.jsx:27-36`: transient network errors on `/api/user/me` clear `user` in Navbar even when the JWT is still valid.
+5. `Products.jsx` filter state is not synced to URL query params (`RS-057`).
+
+## Planned Navigation Additions (`PLANNED`)
+
+- Haircare (`/haircare`), Ingredients (`/ingredients`), Product Shelf (`/shelf`), Beauty Journal (`/journal`), Learning Hub (`/learn`), AI Beauty Assistant (`/assistant`), Admin Console (`/admin` — role-gated).
