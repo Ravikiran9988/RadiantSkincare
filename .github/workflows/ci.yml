@@ -33,7 +33,7 @@ jobs:
           cache-dependency-path: Backend/package-lock.json
       - name: Install backend dependencies
         run: npm ci
-      - name: Run backend test suite
+      - name: Run backend unit and regression suite
         run: npm test
 
   frontend:
