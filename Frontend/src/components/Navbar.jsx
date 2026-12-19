@@ -329,6 +329,9 @@ const Navbar = () => {
             <NavLink to="/haircare" className={navLinkClass} onClick={closeMenus}>
               Haircare
             </NavLink>
+            <NavLink to="/discover" className={navLinkClass} onClick={closeMenus}>
+              Discover
+            </NavLink>
             {user ? (
               <NavLink to="/routines" className={navLinkClass} onClick={closeMenus}>
                 My Routine

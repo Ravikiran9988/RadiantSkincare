@@ -8,36 +8,41 @@
 |---|---|---|---|
 | Logo (`RadiantSkincare`) | `/` | Always | Public |
 | `Home` | `/` | Always | Public |
-| `AI Consultation` | `/ai-consultation` | Always | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
+| `Skin Analysis` (renamed from "AI Consultation"; route unchanged) | `/ai-consultation` | Always | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
 | `Products` | `/products` | Always | Public (Add-to-Routine prompts auth modal if logged out; links to `/intelligence`) |
 | `Product Intel` | `/intelligence` | Always | Public (`optionalAuth` explorer, analyzer, compatibility, compare; Saved tab & Save actions require sign-in) |
 | `Haircare` | `/haircare` | Always | Public (education + guest preview; auth enables saving `HairProfile` & recommendations) |
-| `Dashboard` | `/dashboard` | Always | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
 | `My Routine` | `/routines` | Signed-in main nav | Protected via `PrivateRoute` (Today, Builder, Calendar, My Products, Patch Tests, Reminders & History) |
-| `Skincare Plan` | `/skincare-plan` | Signed-in account menu | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
-| `Beauty Journal` | `/journal` | Signed-in account menu | Protected via `PrivateRoute` (Journal, Check-in, Goals, Product Experiences, Progress Insights) |
-| `Profile` | `/profile` | Signed-in only | Protected via `PrivateRoute` |
-| `About` | `/about` | Always | Public |
-| `Hi, {username}` | `/dashboard` | Signed-in only | Button |
-| `Logout` | `/` (clears session) | Signed-in only | Clears `token`, `isLoggedIn`, `username` |
-| `Login` / `Register` | `/login`, `/register` | Signed-out only | Public |
+| `About` | `/about` | Guest only | Public |
+| `Dashboard` (compact primary button) | `/dashboard` | Signed-in only | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
+| Profile avatar (gradient circle; real image only when the API supplies a safe http(s)/root-relative URL, else initials or user icon) | Account dropdown | Signed-in only | Semantic `<button>` with `aria-haspopup="menu"`, `aria-expanded`, `aria-controls` |
+| → `Skincare Plan` | `/skincare-plan` | Signed-in (account menu) | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
+| → `Beauty Journal` | `/journal` | Signed-in (account menu) | Protected via `PrivateRoute` |
+| → `My Profile` | `/profile` | Signed-in (account menu) | Protected via `PrivateRoute` |
+| → `Sign out` | `/` (clears session) | Signed-in (account menu) | `POST /api/logout` with current token, then clears `token`, `isLoggedIn`, `username` |
+| `Sign in` | `/login` | Guest only | Public |
+| `Sign up` | `/register` | Guest only | Public |
 
-- Initializes `user` synchronously from `localStorage` (`token`, `isLoggedIn`, `username`) to prevent UI flicker, then verifies via `GET /api/user/me`.
-- Listens to `storage` and custom `profileUpdated` events.
+- Initializes `user` synchronously from `localStorage` (`token`, `isLoggedIn`, `username`); JWT expiry is checked via `utils/navbarUi.js` so an expired token never renders authenticated navigation; then verifies via `GET /api/user/me`.
+- Reacts immediately to `storage`, `profileUpdated`, and `auth:expired` events - login/logout update the navbar without a manual refresh; a JWT-expiry timer and the axios 401 interceptor both call `clearAuthSession({ expired: true })`.
+- Transient network errors on `/api/user/me` keep the cached user while the JWT is valid; 401/403/404 clear the session.
+- `Sign out` clears the authenticated UI first, then awaits `POST /api/logout` token revocation, and redirects to `/`.
+- Account dropdown closes on outside click, route change, and `Escape` (focus returns to the avatar trigger); ArrowUp/ArrowDown/Home/End move between `role="menuitem"` entries.
+- No dedicated "Account Settings" route exists - `/profile` (`My Profile`) hosts account settings, so no separate dropdown entry was added (no fabricated routes).
 
 ## Footer (`Frontend/src/components/Footer.jsx`)
 
 - **Explore:** `/`, `/ai-consultation`, `/products`, `/about`.
 - **Support:** `/dashboard`, `/profile`.
-- **Socials:** Generic placeholder URLs (`facebook.com`, `instagram.com`, `twitter.com`) — update when official handles exist.
+- **Socials:** Generic placeholder URLs (`facebook.com`, `instagram.com`, `twitter.com`) - update when official handles exist.
 
 ## Verified Navigation Issues to Fix (`CURRENT`)
 
-1. `Herosection.jsx:12` links **"AI Skin Analysis"** feature card to `/dashboard` while `L28` links **"Weather-Aware Routines"** to `/ai-consultation` — **swapped** relative to where each dedicated experience lives.
+1. `Herosection.jsx:12` links **"AI Skin Analysis"** feature card to `/dashboard` while `L28` links **"Weather-Aware Routines"** to `/ai-consultation` - **swapped** relative to where each dedicated experience lives.
 2. `Herosection.jsx:363-368` links featured product cards to `/products` with no pre-selected `location.state`.
 3. `App.jsx:30` comment `{/* Public Routes */}` incorrectly sits above protected `/onboarding` and `/ai-consultation`.
 4. `Products.jsx` filter state is not synced to URL query params (`RS-057`).
 
 ## Planned Navigation Additions (`PLANNED`)
 
-- Haircare (`/haircare`), Ingredients (`/ingredients`), Product Shelf (`/shelf`), Beauty Journal (`/journal`), Learning Hub (`/learn`), AI Beauty Assistant (`/assistant`), Admin Console (`/admin` — role-gated).
+- Ingredients (`/ingredients`), Product Shelf (`/shelf`), Learning Hub (`/learn`), AI Beauty Assistant (`/assistant`), Admin Console (`/admin` - role-gated).

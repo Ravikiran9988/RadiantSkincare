@@ -16,6 +16,7 @@ import Haircare from "./pages/Haircare.jsx";
 import HaircarePlan from "./pages/HaircarePlan.jsx";
 import RoutineHub from "./pages/RoutineHub.jsx";
 import JournalHub from "./pages/JournalHub.jsx";
+import DiscoverHub from "./pages/DiscoverHub.jsx";
 import AIConsultation from "./components/AIConsultation.jsx";
 import Profile from "./pages/Profile.jsx";
 import PrivateRoute from "./Routes/PrivateRoute.jsx";
@@ -41,6 +42,7 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/about" element={<About />} />
           <Route path="/products" element={<Products />} />
+          <Route path="/discover" element={<DiscoverHub />} />
           <Route path="/intelligence" element={<ProductIntelligence />} />
           <Route path="/haircare" element={<Haircare />} />
           <Route

@@ -251,6 +251,32 @@ export const deleteProductExperience = (id) =>
 export const getProgressInsights = (days = 30) =>
   api.get('/journal-hub/insights', { params: { days } });
 
+// Daily Tips, Personalized Feed, Challenges, Saved Content & Achievements (Task 07B)
+export const getEngagementContent = (params) => api.get('/engagement/content', { params });
+export const getEngagementContentDetail = (contentId) =>
+  api.get(`/engagement/content/${encodeURIComponent(contentId)}`);
+export const getIngredientSpotlights = (params) =>
+  api.get('/engagement/ingredient-spotlights', { params });
+export const getDailyTip = () => api.get('/engagement/daily-tip');
+export const getPersonalizedFeed = (params) => api.get('/engagement/feed', { params });
+export const getEngagementPreferences = () => api.get('/engagement/preferences');
+export const saveEngagementPreferences = (payload) => api.put('/engagement/preferences', payload);
+export const recordEngagementInteraction = (contentId, action) =>
+  api.post('/engagement/interactions', { contentId, action });
+export const getSavedContent = (domain) =>
+  api.get('/engagement/saved', { params: domain ? { domain } : undefined });
+export const saveEngagementItem = (payload) => api.post('/engagement/saved', payload);
+export const removeSavedEngagementItem = (itemType, itemId) =>
+  api.delete(`/engagement/saved/${encodeURIComponent(itemType)}/${encodeURIComponent(itemId)}`);
+export const listChallenges = () => api.get('/engagement/challenges');
+export const joinChallenge = (challengeId) =>
+  api.post(`/engagement/challenges/${encodeURIComponent(challengeId)}/join`);
+export const logChallengeActivity = (challengeId, payload) =>
+  api.post(`/engagement/challenges/${encodeURIComponent(challengeId)}/activity`, payload);
+export const updateChallengeStatus = (challengeId, status) =>
+  api.patch(`/engagement/challenges/${encodeURIComponent(challengeId)}/status`, { status });
+export const getAchievements = () => api.get('/engagement/achievements');
+
 // Legacy unused helpers retained only to avoid breaking external imports during WS 1 transition
 export const getDoctors = () => api.get('/consultation/doctors');
 export const getMyConsultations = () => api.get('/consultation/my');
