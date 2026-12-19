@@ -23,6 +23,13 @@ assert.ok(
   'Explicit productType filter must only return matching category'
 );
 
+const completeRoutines = getRecommendations('Oiliness', 'Oily', 'Complete Routine', 6);
+assert.ok(completeRoutines.length > 0, 'Complete Routine category should return matching routine formulations');
+assert.ok(
+  completeRoutines.every((r) => r.product.product_type === 'Complete Routine'),
+  'Complete Routine category filter must exclude individual product formulations'
+);
+
 // 4. AI label alias normalization
 const aiAlias = getRecommendations('AI screening detected visual features associated with Acne and Rosacea', 'oily');
 assert.ok(aiAlias.length > 0, 'AI label alias should normalize and match products');
