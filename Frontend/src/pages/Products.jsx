@@ -274,6 +274,11 @@ function Products() {
             Explore {catalogProducts.length} science-informed, non-branded skincare formulations. Match by skin type,
             concern, category, or key active ingredient and add steps directly to your routine.
           </p>
+          <div style={{ marginTop: '0.85rem' }}>
+            <Link to="/intelligence" className="btn btn-secondary btn-sm">
+              <Icon name="leaf" size={15} /> Open Product Intelligence (Analyzer, Compatibility &amp; Compare)
+            </Link>
+          </div>
         </header>
 
         <section className="card products-filters" aria-label="Filter and match products">

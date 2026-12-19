@@ -31,7 +31,11 @@
 | `RecommendationSummaryPanel.jsx` | Active inputs bar, conflicts, empty fallback essentials, `insufficientInformation` & `excludedRecommendations` (Task 03A) | Reusable |
 | `SkincareStepCard.jsx` | AM/PM step card with Core/Optional badge, product reference, usage education disclosure, alternatives swap, remove optional (Task 03B) | `SkincarePlan.jsx` |
 | `SeasonalGuidancePanel.jsx` | Live geolocation/city/manual weather controls with `updatedAt` timestamp, `uvIndex: null` honesty & fallback guidance (Task 03B) | `SkincarePlan.jsx` |
-| `BeginnerEducationAccordion.jsx` | Expandable 10-topic beginner skincare basics grid (Task 03B) | `SkincarePlan.jsx` |
+| `BeginnerEducationAccordion.jsx` | Expandable beginner education grid (10 skincare modules / 15 haircare modules) | `SkincarePlan.jsx`, `HaircarePlan.jsx` |
+| `haircare/HairProfileForm.jsx` | Separate personal hair profile editor with optional subcategories 1A–4C, porosity, scalp, concerns & preferences (Task 04A) | `Haircare.jsx` |
+| `haircare/HairManualAssessment.jsx` | Guided hair self-check questionnaire with progress bar, conflict notices, guest preview & auth save (Task 04A) | `Haircare.jsx` |
+| `haircare/HairRecommendationCard.jsx` | Category-level / future product suitability badge, rationale, precautions, missing-data & alternative note (Task 04A) | `Haircare.jsx`, `HairManualAssessment.jsx` |
+| `haircare/HairEducationPanel.jsx` | Public 4-tab hair education hub incl. non-diagnostic dandruff note & 8 ingredient groups (Task 04A) | `Haircare.jsx` |
 
 ## `GlowIcon.jsx` Complete Icon Catalog
 

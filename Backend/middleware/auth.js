@@ -133,8 +133,22 @@ function requireOwnership(getOwnerId) {
 const requireAdmin = requireRole(ROLES.ADMIN, ROLES.SUPER_ADMIN);
 const requireSuperAdmin = requireRole(ROLES.SUPER_ADMIN);
 
+/**
+ * Allows guest access when no Authorization header is supplied.
+ * When an Authorization header IS present, enforces full JWT + live DB checks
+ * so invalid/expired tokens fail with 401 rather than silently degrading.
+ */
+const optionalAuth = (req, res, next) => {
+  if (!req.headers.authorization) {
+    req.user = null;
+    return next();
+  }
+  return auth(req, res, next);
+};
+
 module.exports = auth;
 module.exports.authenticate = auth;
+module.exports.optionalAuth = optionalAuth;
 module.exports.requireRole = requireRole;
 module.exports.requireOwnership = requireOwnership;
 module.exports.requireAdmin = requireAdmin;

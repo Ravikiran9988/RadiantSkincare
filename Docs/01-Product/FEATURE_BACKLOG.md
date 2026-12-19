@@ -57,17 +57,17 @@
 
 | ID | Feature | Priority | Dependencies | Status |
 |---|---|---|---|---|
-| `RS-035` | Persistent Hair & Scalp Profile (hair type 1A–4C, thickness, density, porosity, scalp type) | P1 | `RS-005` | `PLANNED` |
-| `RS-036` | Hair concerns taxonomy (dryness, frizz, breakage, oiliness, flakes, color-treated, volume) | P1 | `RS-035` | `PLANNED` |
-| `RS-037` | Hair porosity & strand-care self-check guide | P2 | `RS-035` | `PLANNED` |
+| `RS-035` | Persistent Hair & Scalp Profile (hair type 1A–4C, thickness, density, porosity, scalp type) | P1 | `RS-005` | `CURRENT` |
+| `RS-036` | Hair concerns taxonomy (dryness, frizz, breakage, oiliness, flakes, color-treated, volume) | P1 | `RS-035` | `CURRENT` |
+| `RS-037` | Hair porosity & strand-care self-check guide | P2 | `RS-035` | `CURRENT` |
 | `RS-038` | Non-branded haircare catalog (shampoos, conditioners, masks, scalp serums, heat protectants, oils) | P1 | `RS-035` | `PLANNED` |
-| `RS-039` | Deterministic haircare recommendation engine | P1 | `RS-035`, `RS-038` | `PLANNED` |
-| `RS-040` | Wash-day routine builder & weekly cadence scheduler | P1 | `RS-035`, `RS-081` | `PLANNED` |
-| `RS-041` | Scalp-care routine & clarifying schedule | P2 | `RS-040` | `PLANNED` |
-| `RS-042` | Humidity & weather-aware haircare tips (frizz, UV, dry air) | P2 | `RS-028`, `RS-035` | `PLANNED` |
-| `RS-043` | Heat-styling safety & thermal protection guidance | P3 | `RS-035` | `PLANNED` |
-| `RS-044` | Hair ingredient intelligence (sulfates, silicones, proteins, humectants, bond builders) | P2 | `RS-059` | `PLANNED` |
-| `RS-045` | Color-treated & chemically processed haircare rules | P3 | `RS-038` | `PLANNED` |
+| `RS-039` | Deterministic haircare recommendation engine | P1 | `RS-035`, `RS-038` | `CURRENT` (category-level; `0` SKUs) |
+| `RS-040` | Wash-day routine builder & weekly cadence scheduler | P1 | `RS-035`, `RS-081` | `CURRENT` (suggested plan; tracking in Task 06) |
+| `RS-041` | Scalp-care routine & clarifying schedule | P2 | `RS-040` | `CURRENT` (educational + optional category) |
+| `RS-042` | Humidity & weather-aware haircare tips (frizz, UV, dry air) | P2 | `RS-028`, `RS-035` | `CURRENT` (live `UNVERIFIED`) |
+| `RS-043` | Heat-styling safety & thermal protection guidance | P3 | `RS-035` | `CURRENT` |
+| `RS-044` | Hair ingredient intelligence (sulfates, silicones, proteins, humectants, bond builders) | P2 | `RS-059` | `CURRENT` (8 educational groups) |
+| `RS-045` | Color-treated & chemically processed haircare rules | P3 | `RS-038` | `CURRENT` (rule/profile support) |
 | `RS-046` | Haircare progress log (wash notes, scalp comfort, frizz/shine rating) | P2 | `RS-103` | `PLANNED` |
 
 ## E. Product Library (`RS-047`–`RS-058` · WS 6)

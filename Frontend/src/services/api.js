@@ -143,6 +143,41 @@ export const removeHaircarePlanStep = (stepId) =>
 export const getHaircarePlanEducation = () => api.get('/haircare-plan/education');
 export const getHaircareRoutineDraft = () => api.get('/haircare-plan/routine-draft');
 
+// Product Intelligence: Catalogue, Ingredient Analyzer, Compatibility, Comparison & Saved Items (Task 05)
+export const getPIMetadata = () => api.get('/product-intelligence/metadata');
+export const searchPIProducts = (params) => api.get('/product-intelligence/products', { params });
+export const getPIProductDetail = (productId) =>
+  api.get(`/product-intelligence/products/${encodeURIComponent(productId)}`);
+export const getPIProductAlternatives = (productId) =>
+  api.get(`/product-intelligence/products/${encodeURIComponent(productId)}/alternatives`);
+export const listPIIngredients = (params) =>
+  api.get('/product-intelligence/ingredients', { params });
+export const getPIIngredientDetail = (ingredientId) =>
+  api.get(`/product-intelligence/ingredients/${encodeURIComponent(ingredientId)}`);
+export const analyzePIIngredients = (payload) =>
+  api.post('/product-intelligence/ingredients/analyze', payload);
+export const getPICompatibilityRules = () =>
+  api.get('/product-intelligence/compatibility-rules');
+export const checkPICompatibility = (payload) =>
+  api.post('/product-intelligence/ingredients/compatibility', payload);
+export const comparePIProducts = (productIds) =>
+  api.post('/product-intelligence/compare', { productIds });
+export const getSavedProducts = () => api.get('/product-intelligence/saved-products');
+export const saveProduct = (productId, note = '') =>
+  api.post('/product-intelligence/saved-products', { productId, note });
+export const removeSavedProduct = (productId) =>
+  api.delete(`/product-intelligence/saved-products/${encodeURIComponent(productId)}`);
+export const getSavedAnalyses = () => api.get('/product-intelligence/saved-analyses');
+export const saveIngredientAnalysis = (payload) =>
+  api.post('/product-intelligence/saved-analyses', payload);
+export const deleteSavedAnalysis = (id) =>
+  api.delete(`/product-intelligence/saved-analyses/${encodeURIComponent(id)}`);
+export const getSavedComparisons = () => api.get('/product-intelligence/saved-comparisons');
+export const saveProductComparison = (payload) =>
+  api.post('/product-intelligence/saved-comparisons', payload);
+export const deleteSavedComparison = (id) =>
+  api.delete(`/product-intelligence/saved-comparisons/${encodeURIComponent(id)}`);
+
 // Legacy unused helpers retained only to avoid breaking external imports during WS 1 transition
 export const getDoctors = () => api.get('/consultation/doctors');
 export const getMyConsultations = () => api.get('/consultation/my');
