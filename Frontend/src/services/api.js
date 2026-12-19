@@ -226,6 +226,31 @@ export const listNotifications = (status) =>
 export const updateNotificationStatus = (id, status, snoozeMinutes) =>
   api.patch(`/routine-hub/notifications/${encodeURIComponent(id)}`, { status, snoozeMinutes });
 
+// Beauty Journal, Daily Check-ins, Goals, Product Experiences & Progress Insights (Task 07A)
+export const listJournalEntries = (params) => api.get('/journal-hub/entries', { params });
+export const createJournalEntry = (payload) => api.post('/journal-hub/entries', payload);
+export const updateJournalEntry = (id, payload) =>
+  api.put(`/journal-hub/entries/${encodeURIComponent(id)}`, payload);
+export const deleteJournalEntry = (id) =>
+  api.delete(`/journal-hub/entries/${encodeURIComponent(id)}`);
+export const listDailyCheckIns = (params) => api.get('/journal-hub/check-ins', { params });
+export const saveDailyCheckIn = (payload) => api.post('/journal-hub/check-ins', payload);
+export const deleteDailyCheckIn = (id) =>
+  api.delete(`/journal-hub/check-ins/${encodeURIComponent(id)}`);
+export const listPersonalGoals = () => api.get('/journal-hub/goals');
+export const createPersonalGoal = (payload) => api.post('/journal-hub/goals', payload);
+export const updatePersonalGoal = (id, payload) =>
+  api.put(`/journal-hub/goals/${encodeURIComponent(id)}`, payload);
+export const deletePersonalGoal = (id) =>
+  api.delete(`/journal-hub/goals/${encodeURIComponent(id)}`);
+export const listProductExperiences = () => api.get('/journal-hub/product-experiences');
+export const createProductExperience = (payload) =>
+  api.post('/journal-hub/product-experiences', payload);
+export const deleteProductExperience = (id) =>
+  api.delete(`/journal-hub/product-experiences/${encodeURIComponent(id)}`);
+export const getProgressInsights = (days = 30) =>
+  api.get('/journal-hub/insights', { params: { days } });
+
 // Legacy unused helpers retained only to avoid breaking external imports during WS 1 transition
 export const getDoctors = () => api.get('/consultation/doctors');
 export const getMyConsultations = () => api.get('/consultation/my');

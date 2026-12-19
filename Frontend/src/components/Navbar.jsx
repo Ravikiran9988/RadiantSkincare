@@ -406,6 +406,15 @@ const Navbar = () => {
                         <span>Skincare Plan</span>
                       </NavLink>
                       <NavLink
+                        to="/journal"
+                        role="menuitem"
+                        className={menuLinkClass}
+                        onClick={closeMenus}
+                      >
+                        <Icon name="chart" size={16} />
+                        <span>Beauty Journal</span>
+                      </NavLink>
+                      <NavLink
                         to="/profile"
                         role="menuitem"
                         className={menuLinkClass}

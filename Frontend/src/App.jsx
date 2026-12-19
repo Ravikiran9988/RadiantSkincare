@@ -15,6 +15,7 @@ import ProductIntelligence from "./pages/ProductIntelligence.jsx";
 import Haircare from "./pages/Haircare.jsx";
 import HaircarePlan from "./pages/HaircarePlan.jsx";
 import RoutineHub from "./pages/RoutineHub.jsx";
+import JournalHub from "./pages/JournalHub.jsx";
 import AIConsultation from "./components/AIConsultation.jsx";
 import Profile from "./pages/Profile.jsx";
 import PrivateRoute from "./Routes/PrivateRoute.jsx";
@@ -89,6 +90,14 @@ function App() {
             element={
               <PrivateRoute>
                 <RoutineHub />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/journal"
+            element={
+              <PrivateRoute>
+                <JournalHub />
               </PrivateRoute>
             }
           />
