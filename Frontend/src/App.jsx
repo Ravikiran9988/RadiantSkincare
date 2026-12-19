@@ -11,6 +11,7 @@ import Dashboard from "./pages/Dashboard.jsx";
 import SkincarePlan from "./pages/SkincarePlan.jsx";
 import About from "./pages/About.jsx";
 import Products from "./pages/Products.jsx";
+import ProductIntelligence from "./pages/ProductIntelligence.jsx";
 import Haircare from "./pages/Haircare.jsx";
 import HaircarePlan from "./pages/HaircarePlan.jsx";
 import AIConsultation from "./components/AIConsultation.jsx";
@@ -38,6 +39,7 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/about" element={<About />} />
           <Route path="/products" element={<Products />} />
+          <Route path="/intelligence" element={<ProductIntelligence />} />
           <Route path="/haircare" element={<Haircare />} />
           <Route
             path="/onboarding"
