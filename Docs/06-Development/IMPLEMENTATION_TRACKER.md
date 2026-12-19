@@ -1,6 +1,6 @@
 # Implementation Tracker
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (Branch `feature/task-08a-admin-rbac-console`, working tree verified)  
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-20 (Branch `feature/task-08b-cms-analytics-audit`, working tree verified)  
 > **Rule:** Update status only after code & verification checks pass.
 
 | WS | Workstream | Status | Progress | Next Gate / Blocker |
@@ -18,11 +18,11 @@
 | 10 | Product Shelf & Tracking | `IMPLEMENTED` *(live DB `UNVERIFIED`)* | ~90% | Task 06 private `ShelfProduct` (catalog-linked or custom), separate printed expiry & PAO estimation (`expiryService.js`), Expiry Overview dashboard, `PatchTestRecord` tracking w/ observations & safety guidance, `/routines` UI. |
 | 11 | Beauty Journal & Progress | `IMPLEMENTED` *(live DB `UNVERIFIED`; photo journal deferred)* | ~85% | Task 07A: `BeautyJournalEntry`, `DailyCheckIn` (unique per user+type+dateKey), `PersonalGoal` (+history), `ProductExperience`, `progressInsightsService.js` (descriptive real-data summaries + Chart.js bar chart), `/journal` UI. Optional private photo journaling deferred until secure object storage is configured. |
 | 12 | Engagement & Personalized Content | `IMPLEMENTED` *(live DB `UNVERIFIED`; editorial CMS deferred to WS 13)* | ~90% | Task 07B: `ContentItem`, `UserContentPreference`, `SavedContentItem`, `ChallengeDefinition`, `UserChallengeParticipation`, `UserAchievement`, curated published tips/guides (draft/review_needed gated out), Task 05 Ingredient Spotlight reuse, explainable `personalizationService.js`, `8` optional challenges, `8` reproducible server-side achievement rules, `/discover` UI. |
-| 13 | Admin & Super Admin | `PARTIAL` *(Task 08A foundation `IMPLEMENTED`; CMS deferred to Task 08B; live DB `UNVERIFIED`)* | ~60% | Task 08A: separate `/admin` & `/super-admin` consoles, centralized RBAC permission registry (`permissions.js`), ordinary user management + suspension w/ `tokenVersion` revocation, Super-admin provisioning CLI (`bootstrapSuperAdmin.js`), Admin invite via OTP password-reset, immutable `AuditLog` foundation. Content/Product CMS deferred to Task 08B. |
+| 13 | Admin & Super Admin | `IMPLEMENTED` *(Task 08A + 08B `IMPLEMENTED`; live DB `UNVERIFIED`)* | ~90% | Task 08A (`/admin` & `/super-admin`, RBAC, user management, provisioning CLI, `AuditLog`) + Task 08B (`Backend/routes/adminCms.js` 17 routes at `/api/admin/cms`, `CmsManagementPanel.jsx`, `ContentVersion`, `PlatformSetting`, `analyticsService.js`, `csvUtils.js` formula-injection guard, `cmsSecurityService.js` XSS sanitizer & allowlist). Remaining: live MongoDB verification, product/ingredient edit/archive UI forms, challenge editor UI, and version-restore UI. |
 | 14 | AI Beauty Assistant | `NOT_STARTED` | 0% | Depends on WS 3–13 |
 | 15 | Security, Accessibility & Quality | `PARTIAL` | ~55% | Task 01 closed auth/RBAC/JWT/logger/ready-probe items; `9414c3c` fixed `ai.js` `analysisType` guard & consent check; Task 03B bounded `weatherCache` (`max 100`). Remaining: Modal focus trap, a11y fixes, `dashboardRoutes.js:140`, CI/CD, E2E, dep upgrades |
 | 16 | Landing Page & Production Launch | `NOT_STARTED` | 0% | Strictly after WS 1–15 |
 
 ## Recommended Immediate Next Implementation Task
 
-Continue **Task 08B (CMS & Audit Explorer)** or **Workstream 14 (Task 09 AI Beauty Assistant)**.
+Continue **Workstream 14 (Task 09 AI Beauty Assistant)** or remaining **Workstream 1 cleanup** (`dashboardRoutes.js:140`, dead files, `Complete Routine` mismatch, `README.md`).

@@ -145,5 +145,11 @@
 - **`User1` additive fields:** `adminPermissions: [String]` (validated strictly against `ADMIN_PERMISSIONS`), `suspendedAt: Date`, `suspensionReason: String`, `lastLoginAt: Date`, compound index `{ role: 1, isSuspended: 1, createdAt: -1 }`.
 - **`AuditLog` (`Backend/models/AuditLog.js`, collection: `auditlogs`):** `eventType`, `actorId`, `actorRole`, `targetUserId`, `targetResourceType`, `targetResourceId`, `result` (`success`/`denied`/`failed`), `reason`, sanitized `metadata`, optional unique sparse `idempotencyKey`. Indexed on `{ createdAt: -1 }` and `{ eventType: 1, createdAt: -1 }`.
 
-## 12. `Routine`, `UserSubmission`, `DashboardData`
-Unchanged by Tasks 01–08A (see [`DATABASE_ARCHITECTURE.md`](./DATABASE_ARCHITECTURE.md) and [`DATABASE_AUDIT.md`](../09-Audit-Reports/DATABASE_AUDIT.md)).
+## 12. CMS Versioning & Platform Settings (Task 08B)
+
+- **`ContentVersion` (`Backend/models/ContentVersion.js`, collection: `contentversions`):** `resourceType` (`content`/`product`/`ingredient`/`challenge`), `resourceId`, `versionNumber`, `editorId`, `editorRole`, `changeSummary`, `publicationState`, `snapshot` (`Mixed`). Indexed on `{ resourceType: 1, resourceId: 1, versionNumber: -1 }`.
+- **`PlatformSetting` (`Backend/models/PlatformSetting.js`, collection: `platformsettings`):** `key` (unique, default `'global'`), `publicPlatformName`, `supportEmail`, `requireContentReview`, `maintenanceBanner`, `featureFlags` (`enableChallenges`, `enableIngredientSpotlights`, `enableProductComparison`), `updatedBy`. Non-secret allowlist only; credentials/secrets are rejected server-side.
+- **Reused collections:** `ContentItem`, `CatalogProduct`, `IngredientRecord`, `ChallengeDefinition`, `AuditLog` (no duplicate schemas created).
+
+## 13. `Routine`, `UserSubmission`, `DashboardData`
+Unchanged by Tasks 01–08B (see [`DATABASE_ARCHITECTURE.md`](./DATABASE_ARCHITECTURE.md) and [`DATABASE_AUDIT.md`](../09-Audit-Reports/DATABASE_AUDIT.md)).

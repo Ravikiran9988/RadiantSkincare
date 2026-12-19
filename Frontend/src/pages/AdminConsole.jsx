@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import CmsManagementPanel from '../components/admin/CmsManagementPanel.jsx';
 import {
   getAdminDashboard,
   getMyAdminPermissions,
@@ -14,6 +15,10 @@ import './RoutineHub.css';
 const TABS = [
   { id: 'dashboard', label: 'Admin Dashboard', icon: 'chart' },
   { id: 'users', label: 'User Management', icon: 'user' },
+  { id: 'content', label: 'CMS Content', icon: 'clipboard', perm: 'admin.content.view' },
+  { id: 'products', label: 'Products', icon: 'bottle', perm: 'admin.products.view' },
+  { id: 'ingredients', label: 'Ingredients', icon: 'leaf', perm: 'admin.ingredients.view' },
+  { id: 'analytics', label: 'Analytics', icon: 'chart', perm: 'admin.analytics.view' },
   { id: 'profile', label: 'My Admin Profile', icon: 'shield' },
 ];
 
@@ -125,7 +130,7 @@ function AdminConsole() {
 
       <div className="rh-shell">
         <div className="rh-tabs" role="tablist" aria-label="Admin sections">
-          {TABS.map((t) => (
+          {TABS.filter((t) => !t.perm || permissions.includes(t.perm)).map((t) => (
             <button
               key={t.id}
               type="button"
@@ -232,6 +237,10 @@ function AdminConsole() {
               </div>
             )}
           </section>
+        )}
+
+        {['content', 'products', 'ingredients', 'analytics'].includes(activeTab) && (
+          <CmsManagementPanel mode={activeTab} isSuperAdmin={account?.role === 'super_admin'} />
         )}
 
         {activeTab === 'profile' && account && (

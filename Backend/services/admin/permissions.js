@@ -6,6 +6,27 @@ const ADMIN_PERMISSIONS = Object.freeze([
   'admin.users.update',
   'admin.users.suspend',
   'admin.reports.view',
+  'admin.products.view',
+  'admin.products.create',
+  'admin.products.update',
+  'admin.products.archive',
+  'admin.products.publish',
+  'admin.ingredients.view',
+  'admin.ingredients.create',
+  'admin.ingredients.update',
+  'admin.ingredients.publish',
+  'admin.content.view',
+  'admin.content.create',
+  'admin.content.update',
+  'admin.content.review',
+  'admin.content.publish',
+  'admin.content.archive',
+  'admin.tips.manage',
+  'admin.challenges.manage',
+  'admin.analytics.view',
+  'admin.analytics.export',
+  'admin.audit.view',
+  'admin.audit.export',
 ]);
 
 const SUPER_ADMIN_PERMISSIONS = Object.freeze([
@@ -18,7 +39,10 @@ const SUPER_ADMIN_PERMISSIONS = Object.freeze([
   'superadmin.roles.manage',
   'superadmin.permissions.manage',
   'superadmin.audit.view',
+  'superadmin.audit.manage',
+  'superadmin.analytics.view',
   'superadmin.settings.manage',
+  'superadmin.platform.settings.manage',
 ]);
 
 const ALL_ADMIN_PERMISSION_SET = new Set(ADMIN_PERMISSIONS);
