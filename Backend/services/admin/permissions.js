@@ -95,6 +95,9 @@ function getEffectivePermissions(user) {
   if (!user || user.isSuspended) return [];
   if (user.role === 'super_admin') return [...ALL_PERMISSIONS];
   if (user.role === 'admin') {
+    if (user.adminPermissionsConfigured === true) {
+      return sanitizeAdminPermissions(user.adminPermissions);
+    }
     if (Array.isArray(user.adminPermissions) && user.adminPermissions.length > 0) {
       return sanitizeAdminPermissions(user.adminPermissions);
     }
