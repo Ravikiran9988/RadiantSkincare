@@ -74,7 +74,7 @@ function projectPublicAdminUser(u) {
 router.get('/me/permissions', requireRole(ROLES.ADMIN, ROLES.SUPER_ADMIN), async (req, res) => {
   try {
     const dbUser = await User.findById(req.user.id).select(
-      'username email role isVerified isSuspended adminPermissions lastLoginAt preferences createdAt'
+      'username email role isVerified isSuspended adminPermissions adminPermissionsConfigured lastLoginAt preferences createdAt'
     );
     if (!dbUser) return res.status(404).json({ message: 'Account not found.' });
     return res.json({
@@ -296,7 +296,7 @@ router.get('/super/dashboard', requireRole(ROLES.SUPER_ADMIN), requirePermission
 router.get('/super/admins', requireRole(ROLES.SUPER_ADMIN), requirePermission('superadmin.admins.view'), async (req, res) => {
   try {
     const docs = await User.find({ role: { $in: [ROLES.ADMIN, ROLES.SUPER_ADMIN] } })
-      .select('username email role adminPermissions isVerified isSuspended suspendedAt suspensionReason lastLoginAt preferences createdAt updatedAt')
+      .select('username email role adminPermissions adminPermissionsConfigured isVerified isSuspended suspendedAt suspensionReason lastLoginAt preferences createdAt updatedAt')
       .sort({ role: -1, createdAt: -1 });
     const qLower = String(req.query.q || '').trim().toLowerCase();
     const items = (docs || [])
@@ -408,7 +408,7 @@ router.patch('/super/admins/:id/permissions', requireRole(ROLES.SUPER_ADMIN), re
       });
     }
 
-    const target = await User.findById(req.params.id).select('username email role adminPermissions isSuspended');
+    const target = await User.findById(req.params.id).select('username email role adminPermissions adminPermissionsConfigured isSuspended');
     if (!target) return res.status(404).json({ message: 'Admin account not found.' });
     if (target.role !== ROLES.ADMIN) {
       return res.status(403).json({ message: 'Only Admin accounts can have delegated admin.* permissions modified.' });
