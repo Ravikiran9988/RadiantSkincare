@@ -398,6 +398,17 @@ function AIConsultation() {
                   </p>
                 )}
 
+                {Array.isArray(result.limitations) && result.limitations.length > 0 && (
+                  <details style={{ margin: 0, fontSize: '0.85rem' }}>
+                    <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Important limitations of AI screening</summary>
+                    <ul style={{ margin: '0.35rem 0 0 1.1rem' }}>
+                      {result.limitations.map((limitation, index) => (
+                        <li key={index}>{limitation}</li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+
                 <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: 500 }}>
                   ⚠️ {result.disclaimer || 'AI screening is informational only and is not a medical diagnosis. Consult a qualified dermatologist for medical concerns.'}
                 </p>
