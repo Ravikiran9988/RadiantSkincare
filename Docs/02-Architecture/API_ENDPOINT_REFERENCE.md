@@ -1,6 +1,6 @@
 # API Endpoint Reference
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (All 152 `router.*` handlers + 3 root/health routes in `Backend/`)
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-20 (All 169 `router.*` handlers + 3 root/health routes in `Backend/`)
 
 ## Root & Health (`Backend/server.js`)
 
@@ -192,6 +192,20 @@
 | Shared Identity | `GET /me/permissions` | `admin` or `super_admin` role |
 | Admin Workspace | `GET /dashboard`, `GET /users`, `GET /users/:id`, `PATCH /users/:id/suspend`, `PATCH /users/:id/reactivate` | `admin.dashboard.view`, `admin.users.view`, `admin.users.suspend` (ordinary users only) |
 | Super-admin Workspace | `GET /super/dashboard`, `GET /super/admins`, `POST /super/admins`, `PATCH /super/admins/:id/permissions`, `PATCH /super/admins/:id/suspend`, `PATCH /super/admins/:id/reactivate`, `GET /super/roles`, `GET /super/audit` | `super_admin` role + `superadmin.*` permission |
+
+## Admin CMS, Product/Ingredient Management, Analytics & Audit Explorer (`Backend/routes/adminCms.js` — Task 08B)
+
+> 17 routes mounted at `/api/admin/cms` behind `auth` + `cmsLimiter` + deny-by-default `requirePermission()`. Settings endpoints additionally require `super_admin` role.
+
+| Group | Routes | Required Permission |
+|---|---|---|
+| CMS Content & Versions | `GET /content`, `POST /content`, `PUT /content/:contentId`, `POST /content/:contentId/status`, `GET /versions/:resourceType/:resourceId` | `admin.content.view`/`create`/`update`/`publish` |
+| Product Management | `GET /products`, `POST /products` | `admin.products.view`/`create` |
+| Ingredient KB Management | `GET /ingredients`, `POST /ingredients` | `admin.ingredients.view`/`create` |
+| Challenges & Achievements | `GET /challenges`, `GET /achievements` (read-only) | `admin.challenges.manage`, `admin.content.view` |
+| Aggregate Analytics | `GET /analytics`, `GET /analytics/export` (formula-safe CSV, audited) | `admin.analytics.view`/`export` |
+| Audit Explorer | `GET /audit`, `GET /audit/export` (formula-safe CSV, audited) | `admin.audit.view`/`export` |
+| Platform Settings | `GET /settings`, `PUT /settings` (strict non-secret allowlist) | `super_admin` + `superadmin.platform.settings.manage` |
 | `GET` | `/api/haircare-plan` | `auth` | Saved plan (or unsaved preview), `isOutdated`, `outdatedReasons`, `profileOverview` |
 | `POST` | `/api/haircare-plan/generate` | `auth` | Generates (and optionally saves w/ `save: true`) with version history |
 | `PUT` | `/api/haircare-plan` | `auth` | Saves customized wash-day, between-wash & weekly plan (enforces rules) |
