@@ -21,18 +21,19 @@
 
 | Feature ID(s) | Feature Area | Status | Evidence / Notes |
 |---|---|---|---|
-| `RS-001` | Registration | `PARTIALLY_IMPLEMENTED` | `Backend/routes/auth.js:34-115` works structurally; overwrites unverified accounts without proof; DB persistence `UNVERIFIED`. |
-| `RS-002` | 6-digit OTP verification | `PARTIALLY_IMPLEMENTED` | Hashed TTL `Otp` doc, 5-attempt cap; non-atomic `attempts += 1` race (`auth.js:146-154`). |
-| `RS-003` | Resend OTP (Resend API / SMTP) | `BROKEN` (placeholder guard) / `UNVERIFIED` (live) | `sendEmail.js:35` checks wrong placeholder string; no per-email cooldown; live delivery `UNVERIFIED`. |
-| `RS-004` | Refresh-safe VerifyOTP page | `IMPLEMENTED` | `sessionStorage.pendingVerifyEmail` in `RegisterWithOTP.jsx`, `VerifyOTP.jsx`, `OTPVerification.jsx`. |
-| `RS-005` | Login & JWT + unverified recovery | `IMPLEMENTED` | `auth.js:205-254`, `Login.jsx:29-60` (403 → Verify/Resend button). Live DB `UNVERIFIED`. |
-| `RS-006` | Protected route guards | `IMPLEMENTED` | `PrivateRoute.jsx` checks token, `isLoggedIn`, JWT `exp`, passes `state.from`. |
-| `RS-007` | Logout & 401 session cleanup | `PARTIALLY_IMPLEMENTED` | `api.js:13-41` clears storage on 401; omits `/resend-otp` from `isAuthRoute`; no server-side revocation. |
-| `RS-008` | View & update profile | `IMPLEMENTED` | `GET /user/me`, `PUT /user/update-profile` (`username` only; rejects email swap). |
-| `RS-009` | Change password | `PARTIALLY_IMPLEMENTED` | Works structurally; missing `authLimiter`, strength rules, confirm field, `currentPassword` toggle, JWT revocation. |
-| `RS-010` | Forgot-password reset | `MISSING` | No route or UI. |
-| `RS-011` | Email re-verification flow | `MISSING` | Rejected at `auth.js:293-297` until implemented. |
-| `RS-012`–`RS-013` | Onboarding quiz & Skin Profile model | `MISSING` | Only ad-hoc dropdowns & history entries exist. |
+| `RS-001` | Registration | `IMPLEMENTED` *(live DB/email `UNVERIFIED`)* | Task 01: rejects pending overwrite (`409`), enforces 2–80 username / 6–72B password, forces `role: 'user'`. |
+| `RS-002` | 6-digit OTP verification | `IMPLEMENTED` *(live DB `UNVERIFIED`)* | Task 01: atomic `$inc` 5-attempt cap, hashed TTL `Otp`, digit-only client input. |
+| `RS-003` | Resend OTP (Resend API / SMTP) | `IMPLEMENTED` *(live delivery `UNVERIFIED`)* | Task 01: fixed placeholder guard, Resend→SMTP fallback, `EMAIL_REGEX`, 60s per-email cooldown. |
+| `RS-004` | Refresh-safe VerifyOTP page | `IMPLEMENTED` | `sessionStorage.pendingVerifyEmail` + 60s countdown timer. |
+| `RS-005` | Login & JWT + unverified recovery | `IMPLEMENTED` *(live DB `UNVERIFIED`)* | `HS256` pinned, `iss`/`aud`, `tokenVersion`, dummy bcrypt compare, `403` recovery button. |
+| `RS-006` | Protected route guards | `IMPLEMENTED` | `PrivateRoute.jsx` listens to `storage` & `auth:expired`, redirects with `state.from`. |
+| `RS-007` | Logout & 401 session cleanup | `IMPLEMENTED` | `POST /api/logout` increments `tokenVersion` server-side; `api.js` handles 401 cleanly. |
+| `RS-008` | View & update profile | `IMPLEMENTED` | Username, display name, focus areas, routine complexity, fragrance, budget, climate. |
+| `RS-009` | Change password | `IMPLEMENTED` | Behind `authLimiter`, confirm password, toggle on current/new, revokes other sessions, returns rotated token. |
+| `RS-010` | Forgot-password reset | `IMPLEMENTED` *(live email `UNVERIFIED`)* | `/forgot-password` + `POST /api/forgot-password` & `/api/reset-password` (revokes sessions). |
+| `RS-011` | Email re-verification flow | `IMPLEMENTED` *(live email `UNVERIFIED`)* | `POST /api/user/request-email-change` & `/api/user/verify-email-change` in `Profile.jsx`. |
+| `RS-012` | Onboarding quiz & beauty prefs | `IMPLEMENTED` | Optional/skippable `/onboarding` saving general beauty/budget/privacy prefs (skin/hair modules deferred). |
+| `RS-013` | Skin Profile model | `MISSING` | Deferred to skin assessment task (WS 3). |
 | `RS-014` | Image upload validation | `IMPLEMENTED` | Anchored ext/MIME regex, 5 MB cap, JPEG/PNG/WebP magic bytes (`upload.js`, routes). Ext↔magic-byte match not enforced. |
 | `RS-015` | Photo consent & disclosure | `MISSING` | Short text note only; no explicit consent checkbox or processing modal. |
 | `RS-016` | Image preview & remove control | `PARTIALLY_IMPLEMENTED` | Remove exists in `AIConsultation.jsx`; missing in `Dashboard.jsx` (`fileInputRef` unused); `<img>` click not keyboard-operable. |

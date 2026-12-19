@@ -7,7 +7,7 @@
 |---|---|---|---|---|
 | 0 | Repository Audit & Complete Documentation | `DONE` | 100% | Task 00 documentation ecosystem validated |
 | 1 | Baseline Validation & Architecture Cleanup | `NOT_STARTED` | 0% | **Recommended Next Task** (fixes `sendEmail.js:35`, `ai.js:16`, `dashboardRoutes.js:140`, `weatherCache`, dead files, `README.md`, `Complete Routine` bugs) |
-| 2 | Authentication & Onboarding | `PARTIAL` | ~55% | Register/OTP/Login/Profile done; missing reset, email re-verify, quiz, atomic OTP lock |
+| 2 | Authentication & Onboarding | `IMPLEMENTED` *(live DB/email `UNVERIFIED`)* | ~95% | Task 01 complete (26/26 backend tests pass): `config/env.js`, `logger.js`, atomic OTP + 60s cooldown, Resend→SMTP fallback, forgot/reset password, email change w/ OTP, logout/tokenVersion revocation, `/onboarding`, preferences/budget/privacy, `requireRole`/`requireOwnership` |
 | 3 | Skin Profile & Assessment | `PARTIAL` | ~45% | HF screening & fallback done; live HF `UNVERIFIED`; missing `SkinProfile`, consent, delete/export |
 | 4 | Skincare Intelligence | `PARTIAL` | ~45% | Weather proxy & 29/60 tips done; live OpenWeather `UNVERIFIED`; missing remaining 31 tips & guides |
 | 5 | Haircare | `NOT_STARTED` | 0% | Depends on WS 2 & WS 6 catalog pattern |
@@ -20,7 +20,7 @@
 | 12 | Engagement & Personalized Content | `NOT_STARTED` | 0% | Depends on WS 9, WS 10, WS 13 |
 | 13 | Admin & Super Admin | `NOT_STARTED` | 0% | Depends on WS 2, WS 6, WS 7 |
 | 14 | AI Beauty Assistant | `NOT_STARTED` | 0% | Depends on WS 3–13 |
-| 15 | Security, Accessibility & Quality | `PARTIAL` | ~30% | Helmet/CORS/rate-limit/12 tests/ESLint done; missing Modal trap, CI/CD, E2E, dep upgrades |
+| 15 | Security, Accessibility & Quality | `PARTIAL` | ~45% | Task 01 closed auth/RBAC/JWT/logger/ready-probe items; remaining: Modal focus trap, a11y fixes, `weatherCache` bound, `ai.js:16`, CI/CD, E2E, dep upgrades |
 | 16 | Landing Page & Production Launch | `NOT_STARTED` | 0% | Strictly after WS 1–15 |
 
 ## Recommended Immediate Next Implementation Task

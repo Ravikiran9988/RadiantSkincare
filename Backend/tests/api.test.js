@@ -2,10 +2,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test_jwt_secret_key_for_unit_tests_32chars';
 process.env.NODE_ENV = 'test';
 
+const { getEnv } = require('../config/env');
+const User = require('../models/User1');
 const { createApp } = require('../server');
 
 function startTestServer() {
@@ -19,12 +22,47 @@ function startTestServer() {
   });
 }
 
+function makeQuery(doc) {
+  return {
+    select: async () => doc,
+    then: (resolve, reject) => Promise.resolve(doc).then(resolve, reject),
+  };
+}
+
 test('Backend API Security, RBAC, AI, Weather & Health Suite', async (t) => {
   const { server, baseUrl } = await startTestServer();
-  t.after(() => server.close());
+  const originalReadyStateDesc = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
+  const originalFindById = User.findById;
 
-  const userToken = jwt.sign({ id: '507f1f77bcf86cd799439011', role: 'user' }, process.env.JWT_SECRET);
-  const nonUserToken = jwt.sign({ id: '507f1f77bcf86cd799439012', role: 'doctor' }, process.env.JWT_SECRET);
+  const env = getEnv();
+  const fakeUserId = '507f1f77bcf86cd799439011';
+  const userDoc = {
+    _id: { toString: () => fakeUserId },
+    role: 'user',
+    tokenVersion: 0,
+    isVerified: true,
+    isSuspended: false,
+  };
+
+  Object.defineProperty(mongoose.connection, 'readyState', {
+    configurable: true,
+    get: () => 1,
+  });
+  User.findById = (id) => makeQuery(String(id) === fakeUserId ? userDoc : null);
+
+  t.after(() => {
+    if (originalReadyStateDesc) {
+      Object.defineProperty(mongoose.connection, 'readyState', originalReadyStateDesc);
+    } else {
+      delete mongoose.connection.readyState;
+    }
+    User.findById = originalFindById;
+    server.close();
+  });
+
+  const signOpts = { algorithm: 'HS256', issuer: env.jwtIssuer, audience: env.jwtAudience };
+  const userToken = jwt.sign({ id: fakeUserId, role: 'user', tokenVersion: 0 }, env.jwtSecret, signOpts);
+  const nonUserToken = jwt.sign({ id: '507f1f77bcf86cd799439012', role: 'doctor', tokenVersion: 0 }, env.jwtSecret, signOpts);
 
   await t.test('GET /health returns healthy JSON', async () => {
     const res = await fetch(`${baseUrl}/health`);
@@ -34,12 +72,19 @@ test('Backend API Security, RBAC, AI, Weather & Health Suite', async (t) => {
     assert.equal(body.service, 'radiant-skincare-api');
   });
 
+  await t.test('GET /ready returns 200 when DB connected', async () => {
+    const res = await fetch(`${baseUrl}/ready`);
+    const body = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(body.status, 'ready');
+  });
+
   await t.test('GET /api/dashboard/data rejects unauthenticated requests with 401', async () => {
     const res = await fetch(`${baseUrl}/api/dashboard/data`);
     assert.equal(res.status, 401);
   });
 
-  await t.test('RBAC: non-user role JWT is rejected by user dashboard endpoint with 403', async () => {
+  await t.test('RBAC: unrecognized role JWT (doctor) is rejected with 403', async () => {
     const res = await fetch(`${baseUrl}/api/dashboard/data`, {
       headers: { Authorization: `Bearer ${nonUserToken}` },
     });
@@ -125,6 +170,15 @@ test('Backend API Security, RBAC, AI, Weather & Health Suite', async (t) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: 'user@example.com', otp: 'abc' }),
+    });
+    assert.equal(res.status, 400);
+  });
+
+  await t.test('Malformed JSON body returns 400', async () => {
+    const res = await fetch(`${baseUrl}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{invalid-json',
     });
     assert.equal(res.status, 400);
   });

@@ -7,19 +7,27 @@
 | Method | Path | Auth | Rate Limit | Request | Response / Errors |
 |---|---|---|---|---|---|
 | `GET` | `/` | Public | None | — | `200` text `'🌟 Radiant Skincare API is running'` |
-| `GET` | `/health` | Public | None | — | `200 { status: 'healthy', service: 'radiant-skincare-api', timestamp, dbState }` *(always 200 even if DB disconnected)* |
+| `GET` | `/health` | Public | None | — | `200 { status: 'healthy', service: 'radiant-skincare-api', timestamp, dbState }` |
+| `GET` | `/ready` | Public | None | — | `200 { status: 'ready', dbState, timestamp }` when DB connected, else `503 not_ready` |
 
 ## Authentication & Profile (`Backend/routes/auth.js`)
 
 | Method | Path | Auth | Rate Limit | Request Body | Success Response | Error Codes |
 |---|---|---|---|---|---|---|
-| `POST` | `/api/register` | Public | `authLimiter` | `{ username, email, password }` (pwd ≥ 6, email regex) | `201 { success: true, message: 'OTP sent to email', email }` | `400`, `503` (email fail), `500` |
-| `POST` | `/api/verify-otp` | Public | `authLimiter` | `{ email, otp }` (6 digits) | `200 { success: true, message }` | `400`, `429` (≥5 attempts), `500` |
-| `POST` | `/api/resend-otp` | Public | `authLimiter` | `{ email }` *(missing regex check)* | `200 { success: true, message: 'If an unverified account exists...' }` | `400`, `500` |
-| `POST` | `/api/login` | Public | `authLimiter` | `{ email, password }` | `200 { success: true, token, user: { id, username, name, email } }` | `400`, `401`, `403` (unverified), `500` |
-| `GET` | `/api/user/me` | `auth` | None | — | `200 { success: true, id, username, email, isVerified }` | `401`, `403`, `404`, `500` |
-| `PUT` | `/api/user/update-profile` | `auth` | None | `{ username, email? }` (email change blocked) | `200 { success: true, message, username, email }` | `400`, `401`, `403`, `404`, `409`, `500` |
-| `PUT` | `/api/user/change-password` | `auth` | **None** *(gap)* | `{ currentPassword, newPassword }` (≥ 6) | `200 { success: true, message }` | `400`, `401`, `403`, `404`, `500` |
+| `POST` | `/api/register` | Public | `authLimiter` | `{ username, email, password }` (username 2–80, pwd 6–72B, email regex; ignores `role`) | `201 { success: true, message: 'OTP sent to email', email }` | `400`, `409` (pending verify), `503` (email fail), `500` |
+| `POST` | `/api/verify-otp` | Public | `authLimiter` | `{ email, otp }` (6 digits) | `200 { success: true, message }` | `400` (+`attemptsRemaining`), `429` (atomic 5-attempt lock), `500` |
+| `POST` | `/api/resend-otp` | Public | `authLimiter` | `{ email }` (email regex, 60s cooldown) | `200 { success: true, message: 'If an unverified account exists...' }` | `400`, `429` (`retryAfterSeconds`), `500` |
+| `POST` | `/api/login` | Public | `authLimiter` | `{ email, password }` | `200 { success: true, token, user: { id, username, name, email, role, isVerified, onboarding, preferences, privacy } }` | `400`, `401`, `403` (unverified/suspended), `500` |
+| `POST` | `/api/logout` | `auth` | None | — | `200 { success: true, message }` (increments `tokenVersion`) | `401`, `403`, `500` |
+| `POST` | `/api/forgot-password` | Public | `authLimiter` | `{ email }` (60s cooldown) | `200 { success: true, message }` (non-enumerating) | `400`, `429`, `500` |
+| `POST` | `/api/reset-password` | Public | `authLimiter` | `{ email, otp, newPassword }` | `200 { success: true, message }` (revokes sessions) | `400`, `429`, `500` |
+| `GET` | `/api/user/me` | `auth` | None | — | `200 { success: true, id, username, name, email, role, isVerified, onboarding, preferences, privacy }` | `401`, `403`, `404`, `500` |
+| `PUT` | `/api/user/update-profile` | `auth` | None | `{ username, preferences? }` (blocks email change, ignores `role`) | `200 { success: true, message, ...user }` | `400`, `401`, `403`, `404`, `409`, `500` |
+| `PUT` | `/api/user/privacy` | `auth` | None | `{ aiConsentAcknowledged?, marketingEmails?, productUpdates? }` | `200 { success: true, message, privacy }` | `400`, `401`, `403`, `404`, `500` |
+| `PUT` | `/api/user/onboarding` | `auth` | None | `{ skip?, preferences?, privacy? }` | `200 { success: true, message, ...user }` | `400`, `401`, `403`, `404`, `500` |
+| `POST` | `/api/user/request-email-change` | `auth` | `authLimiter` | `{ newEmail, currentPassword }` | `200 { success: true, message, pendingEmail }` | `400`, `401`, `403`, `404`, `409`, `429`, `503`, `500` |
+| `POST` | `/api/user/verify-email-change` | `auth` | `authLimiter` | `{ otp }` | `200 { success: true, message, token, ...user }` | `400`, `401`, `403`, `404`, `409`, `429`, `500` |
+| `PUT` | `/api/user/change-password` | `auth` | `authLimiter` | `{ currentPassword, newPassword }` (6–72B, ≠ current) | `200 { success: true, message, token }` (revokes other sessions) | `400`, `401`, `403`, `404`, `500` |
 
 ## Dashboard, Routines & Screening History (`Backend/routes/dashboardRoutes.js`)
 

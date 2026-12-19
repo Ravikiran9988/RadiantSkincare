@@ -1,22 +1,20 @@
 # Authentication Specification
 
-> **Status:** `CURRENT` / `PLANNED` | **Last Verified:** 2026-12-19
+> **Status:** `CURRENT` (Task 01 implemented & unit-tested; live MongoDB/Resend `UNVERIFIED`) | **Last Verified:** 2026-12-19
 
 ## Implemented Auth Lifecycle (`CURRENT`)
 
-1. **Registration (`POST /api/register`):** Validates string types, non-empty `username`/`email`, `EMAIL_REGEX`, `password.length >= 6`. Hashes password & `crypto.randomInt(100000, 1000000)` OTP via `bcryptjs` (cost 10). Stores `User1` (`isVerified: false`) and `Otp` (`expires: 300`). Sends email via Resend API (SMTP fallback). Rolls back `Otp` (and new `User1`) on send failure (`503`).
-2. **OTP Verification (`POST /api/verify-otp`):** Validates `EMAIL_REGEX` and 6-digit `OTP_REGEX`. Compares via `bcrypt.compare`. Max `5` attempts (`429`). Marks `isVerified: true` and deletes `Otp` docs on success.
-3. **Resend OTP (`POST /api/resend-otp`):** Generates fresh hashed OTP for unverified users and sends via `sendEmail`. Returns generic message for missing/verified emails.
-4. **Login (`POST /api/login`):** Fetches user with `.select('+password')`, verifies bcrypt hash, returns `401` on mismatch, `403` if unverified (Frontend offers **Verify Email / Resend OTP** button). Issues HS256 JWT `{ id, role: 'user' }`, `expiresIn: '7d'`.
-5. **Profile & Password (`GET /api/user/me`, `PUT /api/user/update-profile`, `PUT /api/user/change-password`):** Requires `auth`. Blocks direct email change (`400`).
-6. **Client Session (`Frontend/src/services/api.js`, `PrivateRoute.jsx`):** Stores `token`, `isLoggedIn`, `username` in `localStorage`. `PrivateRoute` checks `exp` claim; Axios interceptor clears storage on `401` (except auth endpoints — note `/resend-otp` omitted from `isAuthRoute`).
+1. **Registration (`POST /api/register`):** Validates `username` (2–80 chars), `EMAIL_REGEX` (≤ 160), password (`6`–`72` UTF-8 bytes). Always forces `role: 'user'` (ignores client privilege fields). Rejects verified duplicates (`400`) and pending unverified duplicates (`409 needsVerification`, zero silent overwrite). Hashes password & `crypto.randomInt(100000, 1000000)` OTP via `bcryptjs` (cost 10). Stores `Otp` (`purpose: 'email_verify'`, `expires: 300`). Sends email via Resend API (with placeholder guard & SMTP fallback). Rolls back `Otp` + new `User1` on delivery failure (`503`).
+2. **OTP Verification (`POST /api/verify-otp`):** Validates `EMAIL_REGEX` & 6-digit `OTP_REGEX`. Atomically increments `Otp.attempts` via `findOneAndUpdate({ _id, attempts: { $lt: 5 } }, { $inc: { attempts: 1 } })` preventing concurrent brute-force races. Deletes OTP & returns `429` at 5 attempts. Marks `isVerified: true` on match.
+3. **Resend OTP (`POST /api/resend-otp`):** Validates `EMAIL_REGEX`, enforces **60-second per-email cooldown** (`lastSentAt` → `429 retryAfterSeconds`), returns generic non-enumerating message for missing/verified/send-failure cases.
+4. **Login (`POST /api/login`):** Fetches `.select('+password')`, runs dummy bcrypt compare on missing user (timing mitigation), returns `401 Invalid credentials`, `403` if suspended, `403 needsVerification` if unverified. Signs `HS256` JWT `{ id, role, tokenVersion }` with `iss` (`radiant-skincare`), `aud` (`radiant-skincare-app`), and `JWT_EXPIRES_IN` (`7d`).
+5. **Logout (`POST /api/logout`):** Atomically increments `User1.tokenVersion`, revoking all issued JWTs immediately. Frontend calls `/api/logout` before clearing `localStorage`.
+6. **Password Reset (`POST /api/forgot-password`, `POST /api/reset-password`):** Non-enumerating `200`, 60s cooldown, `purpose: 'password_reset'` hashed 6-digit OTP (5-min TTL, atomic 5-attempt cap), updates password hash, increments `tokenVersion` (revokes all sessions).
+7. **Email Change (`POST /api/user/request-email-change`, `POST /api/user/verify-email-change`):** Requires `currentPassword`, stores `pendingEmail` (`select: false`), sends `purpose: 'email_change'` OTP to new email, atomically verifies, swaps email, increments `tokenVersion`, returns rotated JWT.
+8. **Password Change (`PUT /api/user/change-password`):** Rate-limited (`authLimiter`), checks `currentPassword`, rejects identical password, `6`–`72` bytes, increments `tokenVersion`, returns fresh JWT for current device while revoking others.
+9. **Profile, Preferences, Privacy & Onboarding:** `GET /api/user/me`, `PUT /api/user/update-profile` (username + validated preferences; blocks direct email swap & strips `role`), `PUT /api/user/privacy`, `PUT /api/user/onboarding` (complete or skip — optional!).
+10. **Client Session (`api.js`, `PrivateRoute.jsx`):** Excludes `/resend-otp`, `/forgot-password`, `/reset-password`, `/change-password` from 401 session wipe. Dispatches `auth:expired` on 401 so active `PrivateRoute` immediately redirects to `/login` with clear expiry feedback and `state.from`.
 
-## Known Gaps & Planned Upgrades (`PLANNED`)
-
-- Atomic `$inc` / `$lt: 5` check on `Otp.attempts` (close race condition).
-- Add `authLimiter` on `PUT /api/user/change-password` + max password length (`<= 72` bytes note) + complexity guidance.
-- Add per-email cooldown on `/api/resend-otp` and `EMAIL_REGEX` check.
-- Prevent unauthenticated `/api/register` from overwriting an existing unverified account's password/username silently.
-- Add forgot-password reset (`RS-010`) and email change OTP re-verification (`RS-011`).
-- Evaluate migrating JWT storage from `localStorage` to `HttpOnly; Secure; SameSite=Lax` cookies + refresh tokens + revocation (`jti` / `tokenVersion`) to mitigate XSS token theft.
-- Pin `algorithms: ['HS256']`, add `iss`/`aud`, require `JWT_SECRET.length >= 32`.
+## Remaining Future Enhancements (`PLANNED`)
+- Optional `HttpOnly; Secure; SameSite=Lax` cookie + refresh token strategy (evaluate before WS 16 public launch).
+- Account deletion & export endpoints (`RS-142`).

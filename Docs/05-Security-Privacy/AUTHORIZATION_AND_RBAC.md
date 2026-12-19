@@ -1,27 +1,21 @@
 # Authorization and RBAC
 
-> **Status:** `CURRENT` (`user` only) / `PLANNED` (`admin`, `super_admin`) | **Last Verified:** 2026-12-19
+> **Status:** `CURRENT` (middleware foundation implemented & tested; admin UI deferred to WS 13 / Task 08) | **Last Verified:** 2026-12-19
 
-## Current Enforcement (`Backend/middleware/auth.js`)
+## Implemented Middleware (`Backend/middleware/auth.js`)
 
-- Extracts `Bearer <token>` from `Authorization` header (`401` if missing/malformed).
-- Verifies signature with `process.env.JWT_SECRET` (`500` if server misconfigured, `401` if expired/invalid).
-- Requires `decoded.role` and `decoded.id` (`401` if missing).
-- Rejects any `decoded.role !== 'user'` with HTTP **`403 Forbidden: user access required`** (verified by `Backend/tests/api.test.js:42-47`).
-- Attaches `req.user = { id: decoded.id, role: decoded.role }`.
+| Export | Behavior |
+|---|---|
+| `auth` / `authenticate` | Verifies `Bearer <jwt>` (`HS256`, `issuer`, `audience`). Rejects missing/invalid/expired tokens (`401`), unrecognized roles (`403`), DB offline (`503`), missing user (`401`), suspended (`403`), unverified (`403`), or mismatched `tokenVersion` (`401`). Always loads `role` from MongoDB (`req.user = { id, role }`). |
+| `requireRole(...allowedRoles)` | Reusable guard denying by default (`401` if unauthenticated, `403` if role missing, empty allowlist, or unauthorized). |
+| `requireOwnership(getOwnerId)` | Verifies `String(getOwnerId(req)) === String(req.user.id)` (`403` on mismatch). |
+| `requireAdmin` | `requireRole('admin', 'super_admin')`. |
+| `requireSuperAdmin` | `requireRole('super_admin')`. |
+| `ROLES` | `Object.freeze({ USER: 'user', ADMIN: 'admin', SUPER_ADMIN: 'super_admin' })`. |
 
-## Data Ownership Rule
+## Role Rules
 
-Every protected data endpoint derives the owner strictly from `req.user.id`:
-- `GET /api/user/me`, `PUT /api/user/update-profile`, `PUT /api/user/change-password`
-- `GET /api/dashboard/data`, `POST /api/dashboard/update-checklist`, `POST /api/dashboard/checklist/item`, `POST /api/dashboard/add-history`
-- `GET /api/routine`, `POST /api/routine`
-- `POST /api/submit`
-
-## Planned Multi-Role RBAC (`PLANNED` · WS 13 `RS-123`)
-
-- Add `requireRole(...allowedRoles)` middleware supporting `'user'`, `'admin'`, `'super_admin'`.
-- Store `role` on `User1` (default `'user'`, immutable via public `/register` or `/update-profile` — mass-assignment protected!).
-- Add `AdminAuditLog` recording every mutating admin/super-admin action.
-- Separate admin routes under `/api/admin/*` and super-admin role management under `/api/super-admin/*`.
-- Never re-introduce `doctor` or clinic roles.
+- New registrations **always** receive `role: 'user'` (`auth.js:244-251`).
+- Clients cannot self-assign or modify `role`, `isSuspended`, `isVerified`, or `tokenVersion` via `/register` or `/update-profile`.
+- Zero `doctor`, `clinic`, `hospital`, `consultation`, or `telehealth` roles exist.
+- Admin dashboard/CMS and role-assignment endpoints belong to Task 08 / WS 13 (not yet built).

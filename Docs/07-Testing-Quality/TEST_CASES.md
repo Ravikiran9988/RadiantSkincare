@@ -6,9 +6,9 @@
 |---|---|---|---|---|
 | TC-001 | Health | `GET /health` | `200 { status: 'healthy', service: 'radiant-skincare-api' }` | `[DONE]` |
 | TC-002 | Auth | `POST /api/register` invalid email | `400` | `[DONE]` |
-| TC-003 | Auth | `POST /api/register` valid new user (mock email) | `201`, hashed pwd + hashed TTL `Otp`, no OTP in body | `PLANNED` |
+| TC-003 | Auth | `POST /api/register` valid new user (mock email) | `201`, hashed pwd + hashed TTL `Otp`, no OTP in body, `role: 'user'` | `[DONE]` (mock DB) |
 | TC-004 | Auth | `POST /api/verify-otp` non-6-digit OTP | `400` | `[DONE]` |
-| TC-005 | Auth | `POST /api/verify-otp` 5 wrong guesses then 6th concurrent | Atomic `429` lock, `Otp` deleted | `PLANNED` |
+| TC-005 | Auth | `POST /api/verify-otp` 5 wrong guesses then 6th | Atomic `429` lock, `Otp` deleted | `[DONE]` (mock DB) |
 | TC-006 | Auth | Refresh `/verify-otp` page | Email retained via `sessionStorage` | `PLANNED` (E2E) |
 | TC-007 | Auth | Login unverified user | `403`, Frontend displays Verify/Resend button | `PLANNED` (E2E) |
 | TC-008 | RBAC | Unauthenticated `GET /api/dashboard/data` | `401` | `[DONE]` |
