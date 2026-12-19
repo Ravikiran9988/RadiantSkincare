@@ -53,7 +53,7 @@ jobs:
           cache-dependency-path: Frontend/package-lock.json
       - name: Install frontend dependencies
         run: npm ci
-      - name: Run ESLint
+      - name: Run frontend ESLint checks
         run: npm run lint
       - name: Validate product catalogue
         run: node scripts/validateProducts.js
