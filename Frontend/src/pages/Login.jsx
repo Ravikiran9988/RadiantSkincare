@@ -1,16 +1,19 @@
 import React, { useState } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { Icon } from '../components/GlowIcon.jsx';
+import { login, resendOtp } from '../services/api.js';
 import './Login.css';
 
 const Login = () => {
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
+  const [needsVerification, setNeedsVerification] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const successMessage = location.state?.message || '';
+  const redirectPath = location.state?.from || '/dashboard';
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -19,38 +22,42 @@ const Login = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setNeedsVerification(false);
     setSubmitting(true);
-    const endpoint = '/api/login';
 
     try {
-      const res = await fetch(`http://localhost:5000${endpoint}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        setError(data.message || 'Something went wrong');
-        return;
-      }
+      const { data } = await login(form);
 
       if (data.token) {
         localStorage.setItem('token', data.token);
         localStorage.setItem('isLoggedIn', 'true');
-        localStorage.setItem('username', data.user?.name || data.user?.email || form.email);
+        localStorage.setItem('username', data.user?.name || data.user?.username || data.user?.email || form.email);
 
         window.dispatchEvent(new Event('storage'));
-        navigate('/dashboard');
+        navigate(redirectPath, { replace: true });
       } else {
         setError('Login failed. Please try again.');
       }
-    } catch {
-      setError('Network error. Please try again.');
+    } catch (err) {
+      if (err.response?.status === 403) {
+        setNeedsVerification(true);
+      }
+      setError(err.response?.data?.message || 'Network error. Please try again.');
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleGoVerify = async () => {
+    const cleanEmail = form.email.trim().toLowerCase();
+    if (!cleanEmail) return;
+    try {
+      await resendOtp(cleanEmail);
+    } catch {
+      // Navigate to verify screen even if resend hits rate limit
+    }
+    sessionStorage.setItem('pendingVerifyEmail', cleanEmail);
+    navigate('/verify-otp', { state: { email: cleanEmail } });
   };
 
   return (
@@ -71,11 +78,18 @@ const Login = () => {
         )}
 
         {error && (
-          <div className="alert alert-error" role="alert">
-            <span className="alert-icon" aria-hidden="true">
-              <Icon name="alert" size={17} />
-            </span>
-            <span>{error}</span>
+          <div className="alert alert-error" role="alert" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <span className="alert-icon" aria-hidden="true">
+                <Icon name="alert" size={17} />
+              </span>
+              <span>{error}</span>
+            </div>
+            {needsVerification && form.email.trim() && (
+              <button type="button" className="btn btn-secondary btn-sm" onClick={handleGoVerify}>
+                Verify Email / Resend OTP
+              </button>
+            )}
           </div>
         )}
 

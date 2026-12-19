@@ -1,6 +1,10 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import { BrandSparkle, Icon } from './GlowIcon.jsx';
+import { addAnalysisHistory, analyzeSkin, explainResults } from '../services/api.js';
+import { getRecommendations, normalizeConcern, normalizeSkinType } from '../data/skincareRecommender.js';
+import { getSkincareTips } from '../data/skincareTips.js';
 import './AIConsultation.css';
 
 const quickConcerns = [
@@ -10,21 +14,149 @@ const quickConcerns = [
   'Dullness and uneven tone',
 ];
 
-function AIConsultation() {
-  const [input, setInput] = useState('');
-  const [response, setResponse] = useState('');
-  const [error, setError] = useState('');
+const ANALYSIS_TYPES = [
+  'Complete Skin Analysis',
+  'Skin Type',
+  'Skin Concerns',
+  'Skin Health',
+];
 
-  const getAIAdvice = (event) => {
-    if (event) event.preventDefault();
-    if (!input.trim()) {
-      setError('Please describe your skin concerns so we can help.');
-      setResponse('');
+const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+
+function AIConsultation() {
+  const navigate = useNavigate();
+  const fileInputRef = useRef(null);
+  const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true' && Boolean(localStorage.getItem('token'));
+
+  const [analysisType, setAnalysisType] = useState('Complete Skin Analysis');
+  const [notes, setNotes] = useState('');
+  const [imageFile, setImageFile] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [progressStage, setProgressStage] = useState('');
+  const [error, setError] = useState('');
+  const [result, setResult] = useState(null);
+  const [explanation, setExplanation] = useState('');
+  const [savedToHistory, setSavedToHistory] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  const handleFileSelect = (file) => {
+    if (!file) return;
+    if (!ALLOWED_MIME_TYPES.has(file.type.toLowerCase())) {
+      setError('Please upload a valid JPEG, PNG, or WebP image.');
       return;
     }
+    if (file.size > MAX_FILE_BYTES) {
+      setError('Image size must be 5 MB or less.');
+      return;
+    }
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setImageFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
     setError('');
-    setResponse('Analyzing your concerns... (AI response coming soon!)');
+    setResult(null);
+    setExplanation('');
+    setSavedToHistory(false);
   };
+
+  const handleSubmit = async (event) => {
+    if (event) event.preventDefault();
+    if (!imageFile) {
+      setError('Please upload a clear skin photo (JPEG, PNG, or WebP) to run AI analysis.');
+      return;
+    }
+
+    setError('');
+    setLoading(true);
+    setResult(null);
+    setExplanation('');
+    setSavedToHistory(false);
+    setProgressStage('Uploading image and running AI screening models…');
+
+    try {
+      const formData = new FormData();
+      formData.append('image', imageFile);
+      formData.append('analysisType', analysisType);
+      if (notes.trim()) {
+        formData.append('skinIssues', notes.trim());
+      }
+
+      const { data: resBody } = await analyzeSkin(formData);
+      const analysis = resBody?.data || {};
+      setResult(analysis);
+
+      const detectedSkinType = normalizeSkinType(analysis.skinType) || 'Normal';
+      const primaryConcernObj = analysis.screeningConcerns?.[0];
+      const detectedConcern =
+        primaryConcernObj?.canonicalConcern ||
+        normalizeConcern(notes) ||
+        'Sensitivity';
+
+      setProgressStage('Generating personalized skincare guidance…');
+      const matchedProducts = getRecommendations(detectedConcern, detectedSkinType, 'Any Product', 3);
+      const routineTips = getSkincareTips(detectedSkinType, detectedConcern);
+
+      try {
+        const { data: expBody } = await explainResults({
+          skinProfile: {
+            skinType: analysis.skinType || detectedSkinType,
+            canonicalConcern: detectedConcern,
+            concern: primaryConcernObj?.label || notes.trim(),
+          },
+          recommendedProducts: matchedProducts,
+          routineTips,
+        });
+        setExplanation(expBody?.explanation || '');
+      } catch {
+        setExplanation('');
+      }
+
+      if (isLoggedIn) {
+        try {
+          const summaryText =
+            primaryConcernObj?.label ||
+            (analysis.skinType ? `Skin Type: ${analysis.skinType}` : 'AI Skin Screening');
+          const confidence =
+            typeof primaryConcernObj?.confidence === 'number'
+              ? primaryConcernObj.confidence
+              : typeof analysis.skinTypeConfidence === 'number'
+                ? analysis.skinTypeConfidence
+                : null;
+
+          await addAnalysisHistory({
+            skinType: analysis.skinType || detectedSkinType,
+            skinIssues: notes.trim() || detectedConcern,
+            result: summaryText,
+            confidence,
+            source: analysis.source || 'ai',
+          });
+          setSavedToHistory(true);
+        } catch {
+          toast.info('Analysis complete, but could not save to your history.');
+        }
+      }
+    } catch (err) {
+      const msg =
+        err.response?.data?.message ||
+        'AI analysis service could not be reached. Please try again.';
+      setError(msg);
+    } finally {
+      setLoading(false);
+      setProgressStage('');
+    }
+  };
+
+  const detectedSkinType = normalizeSkinType(result?.skinType) || '';
+  const detectedConcern =
+    result?.screeningConcerns?.[0]?.canonicalConcern ||
+    normalizeConcern(notes) ||
+    '';
 
   return (
     <section id="aiConsultation" className="consultation-page">
@@ -35,8 +167,8 @@ function AIConsultation() {
           </span>
           <h1>Start Your AI Consultation</h1>
           <p>
-            Describe what your skin is experiencing. The more detail you share, the more helpful
-            your skincare guidance can be.
+            Upload a clear photo and optionally describe what your skin is experiencing for AI-assisted
+            screening and personalized product matching.
           </p>
         </header>
 
@@ -44,9 +176,9 @@ function AIConsultation() {
           <div className="card consultant-card">
             <div className="card-header">
               <div>
-                <h2 className="card-title">Tell us about your skin</h2>
+                <h2 className="card-title">AI Skin Screening</h2>
                 <p className="card-subtitle">
-                  Share concerns like texture, sensitivity, dryness or breakouts.
+                  JPEG, PNG, or WebP up to 5 MB. Informational screening only — not a medical diagnosis.
                 </p>
               </div>
               <span className="card-icon" aria-hidden="true">
@@ -61,7 +193,7 @@ function AIConsultation() {
                   type="button"
                   className="chip"
                   onClick={() => {
-                    setInput(concern);
+                    setNotes(concern);
                     setError('');
                   }}
                 >
@@ -70,95 +202,225 @@ function AIConsultation() {
               ))}
             </div>
 
-            <form className="consultation-form" onSubmit={getAIAdvice} noValidate>
+            <form className="consultation-form" onSubmit={handleSubmit} noValidate>
+              <div className="form-field">
+                <label className="form-label" htmlFor="analysis-type">
+                  Analysis focus
+                </label>
+                <select
+                  id="analysis-type"
+                  className="form-select"
+                  value={analysisType}
+                  onChange={(e) => setAnalysisType(e.target.value)}
+                >
+                  {ANALYSIS_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {type}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="form-field">
+                <label className="form-label" htmlFor="ai-photo-upload">
+                  Skin photo
+                </label>
+                <input
+                  ref={fileInputRef}
+                  id="ai-photo-upload"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="form-input"
+                  onChange={(e) => handleFileSelect(e.target.files?.[0])}
+                />
+                {previewUrl && (
+                  <div style={{ marginTop: '0.75rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    <img
+                      src={previewUrl}
+                      alt="Skin upload preview"
+                      style={{
+                        width: '88px',
+                        height: '88px',
+                        objectFit: 'cover',
+                        borderRadius: '12px',
+                        border: '1px solid #e2e8f0',
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => {
+                        if (previewUrl) URL.revokeObjectURL(previewUrl);
+                        setImageFile(null);
+                        setPreviewUrl(null);
+                        if (fileInputRef.current) fileInputRef.current.value = '';
+                      }}
+                    >
+                      Remove photo
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <div className="form-field">
                 <label className="form-label" htmlFor="skin-concerns">
-                  Your skin concerns
+                  Additional notes (optional)
                 </label>
                 <textarea
                   id="skin-concerns"
                   className="form-textarea"
-                  placeholder="Describe your skin issues..."
-                  value={input}
-                  onChange={(event) => {
-                    setInput(event.target.value);
+                  placeholder="Describe your skin issues (e.g., oily T-zone, redness, dryness)…"
+                  value={notes}
+                  onChange={(e) => {
+                    setNotes(e.target.value);
                     if (error) setError('');
                   }}
-                  aria-invalid={Boolean(error)}
-                  aria-describedby={error ? 'skin-concerns-error' : 'skin-concerns-hint'}
-                  rows={5}
+                  rows={3}
                 />
-                {error ? (
-                  <p id="skin-concerns-error" className="form-error" role="alert">
-                    {error}
-                  </p>
-                ) : (
-                  <p id="skin-concerns-hint" className="form-hint">
-                    For example: “My cheeks feel tight and flaky after washing, with some redness.”
-                  </p>
-                )}
               </div>
 
-              <button type="submit" className="btn btn-primary btn-lg">
-                Get AI Advice <Icon name="arrowRight" size={17} />
+              {error && (
+                <div className="alert alert-error" role="alert">
+                  <span className="alert-icon" aria-hidden="true">
+                    <Icon name="alert" size={17} />
+                  </span>
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <button type="submit" className="btn btn-primary btn-lg" disabled={loading}>
+                {loading ? (
+                  <>
+                    <span className="spinner" aria-hidden="true" /> {progressStage || 'Analyzing…'}
+                  </>
+                ) : (
+                  <>
+                    Run AI Screening <Icon name="arrowRight" size={17} />
+                  </>
+                )}
               </button>
             </form>
 
-            {response && (
-              <div className="alert alert-info consultation-response" role="status" aria-live="polite">
-                <span className="alert-icon" aria-hidden="true">
+            {result && (
+              <div className="alert alert-info consultation-response" role="status" aria-live="polite" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '0.6rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <Icon name="sparkle" size={17} />
-                </span>
-                <div>
-                  <strong>Preliminary insight</strong>
-                  <p>{response}</p>
+                  <strong>AI Screening Summary</strong>
+                  {savedToHistory && (
+                    <span className="badge badge-success" style={{ marginLeft: '0.5rem' }}>
+                      Saved to History
+                    </span>
+                  )}
+                </div>
+
+                {result.skinType && (
+                  <p style={{ margin: 0 }}>
+                    <strong>Estimated Skin Type:</strong> {result.skinType}
+                    {typeof result.skinTypeConfidence === 'number' ? ` (${result.skinTypeConfidence}% model confidence)` : ''}
+                  </p>
+                )}
+
+                {Array.isArray(result.screeningConcerns) && result.screeningConcerns.length > 0 ? (
+                  <div>
+                    <strong>Screening Observations:</strong>
+                    <ul style={{ margin: '0.25rem 0 0 1.2rem' }}>
+                      {result.screeningConcerns.map((c, idx) => (
+                        <li key={idx}>
+                          {c.label}
+                          {typeof c.confidence === 'number' ? ` (${c.confidence}% confidence)` : ''}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
+                  <p style={{ margin: 0 }}>
+                    No high-confidence visual concern flags were returned by the model.
+                  </p>
+                )}
+
+                {result.skinSignals?.available && (
+                  <p style={{ margin: 0 }}>
+                    <strong>Skin Health Signals:</strong>{' '}
+                    {[
+                      result.skinSignals.hydration !== null && `Hydration: ${result.skinSignals.hydration}%`,
+                      result.skinSignals.structure !== null && `Structure: ${result.skinSignals.structure}%`,
+                      result.skinSignals.elasticity !== null && `Elasticity: ${result.skinSignals.elasticity}%`,
+                      result.skinSignals.sunDamage !== null && `Sun Exposure: ${result.skinSignals.sunDamage}%`,
+                    ]
+                      .filter(Boolean)
+                      .join(' • ')}
+                  </p>
+                )}
+
+                {explanation && <p style={{ margin: 0 }}>{explanation}</p>}
+
+                {Array.isArray(result.warnings) && result.warnings.length > 0 && (
+                  <p style={{ margin: 0, fontSize: '0.85rem', opacity: 0.85 }}>
+                    Note: {result.warnings.join(' | ')}
+                  </p>
+                )}
+
+                <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: 500 }}>
+                  ⚠️ {result.disclaimer || 'AI screening is informational only and is not a medical diagnosis. Consult a qualified dermatologist for medical concerns.'}
+                </p>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.25rem' }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() =>
+                      navigate('/products', {
+                        state: {
+                          skinType: detectedSkinType || undefined,
+                          concern: detectedConcern || undefined,
+                        },
+                      })
+                    }
+                  >
+                    View Matched Products <Icon name="arrowRight" size={14} />
+                  </button>
+                  {!isLoggedIn && (
+                    <Link to="/login" className="btn btn-secondary btn-sm">
+                      Log in to save history
+                    </Link>
+                  )}
                 </div>
               </div>
             )}
           </div>
 
           <aside className="consultation-aside" aria-label="Consultation tips and next steps">
-            <div className="card consultation-aside-card">
-              <span className="icon-badge" aria-hidden="true">
-                <Icon name="clipboard" size={22} />
-              </span>
-              <h2 className="card-title">What to share</h2>
+            <div className="card">
+              <h2 className="card-title">How to get better screening results</h2>
               <ul className="aside-list">
-                <li>Where on your face you notice the concern</li>
-                <li>How long it has been present</li>
-                <li>Products or routines you currently use</li>
-                <li>Any known allergies or sensitivities</li>
+                <li>
+                  <Icon name="checkCircle" size={17} /> Use natural, even lighting with a clean face.
+                </li>
+                <li>
+                  <Icon name="checkCircle" size={17} /> Avoid heavy filters or blurry close-ups.
+                </li>
+                <li>
+                  <Icon name="checkCircle" size={17} /> Mention sensitivities or active products you currently use.
+                </li>
               </ul>
             </div>
 
-            <div className="card consultation-next">
-              <span className="icon-badge icon-badge--pink" aria-hidden="true">
-                <Icon name="scan" size={22} />
-              </span>
-              <h2 className="card-title">Want a closer look?</h2>
+            <div className="card aside-cta">
+              <h2 className="card-title">Ready for your full routine?</h2>
               <p className="card-subtitle">
-                Upload a photo in your dashboard for a skin analysis, or browse products matched to
-                your skin type and concerns.
+                Track morning and evening steps, view screening trends, and get climate-aware skincare guidance on your dashboard.
               </p>
-              <div className="consultation-links">
-                <Link to="/dashboard" className="btn btn-primary btn-sm">
-                  Go to dashboard
+              <div className="aside-actions">
+                <Link to="/dashboard" className="btn btn-primary">
+                  Open Dashboard
                 </Link>
-                <Link to="/products" className="btn btn-secondary btn-sm">
-                  Browse products
+                <Link to="/products" className="btn btn-secondary">
+                  Browse 132 Formulations
                 </Link>
               </div>
             </div>
           </aside>
         </div>
-
-        <p className="consultation-disclaimer">
-          <Icon name="bulb" size={15} />
-          <span>
-            AI advice is for general skincare education and is not a medical diagnosis. For
-            persistent, painful or severe concerns, please consult a qualified professional.
-          </span>
-        </p>
       </div>
     </section>
   );

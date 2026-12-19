@@ -1,15 +1,22 @@
 import axios from 'axios';
 
-const API_BASE_URL = 'http://localhost:5000/api'; // Replace with your deployed backend URL when needed
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/+$/, '');
 
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
+  timeout: 20000,
 });
 
-// 🔐 Automatically attach token if present
+export function clearAuthSession() {
+  localStorage.removeItem('token');
+  localStorage.removeItem('isLoggedIn');
+  localStorage.removeItem('username');
+  window.dispatchEvent(new Event('storage'));
+}
+
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
   if (token) {
@@ -18,23 +25,61 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// ✅ Auth
-export const register = (email) => api.post('/register', { email });
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status;
+    const url = error.config?.url || '';
+    const isAuthRoute =
+      url.includes('/login') || url.includes('/register') || url.includes('/verify-otp');
+
+    if (status === 401 && !isAuthRoute && localStorage.getItem('token')) {
+      clearAuthSession();
+    }
+    return Promise.reject(error);
+  }
+);
+
+// Auth
+export const register = (data) => api.post('/register', data);
 export const verifyOtp = (data) => api.post('/verify-otp', data);
+export const resendOtp = (email) => api.post('/resend-otp', { email });
 export const login = (credentials) => api.post('/login', credentials);
 export const getCurrentUser = () => api.get('/user/me');
 
-// ✅ Profile
-export const updateProfile = (data) => api.put('/user/update', data);
+// Profile
+export const updateProfile = (data) => api.put('/user/update-profile', data);
 export const changePassword = (data) => api.put('/user/change-password', data);
 
-// ✅ Dashboard
+// Dashboard, Routines & Screening History
 export const fetchDashboardData = () => api.get('/dashboard/data');
+export const updateChecklist = (checklist) => api.post('/dashboard/update-checklist', { checklist });
+export const addChecklistItem = (item) => api.post('/dashboard/checklist/item', item);
+export const addAnalysisHistory = (entry) => api.post('/dashboard/add-history', { entry });
 
-// ✅ Submission
+// AI Skin Analysis
+export const analyzeSkin = (formData) =>
+  api.post('/ai/analyze-skin', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 30000,
+  });
+
+export const explainResults = (payload) => api.post('/ai/explain-results', payload);
+
 export const submitSkinAnalysis = (formData) =>
   api.post('/submit', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
+
+// Weather Proxy
+export const fetchWeatherByCoords = (lat, lon) => api.get('/weather', { params: { lat, lon } });
+export const fetchWeatherByCity = (city) => api.get('/weather', { params: { city } });
+
+// Consultations (Backend preserved)
+export const getDoctors = () => api.get('/consultation/doctors');
+export const getMyConsultations = () => api.get('/consultation/my');
+export const scheduleConsultation = (data) => api.post('/consultation/book', data);
+export const getConsultationById = (id) => api.get(`/consultation/${id}`);
+export const fetchConsultationMessages = (id) => api.get(`/consultation/${id}/messages`);
 
 export default api;

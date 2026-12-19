@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { BrandSparkle, Icon } from './GlowIcon.jsx';
+import { clearAuthSession, getCurrentUser } from '../services/api.js';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -13,22 +14,19 @@ const Navbar = () => {
 
   const fetchProfile = async () => {
     const token = localStorage.getItem('token');
+    if (!token) {
+      setUser(null);
+      return;
+    }
 
     try {
-      if (token) {
-        const res = await fetch('http://localhost:5000/api/user/me', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const data = await res.json();
-        if (res.ok && data.username) {
-          setUser(data);
-          return;
-        }
+      const { data } = await getCurrentUser();
+      if (data?.username) {
+        setUser(data);
+        return;
       }
-
       setUser(null);
-    } catch (err) {
-      console.error('Profile fetch error:', err);
+    } catch {
       setUser(null);
     }
   };
@@ -62,9 +60,8 @@ const Navbar = () => {
   }, [isOpen]);
 
   const handleLogout = () => {
-    localStorage.clear();
+    clearAuthSession();
     setUser(null);
-    window.dispatchEvent(new Event('storage'));
     closeMenu();
     navigate('/');
   };
@@ -118,6 +115,16 @@ const Navbar = () => {
           <NavLink to="/products" className={navLinkClass} onClick={closeMenu}>
             Products
           </NavLink>
+          {user && (
+            <>
+              <NavLink to="/dashboard" className={navLinkClass} onClick={closeMenu}>
+                Dashboard
+              </NavLink>
+              <NavLink to="/profile" className={navLinkClass} onClick={closeMenu}>
+                Profile
+              </NavLink>
+            </>
+          )}
           <NavLink to="/about" className={navLinkClass} onClick={closeMenu}>
             About
           </NavLink>

@@ -10,9 +10,24 @@ const auth = require('../middleware/auth');
 const router = express.Router();
 
 const MAX_OTP_ATTEMPTS = 5;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const OTP_REGEX = /^\d{6}$/;
 
 function generateNumericOtp() {
   return crypto.randomInt(100000, 1000000).toString();
+}
+
+function buildOtpEmailHtml(otp) {
+  return `
+    <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
+      <h2 style="color: #6B46C1; margin-bottom: 8px;">Radiant Skincare</h2>
+      <p>Use the verification code below to verify your email address:</p>
+      <div style="font-size: 28px; font-weight: 700; letter-spacing: 6px; padding: 14px 20px; background: #FDF2F8; color: #EC4899; border-radius: 10px; display: inline-block; margin: 12px 0;">
+        ${otp}
+      </div>
+      <p style="color: #64748B; font-size: 14px;">This code expires in 5 minutes. If you did not request this, you can safely ignore this email.</p>
+    </div>
+  `;
 }
 
 // 1. Register & Send OTP
@@ -34,6 +49,10 @@ router.post('/register', async (req, res) => {
 
   const cleanUsername = username.trim();
   const cleanEmail = email.trim().toLowerCase();
+
+  if (!EMAIL_REGEX.test(cleanEmail)) {
+    return res.status(400).json({ message: 'Please enter a valid email address' });
+  }
 
   try {
     const existing = await User.findOne({ email: cleanEmail });
@@ -70,7 +89,8 @@ router.post('/register', async (req, res) => {
       await sendEmail(
         cleanEmail,
         'Radiant Skincare - Email Verification OTP',
-        `Your verification code is: ${otp}\n\nThis code expires in 5 minutes.`
+        `Your verification code is: ${otp}\n\nThis code expires in 5 minutes.`,
+        buildOtpEmailHtml(otp)
       );
     } catch (emailErr) {
       console.error('Registration email delivery failed:', emailErr.message);
@@ -104,6 +124,10 @@ router.post('/verify-otp', async (req, res) => {
 
   const cleanEmail = email.trim().toLowerCase();
   const cleanOtp = otp.trim();
+
+  if (!EMAIL_REGEX.test(cleanEmail) || !OTP_REGEX.test(cleanOtp)) {
+    return res.status(400).json({ message: 'Valid email and 6-digit numeric OTP are required' });
+  }
 
   try {
     const user = await User.findOne({ email: cleanEmail });
@@ -166,7 +190,8 @@ router.post('/resend-otp', async (req, res) => {
     await sendEmail(
       cleanEmail,
       'Radiant Skincare - New Verification OTP',
-      `Your new verification code is: ${otp}\n\nThis code expires in 5 minutes.`
+      `Your new verification code is: ${otp}\n\nThis code expires in 5 minutes.`,
+      buildOtpEmailHtml(otp)
     );
 
     return res.json({ success: true, message: 'If an unverified account exists, a new OTP has been sent.' });

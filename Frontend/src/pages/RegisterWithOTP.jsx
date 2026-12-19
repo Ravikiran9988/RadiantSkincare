@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import { Icon } from "../components/GlowIcon.jsx";
+import { register } from "../services/api.js";
 import "../styles.css";
 
 const RegisterWithOTP = () => {
@@ -25,8 +25,10 @@ const RegisterWithOTP = () => {
     setError("");
     setSubmitting(true);
     try {
-      await axios.post("http://localhost:5000/api/register", formData);
-      navigate("/verify-otp", { state: formData });
+      await register(formData);
+      const cleanEmail = formData.email.trim().toLowerCase();
+      sessionStorage.setItem("pendingVerifyEmail", cleanEmail);
+      navigate("/verify-otp", { state: { email: cleanEmail } });
     } catch (err) {
       console.error("OTP Error:", err.response?.data || err.message);
       setError(err.response?.data?.message || "Error sending OTP. Please try again.");

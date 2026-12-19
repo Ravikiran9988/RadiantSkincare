@@ -32,7 +32,14 @@ function App() {
           <Route path="/verify-otp" element={<VerifyOTP />} />
           <Route path="/about" element={<About />} />
           <Route path="/products" element={<Products />} />
-          <Route path="/ai-consultation" element={<AIConsultation />} />
+          <Route
+            path="/ai-consultation"
+            element={
+              <PrivateRoute>
+                <AIConsultation />
+              </PrivateRoute>
+            }
+          />
 
           {/* User Protected Routes */}
           <Route

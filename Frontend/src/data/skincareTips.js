@@ -20,14 +20,14 @@ const tipsByProfile = {
     'Blotting papers can help manage midday shine without disrupting skincare.',
     'Use sunscreen daily — oily skin still needs sun protection.',
   ],
-  'Oily|Visible Pores': [
+  'Oily|Pores': [
     'Pore size is largely determined by genetics and skin type — no product can permanently shrink pores.',
     'Keeping skin clear and oil-free can support the appearance of less visible pores.',
     'Niacinamide is commonly used in formulations targeting the appearance of pores.',
     'Avoid heavy occlusive products which can contribute to congestion in oily skin.',
     'Regular gentle exfoliation may support the appearance of cleaner-looking pores.',
   ],
-  'Oily|Dark Spots / Uneven Tone': [
+  'Oily|Dark Spots': [
     'Daily sunscreen is one of the most important steps for supporting the appearance of even skin tone.',
     'Niacinamide serums are commonly used in routines targeting uneven-looking tone on oily skin.',
     'Introduce tone-targeting actives gradually and one at a time.',
@@ -41,7 +41,7 @@ const tipsByProfile = {
     'Avoid combining multiple exfoliating actives in the same routine.',
     'Keep the routine simple and consistent.',
   ],
-  'Oily|Dull-Looking Skin': [
+  'Oily|Dullness': [
     'Gentle exfoliation and consistent use of sunscreen can support brighter-looking skin over time.',
     'Vitamin C serums are commonly used in morning routines targeting dull-looking skin.',
     'Stay hydrated — skin hydration can affect the appearance of skin brightness.',
@@ -50,12 +50,19 @@ const tipsByProfile = {
   ],
 
   // ── Dry ─────────────────────────────────────────────────
-  'Dry|Dryness / Dehydration': [
+  'Dry|Dryness': [
     'Apply moisturiser while skin is still slightly damp after cleansing for better absorption.',
     'Avoid hot water when cleansing — lukewarm water is gentler on dry skin.',
     'Layer a hydrating serum under your moisturiser for added hydration support.',
     'Choose cream or lotion formulations over gel formulations for dry skin types.',
     'Consider a richer moisturiser in the evening routine for dry skin.',
+  ],
+  'Dry|Dehydration': [
+    'Apply hydrating serums (like hyaluronic acid) onto damp skin and seal immediately with a moisturizer.',
+    'Avoid hot water when cleansing — lukewarm water helps prevent transepidermal water loss.',
+    'Layer lightweight humectant essences underneath a ceramide-rich cream.',
+    'Pause harsh foaming cleansers or daily exfoliating acids until hydration feels balanced.',
+    'Use a humidifier in dry indoor environments to support skin moisture.',
   ],
   'Dry|Sensitivity': [
     'Choose fragrance-free formulations where possible for dry and sensitive skin.',
@@ -71,14 +78,14 @@ const tipsByProfile = {
     'Simplify your routine to fewer, gentle products when skin is reactive.',
     'Use lukewarm water — extreme temperatures can contribute to redness.',
   ],
-  'Dry|Fine Lines / Aging': [
+  'Dry|Signs of Aging': [
     'Consistent moisturising supports the appearance of plump, comfortable skin.',
     'Apply hydrating serums (hyaluronic acid) to slightly damp skin for best absorption.',
     'Retinol-based treatments should be introduced very gradually on dry skin — start slowly.',
     'Always use sunscreen in the morning — it is one of the most effective steps for aging concerns.',
     'Rich overnight moisturisers may support skin comfort and appearance in dry skin routines.',
   ],
-  'Dry|Dull-Looking Skin': [
+  'Dry|Dullness': [
     'Lactic acid is generally considered a gentler exfoliating option suitable for dry skin.',
     'Consistent moisturising can support the appearance of more radiant-looking skin.',
     'Vitamin C serums in the morning routine are commonly used for dull-looking skin.',
@@ -108,7 +115,7 @@ const tipsByProfile = {
     'Avoid mattifying products that may be too drying for combination skin.',
     'Patch test new products on the T-zone and cheeks separately.',
   ],
-  'Combination|Dark Spots / Uneven Tone': [
+  'Combination|Dark Spots': [
     'Daily sunscreen is important for supporting the appearance of even-looking skin tone.',
     'Niacinamide and tranexamic acid are commonly used in tone-targeting routines for combination skin.',
     'Introduce tone-targeting actives gradually.',
@@ -122,7 +129,7 @@ const tipsByProfile = {
     'Keep the rest of the routine balanced — don\'t over-exfoliate.',
     'Combination skin can tolerate AHAs and BHAs, but introduce them separately.',
   ],
-  'Combination|Visible Pores': [
+  'Combination|Pores': [
     'Niacinamide is commonly used in formulations for pore appearance in combination skin.',
     'Keeping the skin clear and well-moisturised supports the appearance of less visible pores.',
     'Gentle BHA exfoliation can support the appearance of pore clarity.',
@@ -145,12 +152,19 @@ const tipsByProfile = {
     'A simple routine of cleanser, moisturiser, and sunscreen is a good starting point.',
     'When skin is reactive, simplify the routine before reintroducing active products.',
   ],
-  'Sensitive|Dryness / Dehydration': [
+  'Sensitive|Dryness': [
     'Choose gentle, fragrance-free moisturisers designed for sensitive or dry skin.',
     'Ceramide and oat-based formulations are commonly recommended for sensitive, dry skin.',
     'Avoid exfoliating actives until skin is comfortable and stable.',
     'Layer a gentle hydrating serum under your moisturiser for extra comfort.',
     'Use lukewarm water — hot water can irritate sensitive skin.',
+  ],
+  'Sensitive|Dehydration': [
+    'Use soothing humectants like glycerin or panthenol on damp skin to replenish water without stinging.',
+    'Stick to fragrance-free, alcohol-free hydrating layers and seal with a barrier cream.',
+    'Avoid exfoliating actives until sensitivity subsides and skin feels supple.',
+    'Keep cleansing brief and lukewarm to protect the moisture barrier.',
+    'Patch test new hydrating serums before full-face application.',
   ],
   'Sensitive|Acne & Breakouts': [
     'Azelaic acid is generally considered a better-tolerated active for sensitive, blemish-prone skin.',
@@ -159,7 +173,7 @@ const tipsByProfile = {
     'Choose gentle, fragrance-free formulations even in acne-targeted products.',
     'Use sunscreen daily — even on sensitive skin.',
   ],
-  'Sensitive|Fine Lines / Aging': [
+  'Sensitive|Signs of Aging': [
     'Bakuchiol may be a more tolerable retinol alternative for sensitive skin anti-aging routines.',
     'If using retinol, start at the lowest available concentration very infrequently.',
     'Hydrating formulations with peptides are generally well-tolerated by sensitive skin.',
@@ -168,21 +182,21 @@ const tipsByProfile = {
   ],
 
   // ── Normal ───────────────────────────────────────────────
-  'Normal|Fine Lines / Aging': [
+  'Normal|Signs of Aging': [
     'Consistent sunscreen use is one of the most evidence-supported anti-aging steps.',
     'Retinol-based treatments are commonly used in PM routines for aging-focused skin concerns.',
     'Introduce retinol at a low frequency and build slowly.',
     'Vitamin C in the morning and retinol in the evening is a commonly used combination.',
     'Keep the routine consistent — anti-aging benefits generally develop gradually over time.',
   ],
-  'Normal|Dark Spots / Uneven Tone': [
+  'Normal|Dark Spots': [
     'Daily sunscreen is a foundational step for targeting and preventing uneven skin tone.',
     'Vitamin C serums in the morning are commonly used in tone-targeting routines.',
     'Consistency over time is important — tone concerns typically take weeks to improve.',
     'Introduce new actives one at a time.',
     'Avoid picking at blemishes to reduce post-mark development.',
   ],
-  'Normal|Dull-Looking Skin': [
+  'Normal|Dullness': [
     'Gentle AHA exfoliation can support the appearance of brighter-looking normal skin.',
     'Vitamin C serums are commonly used in morning routines for dull-looking skin.',
     'Daily sunscreen prevents further uneven tone development.',
@@ -256,4 +270,5 @@ export const getSkincareTips = (skinType, concern) => {
   return defaultTips[skinType] || defaultTips['Normal'];
 };
 
+export { tipsByProfile, defaultTips };
 export default getSkincareTips;
