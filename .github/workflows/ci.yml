@@ -1,0 +1,63 @@
+name: RadiantSkincare CI
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radiant-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Backend/package-lock.json
+      - name: Install backend dependencies
+        run: npm ci
+      - name: Run backend test suite
+        run: npm test
+
+  frontend:
+    name: Frontend lint, catalog validation, and production build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Run ESLint
+        run: npm run lint
+      - name: Validate product catalogue
+        run: node scripts/validateProducts.js
+      - name: Test recommendation logic
+        run: node scripts/testRecommender.js
+      - name: Build production frontend
+        run: npm run build
