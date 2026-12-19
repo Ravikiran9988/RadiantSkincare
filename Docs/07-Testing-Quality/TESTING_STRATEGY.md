@@ -6,7 +6,7 @@
 
 | Layer | Tooling | Current Coverage | Result (`2026-12-19`) |
 |---|---|---|---|
-| Backend API, Auth, Recommendations & Skincare Plans | `node --test` (`Backend/tests/api.test.js`, `auth.lifecycle.test.js`, `recommendations.test.js`, `skincarePlan.test.js`) | 58 subtests across 8 suites (mocked MongoDB + mock email; live HF/OpenWeather unset) | **66/66 pass** (incl. 8 parent suites) |
+| Backend API, Auth, Skincare & Haircare | `node --test` (`api.test.js`, `auth.lifecycle.test.js`, `recommendations.test.js`, `skincarePlan.test.js`, `haircare.test.js`, `haircarePlan.test.js`) | 79 subtests across 14 suites (mocked MongoDB + mock email; live HF/OpenWeather unset) | **93/93 pass** (incl. 14 parent suites) |
 | Frontend Catalog Validation | `node scripts/validateProducts.js` | 132 products schema/dupes/brands | **PASS** |
 | Frontend Recommender & Logic | `node scripts/testRecommender.js` | 8 strict assertions | **PASS** |
 | Frontend Lint | `eslint .` | All JS/JSX + `scripts/` | **PASS** (`0` errors, `0` warnings) |

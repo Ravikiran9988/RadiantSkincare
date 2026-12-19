@@ -20,3 +20,7 @@
    - Use plain-language suitability categories (`Good match`, `Possible match`, `Insufficient information`, `Not recommended based on known preferences or exclusions`) rather than fabricated precision percentages.
    - Missing catalog fields must surface as `Insufficient information`, never as invented positive suitability or automatic safety condemnation.
    - Core recommendation endpoints must remain 100% functional without `HF_TOKEN`, `OPENWEATHER_API_KEY`, or any external LLM.
+9. **Haircare Honesty & Non-Medical Guardrails (Tasks 04A & 04B):**
+   - Never derive `HairProfile.hairType` from `SkinProfile.skinType`.
+   - Report empty haircare product catalogs honestly (`productCatalogAvailable: false`); never invent haircare SKUs, prices, hair-growth promises, or definitive porosity test claims.
+   - Keep dandruff/flaking and shedding purely educational with explicit referral messaging for persistent or severe symptoms.

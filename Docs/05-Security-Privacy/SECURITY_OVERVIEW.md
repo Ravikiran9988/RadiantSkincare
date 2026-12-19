@@ -10,6 +10,7 @@
 - **Rate Limiting:** `authLimiter` (`60 / 15m` per IP) on `/register`, `/verify-otp`, `/resend-otp`, `/login`; `aiLimiter` (`30 / 15m` per IP) on `/api/ai/*`.
 - **Authentication & RBAC:** `bcryptjs` cost `10` password & OTP hashing, `crypto.randomInt` 6-digit OTPs in 5-min TTL collection, `password: select false`, startup `JWT_SECRET` requirement (min 16 chars), `role: 'user'` JWT enforcement (`403` otherwise), protected `/ai-consultation`, `/dashboard`, `/profile`, and `/api/ai/*`, `/api/weather`.
 - **Upload Safety:** Multer 2 random hex filenames, anchored extension/MIME filter, 5 MB limit, JPEG/PNG/WebP magic-byte verification, ephemeral temp-file cleanup in `finally`, no static `/uploads` exposure.
+- **Private Hair Profiles & Plans (Tasks 04A & 04B):** `HairProfile` and `HaircarePlan` require `auth` and scope queries strictly to `req.user.id` (client-supplied `userId` ignored). Guest endpoints (`/api/haircare/education`, `/questionnaire`, `/catalog-status`, `/assessment/preview`) are stateless and never expose private preferences or persist records.
 
 ## Open Security Priorities (`PLANNED` · WS 1 / WS 15)
 
