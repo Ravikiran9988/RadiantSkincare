@@ -441,9 +441,14 @@ function Dashboard() {
               View your suggested morning &amp; evening plan, product usage guidance, seasonal adaptations, and beginner basics—separate from your daily checklist below.
             </p>
           </div>
-          <Link to="/skincare-plan" className="btn btn-primary btn-sm">
-            Open Skincare Plan <Icon name="arrowRight" size={16} />
-          </Link>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <Link to="/skincare-plan" className="btn btn-primary btn-sm">
+              Open Skincare Plan <Icon name="arrowRight" size={16} />
+            </Link>
+            <Link to="/haircare-plan" className="btn btn-secondary btn-sm">
+              Open Haircare Plan
+            </Link>
+          </div>
         </section>
 
         {dashboardError && (

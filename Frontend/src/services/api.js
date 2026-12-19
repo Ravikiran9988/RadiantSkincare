@@ -131,6 +131,18 @@ export const generateHairRecommendations = (payload) =>
 export const explainHairRecommendation = (category) =>
   api.get(`/haircare/recommendations/explain/${encodeURIComponent(category)}`);
 
+// Personalized Haircare Plans & Weekly Care (Task 04B)
+export const getHaircarePlan = () => api.get('/haircare-plan');
+export const generateHaircarePlan = (payload) => api.post('/haircare-plan/generate', payload);
+export const saveHaircarePlan = (payload) => api.put('/haircare-plan', payload);
+export const updateHaircarePlanPreferences = (prefs) =>
+  api.patch('/haircare-plan/preferences', prefs);
+export const addHaircarePlanStep = (payload) => api.post('/haircare-plan/steps', payload);
+export const removeHaircarePlanStep = (stepId) =>
+  api.delete(`/haircare-plan/steps/${encodeURIComponent(stepId)}`);
+export const getHaircarePlanEducation = () => api.get('/haircare-plan/education');
+export const getHaircareRoutineDraft = () => api.get('/haircare-plan/routine-draft');
+
 // Legacy unused helpers retained only to avoid breaking external imports during WS 1 transition
 export const getDoctors = () => api.get('/consultation/doctors');
 export const getMyConsultations = () => api.get('/consultation/my');

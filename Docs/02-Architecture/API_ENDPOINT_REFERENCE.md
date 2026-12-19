@@ -1,6 +1,6 @@
 # API Endpoint Reference
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (All 41 mounted routes in `Backend/`)
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (All 61 mounted routes in `Backend/`)
 
 ## Root & Health (`Backend/server.js`)
 
@@ -91,6 +91,40 @@
 | `DELETE` | `/api/skincare-plan/steps/:stepId` | `auth` | Path: optional `stepId` (blocks deleting `isCore` steps) | `200 { success, plan }` | `400`, `401`, `403`, `404`, `500` |
 | `GET` | `/api/skincare-plan/education` | `auth` | — | `200 { success, allowedCategories, modules[10], task06ContractVersion }` | `401`, `403` |
 | `GET` | `/api/skincare-plan/routine-draft` | `auth` | — | `200 { success, routineDraft }` *(Task 06 contract `skincare-plan-to-routine-v1`, `trackingCreated: false`)* | `401`, `403`, `404`, `500` |
+
+## Hair Intelligence & Hair Profiles (`Backend/routes/haircare.js` — Task 04A)
+
+> Strictly separate from `SkinProfile`. Public guest routes perform zero personal persistence; private routes require `auth` and scope strictly to `req.user.id`.
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| `GET` | `/api/haircare/education` | Public | 4 broad types + 1A–4C, porosity, scalp types + 9 scalp guides (incl. non-diagnostic dandruff note), 14 concerns, 8 ingredient groups |
+| `GET` | `/api/haircare/questionnaire` | Public | Guided manual hair self-check questions & disclaimer |
+| `GET` | `/api/haircare/catalog-status` | Public | Honest status (`productCatalogAvailable: false`, `haircareProductCount: 0`) |
+| `POST` | `/api/haircare/assessment/preview` | Public | Stateless guest trial preview (never persists) |
+| `GET` | `/api/haircare/profile` | `auth` | Returns saved `HairProfile` (`hasHairProfile: false` if none) |
+| `POST` | `/api/haircare/profile` | `auth` | Creates `HairProfile` (`409` if already exists; validates subcategory match) |
+| `PUT` | `/api/haircare/profile` | `auth` | Creates or updates `HairProfile` preserving pre-change snapshots |
+| `PATCH` | `/api/haircare/preferences` | `auth` | Updates optional length/density/thickness/chemical/heat/wash/fragrance/sensitivities/goals |
+| `POST` | `/api/haircare/assessment` | `auth` | Saves manual assessment history & optionally applies results to `HairProfile` |
+| `GET` | `/api/haircare/recommendations` | `auth` | Deterministic category-level recommendations (`independentFromSkinProfile: true`) |
+| `POST` | `/api/haircare/recommendations/generate` | `auth` | Generates deterministic recommendations from validated overrides |
+| `GET` | `/api/haircare/recommendations/explain/:category` | `auth` | Single-category suitability explanation (`404` unknown) |
+
+## Personalized Haircare Plans & Weekly Care (`Backend/routes/haircarePlan.js` — Task 04B)
+
+> All endpoints require `auth` and scope strictly to `req.user.id`. Suggested plans stay separate from tracked daily routines (Task 06).
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| `GET` | `/api/haircare-plan/education` | `auth` | 15 beginner modules, usage defaults, allowed categories/activities/weekdays |
+| `GET` | `/api/haircare-plan` | `auth` | Saved plan (or unsaved preview), `isOutdated`, `outdatedReasons`, `profileOverview` |
+| `POST` | `/api/haircare-plan/generate` | `auth` | Generates (and optionally saves w/ `save: true`) with version history |
+| `PUT` | `/api/haircare-plan` | `auth` | Saves customized wash-day, between-wash & weekly plan (enforces rules) |
+| `PATCH` | `/api/haircare-plan/preferences` | `auth` | Updates wash frequency, complexity, activity, climate, fragrance, sensitivities |
+| `POST` | `/api/haircare-plan/steps` | `auth` | Adds optional `wash_day`, `between_wash`, or `weekly` activity (blocks Curl-care on Straight hair) |
+| `DELETE` | `/api/haircare-plan/steps/:stepId` | `auth` | Removes optional step/activity (`400` if `isCore`) |
+| `GET` | `/api/haircare-plan/routine-draft` | `auth` | Task 06 handoff contract `haircare-plan-to-routine-v1` (`trackingCreated: false`) |
 
 ## Unused Frontend API Helpers (`Frontend/src/services/api.js`)
 

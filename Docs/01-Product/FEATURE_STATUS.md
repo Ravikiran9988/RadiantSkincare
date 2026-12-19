@@ -1,6 +1,6 @@
 # Feature Status Matrix
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (Branch `feature/task-03b-skincare-plans`, code commit `3e33e6c`)  
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (Branch `feature/task-04b-haircare-plans`)  
 > **Classification Values:** `IMPLEMENTED` · `PARTIALLY_IMPLEMENTED` · `BROKEN` · `MISSING` · `UNVERIFIED` · `DEPRECATED`
 
 ## Summary Counts (Current Active Codebase)
@@ -43,7 +43,8 @@
 | `RS-025` | Profile skincare tips (`29` + `5`), recommendation engine & personalized AM/PM skincare plan | `IMPLEMENTED` *(live DB/weather `UNVERIFIED`)* | Task 03A (`Backend/services/recommendations/*`, `/api/recommendations/*`) + Task 03B (`SkincarePlan`, `Backend/services/skincarePlan/*`, `/api/skincare-plan/*`, `/skincare-plan` UI, usage education, 10 beginner modules, Task 06 contract `skincare-plan-to-routine-v1`). 66/66 backend tests pass (mock DB). |
 | `RS-027` | Beginner mode (`8` essentials + tips) & 10 beginner skincare education modules | `IMPLEMENTED` | Task 03B added expandable 10-topic `BeginnerEducationAccordion` on `/skincare-plan` (`GET /api/skincare-plan/education`). Legacy `/products` still shows `4/8` `beginnerTips`. |
 | `RS-028`–`RS-030` | Weather proxy, city, manual & seasonal fallback | `PARTIALLY_IMPLEMENTED` / `UNVERIFIED` | Task 03B bounded `weatherCache` (`MAX_CACHE_ENTRIES = 100`), fixed empty `?lat=&lon=`, added `dry` humidity detection, real `updatedAt`, explicit `uvIndex: null`, and `seasonalGuidanceService.js`. Live OpenWeather remains `UNVERIFIED`. |
-| `RS-035`–`RS-046` | Haircare module | `MISSING` | No haircare data, models, APIs, or UI exist. |
+| `RS-035`–`RS-043` | Hair Intelligence, Profile, Assessment, Weekly Plan & Seasonal Guidance | `IMPLEMENTED` *(live DB/weather `UNVERIFIED`; `0` haircare SKUs)* | Task 04A (`HairProfile.js`, `services/haircare/*`, `/api/haircare/*`, `/haircare` public edu + guest preview + auth profile/recs) + Task 04B (`HaircarePlan.js`, `services/haircarePlan/*`, `/api/haircare-plan/*`, `/haircare-plan` UI, 15 beginner modules, Task 06 contract `haircare-plan-to-routine-v1`). 93/93 backend tests pass (mock DB). |
+| `RS-044`–`RS-046` | Full haircare catalog, advanced hair ingredient analyzer & hair progress log | `MISSING` | Current catalog is skincare-only (0 verified haircare items). Reserved for Tasks 05–07. |
 | `RS-047`–`RS-052` | 132-product catalog, search, filter, matcher, modal, pagination | `IMPLEMENTED` | Validated via `validateProducts.js` & `testRecommender.js`. Minor bugs: `Complete Routine` matcher mismatch, `visibleCount` reset on filter change. |
 | `RS-053`–`RS-058` | Catalog DB backend, third-party refs, bookmarks, URL filters | `MISSING` | Static JS file only. |
 | `RS-059`–`RS-061` | 5-active ingredient guide, lookup, basic warnings | `IMPLEMENTED` | Verified in `testRecommender.js`. Missing `Vit C + Salicylic` rule & routine-wide check. |
