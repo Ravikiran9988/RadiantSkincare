@@ -14,6 +14,7 @@ const { createApp } = require('../server');
 const {
   ADMIN_PERMISSIONS,
   SUPER_ADMIN_PERMISSIONS,
+  DEFAULT_ADMIN_PERMISSIONS,
   sanitizeAdminPermissions,
   getEffectivePermissions,
   hasPermission,
@@ -94,6 +95,14 @@ test('Task 08A: Permission registry & audit metadata sanitization', () => {
   assert.equal(hasPermission({ role: 'admin', isSuspended: true, adminPermissions: ['admin.users.view'] }, 'admin.users.view'), false);
   assert.equal(hasPermission({ role: 'super_admin', isSuspended: false }, SUPER_ADMIN_PERMISSIONS[0]), true);
   assert.equal(getEffectivePermissions({ role: 'admin', isSuspended: false, adminPermissions: ['admin.users.view'] }).length, 1);
+  assert.deepEqual(
+    getEffectivePermissions({ role: 'admin', isSuspended: false, adminPermissions: [], adminPermissionsConfigured: true }),
+    []
+  );
+  assert.deepEqual(
+    getEffectivePermissions({ role: 'admin', isSuspended: false, adminPermissions: [], adminPermissionsConfigured: false }),
+    [...DEFAULT_ADMIN_PERMISSIONS]
+  );
 
   // Audit sanitizer strictly strips secrets & private user notes
   const safeMeta = sanitizeMetadata({
@@ -248,6 +257,16 @@ test('Task 08A: HTTP RBAC separation, suspension revocation, provisioning & audi
     });
     assert.equal(permOk.status, 200);
     assert.ok(auditStore.some((a) => a.eventType === 'admin.permissions.updated'));
+
+    // An explicitly empty permission list revokes every Admin capability.
+    const removeAllPerms = await requestJson(baseUrl, `/api/admin/super/admins/${adminUser._id}/permissions`, {
+      method: 'PATCH',
+      token: superToken,
+      body: { permissions: [] },
+    });
+    assert.equal(removeAllPerms.status, 200);
+    assert.equal(usersStore.find((u) => String(u._id) === String(adminUser._id)).adminPermissionsConfigured, true);
+    assert.equal((await requestJson(baseUrl, '/api/admin/dashboard', { token: adminToken })).status, 403);
 
     // Super-admin cannot suspend self
     assert.equal(

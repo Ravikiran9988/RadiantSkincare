@@ -1,21 +1,38 @@
 # Authorization and RBAC
 
-> **Status:** `CURRENT` (middleware foundation implemented & tested; admin UI deferred to WS 13 / Task 08) | **Last Verified:** 2026-12-19
+> **Status:** `CURRENT` (authentication, role guards, Admin/Super-admin consoles, and delegated permissions implemented; live MongoDB verification remains `UNVERIFIED`) | **Last Verified:** 2026-12-20
 
 ## Implemented Middleware (`Backend/middleware/auth.js`)
 
 | Export | Behavior |
 |---|---|
-| `auth` / `authenticate` | Verifies `Bearer <jwt>` (`HS256`, `issuer`, `audience`). Rejects missing/invalid/expired tokens (`401`), unrecognized roles (`403`), DB offline (`503`), missing user (`401`), suspended (`403`), unverified (`403`), or mismatched `tokenVersion` (`401`). Always loads `role` from MongoDB (`req.user = { id, role }`). |
-| `requireRole(...allowedRoles)` | Reusable guard denying by default (`401` if unauthenticated, `403` if role missing, empty allowlist, or unauthorized). |
-| `requireOwnership(getOwnerId)` | Verifies `String(getOwnerId(req)) === String(req.user.id)` (`403` on mismatch). |
+| `auth` / `authenticate` | Verifies `Bearer <jwt>` (`HS256`, issuer, audience, expiry and token version). Rejects unauthenticated, invalid, expired, suspended, unverified, or unknown-role sessions. Loads the current role from MongoDB and sets `req.user = { id, role }`. |
+| `requireRole(...allowedRoles)` | Denies by default; requires an authenticated user whose live role is in the allowlist. |
+| `requireOwnership(getOwnerId)` | Compares the resource owner against `req.user.id`; client-supplied IDs do not override ownership. |
 | `requireAdmin` | `requireRole('admin', 'super_admin')`. |
 | `requireSuperAdmin` | `requireRole('super_admin')`. |
-| `ROLES` | `Object.freeze({ USER: 'user', ADMIN: 'admin', SUPER_ADMIN: 'super_admin' })`. |
 
-## Role Rules
+## Role rules
 
-- New registrations **always** receive `role: 'user'` (`auth.js:244-251`).
-- Clients cannot self-assign or modify `role`, `isSuspended`, `isVerified`, or `tokenVersion` via `/register` or `/update-profile`.
-- Zero `doctor`, `clinic`, `hospital`, `consultation`, or `telehealth` roles exist.
-- Admin dashboard/CMS and role-assignment endpoints belong to Task 08 / WS 13 (not yet built).
+- New registrations always receive `role: 'user'`.
+- Clients cannot assign or modify `role`, `isSuspended`, `isVerified`, `tokenVersion`, or delegated Admin permissions through ordinary profile endpoints.
+- No doctor, clinic, hospital, consultation, or telehealth roles exist.
+- Admin and Super-admin workspaces are separate and protected by backend authorization, not frontend visibility alone.
+
+## Delegated Admin permissions
+
+The permission registry lives in `Backend/services/admin/permissions.js`. Ordinary Admins can receive only allowlisted `admin.*` permissions; they cannot receive `superadmin.*` permissions.
+
+`User1.adminPermissionsConfigured` distinguishes an intentional permission configuration from a legacy Admin record that predates delegated-permission management:
+
+- New Admin accounts are created with `adminPermissionsConfigured: true`.
+- Updating an Admin's permissions sets the flag to `true`.
+- When the flag is `true`, the exact sanitized `adminPermissions` array is authoritative. An empty array means **no delegated Admin permissions**.
+- When the flag is `false` or absent on a legacy account, the compatibility default permission set is used until a Super-admin explicitly configures that account.
+- The authorization middleware loads `adminPermissionsConfigured` from the database on each permission check. It does not trust the frontend's displayed permissions.
+
+The Super-admin permission update endpoint validates every submitted value against `ADMIN_PERMISSIONS`, records an audit event, and supports intentionally removing all Admin permissions.
+
+## Verification boundaries
+
+Unit and API tests cover role separation and explicit empty-permission handling. Production MongoDB behavior and live account data still require deployment-environment verification.

@@ -70,8 +70,7 @@ export function normalizeProductType(input) {
   if (
     !trimmed ||
     trimmed === 'Any Product' ||
-    trimmed === 'All Products' ||
-    trimmed === 'Complete Routine'
+    trimmed === 'All Products'
   ) {
     return '';
   }

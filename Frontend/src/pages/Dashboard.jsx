@@ -95,6 +95,7 @@ function Dashboard() {
   const [analysisLoading, setAnalysisLoading] = useState(false);
   const [analysisError, setAnalysisError] = useState('');
   const [analysisResult, setAnalysisResult] = useState(null);
+  const [photoConsent, setPhotoConsent] = useState(false);
 
   // Screening History
   const [analysisHistory, setAnalysisHistory] = useState([]);
@@ -253,6 +254,7 @@ function Dashboard() {
     if (preview) URL.revokeObjectURL(preview);
     setImageFile(file);
     setPreview(URL.createObjectURL(file));
+    setPhotoConsent(false);
     setAnalysisError('');
   };
 
@@ -260,6 +262,10 @@ function Dashboard() {
     e.preventDefault();
     if (!imageFile) {
       setAnalysisError('Please upload a skin photo for AI screening.');
+      return;
+    }
+    if (!photoConsent) {
+      setAnalysisError('Please review and accept the photo-processing disclosure before continuing.');
       return;
     }
 
@@ -271,6 +277,7 @@ function Dashboard() {
       const fd = new FormData();
       fd.append('image', imageFile);
       fd.append('analysisType', 'Complete Skin Analysis');
+      fd.append('consentGiven', 'true');
       if (skinIssues.trim()) fd.append('skinIssues', skinIssues.trim());
 
       const { data: resBody } = await analyzeSkin(fd);
@@ -281,12 +288,15 @@ function Dashboard() {
       const summary =
         topConcern?.label ||
         (resultData.skinType ? `Skin Type: ${resultData.skinType}` : 'AI Skin Screening');
-      const confidence =
+      const rawConfidence =
         typeof topConcern?.confidence === 'number'
           ? topConcern.confidence
-          : typeof resultData.skinTypeConfidence === 'number'
-            ? resultData.skinTypeConfidence
-            : null;
+          : resultData.skinTypeConfidence;
+      const confidence =
+        typeof rawConfidence === 'number' && Number.isFinite(rawConfidence) &&
+        rawConfidence >= 0 && rawConfidence <= 100
+          ? rawConfidence
+          : null;
 
       const { data: historyRes } = await addAnalysisHistory({
         skinType: resultData.skinType || '',
@@ -588,18 +598,50 @@ function Dashboard() {
                 />
               </div>
               {preview && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
                   <img
                     src={preview}
-                    alt="Uploaded preview"
-                    style={{ width: '64px', height: '64px', objectFit: 'cover', borderRadius: '10px', cursor: 'pointer' }}
-                    onClick={() => setIsPreviewOpen(true)}
+                    alt="Selected skin photo preview"
+                    style={{ width: '64px', height: '64px', objectFit: 'cover', borderRadius: '10px' }}
                   />
                   <button type="button" className="btn btn-secondary btn-sm" onClick={() => setIsPreviewOpen(true)}>
                     Inspect Photo
                   </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={analysisLoading}
+                    onClick={() => {
+                      if (preview) URL.revokeObjectURL(preview);
+                      setPreview(null);
+                      setImageFile(null);
+                      setPhotoConsent(false);
+                      if (fileInputRef.current) fileInputRef.current.value = '';
+                      setAnalysisResult(null);
+                      setAnalysisError('');
+                    }}
+                  >
+                    Remove photo
+                  </button>
                 </div>
               )}
+
+              <div className="form-field" style={{ marginTop: '0.25rem' }}>
+                <label htmlFor="dash-skin-photo-consent" style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem', cursor: 'pointer' }}>
+                  <input
+                    id="dash-skin-photo-consent"
+                    type="checkbox"
+                    checked={photoConsent}
+                    onChange={(e) => setPhotoConsent(e.target.checked)}
+                    disabled={analysisLoading}
+                    style={{ marginTop: '0.25rem' }}
+                  />
+                  <span>I consent to my skin photo being sent to Hugging Face Inference Providers solely to generate non-diagnostic skincare observations.</span>
+                </label>
+                <p className="card-subtitle" style={{ margin: '0.4rem 0 0 1.6rem' }}>
+                  Your uploaded photo is discarded after analysis by default unless site-level retention is enabled. The assessment result may be saved to your RadiantSkincare account history.
+                </p>
+              </div>
 
               {analysisError && (
                 <div className="alert alert-error" role="alert">

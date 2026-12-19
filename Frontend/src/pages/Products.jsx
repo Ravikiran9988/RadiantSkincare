@@ -79,9 +79,9 @@ function Products() {
 
   const routineTips = useMemo(() => {
     if (!hasMatcherInput) return [];
-    const skinArg = activeSkinType === 'All' ? 'Normal' : activeSkinType;
+    if (activeSkinType === 'All') return [];
     const concernArg = activeConcern === 'All' ? '' : activeConcern;
-    return getSkincareTips(skinArg, concernArg);
+    return getSkincareTips(activeSkinType, concernArg);
   }, [hasMatcherInput, activeSkinType, activeConcern]);
 
   const filteredCatalog = useMemo(() => {
@@ -107,6 +107,10 @@ function Products() {
       return matchesSkin && matchesConcern && matchesCategory && matchesSearch;
     });
   }, [isBeginnerMode, activeSkinType, activeConcern, activeCategory, searchQuery]);
+
+  useEffect(() => {
+    setVisibleCount(24);
+  }, [activeSkinType, activeConcern, activeCategory, searchQuery]);
 
   const clearFilters = () => {
     setActiveSkinType('All');

@@ -39,6 +39,7 @@ function AIConsultation() {
   const [result, setResult] = useState(null);
   const [explanation, setExplanation] = useState('');
   const [savedToHistory, setSavedToHistory] = useState(false);
+  const [photoConsent, setPhotoConsent] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -59,6 +60,7 @@ function AIConsultation() {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setImageFile(file);
     setPreviewUrl(URL.createObjectURL(file));
+    setPhotoConsent(false);
     setError('');
     setResult(null);
     setExplanation('');
@@ -69,6 +71,11 @@ function AIConsultation() {
     if (event) event.preventDefault();
     if (!imageFile) {
       setError('Please upload a clear skin photo (JPEG, PNG, or WebP) to run AI analysis.');
+      return;
+    }
+
+    if (!photoConsent) {
+      setError('Please review and accept the photo-processing disclosure before continuing.');
       return;
     }
 
@@ -83,6 +90,7 @@ function AIConsultation() {
       const formData = new FormData();
       formData.append('image', imageFile);
       formData.append('analysisType', analysisType);
+      formData.append('consentGiven', 'true');
       if (notes.trim()) {
         formData.append('skinIssues', notes.trim());
       }
@@ -91,30 +99,37 @@ function AIConsultation() {
       const analysis = resBody?.data || {};
       setResult(analysis);
 
-      const detectedSkinType = normalizeSkinType(analysis.skinType) || 'Normal';
+      const detectedSkinType = normalizeSkinType(analysis.skinType) || '';
       const primaryConcernObj = analysis.screeningConcerns?.[0];
-      const detectedConcern =
-        primaryConcernObj?.canonicalConcern ||
-        normalizeConcern(notes) ||
-        'Sensitivity';
+      const modelConcern = primaryConcernObj?.canonicalConcern || '';
+      const userConcern = normalizeConcern(notes);
+      const detectedConcern = modelConcern || userConcern;
 
-      setProgressStage('Generating personalized skincare guidance…');
-      const matchedProducts = getRecommendations(detectedConcern, detectedSkinType, 'Any Product', 3);
-      const routineTips = getSkincareTips(detectedSkinType, detectedConcern);
+      setProgressStage('Preparing skincare guidance…');
+      const matchedProducts = detectedSkinType || detectedConcern
+        ? getRecommendations(detectedConcern, detectedSkinType, 'Any Product', 3)
+        : [];
+      const routineTips = detectedSkinType && detectedConcern
+        ? getSkincareTips(detectedSkinType, detectedConcern)
+        : [];
 
-      try {
-        const { data: expBody } = await explainResults({
-          skinProfile: {
-            skinType: analysis.skinType || detectedSkinType,
-            canonicalConcern: detectedConcern,
-            concern: primaryConcernObj?.label || notes.trim(),
-          },
-          recommendedProducts: matchedProducts,
-          routineTips,
-        });
-        setExplanation(expBody?.explanation || '');
-      } catch {
-        setExplanation('');
+      if (detectedSkinType || detectedConcern) {
+        try {
+          const { data: expBody } = await explainResults({
+            skinProfile: {
+              skinType: detectedSkinType,
+              canonicalConcern: detectedConcern,
+              concern: primaryConcernObj?.label || notes.trim(),
+            },
+            recommendedProducts: matchedProducts,
+            routineTips,
+          });
+          setExplanation(expBody?.explanation || '');
+        } catch {
+          setExplanation('');
+        }
+      } else {
+        setExplanation('The screening did not return a reliable skin type or concern for personalized matching. You can still review the observations above or complete a manual profile assessment.');
       }
 
       if (isLoggedIn) {
@@ -130,8 +145,8 @@ function AIConsultation() {
                 : null;
 
           await addAnalysisHistory({
-            skinType: analysis.skinType || detectedSkinType,
-            skinIssues: notes.trim() || detectedConcern,
+            skinType: detectedSkinType,
+            skinIssues: notes.trim() || modelConcern,
             result: summaryText,
             confidence,
             source: analysis.source || 'ai',
@@ -253,6 +268,7 @@ function AIConsultation() {
                         if (previewUrl) URL.revokeObjectURL(previewUrl);
                         setImageFile(null);
                         setPreviewUrl(null);
+                        setPhotoConsent(false);
                         if (fileInputRef.current) fileInputRef.current.value = '';
                       }}
                     >
@@ -277,6 +293,23 @@ function AIConsultation() {
                   }}
                   rows={3}
                 />
+              </div>
+
+              <div className="form-field" style={{ marginTop: '0.25rem' }}>
+                <label htmlFor="ai-photo-consent" style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem', cursor: 'pointer' }}>
+                  <input
+                    id="ai-photo-consent"
+                    type="checkbox"
+                    checked={photoConsent}
+                    onChange={(e) => setPhotoConsent(e.target.checked)}
+                    disabled={loading}
+                    style={{ marginTop: '0.25rem' }}
+                  />
+                  <span>I consent to my skin photo being sent to Hugging Face Inference Providers solely to generate non-diagnostic skincare observations.</span>
+                </label>
+                <p className="card-subtitle" style={{ margin: '0.4rem 0 0 1.6rem' }}>
+                  Your uploaded photo is discarded after analysis by default unless site-level retention is enabled. The assessment result may be saved to your RadiantSkincare account history. This is not medical diagnosis or advertising use.
+                </p>
               </div>
 
               {error && (
@@ -307,7 +340,7 @@ function AIConsultation() {
                   <Icon name="sparkle" size={17} />
                   <strong>AI Screening Summary</strong>
                   {savedToHistory && (
-                    <span className="badge badge-success" style={{ marginLeft: '0.5rem' }}>
+                    <span className="badge badge-green" style={{ marginLeft: '0.5rem' }}>
                       Saved to History
                     </span>
                   )}
@@ -339,17 +372,22 @@ function AIConsultation() {
                 )}
 
                 {result.skinSignals?.available && (
-                  <p style={{ margin: 0 }}>
-                    <strong>Skin Health Signals:</strong>{' '}
-                    {[
-                      result.skinSignals.hydration !== null && `Hydration: ${result.skinSignals.hydration}%`,
-                      result.skinSignals.structure !== null && `Structure: ${result.skinSignals.structure}%`,
-                      result.skinSignals.elasticity !== null && `Elasticity: ${result.skinSignals.elasticity}%`,
-                      result.skinSignals.sunDamage !== null && `Sun Exposure: ${result.skinSignals.sunDamage}%`,
-                    ]
-                      .filter(Boolean)
-                      .join(' • ')}
-                  </p>
+                  <div>
+                    <p style={{ margin: 0 }}>
+                      <strong>Model-reported visual signal scores:</strong>{' '}
+                      {[
+                        result.skinSignals.hydration !== null && `Hydration signal: ${result.skinSignals.hydration}%`,
+                        result.skinSignals.structure !== null && `Structure signal: ${result.skinSignals.structure}%`,
+                        result.skinSignals.elasticity !== null && `Elasticity signal: ${result.skinSignals.elasticity}%`,
+                        result.skinSignals.sunDamage !== null && `Sun-exposure signal: ${result.skinSignals.sunDamage}%`,
+                      ]
+                        .filter(Boolean)
+                        .join(' • ')}
+                    </p>
+                    <p style={{ margin: 0, fontSize: '0.82rem' }}>
+                      These are raw model scores, not measured hydration, elasticity, skin structure, or sun damage.
+                    </p>
+                  </div>
                 )}
 
                 {explanation && <p style={{ margin: 0 }}>{explanation}</p>}
@@ -358,6 +396,17 @@ function AIConsultation() {
                   <p style={{ margin: 0, fontSize: '0.85rem', opacity: 0.85 }}>
                     Note: {result.warnings.join(' | ')}
                   </p>
+                )}
+
+                {Array.isArray(result.limitations) && result.limitations.length > 0 && (
+                  <details style={{ margin: 0, fontSize: '0.85rem' }}>
+                    <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Important limitations of AI screening</summary>
+                    <ul style={{ margin: '0.35rem 0 0 1.1rem' }}>
+                      {result.limitations.map((limitation, index) => (
+                        <li key={index}>{limitation}</li>
+                      ))}
+                    </ul>
+                  </details>
                 )}
 
                 <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: 500 }}>

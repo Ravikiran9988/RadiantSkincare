@@ -9,8 +9,8 @@ const features = [
     tone: "purple",
     title: "AI Skin Analysis",
     text: "Upload a photo and describe your concerns. Receive a clear, easy-to-read skin insight in moments.",
-    link: "/dashboard",
-    linkLabel: "Open your dashboard",
+    link: "/ai-consultation",
+    linkLabel: "Start skin screening",
   },
   {
     icon: "leaf",
@@ -25,8 +25,8 @@ const features = [
     tone: "green",
     title: "Weather-Aware Routines",
     text: "Daily tips and a simple checklist that adapt to your local climate — sunny, humid, rainy or cold.",
-    link: "/ai-consultation",
-    linkLabel: "Try AI consultation",
+    link: "/dashboard",
+    linkLabel: "View weather guidance",
   },
 ];
 
@@ -51,21 +51,18 @@ const steps = [
 const featuredProducts = [
   {
     name: "Gentle Cleanser",
-    brand: "PureGlow",
     concern: "Daily care",
     tone: "purple",
     variant: "cleanser",
   },
   {
     name: "Oil-Free Moisturizer",
-    brand: "NeutroCare",
     concern: "Oily & acne-prone",
     tone: "pink",
     variant: "moisturizer",
   },
   {
     name: "SPF 50 Sunscreen",
-    brand: "SunSafe",
     concern: "Sun protection",
     tone: "green",
     variant: "sunscreen",
@@ -295,7 +292,7 @@ const HeroSection = () => {
                 </li>
                 <li>
                   <Icon name="check" size={12} className="split-list-icon" />
-                  <span>A handy copy-ready summary for your records</span>
+                  <span>A clear summary of observations and assessment limitations</span>
                 </li>
                 <li>
                   <Icon name="check" size={12} className="split-list-icon" />

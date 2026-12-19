@@ -95,6 +95,9 @@ function getEffectivePermissions(user) {
   if (!user || user.isSuspended) return [];
   if (user.role === 'super_admin') return [...ALL_PERMISSIONS];
   if (user.role === 'admin') {
+    if (user.adminPermissionsConfigured === true) {
+      return sanitizeAdminPermissions(user.adminPermissions);
+    }
     if (Array.isArray(user.adminPermissions) && user.adminPermissions.length > 0) {
       return sanitizeAdminPermissions(user.adminPermissions);
     }
@@ -118,7 +121,7 @@ function requirePermission(permission) {
       return res.status(401).json({ message: 'Authentication required' });
     }
     try {
-      const dbUser = await User.findById(req.user.id).select('role isSuspended adminPermissions');
+      const dbUser = await User.findById(req.user.id).select('role isSuspended adminPermissions adminPermissionsConfigured');
       if (!dbUser || dbUser.isSuspended) {
         return res.status(403).json({ message: 'Forbidden: account is unavailable or suspended' });
       }
