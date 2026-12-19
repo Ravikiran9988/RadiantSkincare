@@ -107,7 +107,7 @@ const skinAssessmentSchema = new mongoose.Schema(
     modelMeta: {
       provider: { type: String, trim: true, maxLength: 80, default: 'Radiant Skincare deterministic rules' },
       models: { type: [modelVersionSchema], default: [] },
-      version: { type: String, trim: true, maxLength: 80, default: 'manual-rules-v1' },
+      version: { type: String, trim: true, maxLength: 300, default: 'manual-rules-v1' },
     },
     image: {
       provided: { type: Boolean, default: false },

@@ -28,3 +28,8 @@
 | TC-022 | History | Save `confidence: null` | Persists `null`, NOT `0` (bug at `dashboardRoutes.js:140`) | `PLANNED` (WS 1) |
 | TC-023 | A11y | Open/Tab/Escape `Modal` | Focus trapped, returns to trigger button | `PLANNED` (WS 15) |
 | TC-024 | Security | Unknown API route | `404 { message: 'API route not found' }` | `[DONE]` |
+| TC-025 | Recommendations | Catalog loading (132 + 8) with unavailable fields `null` & `Complete Routine` flagged | Zero invented brands/prices/URLs; `PROD128`–`PROD132` `routine_steps_only` | `[DONE]` |
+| TC-026 | Recommendations | All 6 skin types & 12 concerns + aliases + negation (`"not dry"`) | Valid non-diagnostic guidance; `"not dry"` returns `null` / `400` | `[DONE]` |
+| TC-027 | Recommendations | Missing profile / uncertain AI assessment / conflicting user vs AI skin type | Missing → `fallbackEssentials`; uncertain AI ignored; user wins + `conflicts[]` | `[DONE]` |
+| TC-028 | Recommendations | Ingredient exclusions (alias-aware, `zinc` vs `Zinc Oxide`, `alpha-arbutin` vs `pha`), `fragrance_free` honesty, budget honesty | Excluded held in `excludedRecommendations[]`; unverified fragrance & missing fields → `Insufficient information`; `budgetStatus.applied: false` | `[DONE]` |
+| TC-029 | Recommendations | Auth `401`, cross-user `userId` spoofing ignored, `/concern`, `/skin-type`, `/explain/:id` (`200`/`404`), invalid params `400` | Strict `req.user.id` isolation; deterministic output with no percentage scores; works with `HF_TOKEN`/`OPENWEATHER_API_KEY` unset | `[DONE]` (mock DB) |

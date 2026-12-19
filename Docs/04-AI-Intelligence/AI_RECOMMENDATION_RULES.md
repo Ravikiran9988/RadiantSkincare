@@ -1,41 +1,57 @@
 # AI Recommendation Rules (Deterministic Engine)
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 | **Source:** `Frontend/src/data/skincareRecommender.js`
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 | **Sources:** `Backend/services/recommendations/*`, `Frontend/src/data/skincareRecommender.js`
 
-Unlike legacy `model2` (removed), product recommendations are **100% deterministic, auditable, and non-branded**.
+Unlike legacy `model2` (removed), product recommendations are **100% deterministic, auditable, non-branded, and require zero LLM/external AI availability**.
 
-## Normalization Rules
+## 1. Backend Modular Engine (`Backend/services/recommendations/*` — Task 03A)
+
+| Module | Responsibility |
+|---|---|
+| `productCatalogService.js` | Cached dynamic `import()` of genuine `Frontend/src/data/products.js` (132 items) and `everydayEssentials.js` (8 items). Sets unavailable fields (`brand`, `price`, `budgetTier`, `externalUrl`, `rating`, `reviewCount`, `availability`, `ingredientConcentrations`, `hypoallergenic`, `nonComedogenic`, `clinicallyTested`) to `null` / `unavailableFields[]`. Marks `PROD128`–`PROD132` (`Complete Routine`) as `routine_steps_only` (`keyIngredients: []`) and confirms `fragranceFree: true` only for `PROD019`, `PROD034`, `PROD037`, `PROD052`, `PROD099`, `PROD116` (`PROD124` stays `unverified`). |
+| `skinTypeRules.js` | Reusable rules for `Oily`, `Dry`, `Normal`, `Combination`, `Sensitive`, and `Uncertain` (`Not Sure` / missing). Includes plain-language summary, care principles, preferred categories/textures/ingredients, caution traits, and platform limitations. |
+| `concernRules.js` | Non-diagnostic intelligence for 12 catalog concerns (`Oiliness`, `Dryness`, `Dehydration`, `Dullness`, `Dark Spots`, `Pores`, `Uneven Texture`, `Acne & Breakouts`, `Redness`, `Sensitivity`, `Signs of Aging`, `Barrier Support`) covering aliases, **negation guards** (e.g., `"not dry"` → `null`), **multi-concern extraction**, care guidance, suitable categories, relevant verified ingredients, precautions, and explicit `cannotDetermine` limits. |
+| `ingredientKnowledge.js` | 34 verified catalog-backed cosmetic ingredients with **whole-term, longest-alias-first matching** (`"pha"` never matches `"Alpha Arbutin"`; generic `"zinc"` never blocks `"Zinc Oxide"`). Records `cosmeticPurpose`, `associatedCategories`, `usageContext`, `precautions`, `requiresCautionForSensitive`, and `isExfoliatingOrStrongActive`. Never infers concentration. |
+| `recommendationEngine.js` | Pure deterministic evaluation pipeline separating 5 layers: `userReported`, `aiEstimated`, `verifiedProductData`, `ruleBasedRecommendation`, and `educationalGuidance`. |
+
+### Input Precedence & Conflict Handling
+
+1. Explicit validated request override (`user_override`)
+2. `SkinProfile.skinType` with `origin: 'self_reported'`
+3. `SkinProfile.skinType` with `origin: 'manual_estimated'`
+4. Latest reliable `SkinAssessment` (`method: 'manual'`, `certainty: 'clear'`)
+5. `SkinProfile.skinType` with `origin: 'ai_estimated'` (skipped if latest AI assessment is uncertain)
+6. Latest reliable `SkinAssessment` (`method: 'ai'`, `certainty: 'clear'`)
+7. Otherwise `Uncertain` (general educational guidance + `fallbackEssentials` labeled non-personalized)
+
+Uncertain AI assessments (`REQUIRES_REVIEW`, `UNAVAILABLE`, `FAILED`, `certainty !== 'clear'`, or `result.skinType.uncertain: true`) are **never** treated as confirmed skin types. User-confirmed skin type always overrides conflicting AI estimates and appends a message to `conflicts[]`.
+
+### Suitability Categories (No Arbitrary Percentages)
+
+| Category | Assignment Rule |
+|---|---|
+| `Good match` | Known matching skin type + matching concern(s) (if any specified) + listed `keyIngredients` + no exclusions/conflicts + not sensitive-with-strong-active + confirmed (non-AI-only) skin type. |
+| `Possible match` | Concern-only match (skin type `Uncertain`), AI-estimated skin type match, `Complete Routine` matching skin type without active exclusions, or sensitive skin paired with a strong/exfoliating active (downgraded with patch-test precaution). |
+| `Insufficient information` | Missing `skinTypes` or `keyIngredients`, `fragrancePreference: 'fragrance_free'` without catalog confirmation, `Complete Routine` bundle when ingredient exclusions are set, or missing skin type + no concerns. **Missing data is never labeled unsafe or confirmed safe.** |
+| `Not recommended based on known preferences or exclusions` | Listed ingredient matches an explicit user exclusion (alias-aware) OR catalog lists `skinTypes` excluding the user's effective skin type. Held in `excludedRecommendations[]`, separate from positive results. |
+
+### Missing-Data & Fallback Behavior
+
+- **Budget preferences (`budget`, `mid_range`, `premium`):** Never pretend to filter by price; `budgetStatus.applied` is `false` with an explanatory `dataNotices[]` message.
+- **Empty results / missing profile:** Returns honest `emptyReason`, `educationalGuidance`, and (when profile lacks both skin type and concerns) `everydayEssentials` clearly tagged as general non-personalized beginner references.
+- **Climate context:** Supports `humid`, `dry`, `sunny`, `cold`, and `mild` guidance offline from weather APIs.
+- **Free-text profile notes:** Not auto-parsed as ingredient exclusions; explicitly noted in `dataNotices[]`.
+
+## 2. Legacy Client-Side Matcher (`Frontend/src/data/skincareRecommender.js`)
+
+Retained for guest browsing on `/products` (`RS-047`–`RS-052`) until Task 03B / WS 6 unifies client-side catalog flows.
 
 - **`normalizeSkinType(input)`:** Trims, rejects empty/`'Not Sure'`, case-insensitive exact match against `SKIN_TYPES`.
-- **`normalizeConcern(input)`:** Exact match against `SKIN_CONCERNS`, else first `lower.includes(alias)` hit across 24 `CONCERN_ALIASES` entries.
-  - *Known edge case:* First-hit substring matching cannot detect negation (e.g., `"not dry"` matches `Dryness`) and drops secondary concerns (e.g., `"acne and rosacea"` returns only `Acne & Breakouts`).
+- **`normalizeConcern(input)`:** Exact match against `SKIN_CONCERNS`, else first `lower.includes(alias)` hit across 24 `CONCERN_ALIASES` entries *(negation/multi-concern edge case resolved in the new backend `concernRules.js`)*.
 - **`normalizeProductType(input)`:** Maps `''`, `'Any Product'`, `'All Products'`, and `'Complete Routine'` to `''`.
-  - *Known UI mismatch:* On `/products`, selecting `Complete Routine` filters catalog grid to 5 routines while `recommendedMatches` ignores the filter.
+- **Scoring Formula (Max `100`, Threshold `>= 50`, Default Limit `6`):** Concern `+40`, Skin type `+30` (or concern-only `+15`), Category `+15` (none `+5`), Ingredient `+10`, Skin-type-only boost `+20`, Routine timing `+5`. Labels: `>= 80` `Highly Relevant`, `>= 60` `Good Match`, `>= 50` `Also Consider`.
 
-## Exact Scoring Formula (Max `100`, Threshold `>= 50`, Default Limit `6`)
+## 3. Skincare Tips & Legacy Ingredient Guide
 
-| Factor | Condition | Points |
-|---|---|---:|
-| Concern match | `concern && product.concerns.includes(concern)` | `+40` |
-| Skin type match | `skinType && product.skin_types.includes(skinType)` | `+30` |
-| Concern-only fallback | `!skinType && concern && product.concerns.includes(concern)` | `+15` |
-| Category match | Explicit `productType && product.product_type === productType` (hard-filtered first) | `+15` |
-| No category bonus | `!productType` | `+5` |
-| Key ingredient relevance | `key_ingredients` substring matches `CONCERN_INGREDIENT_MAP[concern]` | `+10` |
-| Skin-type-only boost | `!concern && skinType && product.skin_types.includes(skinType)` | `+20` |
-| Routine timing bonus | `!concern`, OR AM-suited (`Signs of Aging`, `Dark Spots`, `Dullness`) with `AM`, OR PM-suited (`Acne & Breakouts`, `Uneven Texture`) with `PM` | `+5` |
-
-- **Match Labels (`getScoreLabel`):** `>= 80` → `Highly Relevant` (`#6B46C1`), `>= 60` → `Good Match` (`#EC4899`), `>= 50` → `Also Consider` (`#64748B`).
-
-## Skincare Tips Lookup (`skincareTips.js`)
-
-- `29` exact `skinType|concern` keys (5 tips each), `0` dead keys. Remaining `31` of `60` pairs fall back to `defaultTips[skinType]` (5 defaults × 5 tips).
-
-## Ingredient Intelligence Rules (`ingredientIntelligence.js`)
-
-- 5 active entries: `Niacinamide` (33 matches*), `Salicylic Acid` (7), `Hyaluronic Acid` (39), `Ceramides` (29*), `Vitamin C` (3). *(`PROD131`/`PROD132` Complete Routine step strings match accidentally — fix in `RS-053`.)*
-- `checkIngredientInteractions()`:
-  1. `Salicylic Acid / BHA` + (`Retinol` or `AHA`) → alternate-nights warning.
-  2. `Vitamin C` + `Benzoyl Peroxide` → AM/PM separation warning.
-  3. `Salicylic Acid` / `Retinol` / `AHA` → daily SPF 30+ reminder.
-  - *Gap (`RS-062`):* Add `Vitamin C + Salicylic Acid` same-layer rule listed in `INGREDIENT_GUIDE` and evaluate across the user's entire saved routine (`RS-063`).
+- `skincareTips.js`: `29` exact `skinType|concern` keys (5 tips each), `0` dead keys; remaining `31` of `60` pairs fall back to `defaultTips[skinType]`.
+- `ingredientIntelligence.js`: 5 core actives + 3 interaction rules (full routine-wide checker reserved for Task 05 / WS 7).

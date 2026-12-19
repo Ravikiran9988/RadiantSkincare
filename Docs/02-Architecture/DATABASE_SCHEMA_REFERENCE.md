@@ -33,5 +33,11 @@
 | `lastSentAt` | `Date` | `default: Date.now` | Powers 60s per-email resend cooldown |
 | `createdAt` | `Date` | `default: Date.now`, `expires: 300` | 5-min MongoDB TTL |
 
-## 3. `Routine`, `UserSubmission`, `DashboardData`
-Unchanged by Task 01 (see [`DATABASE_ARCHITECTURE.md`](./DATABASE_ARCHITECTURE.md) and [`DATABASE_AUDIT.md`](../09-Audit-Reports/DATABASE_AUDIT.md)).
+## 3. `SkinProfile` & `SkinAssessment` (Task 02 models read by Task 03A)
+
+- **`SkinProfile` (`Backend/models/SkinProfile.js`):** Unique `userId`, per-field origin metadata (`self_reported`, `manual_estimated`, `ai_estimated`, `unknown`) on `skinType`, `concerns[]`, `sensitivity`, `fitzpatrickType`, `undertone`, `climate`, plus `notes` and `history[]`. Read by `Backend/routes/recommendations.js` strictly using `req.user.id`.
+- **`SkinAssessment` (`Backend/models/SkinAssessment.js`):** Tracks `userId`, `method` (`manual` / `ai`), `status` (`PENDING`, `PROCESSING`, `COMPLETED`, `PARTIAL`, `UNAVAILABLE`, `FAILED`, `REQUIRES_REVIEW`), `certainty` (`clear`, `uncertain`, `insufficient`, `unknown`), `result` (incl. `sensitivity` subdoc), `image`, and `consent`. Read by `Backend/routes/recommendations.js` via latest `createdAt` per `req.user.id`.
+- **No schema migrations required by Task 03A:** Product catalog remains sourced from `Frontend/src/data/products.js` (132 items) and `everydayEssentials.js` (8 items) via cached dynamic ESM import. Persistent user-level `ingredientExclusions[]` storage is not yet added to `User1` / `SkinProfile` (currently enforced via `User1.preferences.fragrancePreference`, `SkinProfile.sensitivity`, and request-scoped `exclusions[]`).
+
+## 4. `Routine`, `UserSubmission`, `DashboardData`
+Unchanged by Task 01 or Task 03A (see [`DATABASE_ARCHITECTURE.md`](./DATABASE_ARCHITECTURE.md) and [`DATABASE_AUDIT.md`](../09-Audit-Reports/DATABASE_AUDIT.md)).

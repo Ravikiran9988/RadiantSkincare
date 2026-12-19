@@ -6,7 +6,7 @@
 
 | Layer | Tooling | Current Coverage | Result (`2026-12-19`) |
 |---|---|---|---|
-| Backend API & Auth Lifecycle | `node --test` (`Backend/tests/api.test.js`, `auth.lifecycle.test.js`) | 24 subtests (mocked MongoDB + mock email) | **26/26 pass** (incl. 2 parent suites) |
+| Backend API, Auth & Recommendation Engine | `node --test` (`Backend/tests/api.test.js`, `auth.lifecycle.test.js`, `recommendations.test.js`) | 45 subtests across 6 suites (mocked MongoDB + mock email; live HF/OpenWeather unset) | **51/51 pass** (incl. 6 parent suites) |
 | Frontend Catalog Validation | `node scripts/validateProducts.js` | 132 products schema/dupes/brands | **PASS** |
 | Frontend Recommender & Logic | `node scripts/testRecommender.js` | 8 strict assertions | **PASS** |
 | Frontend Lint | `eslint .` | All JS/JSX + `scripts/` | **PASS** (`0` errors, `0` warnings) |

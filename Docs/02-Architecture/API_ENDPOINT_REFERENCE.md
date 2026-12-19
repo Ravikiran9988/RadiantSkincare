@@ -1,6 +1,6 @@
 # API Endpoint Reference
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (All 19 mounted routes in `Backend/`)
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (All 25 mounted routes in `Backend/`)
 
 ## Root & Health (`Backend/server.js`)
 
@@ -64,6 +64,19 @@
 |---|---|---|---|---|---|
 | `GET` | `/api/weather` | `auth` | `city=<name>` OR `lat=<-90..90>&lon=<-180..180>` (`city` takes precedence) | `200 { success, cached, location, temperatureC, humidity, condition, description, climateCategory, tips, recommendedProductTypes }` | `400`, `401`, `403`, `404`, `502`, `503` (key unset) |
 
-## Unused Frontend API Helpers (`Frontend/src/services/api.js:79-83`)
+## Skincare Intelligence & Recommendations (`Backend/routes/recommendations.js` — Task 03A)
+
+> All endpoints require `auth`, key profile lookups strictly on `req.user.id` (ignoring client-supplied `userId`), and run deterministically without external AI/LLM providers.
+
+| Method | Path | Auth | Request / Query Params | Success Response | Error Codes |
+|---|---|---|---|---|---|
+| `GET` | `/api/recommendations/metadata` | `auth` | — | `200 { success, skinTypes, concerns, productTypes, climates, suitabilityCategories, verifiedIngredientCount, ingredientSourceNote }` | `401`, `403`, `500` |
+| `GET` | `/api/recommendations` | `auth` | Query: `skinType?`, `concerns?`, `productType?`, `sensitivity?`, `fragrancePreference?`, `exclusions?`, `budgetRange?`, `climate?`, `limit?` (`1..24`), `includeUncertainAi?` | `200 { success, runtime, profileSummary, layers, conflicts, dataNotices, recommendations, insufficientInformation, excludedRecommendations, emptyReason, fallbackEssentials, educationalGuidance, suitabilityCategories }` | `400`, `401`, `403`, `500` |
+| `POST` | `/api/recommendations/generate` | `auth` | Body: same validated override fields as `GET /api/recommendations` | Same structured 5-layer deterministic response | `400`, `401`, `403`, `500` |
+| `GET` | `/api/recommendations/concern/:concern` | `auth` | Path: canonical concern or alias (negated strings rejected `400`); same optional query params | Same structured response + `concernIntelligence` rule object | `400`, `401`, `403`, `500` |
+| `GET` | `/api/recommendations/skin-type/:skinType` | `auth` | Path: `Oily`, `Dry`, `Normal`, `Combination`, `Sensitive`, `Uncertain` / `Not Sure`; same optional query params | Same structured response + `skinTypeRule` object | `400`, `401`, `403`, `500` |
+| `GET` | `/api/recommendations/explain/:productId` | `auth` | Path: catalog (`PROD001`–`PROD132`) or essentials (`ess-001`–`ess-008`) ID; optional override query params | `200 { success, runtime, profileSummary, layers, conflicts, dataNotices, evaluation, educationalGuidance }` | `400`, `401`, `403`, `404`, `500` |
+
+## Unused Frontend API Helpers (`Frontend/src/services/api.js`)
 
 The following exported functions point to removed `DEPRECATED` backend routes and must be cleaned up in Workstream 1: `getDoctors`, `getMyConsultations`, `scheduleConsultation`, `getConsultationById`, `fetchConsultationMessages` (plus unused `submitSkinAnalysis` at `L69-72`).

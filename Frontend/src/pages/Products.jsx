@@ -16,7 +16,8 @@ import INGREDIENT_GUIDE, {
   checkIngredientInteractions,
   getProductsByIngredient,
 } from '../data/ingredientIntelligence.js';
-import { addChecklistItem } from '../services/api.js';
+import { addChecklistItem, explainProductRecommendation } from '../services/api.js';
+import RecommendationCard from '../components/RecommendationCard.jsx';
 import './ContentPages.css';
 
 const TYPE_TO_GLYPH = {
@@ -49,6 +50,9 @@ function Products() {
   const [visibleCount, setVisibleCount] = useState(24);
   const [addingId, setAddingId] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [productExplanation, setProductExplanation] = useState(null);
+  const [explanationLoading, setExplanationLoading] = useState(false);
+  const [explanationError, setExplanationError] = useState('');
 
   // Honor pre-selected skinType/concern passed from AI Consultation
   useEffect(() => {
@@ -117,6 +121,51 @@ function Products() {
     activeConcern !== 'All' ||
     activeCategory !== 'Any Product' ||
     Boolean(searchQuery.trim());
+
+  const handleOpenProductModal = (product) => {
+    setSelectedProduct(product);
+    setProductExplanation(null);
+    setExplanationError('');
+    setExplanationLoading(false);
+  };
+
+  const handleCloseProductModal = () => {
+    setSelectedProduct(null);
+    setProductExplanation(null);
+    setExplanationError('');
+    setExplanationLoading(false);
+  };
+
+  const handleCheckSuitability = async (product) => {
+    const isLoggedIn =
+      localStorage.getItem('isLoggedIn') === 'true' &&
+      Boolean(localStorage.getItem('token'));
+    if (!isLoggedIn) {
+      setShowAuthModal(true);
+      return;
+    }
+
+    setExplanationLoading(true);
+    setExplanationError('');
+    setProductExplanation(null);
+    try {
+      const params = {};
+      if (activeSkinType !== 'All' && activeSkinType !== 'Not Sure') {
+        params.skinType = activeSkinType;
+      }
+      if (activeConcern !== 'All' && activeConcern !== 'Not Sure') {
+        params.concerns = activeConcern;
+      }
+      const { data } = await explainProductRecommendation(product.product_id, params);
+      setProductExplanation(data?.evaluation || null);
+    } catch (err) {
+      setExplanationError(
+        err.response?.data?.message || 'Unable to load suitability explanation right now.'
+      );
+    } finally {
+      setExplanationLoading(false);
+    }
+  };
 
   const handleAddToRoutine = async (product) => {
     const isLoggedIn =
@@ -195,7 +244,7 @@ function Products() {
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => setSelectedProduct(product)}
+              onClick={() => handleOpenProductModal(product)}
             >
               View Details
             </button>
@@ -455,7 +504,7 @@ function Products() {
                         key={p.product_id}
                         type="button"
                         className="btn btn-secondary btn-sm"
-                        onClick={() => setSelectedProduct(p)}
+                        onClick={() => handleOpenProductModal(p)}
                       >
                         {p.product_name}
                       </button>
@@ -498,7 +547,7 @@ function Products() {
       {/* Product Detail Modal */}
       <Modal
         isOpen={Boolean(selectedProduct)}
-        onClose={() => setSelectedProduct(null)}
+        onClose={handleCloseProductModal}
         title={selectedProduct?.product_name || 'Product Details'}
       >
         {selectedProduct && (
@@ -537,8 +586,27 @@ function Products() {
                 </div>
               </div>
             )}
+            <div style={{ display: 'grid', gap: '0.5rem' }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                style={{ justifySelf: 'start' }}
+                disabled={explanationLoading}
+                onClick={() => handleCheckSuitability(selectedProduct)}
+              >
+                {explanationLoading ? 'Checking Suitability…' : 'Check Suitability for My Profile'}
+              </button>
+              {explanationError && (
+                <div className="rec-conflict-box" role="alert">
+                  {explanationError}
+                </div>
+              )}
+              {productExplanation && (
+                <RecommendationCard evaluation={productExplanation} />
+              )}
+            </div>
             <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setSelectedProduct(null)}>
+              <button type="button" className="btn btn-secondary" onClick={handleCloseProductModal}>
                 Close
               </button>
               <button
