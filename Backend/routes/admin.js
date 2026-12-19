@@ -342,6 +342,7 @@ router.post('/super/admins', requireRole(ROLES.SUPER_ADMIN), requirePermission('
       password: hashedPassword,
       role: ROLES.ADMIN,
       adminPermissions: granted,
+      adminPermissionsConfigured: true,
       isVerified: true,
       isSuspended: false,
       tokenVersion: 0,
@@ -416,6 +417,7 @@ router.patch('/super/admins/:id/permissions', requireRole(ROLES.SUPER_ADMIN), re
     const previous = getEffectivePermissions(target);
     const sanitized = sanitizeAdminPermissions(rawPerms);
     target.adminPermissions = sanitized;
+    target.adminPermissionsConfigured = true;
     await target.save();
 
     await recordAuditEvent({
