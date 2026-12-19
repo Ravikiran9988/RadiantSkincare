@@ -42,6 +42,8 @@ test('Backend API Security, RBAC, AI, Weather & Health Suite', async (t) => {
     tokenVersion: 0,
     isVerified: true,
     isSuspended: false,
+    analysisHistory: [],
+    async save() {},
   };
 
   Object.defineProperty(mongoose.connection, 'readyState', {
@@ -84,6 +86,34 @@ test('Backend API Security, RBAC, AI, Weather & Health Suite', async (t) => {
     assert.equal(res.status, 401);
   });
 
+  await t.test('POST /api/dashboard/add-history preserves missing confidence as null', async () => {
+    const res = await fetch(`${baseUrl}/api/dashboard/add-history`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${userToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ entry: { skinIssues: 'Dryness', confidence: null } }),
+    });
+    const body = await res.json();
+    assert.equal(res.status, 201);
+    assert.equal(body.analysisHistory[0].confidence, null);
+  });
+
+  await t.test('POST /api/dashboard/add-history preserves a genuine zero confidence value', async () => {
+    const res = await fetch(`${baseUrl}/api/dashboard/add-history`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${userToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ entry: { skinIssues: 'Dryness', confidence: 0 } }),
+    });
+    const body = await res.json();
+    assert.equal(res.status, 201);
+    assert.equal(body.analysisHistory[0].confidence, 0);
+  });
+
   await t.test('RBAC: unrecognized role JWT (doctor) is rejected with 403', async () => {
     const res = await fetch(`${baseUrl}/api/dashboard/data`, {
       headers: { Authorization: `Bearer ${nonUserToken}` },
@@ -120,6 +150,20 @@ test('Backend API Security, RBAC, AI, Weather & Health Suite', async (t) => {
       headers: { Authorization: `Bearer ${userToken}` },
     });
     assert.equal(res.status, 400);
+  });
+
+  await t.test('POST /api/ai/analyze-skin requires photo-processing consent when an image is uploaded', async () => {
+    const form = new FormData();
+    form.append('image', new Blob([Buffer.from('test-image-placeholder')], { type: 'image/png' }), 'skin.png');
+    form.append('analysisType', 'Complete Skin Analysis');
+    const res = await fetch(`${baseUrl}/api/ai/analyze-skin`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${userToken}` },
+      body: form,
+    });
+    const body = await res.json();
+    assert.equal(res.status, 400);
+    assert.equal(body.code, 'CONSENT_REQUIRED');
   });
 
   await t.test('POST /api/ai/explain-results requires auth (401)', async () => {
