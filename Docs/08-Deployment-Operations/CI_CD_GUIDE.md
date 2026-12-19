@@ -1,17 +1,52 @@
-# CI/CD Guide (`PLANNED`)
+# CI/CD Guide
 
-> **Status:** `PLANNED` (no `.github/workflows/` exists today) | **Last Verified:** 2026-12-19
+> **Status:** `CURRENT` (validation workflow implemented; E2E, database integration, and deployment automation remain `PLANNED`) | **Last Verified:** 2026-12-20
 
-## Proposed GitHub Actions Pipeline (`.github/workflows/ci.yml`)
+## GitHub Actions workflow
 
-Run on every pull request and push to `main`:
+The active workflow is `.github/workflows/ci.yml` (`RadiantSkincare CI`).
 
-1. **Backend Job (Node 22):** `npm ci` → `npm test` → `npm audit --audit-level=high` (advisory initially, blocking after WS 15 upgrades).
-2. **Frontend Job (Node 22):** `npm ci` → `npm run lint` → `node scripts/validateProducts.js` → `node scripts/testRecommender.js` → `npm run build` → verify `dist/` contains zero forbidden key patterns.
-3. **Integration Job (`PLANNED`, WS 15):** Spin up MongoDB service container + run integration suite + Playwright E2E against built app.
-4. **Docs Hygiene Check:** Verify markdown links and secret scanning (e.g., `gitleaks`).
+### Triggers
 
-## Deployment Policy
+- Pushes to any branch.
+- Pull requests targeting `main`.
 
-- Auto-deploy **preview** environments on PRs only after CI passes.
-- Promote to **production** only on reviewed merges to `main` or signed release tags — never from unverified local builds.
+### Backend job
+
+Runs on Ubuntu with Node.js 22:
+
+1. Checkout source.
+2. Install dependencies with `npm ci` in `Backend/`.
+3. Run `npm test` (`node --test tests/*.test.js`).
+
+### Frontend job
+
+Runs on Ubuntu with Node.js 22:
+
+1. Checkout source.
+2. Install dependencies with `npm ci` in `Frontend/`.
+3. Run ESLint with `npm run lint`.
+4. Validate the product catalogue with `node scripts/validateProducts.js`.
+5. Run recommendation and ingredient regression checks with `node scripts/testRecommender.js`.
+6. Create the production bundle with `npm run build`.
+
+The two jobs run independently. No production secrets are required for these checks.
+
+## Not yet included
+
+The following are not part of the current workflow and must not be reported as automated CI coverage:
+
+- MongoDB service-container integration tests.
+- Browser end-to-end tests (for example, Playwright).
+- Automated accessibility scans.
+- Dependency vulnerability blocking / `npm audit` gates.
+- Markdown link checks or secret scanning.
+- Preview or production deployments.
+
+## Deployment policy
+
+The current workflow validates code only; it does not deploy.
+
+- Do not auto-deploy production from a branch push.
+- Add preview deployment only after a separate deployment design and environment review.
+- Promote to production only after a reviewed merge/release and the production readiness checklist.
