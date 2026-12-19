@@ -39,5 +39,24 @@
 - **`SkinAssessment` (`Backend/models/SkinAssessment.js`):** Tracks `userId`, `method` (`manual` / `ai`), `status` (`PENDING`, `PROCESSING`, `COMPLETED`, `PARTIAL`, `UNAVAILABLE`, `FAILED`, `REQUIRES_REVIEW`), `certainty` (`clear`, `uncertain`, `insufficient`, `unknown`), `result` (incl. `sensitivity` subdoc), `image`, and `consent`. Read by `Backend/routes/recommendations.js` via latest `createdAt` per `req.user.id`.
 - **No schema migrations required by Task 03A:** Product catalog remains sourced from `Frontend/src/data/products.js` (132 items) and `everydayEssentials.js` (8 items) via cached dynamic ESM import. Persistent user-level `ingredientExclusions[]` storage is not yet added to `User1` / `SkinProfile` (currently enforced via `User1.preferences.fragrancePreference`, `SkinProfile.sensitivity`, and request-scoped `exclusions[]`).
 
-## 4. `Routine`, `UserSubmission`, `DashboardData`
-Unchanged by Task 01 or Task 03A (see [`DATABASE_ARCHITECTURE.md`](./DATABASE_ARCHITECTURE.md) and [`DATABASE_AUDIT.md`](../09-Audit-Reports/DATABASE_AUDIT.md)).
+## 4. `SkincarePlan` (`Backend/models/SkincarePlan.js`, collection: `skincareplans`, `timestamps: true` — Task 03B)
+
+> Stores **suggested** AM/PM skincare plans separately from daily completion checklists (`User1.routineChecklist` / future Task 06 tracked routines).
+
+| Field | Type | Constraints / Options | Notes |
+|---|---|---|---|
+| `userId` | `ObjectId` | `ref: 'User1'`, `required`, `unique`, `index` | Strict per-user ownership |
+| `version` | `Number` | `min: 1`, `default: 1` | Incremented on regenerate/save update |
+| `status` | `String` | `enum: ['draft','saved']`, `default: 'saved'` | — |
+| `generatedAt` | `Date` | `default: Date.now` | Distinguishes old vs newly generated suggestions |
+| `task06ContractVersion` | `String` | `default: 'skincare-plan-to-routine-v1'` | Stable handoff contract version |
+| `preferences` | `Object` | `{ planComplexity, includeOptionalActives, fragrancePreference, budgetRange, climatePreference, exclusions[] }` | Saved customization inputs |
+| `profileSnapshot` | `Mixed` | Skin type, origin, concerns, assessment ID/status/date | Powers `isOutdated` drift detection |
+| `suggestedFocus` / `recommendedCategories` | `[String]` | — | High-level summary tags |
+| `amSteps` / `pmSteps` | `[planStepSchema]` | `stepId`, `order`, `timeOfDay`, `category`, `stepName`, `isCore`, `isOptional`, `isCustom`, `nonPersonalized`, `purpose`, `whyRelevant`, `suggestedProductId`, `suggestedProductName`, `selectedProductUnavailable`, `selectedSuitability`, `selectedKeyIngredients[]`, `alternatives[]`, `usageGuidance`, `cautions[]`, `unavailableFields[]` | Missing catalog IDs annotated on read without crashing |
+| `seasonalGuidance` | `Mixed` | Live/manual/fallback metadata + `updatedAt` + `uvIndex: null` when unavailable | Never fabricated |
+| `warnings` / `conflicts` / `dataNotices` / `educationalNotes` | `[String]` | — | Safety & transparency notices |
+| `history` | `[planHistoryEntrySchema]` | Capped at 10 prior snapshots | Preserves previous version metadata |
+
+## 5. `Routine`, `UserSubmission`, `DashboardData`
+Unchanged by Task 01, Task 03A, or Task 03B (see [`DATABASE_ARCHITECTURE.md`](./DATABASE_ARCHITECTURE.md) and [`DATABASE_AUDIT.md`](../09-Audit-Reports/DATABASE_AUDIT.md)).

@@ -11,6 +11,7 @@
 | `AI Consultation` | `/ai-consultation` | Always | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
 | `Products` | `/products` | Always | Public (Add-to-Routine prompts auth modal if logged out) |
 | `Dashboard` | `/dashboard` | Always | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
+| `Skincare Plan` | `/skincare-plan` | Always | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
 | `Profile` | `/profile` | Signed-in only | Protected via `PrivateRoute` |
 | `About` | `/about` | Always | Public |
 | `Hi, {username}` | `/dashboard` | Signed-in only | Button |
@@ -30,9 +31,8 @@
 
 1. `Herosection.jsx:12` links **"AI Skin Analysis"** feature card to `/dashboard` while `L28` links **"Weather-Aware Routines"** to `/ai-consultation` — **swapped** relative to where each dedicated experience lives.
 2. `Herosection.jsx:363-368` links featured product cards to `/products` with no pre-selected `location.state`.
-3. `App.jsx:28` comment `{/* Public Routes */}` incorrectly sits above protected `/ai-consultation`.
-4. `Navbar.jsx:27-36`: transient network errors on `/api/user/me` clear `user` in Navbar even when the JWT is still valid.
-5. `Products.jsx` filter state is not synced to URL query params (`RS-057`).
+3. `App.jsx:30` comment `{/* Public Routes */}` incorrectly sits above protected `/onboarding` and `/ai-consultation`.
+4. `Products.jsx` filter state is not synced to URL query params (`RS-057`).
 
 ## Planned Navigation Additions (`PLANNED`)
 

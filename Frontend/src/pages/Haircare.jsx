@@ -1,0 +1,283 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import HairProfileForm from '../components/haircare/HairProfileForm.jsx';
+import HairManualAssessment from '../components/haircare/HairManualAssessment.jsx';
+import HairRecommendationCard from '../components/haircare/HairRecommendationCard.jsx';
+import HairEducationPanel from '../components/haircare/HairEducationPanel.jsx';
+import {
+  getHaircareCatalogStatus,
+  getHaircareEducation,
+  getHaircareQuestionnaire,
+  getHairProfile,
+  getHairRecommendations,
+  previewHairAssessment,
+  saveHairProfile,
+  submitHairAssessment,
+} from '../services/api.js';
+import './Haircare.css';
+
+function Haircare() {
+  const isAuthenticated =
+    localStorage.getItem('isLoggedIn') === 'true' &&
+    Boolean(localStorage.getItem('token'));
+
+  const [activeTab, setActiveTab] = useState('education');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [education, setEducation] = useState(null);
+  const [questionnaire, setQuestionnaire] = useState(null);
+  const [catalogStatus, setCatalogStatus] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [hasHairProfile, setHasHairProfile] = useState(false);
+  const [recommendations, setRecommendations] = useState(null);
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [eduRes, qRes, catRes] = await Promise.all([
+        getHaircareEducation(),
+        getHaircareQuestionnaire(),
+        getHaircareCatalogStatus(),
+      ]);
+      setEducation(eduRes.data || null);
+      setQuestionnaire(qRes.data || null);
+      setCatalogStatus(catRes.data || null);
+
+      if (isAuthenticated) {
+        const [profRes, recRes] = await Promise.all([
+          getHairProfile(),
+          getHairRecommendations(),
+        ]);
+        setHasHairProfile(Boolean(profRes.data?.hasHairProfile));
+        setProfile(profRes.data?.profile || null);
+        setRecommendations(recRes.data || null);
+      } else {
+        setHasHairProfile(false);
+        setProfile(null);
+        setRecommendations(null);
+      }
+    } catch (err) {
+      setError(
+        err.response?.data?.message || 'Unable to load Hair Intelligence content right now.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  const handleSaveProfile = async (payload) => {
+    setSavingProfile(true);
+    try {
+      const { data } = await saveHairProfile(payload);
+      setProfile(data.profile || null);
+      setHasHairProfile(true);
+      const recRes = await getHairRecommendations();
+      setRecommendations(recRes.data || null);
+      toast.success('Hair profile saved and recommendations refreshed.');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handleEvaluateAssessment = async (answers, shouldSave) => {
+    if (!isAuthenticated) {
+      const { data } = await previewHairAssessment(answers);
+      return data;
+    }
+    const { data } = await submitHairAssessment(answers, shouldSave);
+    if (data.profile) {
+      setProfile(data.profile);
+      setHasHairProfile(true);
+    }
+    if (data.recommendations) {
+      setRecommendations(data.recommendations);
+    }
+    toast.success('Hair assessment saved.');
+    return data;
+  };
+
+  return (
+    <div className="hair-page">
+      <div className="hair-shell">
+        <header className="hair-hero">
+          <div>
+            <span className="eyebrow">
+              <BrandSparkle size={13} /> Hair Intelligence · Separate from skin profile
+            </span>
+            <h1>Understand Your Hair &amp; Scalp</h1>
+            <p className="hair-hero-copy">
+              Learn about hair types, porosity, and scalp comfort, try a guided self-check, and receive explainable category-level haircare guidance with zero medical claims or invented products.
+            </p>
+          </div>
+          {!isAuthenticated && (
+            <div className="hair-chip-row">
+              <Link to="/login" className="btn btn-secondary">Log In</Link>
+              <Link to="/register" className="btn btn-primary">Create Account</Link>
+            </div>
+          )}
+        </header>
+
+        {catalogStatus && !catalogStatus.productCatalogAvailable && (
+          <div className="hair-banner hair-banner--warn" role="status">
+            <span>
+              <strong>Catalog notice:</strong> {catalogStatus.note}
+            </span>
+          </div>
+        )}
+
+        <nav className="hair-tabs" aria-label="Haircare sections">
+          {[
+            { id: 'education', label: 'Education Hub' },
+            { id: 'assessment', label: isAuthenticated ? 'Guided Assessment' : 'Try Self-Check (Guest)' },
+            { id: 'profile', label: 'Hair Profile' },
+            { id: 'recommendations', label: 'Recommendations' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              className="chip"
+              aria-pressed={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </nav>
+
+        {loading ? (
+          <div className="card loading-state" role="status">
+            <span className="spinner" aria-hidden="true" />
+            <span>Loading Hair Intelligence…</span>
+          </div>
+        ) : error ? (
+          <div className="hair-banner hair-banner--error" role="alert">
+            <span>{error}</span>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={loadAll}>
+              Try again
+            </button>
+          </div>
+        ) : (
+          <>
+            {activeTab === 'education' && <HairEducationPanel education={education} />}
+
+            {activeTab === 'assessment' && (
+              <HairManualAssessment
+                questionnaire={questionnaire}
+                isAuthenticated={isAuthenticated}
+                onEvaluate={handleEvaluateAssessment}
+              />
+            )}
+
+            {activeTab === 'profile' && (
+              isAuthenticated ? (
+                <div style={{ display: 'grid', gap: '1rem' }}>
+                  {hasHairProfile && profile && (
+                    <div className="hair-grid-2">
+                      <div className="hair-edu-card">
+                        <span className="hair-muted">Hair type ({profile.hairType?.origin})</span>
+                        <strong>
+                          {profile.hairType?.value || 'Unknown'}
+                          {profile.hairType?.subcategory ? ` (${profile.hairType.subcategory})` : ''}
+                        </strong>
+                      </div>
+                      <div className="hair-edu-card">
+                        <span className="hair-muted">Porosity ({profile.porosity?.origin})</span>
+                        <strong>{profile.porosity?.value || 'Unknown'}</strong>
+                      </div>
+                      <div className="hair-edu-card">
+                        <span className="hair-muted">Scalp ({profile.scalpType?.origin})</span>
+                        <strong>{profile.scalpType?.value || 'Unknown'}</strong>
+                      </div>
+                      <div className="hair-edu-card">
+                        <span className="hair-muted">Saved assessments</span>
+                        <strong>{Array.isArray(profile.assessmentHistory) ? profile.assessmentHistory.length : 0}</strong>
+                      </div>
+                    </div>
+                  )}
+                  <HairProfileForm
+                    education={education}
+                    profile={profile}
+                    onSave={handleSaveProfile}
+                    saving={savingProfile}
+                  />
+                </div>
+              ) : (
+                <div className="hair-card">
+                  <h2 className="hair-card-title">Sign in to save your Hair Profile</h2>
+                  <p className="hair-body">
+                    Guests can explore all haircare education guides and run a stateless self-check trial. Create a free account to save your personal hair profile, preferences, and assessment history.
+                  </p>
+                  <div className="hair-chip-row">
+                    <Link to="/login" className="btn btn-primary">Log In</Link>
+                    <button type="button" className="btn btn-secondary" onClick={() => setActiveTab('assessment')}>
+                      Try Guest Self-Check
+                    </button>
+                  </div>
+                </div>
+              )
+            )}
+
+            {activeTab === 'recommendations' && (
+              isAuthenticated ? (
+                <div style={{ display: 'grid', gap: '1rem' }}>
+                  {Array.isArray(recommendations?.notices) && recommendations.notices.length > 0 && (
+                    <div className="hair-banner" role="status">
+                      <ul className="hair-list">
+                        {recommendations.notices.map((n, idx) => <li key={idx}>{n}</li>)}
+                      </ul>
+                    </div>
+                  )}
+
+                  {Array.isArray(recommendations?.categoryRecommendations) &&
+                  recommendations.categoryRecommendations.length > 0 ? (
+                    <div className="hair-grid-2">
+                      {recommendations.categoryRecommendations.map((item) => (
+                        <HairRecommendationCard key={item.category} recommendation={item} />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="hair-card">
+                      <p className="hair-body">
+                        No haircare category recommendations are available yet. Complete your hair profile or guided self-check to view tailored category guidance.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="hair-card">
+                  <h2 className="hair-card-title">Personalized Recommendations Require an Account</h2>
+                  <p className="hair-body">
+                    Run the guest self-check to preview instant category-level guidance, or sign in to save your hair profile and revisit recommendations anytime.
+                  </p>
+                  <div className="hair-chip-row">
+                    <button type="button" className="btn btn-secondary" onClick={() => setActiveTab('assessment')}>
+                      Try Guest Self-Check
+                    </button>
+                    <Link to="/login" className="btn btn-primary">Log In</Link>
+                  </div>
+                </div>
+              )
+            )}
+
+            {education?.disclaimer && (
+              <p className="hair-disclaimer">
+                <Icon name="shield" size={16} />
+                <span>{education.disclaimer}</span>
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default Haircare;

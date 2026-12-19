@@ -17,11 +17,11 @@
 | TC-011 | AI | Unauthenticated `POST /api/ai/analyze-skin` & `explain-results` | `401` | `[DONE]` |
 | TC-012 | AI | Authenticated `POST /api/ai/analyze-skin` missing image | `400` | `[DONE]` |
 | TC-013 | AI | Spoofed `.jpg` containing non-JPEG bytes | `400`, temp file removed | `PLANNED` |
-| TC-014 | AI | Non-string `analysisType` multipart array | `400`, temp file removed (currently `500` leak!) | `PLANNED` (WS 1) |
+| TC-014 | AI | Non-string `analysisType` multipart array | `400`, temp file removed (type guard added in `ai.js:66-72`, `9414c3c`) | `PLANNED` (add test) |
 | TC-015 | AI | `explain-results` with `HF_TOKEN` unset | `200`, safe non-diagnostic fallback | `[DONE]` |
 | TC-016 | Weather | Unauthenticated `GET /api/weather` | `401` | `[DONE]` |
 | TC-017 | Weather | Missing `OPENWEATHER_API_KEY` | `503` | `[DONE]` |
-| TC-018 | Weather | `?lat=&lon=` empty params | `400` (currently coerces to `0,0`!) | `PLANNED` (WS 1) |
+| TC-018 | Weather | `?lat=&lon=` empty params | `400` (fixed in Task 03B; returns `503` when `OPENWEATHER_API_KEY` unset) | `[DONE]` (key-unset path) |
 | TC-019 | Catalog | `validateProducts.js` (132 items) | Exit `0`, zero violations | `[DONE]` |
 | TC-020 | Recommender | Explicit `Cleanser`, skin-type-only, AI alias, `Not Sure` | All assertions pass | `[DONE]` |
 | TC-021 | Routine | Add product from `/products` preserves existing items | Atomic push, no duplicates | `PLANNED` (E2E) |
@@ -33,3 +33,6 @@
 | TC-027 | Recommendations | Missing profile / uncertain AI assessment / conflicting user vs AI skin type | Missing → `fallbackEssentials`; uncertain AI ignored; user wins + `conflicts[]` | `[DONE]` |
 | TC-028 | Recommendations | Ingredient exclusions (alias-aware, `zinc` vs `Zinc Oxide`, `alpha-arbutin` vs `pha`), `fragrance_free` honesty, budget honesty | Excluded held in `excludedRecommendations[]`; unverified fragrance & missing fields → `Insufficient information`; `budgetStatus.applied: false` | `[DONE]` |
 | TC-029 | Recommendations | Auth `401`, cross-user `userId` spoofing ignored, `/concern`, `/skin-type`, `/explain/:id` (`200`/`404`), invalid params `400` | Strict `req.user.id` isolation; deterministic output with no percentage scores; works with `HF_TOKEN`/`OPENWEATHER_API_KEY` unset | `[DONE]` (mock DB) |
+| TC-030 | Skincare Plan | Missing/uncertain profile starter outline, AM/PM personalization, minimal vs balanced, exclusions & budget honesty | 3 AM / 2 PM core starter; non-personalized labels; excludes conflicted actives; honest `budgetRange` notice | `[DONE]` |
+| TC-031 | Skincare Plan | Usage guidance vs catalog instructions, seasonal live/manual/fallback, `uvIndex: null`, `dry` climate, empty `?lat=&lon=` | `recommendedAmount: null`, zero invented dosage/UV/temp, `updatedAt` preserved | `[DONE]` |
+| TC-032 | Skincare Plan | Save/version history, `isOutdated` drift detection, cross-user isolation, blocked excluded step, core step delete `400`, removed product annotation, Task 06 `routine-draft` | Prior version kept in `history[]`; `trackingCreated: false`; `selectedProductUnavailable: true`; `401` unauth | `[DONE]` (mock DB) |

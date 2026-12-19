@@ -1,6 +1,6 @@
 # API Endpoint Reference
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (All 25 mounted routes in `Backend/`)
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (All 41 mounted routes in `Backend/`)
 
 ## Root & Health (`Backend/server.js`)
 
@@ -62,7 +62,7 @@
 
 | Method | Path | Auth | Query Params | Success Response | Error Codes |
 |---|---|---|---|---|---|
-| `GET` | `/api/weather` | `auth` | `city=<name>` OR `lat=<-90..90>&lon=<-180..180>` (`city` takes precedence) | `200 { success, cached, location, temperatureC, humidity, condition, description, climateCategory, tips, recommendedProductTypes }` | `400`, `401`, `403`, `404`, `502`, `503` (key unset) |
+| `GET` | `/api/weather` | `auth` | `city=<name>` OR `lat=<-90..90>&lon=<-180..180>` (`city` takes precedence; empty `lat`/`lon` rejected `400`) | `200 { success, cached, location, temperatureC, humidity, uvIndex: null, uvNote, condition, description, source, isLiveWeather, updatedAt, climateCategory, tips, recommendedProductTypes }` | `400`, `401`, `403`, `404`, `502`, `503` (key unset) |
 
 ## Skincare Intelligence & Recommendations (`Backend/routes/recommendations.js` — Task 03A)
 
@@ -77,6 +77,21 @@
 | `GET` | `/api/recommendations/skin-type/:skinType` | `auth` | Path: `Oily`, `Dry`, `Normal`, `Combination`, `Sensitive`, `Uncertain` / `Not Sure`; same optional query params | Same structured response + `skinTypeRule` object | `400`, `401`, `403`, `500` |
 | `GET` | `/api/recommendations/explain/:productId` | `auth` | Path: catalog (`PROD001`–`PROD132`) or essentials (`ess-001`–`ess-008`) ID; optional override query params | `200 { success, runtime, profileSummary, layers, conflicts, dataNotices, evaluation, educationalGuidance }` | `400`, `401`, `403`, `404`, `500` |
 
+## Personalized Skincare Plans & Guidance (`Backend/routes/skincarePlan.js` — Task 03B)
+
+> All endpoints require `auth` and scope queries strictly to `req.user.id`. Suggested plans stay separate from tracked daily routines (`User1.routineChecklist` / Task 06).
+
+| Method | Path | Auth | Request / Body | Success Response | Error Codes |
+|---|---|---|---|---|---|
+| `GET` | `/api/skincare-plan` | `auth` | — | `200 { success, hasSavedPlan, plan, isOutdated, outdatedReasons, profileOverview, allowedCategories, beginnerEducation }` *(returns unsaved preview if none saved)* | `401`, `403`, `500` |
+| `POST` | `/api/skincare-plan/generate` | `auth` | `{ preferences?, weatherData?, save? }` | `200 { success, saved, plan, beginnerEducation }` | `400`, `401`, `403`, `500` |
+| `PUT` | `/api/skincare-plan` | `auth` | `{ preferences?, amSteps[], pmSteps[], suggestedFocus?, profileSnapshot?, weatherData? }` *(re-verifies catalog IDs & exclusions)* | `200 { success, message, plan }` | `400`, `401`, `403`, `500` |
+| `PATCH` | `/api/skincare-plan/preferences` | `auth` | `{ planComplexity?, includeOptionalActives?, fragrancePreference?, budgetRange?, climatePreference?, exclusions? }` | `200 { success, message, plan }` | `400`, `401`, `403`, `404`, `500` |
+| `POST` | `/api/skincare-plan/steps` | `auth` | `{ timeOfDay: 'AM'\|'PM', category, stepName, suggestedProductId?, purpose? }` | `201 { success, warnings, plan }` | `400`, `401`, `403`, `404`, `500` |
+| `DELETE` | `/api/skincare-plan/steps/:stepId` | `auth` | Path: optional `stepId` (blocks deleting `isCore` steps) | `200 { success, plan }` | `400`, `401`, `403`, `404`, `500` |
+| `GET` | `/api/skincare-plan/education` | `auth` | — | `200 { success, allowedCategories, modules[10], task06ContractVersion }` | `401`, `403` |
+| `GET` | `/api/skincare-plan/routine-draft` | `auth` | — | `200 { success, routineDraft }` *(Task 06 contract `skincare-plan-to-routine-v1`, `trackingCreated: false`)* | `401`, `403`, `404`, `500` |
+
 ## Unused Frontend API Helpers (`Frontend/src/services/api.js`)
 
-The following exported functions point to removed `DEPRECATED` backend routes and must be cleaned up in Workstream 1: `getDoctors`, `getMyConsultations`, `scheduleConsultation`, `getConsultationById`, `fetchConsultationMessages` (plus unused `submitSkinAnalysis` at `L69-72`).
+The following exported functions point to removed `DEPRECATED` backend routes and must be cleaned up in Workstream 1: `getDoctors`, `getMyConsultations`, `scheduleConsultation`, `getConsultationById`, `fetchConsultationMessages` (`L118-122`), plus unused `submitSkinAnalysis` (`L85-88`).
