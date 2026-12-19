@@ -258,6 +258,16 @@ test('Task 08A: HTTP RBAC separation, suspension revocation, provisioning & audi
     assert.equal(permOk.status, 200);
     assert.ok(auditStore.some((a) => a.eventType === 'admin.permissions.updated'));
 
+    // An explicitly empty permission list revokes every Admin capability.
+    const removeAllPerms = await requestJson(baseUrl, `/api/admin/super/admins/${adminUser._id}/permissions`, {
+      method: 'PATCH',
+      token: superToken,
+      body: { permissions: [] },
+    });
+    assert.equal(removeAllPerms.status, 200);
+    assert.equal(usersStore.find((u) => String(u._id) === String(adminUser._id)).adminPermissionsConfigured, true);
+    assert.equal((await requestJson(baseUrl, '/api/admin/dashboard', { token: adminToken })).status, 403);
+
     // Super-admin cannot suspend self
     assert.equal(
       (await requestJson(baseUrl, `/api/admin/super/admins/${superAdminUser._id}/suspend`, { method: 'PATCH', token: superToken, body: { reason: 'Self' } })).status,
