@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { BrandSparkle, Icon } from './GlowIcon.jsx';
-import { clearAuthSession, getCurrentUser } from '../services/api.js';
+import { clearAuthSession, getCurrentUser, logout as logoutApi } from '../services/api.js';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -31,8 +31,11 @@ const Navbar = () => {
         return;
       }
       setUser(null);
-    } catch {
-      setUser(null);
+    } catch (err) {
+      if (err.response?.status === 401 || err.response?.status === 403) {
+        setUser(null);
+      }
+      // Keep cached display name on transient network errors
     }
   };
 
@@ -64,7 +67,12 @@ const Navbar = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await logoutApi();
+    } catch {
+      // Clear local session even if server is unreachable
+    }
     clearAuthSession();
     setUser(null);
     closeMenu();

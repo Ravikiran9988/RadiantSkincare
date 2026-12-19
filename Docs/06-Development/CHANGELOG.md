@@ -2,6 +2,15 @@
 
 > **Status:** `CURRENT` | **Last Verified:** 2026-12-19
 
+## [Unreleased] — Task 01: Foundation, Authentication & User Onboarding (`2026-12-19`)
+- Added `Backend/config/env.js` (centralized env validation, `JWT_SECRET` ≥ 32), `Backend/utils/logger.js` (secret/PII redacting JSON logger), and `/ready` DB readiness probe + malformed JSON handler + force-exit shutdown timeout in `Backend/server.js`.
+- Fixed `Backend/utils/sendEmail.js` placeholder checks (`re_your_resend_api_key`, SMTP placeholders) and added Resend→SMTP runtime fallback.
+- Extended `Backend/models/User1.js` (`role`, `isSuspended`, `tokenVersion`, `pendingEmail`, `onboarding`, `preferences`, `privacy`, `otp` `select: false`) and `Backend/models/otp.js` (`purpose`, `userId`, `lastSentAt`, compound index) backward-compatibly.
+- Upgraded `Backend/middleware/auth.js` (`HS256` pin, `iss`/`aud`, live DB `tokenVersion`/suspension/verification check, `requireRole`, `requireOwnership`, `requireAdmin`, `requireSuperAdmin`).
+- Upgraded `Backend/routes/auth.js` with non-overwriting `/register`, atomic OTP 5-attempt cap, 60s resend cooldown, `/logout` revocation, `/forgot-password`, `/reset-password`, `/user/privacy`, `/user/onboarding`, `/user/request-email-change`, `/user/verify-email-change`, and rate-limited `/user/change-password`.
+- Added `Frontend/src/pages/ForgotPassword.jsx` and optional `Frontend/src/pages/Onboarding.jsx`; enhanced `Profile.jsx`, `Login.jsx`, `RegisterWithOTP.jsx`, `OTPVerification.jsx`, `PrivateRoute.jsx`, `Navbar.jsx`, and `api.js`.
+- Added `Backend/tests/auth.lifecycle.test.js` (`26/26` tests passing overall in `Backend npm test`).
+
 ## [Unreleased] — Documentation Ecosystem (Task 00, `2026-12-19`)
 - Added complete 11-area `Docs/` ecosystem (87 new Markdown docs covering Project Brain, Product, Architecture, Design System, AI Intelligence, Security/Privacy, Development, Testing/Quality, Deployment/Operations, Audit Reports, and AI Agent Instructions).
 - Added root [`AGENTS.md`](../../AGENTS.md) for automatic AI coding-agent discovery.

@@ -6,7 +6,7 @@
 
 | Layer | Tooling | Current Coverage | Result (`2026-12-19`) |
 |---|---|---|---|
-| Backend API Smoke/Security | `node --test` (`Backend/tests/api.test.js`) | 12 subtests (no MongoDB) | **13/13 pass** (incl. parent suite) |
+| Backend API & Auth Lifecycle | `node --test` (`Backend/tests/api.test.js`, `auth.lifecycle.test.js`) | 24 subtests (mocked MongoDB + mock email) | **26/26 pass** (incl. 2 parent suites) |
 | Frontend Catalog Validation | `node scripts/validateProducts.js` | 132 products schema/dupes/brands | **PASS** |
 | Frontend Recommender & Logic | `node scripts/testRecommender.js` | 8 strict assertions | **PASS** |
 | Frontend Lint | `eslint .` | All JS/JSX + `scripts/` | **PASS** (`0` errors, `0` warnings) |

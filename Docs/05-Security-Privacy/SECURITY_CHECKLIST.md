@@ -22,6 +22,7 @@
 - [ ] `NODE_ENV=production` and exact HTTPS `FRONTEND_URL` allowlist configured.
 - [ ] `app.set('trust proxy', 1)` configured if running behind a reverse proxy (Render/Railway/Nginx).
 - [ ] `npm audit` critical/high vulnerabilities resolved or documented with risk acceptance.
-- [ ] Atomic `Otp.attempts`, `change-password` rate limiter, and bounded `weatherCache` deployed.
+- [x] Atomic `Otp.attempts`, `change-password` rate limiter, `JWT_SECRET` ≥ 32, `HS256` pin, and `tokenVersion` revocation implemented (Task 01).
+- [ ] Bounded `weatherCache` deployed (deferred — outside Task 01 scope).
 - [ ] Explicit image-processing consent UX live (`RS-015`).
 - [ ] Automated DB backup & restore drill verified.
