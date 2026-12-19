@@ -1,6 +1,6 @@
 # API Endpoint Reference
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-20 (All 169 `router.*` handlers + 3 root/health routes in `Backend/`)
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-20 (All 180 `router.*` handlers + 3 root/health routes in `Backend/`)
 
 ## Root & Health (`Backend/server.js`)
 
@@ -206,6 +206,21 @@
 | Aggregate Analytics | `GET /analytics`, `GET /analytics/export` (formula-safe CSV, audited) | `admin.analytics.view`/`export` |
 | Audit Explorer | `GET /audit`, `GET /audit/export` (formula-safe CSV, audited) | `admin.audit.view`/`export` |
 | Platform Settings | `GET /settings`, `PUT /settings` (strict non-secret allowlist) | `super_admin` + `superadmin.platform.settings.manage` |
+
+## AI Beauty Assistant (`Backend/routes/assistant.js` — Task 09)
+
+> 11 routes mounted at `/api/assistant`. Public `/status` & `/guest-chat` (stateless, public knowledge only); persistent conversation, action confirmation, and feedback routes require `auth` and enforce strict `req.user.id` ownership.
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| `GET` | `/api/assistant/status` | Public | Reports `externalProviderConfigured`, mode (`huggingface_rag` / `grounded_local_rag`), `streamingSupported: false`, privacy & non-medical notices |
+| `POST` | `/api/assistant/guest-chat` | Public (`assistantLimiter`) | Stateless public-knowledge reply (`ephemeral: true`, `personalized: false`) |
+| `GET` / `POST` | `/api/assistant/conversations` | `auth` | List (up to 40) / create persistent user conversation |
+| `GET` / `PATCH` / `DELETE` | `/api/assistant/conversations/:id` | `auth` | Load / rename / delete owner-scoped conversation |
+| `POST` | `/api/assistant/conversations/:id/clear` | `auth` | Clear messages inside owner-scoped conversation |
+| `POST` | `/api/assistant/conversations/:id/messages` | `auth` (`assistantLimiter`) | Run safety guard → RAG → minimal context → HF LLM or grounded local reply (`max 1500` chars) |
+| `POST` | `/api/assistant/conversations/:id/actions/confirm` | `auth` | Requires `confirm: true`; executes allowlisted `save_content`, `save_product`, or `create_goal` once |
+| `POST` | `/api/assistant/conversations/:id/feedback` | `auth` | Upsert rating (`helpful`/`not_helpful`/`incorrect`/`missing_info`/`outdated`/`other`) |
 | `GET` | `/api/haircare-plan` | `auth` | Saved plan (or unsaved preview), `isOutdated`, `outdatedReasons`, `profileOverview` |
 | `POST` | `/api/haircare-plan/generate` | `auth` | Generates (and optionally saves w/ `save: true`) with version history |
 | `PUT` | `/api/haircare-plan` | `auth` | Saves customized wash-day, between-wash & weekly plan (enforces rules) |

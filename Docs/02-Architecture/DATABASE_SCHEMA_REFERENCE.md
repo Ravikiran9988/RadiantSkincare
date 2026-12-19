@@ -151,5 +151,10 @@
 - **`PlatformSetting` (`Backend/models/PlatformSetting.js`, collection: `platformsettings`):** `key` (unique, default `'global'`), `publicPlatformName`, `supportEmail`, `requireContentReview`, `maintenanceBanner`, `featureFlags` (`enableChallenges`, `enableIngredientSpotlights`, `enableProductComparison`), `updatedBy`. Non-secret allowlist only; credentials/secrets are rejected server-side.
 - **Reused collections:** `ContentItem`, `CatalogProduct`, `IngredientRecord`, `ChallengeDefinition`, `AuditLog` (no duplicate schemas created).
 
-## 13. `Routine`, `UserSubmission`, `DashboardData`
-Unchanged by Tasks 01–08B (see [`DATABASE_ARCHITECTURE.md`](./DATABASE_ARCHITECTURE.md) and [`DATABASE_AUDIT.md`](../09-Audit-Reports/DATABASE_AUDIT.md)).
+## 13. AI Beauty Assistant Conversations & Feedback (Task 09)
+
+- **`AssistantConversation` (`Backend/models/AssistantConversation.js`, collection: `assistantconversations`):** `userId` (indexed), `title`, `messages[]` (`messageId`, `role`, `content`, `sources[]`, optional `proposedAction`, `status`, `providerMode`, `safetyFlag`, `personalized`, `createdAt`). Compound index `{ userId: 1, updatedAt: -1 }`.
+- **`AssistantFeedback` (`Backend/models/AssistantFeedback.js`, collection: `assistantfeedbacks`):** `userId`, `conversationId`, `messageId`, `rating`, `comment`. Unique compound index `{ userId: 1, conversationId: 1, messageId: 1 }`.
+
+## 14. `Routine`, `UserSubmission`, `DashboardData`
+Unchanged by Tasks 01–09 (see [`DATABASE_ARCHITECTURE.md`](./DATABASE_ARCHITECTURE.md) and [`DATABASE_AUDIT.md`](../09-Audit-Reports/DATABASE_AUDIT.md)).

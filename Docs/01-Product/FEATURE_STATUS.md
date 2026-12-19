@@ -1,6 +1,6 @@
 # Feature Status Matrix
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-20 (Branch `feature/task-08b-cms-analytics-audit`)  
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-20 (Branch `feature/task-09-ai-beauty-assistant`)  
 > **Classification Values:** `IMPLEMENTED` · `PARTIALLY_IMPLEMENTED` · `BROKEN` · `MISSING` · `UNVERIFIED` · `DEPRECATED`
 
 ## Summary Counts (Current Active Codebase)
@@ -58,6 +58,6 @@
 | `RS-117`–`RS-124` | Daily Tips, Personalized Feed, Ingredient Spotlights, Challenges, Saved Content & Achievements | `IMPLEMENTED` *(live DB `UNVERIFIED`; editorial CMS deferred to WS 13)* | Task 07B: `/api/engagement/*` (`18` routes), `/discover` UI, `122/122` backend tests pass. Reuses Task 05 Ingredient KB and Task 06–07A records for reproducible achievements. |
 | `RS-125`–`RS-132` | Admin & Super-admin Consoles, RBAC Permission Registry, User Management, Provisioning CLI & Audit Foundation | `IMPLEMENTED` *(live DB `UNVERIFIED`)* | Task 08A: `/api/admin/*` (`14` routes), `/admin`, `/super-admin`, `AuditLog`, `bootstrapSuperAdmin.js`. |
 | `RS-133`–`RS-137` | CMS Content Workflow, Versioning, Product/Ingredient Admin APIs, Aggregate Analytics, Audit Explorer & Platform Settings | `IMPLEMENTED` *(live DB `UNVERIFIED`; full edit/archive UI forms partial)* | Task 08B: `/api/admin/cms/*` (`17` routes), `CmsManagementPanel.jsx`, `ContentVersion`, `PlatformSetting`, `csvUtils.js`, `cmsSecurityService.js`, `analyticsService.js`, `126/126` backend tests pass. |
-| `RS-138`–`RS-140` | AI Beauty Assistant | `MISSING` | Planned in WS 14 (Task 09). |
+| `RS-138`–`RS-140` | AI Beauty Assistant (RAG, source citations, safety guards, persistent chat, confirmed actions, feedback) | `IMPLEMENTED` *(live DB & external HF LLM `UNVERIFIED`; streaming deferred)* | Task 09: `/api/assistant/*` (`11` routes), `/assistant` UI, `AssistantConversation`, `AssistantFeedback`, `safetyGuard.js`, `knowledgeRetrievalService.js`, `assistantOrchestrator.js`, `129/129` backend tests verified (`126` pre-existing + `3` assistant). |
 | `RS-141`–`RS-150` | Full hardening, privacy lifecycle, a11y fixes, CI/CD, E2E, launch | `PARTIALLY_IMPLEMENTED` | Helmet/CORS/rate-limit/tests partially present; CI/CD, E2E, account deletion, `Modal` focus trap absent. |
 | *(Legacy V1)* | Doctor login/dashboard, booking, Socket.IO chat, `model1/`, `model2/` | `DEPRECATED` | Removed from active tree (`92036b3`–`5470449`). Unused consultation stubs remain in `Frontend/src/services/api.js:118-122`. |
