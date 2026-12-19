@@ -86,6 +86,11 @@ const skinAssessmentSchema = new mongoose.Schema(
         available: { type: Boolean, default: false },
       },
       observations: { type: [String], default: [] },
+      sensitivity: {
+        value: { type: String, trim: true, maxLength: 20, default: null },
+        origin: { type: String, enum: ASSESSMENT_ORIGINS, default: 'unknown' },
+        confidence: { type: Number, min: 0, max: 100, default: null },
+      },
       explanation: { type: String, trim: true, maxLength: 2000, default: '' },
       conflicts: { type: [String], default: [] },
       warnings: { type: [String], default: [] },
@@ -102,7 +107,7 @@ const skinAssessmentSchema = new mongoose.Schema(
     modelMeta: {
       provider: { type: String, trim: true, maxLength: 80, default: 'Radiant Skincare deterministic rules' },
       models: { type: [modelVersionSchema], default: [] },
-      version: { type: String, trim: true, maxLength: 80, default: 'manual-rules-v1' },
+      version: { type: String, trim: true, maxLength: 300, default: 'manual-rules-v1' },
     },
     image: {
       provided: { type: Boolean, default: false },

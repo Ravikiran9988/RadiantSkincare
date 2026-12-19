@@ -1,8 +1,8 @@
-const fs = require('fs');
 const express = require('express');
 const router = express.Router();
 const auth = require('../middleware/auth');
-const { upload, hasValidImageMagicBytes } = require('../middleware/upload');
+const { upload } = require('../middleware/upload');
+const { validateUploadedImage } = require('../services/skin/imageValidationService');
 const UserSubmission = require('../models/submission');
 const User = require('../models/User1');
 
@@ -20,32 +20,34 @@ function generateRecommendations(skinType, skinIssues) {
   return 'Daily gentle cleanser, barrier moisturizer, and broad-spectrum sunscreen.';
 }
 
-// POST /api/submit
+// POST /api/submit (legacy route; no longer persists uploaded images)
 router.post('/', auth, upload.single('image'), async (req, res) => {
-  const skinType = typeof req.body?.skinType === 'string' ? req.body.skinType.trim() : '';
-  const skinIssues = typeof req.body?.skinIssues === 'string' ? req.body.skinIssues.trim() : '';
+  const skinType = typeof req.body?.skinType === 'string' ? req.body.skinType.trim().slice(0, 60) : '';
+  const skinIssues = typeof req.body?.skinIssues === 'string' ? req.body.skinIssues.trim().slice(0, 300) : '';
 
   if (!skinType || !skinIssues) {
-    if (req.file?.path) await fs.promises.unlink(req.file.path).catch(() => {});
     return res.status(400).json({ message: 'skinType and skinIssues are required' });
   }
 
-  try {
-    if (req.file) {
-      const buf = await fs.promises.readFile(req.file.path);
-      if (!hasValidImageMagicBytes(buf)) {
-        await fs.promises.unlink(req.file.path).catch(() => {});
-        return res.status(400).json({ message: 'Invalid image file content' });
-      }
+  if (req.file) {
+    const validation = validateUploadedImage({
+      buffer: req.file.buffer,
+      mimetype: req.file.mimetype,
+      originalname: req.file.originalname,
+      size: req.file.size,
+    });
+    if (!validation.valid) {
+      return res.status(400).json({ message: 'Invalid image file content' });
     }
+  }
 
+  try {
     const disease = generateRecommendations(skinType, skinIssues);
-
     const newSubmission = await UserSubmission.create({
       userId: req.user.id,
       skinType,
       skinIssues,
-      imagePath: req.file ? req.file.filename : '',
+      imagePath: '',
       Disease: disease,
     });
 
@@ -54,6 +56,7 @@ router.post('/', auth, upload.single('image'), async (req, res) => {
         analysisHistory: {
           $each: [{ skinType, skinIssues, result: disease, source: 'submission', date: new Date() }],
           $position: 0,
+          $slice: 50,
         },
       },
     });
@@ -65,7 +68,6 @@ router.post('/', auth, upload.single('image'), async (req, res) => {
       disease: newSubmission.Disease,
     });
   } catch (err) {
-    if (req.file?.path) await fs.promises.unlink(req.file.path).catch(() => {});
     console.error('Submission error:', err.message);
     return res.status(500).json({ message: 'Submission failed' });
   }

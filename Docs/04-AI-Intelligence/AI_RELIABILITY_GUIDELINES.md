@@ -14,3 +14,9 @@
 5. **Conservative Mapping:** Never force unrecognized concern/medical labels into `'Sensitivity'` silently (`skinConcernService.js:16`); return explicit `'Unclassified'` / `'Consult a professional'` messaging when appropriate.
 6. **Transparent Model Metadata:** Persist `source` (`huggingface`, `model1-resnet50`, `submission`) on every history record so users and evaluations know which pipeline generated each entry.
 7. **Evaluation Before Swapping Models:** Any model upgrade requires benchmark evaluation in [`AI_EVALUATION.md`](../07-Testing-Quality/AI_EVALUATION.md).
+8. **Deterministic Recommendation Honesty (Task 03A):**
+   - Never fabricate product brands, prices, retail URLs, ratings, reviews, concentrations, or unverified claims (`fragrance-free`, `non-comedogenic`, `hypoallergenic`, `clinically tested`).
+   - Do not treat uncertain AI assessments (`REQUIRES_REVIEW`, `certainty !== 'clear'`, `uncertain: true`) as confirmed skin types; prioritize user-confirmed values and expose conflicts explicitly.
+   - Use plain-language suitability categories (`Good match`, `Possible match`, `Insufficient information`, `Not recommended based on known preferences or exclusions`) rather than fabricated precision percentages.
+   - Missing catalog fields must surface as `Insufficient information`, never as invented positive suitability or automatic safety condemnation.
+   - Core recommendation endpoints must remain 100% functional without `HF_TOKEN`, `OPENWEATHER_API_KEY`, or any external LLM.

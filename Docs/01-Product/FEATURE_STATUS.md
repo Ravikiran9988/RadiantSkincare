@@ -33,7 +33,7 @@
 | `RS-010` | Forgot-password reset | `IMPLEMENTED` *(live email `UNVERIFIED`)* | `/forgot-password` + `POST /api/forgot-password` & `/api/reset-password` (revokes sessions). |
 | `RS-011` | Email re-verification flow | `IMPLEMENTED` *(live email `UNVERIFIED`)* | `POST /api/user/request-email-change` & `/api/user/verify-email-change` in `Profile.jsx`. |
 | `RS-012` | Onboarding quiz & beauty prefs | `IMPLEMENTED` | Optional/skippable `/onboarding` saving general beauty/budget/privacy prefs (skin/hair modules deferred). |
-| `RS-013` | Skin Profile model | `MISSING` | Deferred to skin assessment task (WS 3). |
+| `RS-013` | Skin Profile model | `PARTIALLY_IMPLEMENTED` | Task 02 models `SkinProfile.js`, `SkinAssessment.js`, and `services/skin/*` exist on branch; API routes still in progress in Task 02. |
 | `RS-014` | Image upload validation | `IMPLEMENTED` | Anchored ext/MIME regex, 5 MB cap, JPEG/PNG/WebP magic bytes (`upload.js`, routes). Ext↔magic-byte match not enforced. |
 | `RS-015` | Photo consent & disclosure | `MISSING` | Short text note only; no explicit consent checkbox or processing modal. |
 | `RS-016` | Image preview & remove control | `PARTIALLY_IMPLEMENTED` | Remove exists in `AIConsultation.jsx`; missing in `Dashboard.jsx` (`fileInputRef` unused); `<img>` click not keyboard-operable. |
@@ -42,7 +42,7 @@
 | `RS-020` | Non-diagnostic disclaimer | `IMPLEMENTED` | Present in `AIConsultation.jsx`, `Dashboard.jsx`, `Products.jsx`, `About.jsx`, `Herosection.jsx`, `llmService.js`. |
 | `RS-022` | Screening → Products handoff | `IMPLEMENTED` | `location.state` passed from `AIConsultation.jsx:372` & `Dashboard.jsx:728`, read in `Products.jsx:54-61`. |
 | `RS-023`–`RS-024` | Summary export & delete history | `MISSING` | Copy-ready summary advertised at `Herosection.jsx:298` but absent. |
-| `RS-025` | Profile skincare tips (`29` + `5`) | `IMPLEMENTED` | Zero dead keys verified by `testRecommender.js`. |
+| `RS-025` | Profile skincare tips (`29` + `5`) & deterministic recommendation engine | `IMPLEMENTED` *(live DB `UNVERIFIED`)* | Task 03A added `Backend/services/recommendations/*`, `GET/POST /api/recommendations/*` (6 endpoints), `RecommendationCard`/`RecommendationSummaryPanel`, and modal suitability check. Legacy `skincareTips.js` (`29` + `5`) preserved. 51/51 backend tests pass (mock DB). |
 | `RS-027` | Beginner mode (`8` essentials + tips) | `PARTIALLY_IMPLEMENTED` | Renders `8` essentials and `4/8` `beginnerTips` (`Products.jsx:312`). |
 | `RS-028`–`RS-030` | Weather proxy, city & manual fallback | `PARTIALLY_IMPLEMENTED` / `UNVERIFIED` | Key removed from frontend, backend proxy + 10-min cache built; unbounded `weatherCache` Map; live OpenWeather `UNVERIFIED`. |
 | `RS-035`–`RS-046` | Haircare module | `MISSING` | No haircare data, models, APIs, or UI exist. |

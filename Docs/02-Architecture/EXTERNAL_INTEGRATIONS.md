@@ -19,3 +19,4 @@
 - Zero external API keys in `Frontend/`.
 - Never forward user JWTs to external/third-party providers.
 - Always disclose third-party processing of user images/location in privacy notices.
+- **Zero External Dependency for Core Recommendations (Task 03A):** `Backend/services/recommendations/*` and `/api/recommendations/*` operate purely on local catalog data and database profile records; outages or missing keys for Hugging Face (`HF_TOKEN`) and OpenWeatherMap (`OPENWEATHER_API_KEY`) do not block personalized recommendations or climate fallback guidance.

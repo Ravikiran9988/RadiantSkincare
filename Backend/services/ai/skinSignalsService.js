@@ -1,42 +1,56 @@
-const { inferImage } = require('../hfService');
+const hfService = require('../hfService');
+const { getModelForRole } = require('./modelRegistry');
 
-/**
- * Extracts real skin-health signal scores when returned by the model.
- * Never fabricates random scores when labels are missing or unmatched.
- */
-async function analyzeSkinSignals(imageBuffer, mimeType) {
-  const model = process.env.HF_SKIN_SIGNALS_MODEL || 'mufasabrownie/glowlytics-skin-models';
-  const results = await inferImage(model, imageBuffer, mimeType);
-
-  const signals = {
+function emptySignals() {
+  return {
     hydration: null,
     structure: null,
     sunDamage: null,
     elasticity: null,
     available: false,
   };
+}
 
-  if (!Array.isArray(results) || results.length === 0) {
-    return signals;
+function parsePercent(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const score = Number(value);
+  if (!Number.isFinite(score) || score < 0 || score > 1) return null;
+  return Math.round(score * 1000) / 10;
+}
+
+/**
+ * Extracts only model-reported, whitelisted signal scores when a model returns
+ * an explicit matching label and valid score in [0, 1]. Never fabricates or
+ * accepts unlisted metrics (e.g. collagen or medical scores).
+ */
+async function analyzeSkinSignals(imageBuffer, mimeType) {
+  const model = getModelForRole('skinSignals');
+  const results = await hfService.inferImage(model, imageBuffer, mimeType);
+  const signals = emptySignals();
+
+  if (results === null || results === undefined) return signals;
+  if (!Array.isArray(results)) {
+    const err = new Error('Skin signals model returned an invalid response shape');
+    err.code = 'INVALID_MODEL_OUTPUT';
+    throw err;
   }
+  if (results.length === 0) return signals;
 
   for (const item of results) {
-    const label = String(item?.label || '').toLowerCase();
-    const score = Number(item?.score);
-    if (!Number.isFinite(score)) continue;
-    const pct = Math.round(score * 1000) / 10;
+    if (!item || typeof item !== 'object') continue;
+    const label = typeof item.label === 'string' ? item.label.toLowerCase() : '';
+    if (!label) continue;
+    const pct = parsePercent(item.score);
+    if (pct === null) continue;
 
-    if (label.includes('hydrat')) {
-      signals.hydration = pct;
-      signals.available = true;
-    } else if (label.includes('struct') || label.includes('textur')) {
-      signals.structure = pct;
-      signals.available = true;
-    } else if (label.includes('sun') || label.includes('damage')) {
-      signals.sunDamage = pct;
-      signals.available = true;
-    } else if (label.includes('elastic')) {
-      signals.elasticity = pct;
+    let field = null;
+    if (label.includes('hydrat')) field = 'hydration';
+    else if (label.includes('struct') || label.includes('textur')) field = 'structure';
+    else if (label.includes('sun') || label.includes('damage')) field = 'sunDamage';
+    else if (label.includes('elastic')) field = 'elasticity';
+
+    if (field && (signals[field] === null || pct > signals[field])) {
+      signals[field] = pct;
       signals.available = true;
     }
   }
@@ -44,4 +58,4 @@ async function analyzeSkinSignals(imageBuffer, mimeType) {
   return signals;
 }
 
-module.exports = { analyzeSkinSignals };
+module.exports = { analyzeSkinSignals, emptySignals, parsePercent };

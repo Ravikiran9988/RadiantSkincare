@@ -91,6 +91,17 @@ export const submitSkinAnalysis = (formData) =>
 export const fetchWeatherByCoords = (lat, lon) => api.get('/weather', { params: { lat, lon } });
 export const fetchWeatherByCity = (city) => api.get('/weather', { params: { city } });
 
+// Skincare Intelligence & Deterministic Recommendations (Task 03A)
+export const getRecommendationMetadata = () => api.get('/recommendations/metadata');
+export const getPersonalizedRecommendations = (params) => api.get('/recommendations', { params });
+export const generateRecommendations = (payload) => api.post('/recommendations/generate', payload);
+export const getRecommendationsByConcern = (concern, params) =>
+  api.get(`/recommendations/concern/${encodeURIComponent(concern)}`, { params });
+export const getRecommendationsBySkinType = (skinType, params) =>
+  api.get(`/recommendations/skin-type/${encodeURIComponent(skinType)}`, { params });
+export const explainProductRecommendation = (productId, params) =>
+  api.get(`/recommendations/explain/${encodeURIComponent(productId)}`, { params });
+
 // Legacy unused helpers retained only to avoid breaking external imports during WS 1 transition
 export const getDoctors = () => api.get('/consultation/doctors');
 export const getMyConsultations = () => api.get('/consultation/my');
