@@ -1,0 +1,388 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import {
+  clearAssistantConversation,
+  confirmAssistantAction,
+  createAssistantConversation,
+  deleteAssistantConversation,
+  getAssistantConversation,
+  getAssistantStatus,
+  listAssistantConversations,
+  renameAssistantConversation,
+  sendAssistantMessage,
+  sendGuestAssistantMessage,
+  submitAssistantFeedback,
+} from '../services/api.js';
+import './RoutineHub.css';
+
+const STARTERS = [
+  'Help me understand my skin type.',
+  'Build a simple skincare routine.',
+  'What should I know about my hair porosity?',
+  'Explain Niacinamide and Salicylic Acid compatibility.',
+  'Suggest a beginner-friendly haircare routine.',
+  'How should I introduce a new product safely?',
+];
+
+function readAuth() {
+  return localStorage.getItem('isLoggedIn') === 'true' && Boolean(localStorage.getItem('token'));
+}
+
+function BeautyAssistant() {
+  const [isAuthenticated, setIsAuthenticated] = useState(readAuth);
+  const [statusInfo, setStatusInfo] = useState(null);
+  const [conversations, setConversations] = useState([]);
+  const [activeId, setActiveId] = useState(null);
+  const [activeConv, setActiveConv] = useState(null);
+  const [guestMessages, setGuestMessages] = useState([]);
+  const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
+  const [lastFailedPrompt, setLastFailedPrompt] = useState('');
+
+  useEffect(() => {
+    const sync = () => setIsAuthenticated(readAuth());
+    window.addEventListener('storage', sync);
+    window.addEventListener('auth:expired', sync);
+    return () => {
+      window.removeEventListener('storage', sync);
+      window.removeEventListener('auth:expired', sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    getAssistantStatus()
+      .then(({ data }) => setStatusInfo(data || null))
+      .catch(() => setStatusInfo(null));
+  }, []);
+
+  const loadConversations = useCallback(async () => {
+    if (!readAuth()) return;
+    try {
+      const { data } = await listAssistantConversations();
+      setConversations(data?.items || []);
+    } catch {
+      // ignore transient
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isAuthenticated) loadConversations();
+  }, [isAuthenticated, loadConversations]);
+
+  const openConversation = async (id) => {
+    try {
+      const { data } = await getAssistantConversation(id);
+      setActiveId(id);
+      setActiveConv(data?.conversation || null);
+      setLastFailedPrompt('');
+    } catch {
+      toast.error('Could not load conversation.');
+    }
+  };
+
+  const handleNewChat = async () => {
+    if (!isAuthenticated) {
+      setGuestMessages([]);
+      setLastFailedPrompt('');
+      return;
+    }
+    try {
+      const { data } = await createAssistantConversation('New Conversation');
+      setActiveId(data.conversation.id);
+      setActiveConv(data.conversation);
+      loadConversations();
+    } catch {
+      toast.error('Could not start a new conversation.');
+    }
+  };
+
+  const handleSend = async (rawPrompt) => {
+    const text = (rawPrompt !== undefined ? rawPrompt : input).trim();
+    if (!text || sending) return;
+    setSending(true);
+    setLastFailedPrompt('');
+    setInput('');
+
+    try {
+      if (!isAuthenticated) {
+        const userEntry = {
+          messageId: `g-u-${Date.now()}`,
+          role: 'user',
+          content: text,
+          createdAt: new Date().toISOString(),
+        };
+        setGuestMessages((prev) => [...prev, userEntry]);
+        const { data } = await sendGuestAssistantMessage(text);
+        setGuestMessages((prev) => [...prev, data.message]);
+        return;
+      }
+
+      let targetId = activeId;
+      if (!targetId) {
+        const { data: created } = await createAssistantConversation(text.slice(0, 60));
+        targetId = created.conversation.id;
+        setActiveId(targetId);
+        setActiveConv(created.conversation);
+      }
+
+      const { data } = await sendAssistantMessage(targetId, text);
+      setActiveConv((prev) => ({
+        ...(prev || { id: targetId }),
+        title: data.conversationTitle || prev?.title || 'Conversation',
+        messages: [...(prev?.messages || []), data.userMessage, data.assistantMessage],
+      }));
+      loadConversations();
+    } catch (err) {
+      setLastFailedPrompt(text);
+      toast.error(err.response?.data?.message || 'Unable to generate a response right now.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleConfirmAction = async (msg) => {
+    if (!activeId || !msg?.messageId) return;
+    try {
+      const { data } = await confirmAssistantAction(activeId, msg.messageId);
+      toast.success(data?.message || 'Action completed.');
+      await openConversation(activeId);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not complete action.');
+    }
+  };
+
+  const handleFeedback = async (msg, rating) => {
+    if (!activeId || !msg?.messageId) return;
+    try {
+      await submitAssistantFeedback(activeId, { messageId: msg.messageId, rating });
+      toast.success('Feedback recorded—thank you!');
+    } catch {
+      toast.error('Could not record feedback.');
+    }
+  };
+
+  const messages = isAuthenticated ? activeConv?.messages || [] : guestMessages;
+
+  return (
+    <div className="rh-page">
+      <header className="rh-hero">
+        <div className="rh-hero-inner">
+          <div className="rh-eyebrow">
+            <BrandSparkle size={14} />
+            AI Beauty Assistant
+          </div>
+          <h1>Your Personal Skincare &amp; Haircare Companion</h1>
+          <p>
+            Ask about skin and hair profiles, cosmetic ingredients, compatibility rules, routines, or product references—
+            grounded in curated RadiantSkincare knowledge. Not a medical or diagnostic service.
+          </p>
+        </div>
+      </header>
+
+      <div className="rh-shell">
+        {statusInfo && (
+          <div className="rh-notice">
+            <Icon name="shield" size={18} />
+            <div>
+              <strong>{statusInfo.externalProviderConfigured ? 'External AI + Internal RAG' : 'Local Source-Grounded RAG Mode'}</strong>
+              <div className="rh-muted">{statusInfo.privacyNotice}</div>
+            </div>
+          </div>
+        )}
+
+        <div style={{ display: 'grid', gridTemplateColumns: isAuthenticated ? 'minmax(220px, 270px) 1fr' : '1fr', gap: '1.25rem' }}>
+          {isAuthenticated && (
+            <aside className="rh-panel" aria-label="Conversation history">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
+                <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Chats</h2>
+                <button type="button" className="btn btn-primary btn-sm" onClick={handleNewChat}>
+                  + New
+                </button>
+              </div>
+              {conversations.length === 0 ? (
+                <p className="rh-muted">No saved conversations yet.</p>
+              ) : (
+                <div className="rh-stack">
+                  {conversations.map((c) => (
+                    <div key={c.id} className="rh-step-row" style={{ padding: '0.55rem 0.7rem', cursor: 'pointer', borderColor: c.id === activeId ? 'var(--color-primary)' : undefined }}>
+                      <button
+                        type="button"
+                        style={{ background: 'none', border: 'none', padding: 0, textAlign: 'left', flex: 1, cursor: 'pointer', fontWeight: c.id === activeId ? 600 : 400 }}
+                        onClick={() => openConversation(c.id)}
+                      >
+                        {c.title}
+                        <div className="rh-muted">{c.messageCount} msg</div>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        style={{ padding: '0.2rem 0.45rem' }}
+                        aria-label={`Delete ${c.title}`}
+                        onClick={async () => {
+                          await deleteAssistantConversation(c.id);
+                          if (activeId === c.id) { setActiveId(null); setActiveConv(null); }
+                          loadConversations();
+                        }}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </aside>
+          )}
+
+          <section className="rh-panel" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {isAuthenticated && activeConv && (
+              <div className="rh-card-head" style={{ borderBottom: '1px solid var(--color-border)', paddingBottom: '0.6rem' }}>
+                <strong>{activeConv.title}</strong>
+                <div className="rh-actions">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={async () => {
+                      const next = window.prompt('Rename conversation:', activeConv.title);
+                      if (!next?.trim()) return;
+                      await renameAssistantConversation(activeId, next.trim());
+                      await openConversation(activeId);
+                      loadConversations();
+                    }}
+                  >
+                    Rename
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={async () => {
+                      await clearAssistantConversation(activeId);
+                      await openConversation(activeId);
+                      loadConversations();
+                    }}
+                  >
+                    Clear
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {messages.length === 0 ? (
+              <div className="rh-empty">
+                <BrandSparkle size={26} />
+                <h3>Ask anything about skincare or haircare</h3>
+                <p className="rh-muted">Pick a starter below or write your own question.</p>
+                <div className="rh-days-row" style={{ justifyContent: 'center', marginTop: '0.85rem' }}>
+                  {STARTERS.map((s) => (
+                    <button key={s} type="button" className="chip" onClick={() => handleSend(s)}>
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="rh-stack" style={{ maxHeight: '520px', overflowY: 'auto', paddingRight: '0.25rem' }}>
+                {messages.map((m) => (
+                  <article
+                    key={m.messageId}
+                    className="rh-card"
+                    style={{
+                      background: m.role === 'user' ? 'var(--color-primary-soft)' : 'var(--color-surface-subtle)',
+                      alignSelf: m.role === 'user' ? 'flex-end' : 'stretch',
+                      maxWidth: m.role === 'user' ? '85%' : '100%',
+                    }}
+                  >
+                    <div className="rh-card-head">
+                      <span className="rh-badge rh-badge--muted">{m.role === 'user' ? 'You' : 'AI Beauty Assistant'}</span>
+                      {m.safetyFlag && <span className="rh-badge rh-badge--warning">Safety guidance</span>}
+                      {m.personalized && <span className="rh-badge rh-badge--purple">Profile-aware</span>}
+                    </div>
+                    <div style={{ whiteSpace: 'pre-line', lineHeight: 1.6 }}>{m.content}</div>
+
+                    {m.role === 'assistant' && m.sources?.length > 0 && (
+                      <div className="rh-days-row" aria-label="Sources">
+                        {m.sources.map((src, idx) => (
+                          <Link key={`${src.sourceId}-${idx}`} to={src.link || '/discover'} className="rh-badge rh-badge--info" style={{ textDecoration: 'none' }}>
+                            Source: {src.title}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+
+                    {m.role === 'assistant' && m.proposedAction && (
+                      <div className="rh-notice" style={{ marginBottom: 0 }}>
+                        <Icon name="checkCircle" size={16} />
+                        <div style={{ flex: 1 }}>
+                          <strong>{m.proposedAction.label}</strong>
+                          <div className="rh-muted">{m.proposedAction.description}</div>
+                        </div>
+                        {m.proposedAction.confirmed ? (
+                          <span className="rh-badge rh-badge--success">Confirmed</span>
+                        ) : (
+                          <button type="button" className="btn btn-primary btn-sm" onClick={() => handleConfirmAction(m)}>
+                            Confirm
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {m.role === 'assistant' && (
+                      <div className="rh-actions">
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => { navigator.clipboard?.writeText(m.content); toast.info('Copied reply.'); }}
+                        >
+                          Copy
+                        </button>
+                        {isAuthenticated && (
+                          <>
+                            <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleFeedback(m, 'helpful')}>Helpful</button>
+                            <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleFeedback(m, 'not_helpful')}>Not helpful</button>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            )}
+
+            {lastFailedPrompt && (
+              <div className="rh-notice rh-notice--error">
+                <span>Response failed to generate.</span>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleSend(lastFailedPrompt)}>
+                  Retry
+                </button>
+              </div>
+            )}
+
+            <form
+              onSubmit={(e) => { e.preventDefault(); handleSend(); }}
+              style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}
+            >
+              <label htmlFor="assistant-input" className="sr-only">Ask the AI Beauty Assistant</label>
+              <input
+                id="assistant-input"
+                type="text"
+                className="form-input"
+                style={{ flex: 1, minWidth: '220px' }}
+                maxLength={1500}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Ask about ingredients, routines, hair porosity, or product references..."
+                disabled={sending}
+              />
+              <button type="submit" className="btn btn-primary" disabled={sending || !input.trim()}>
+                {sending ? 'Thinking…' : 'Send'}
+              </button>
+            </form>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default BeautyAssistant;
