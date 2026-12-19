@@ -598,15 +598,30 @@ function Dashboard() {
                 />
               </div>
               {preview && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
                   <img
                     src={preview}
-                    alt="Uploaded preview"
-                    style={{ width: '64px', height: '64px', objectFit: 'cover', borderRadius: '10px', cursor: 'pointer' }}
-                    onClick={() => setIsPreviewOpen(true)}
+                    alt="Selected skin photo preview"
+                    style={{ width: '64px', height: '64px', objectFit: 'cover', borderRadius: '10px' }}
                   />
                   <button type="button" className="btn btn-secondary btn-sm" onClick={() => setIsPreviewOpen(true)}>
                     Inspect Photo
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={analysisLoading}
+                    onClick={() => {
+                      if (preview) URL.revokeObjectURL(preview);
+                      setPreview(null);
+                      setImageFile(null);
+                      setPhotoConsent(false);
+                      if (fileInputRef.current) fileInputRef.current.value = '';
+                      setAnalysisResult(null);
+                      setAnalysisError('');
+                    }}
+                  >
+                    Remove photo
                   </button>
                 </div>
               )}
