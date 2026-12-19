@@ -46,6 +46,7 @@ function Products() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [selectedIngredient, setSelectedIngredient] = useState(INGREDIENT_GUIDE[0]);
+  const [visibleCount, setVisibleCount] = useState(24);
   const [addingId, setAddingId] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
 
@@ -108,6 +109,7 @@ function Products() {
     setActiveConcern('All');
     setActiveCategory('Any Product');
     setSearchQuery('');
+    setVisibleCount(24);
   };
 
   const hasActiveFilters =
@@ -369,9 +371,22 @@ function Products() {
             </button>
           </div>
         ) : (
-          <div className="catalog-grid">
-            {filteredCatalog.slice(0, 36).map((product) => renderProductCard(product))}
-          </div>
+          <>
+            <div className="catalog-grid">
+              {filteredCatalog.slice(0, visibleCount).map((product) => renderProductCard(product))}
+            </div>
+            {filteredCatalog.length > visibleCount && (
+              <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1.25rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setVisibleCount((prev) => prev + 24)}
+                >
+                  Show More ({filteredCatalog.length - visibleCount} remaining)
+                </button>
+              </div>
+            )}
+          </>
         )}
 
         {/* Ingredient Intelligence Section (Phase E) */}

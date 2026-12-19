@@ -99,12 +99,13 @@ const HeroSection = () => {
   const navigate = useNavigate();
 
   const handleClick = () => {
-    const isLoggedIn = localStorage.getItem("isLoggedIn") === "true";
+    const isLoggedIn =
+      localStorage.getItem("isLoggedIn") === "true" &&
+      Boolean(localStorage.getItem("token"));
     if (isLoggedIn) {
       navigate("/dashboard");
     } else {
-      localStorage.setItem("redirectAfterLogin", "/dashboard");
-      navigate("/login");
+      navigate("/login", { state: { from: "/dashboard" } });
     }
   };
 
@@ -359,18 +360,23 @@ const HeroSection = () => {
 
           <div className="product-grid">
             {featuredProducts.map((product) => (
-              <article key={product.name} className="card card-hover product-card">
+              <Link
+                key={product.name}
+                to="/products"
+                className="card card-hover product-card"
+                style={{ textDecoration: "none", color: "inherit" }}
+              >
                 <div className={`product-thumb product-thumb--${product.tone}`} aria-hidden="true">
                   <ProductGlyph variant={product.variant} tone={product.tone} />
                 </div>
                 <div className="product-meta">
                   <div>
                     <h3 className="product-name">{product.name}</h3>
-                    <p className="product-brand">by {product.brand}</p>
+                    <p className="product-brand">{product.concern}</p>
                   </div>
-                  <span className="badge badge-purple">{product.concern}</span>
+                  <span className="badge badge-purple">Explore</span>
                 </div>
-              </article>
+              </Link>
             ))}
           </div>
 

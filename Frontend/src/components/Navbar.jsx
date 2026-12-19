@@ -5,7 +5,12 @@ import { clearAuthSession, getCurrentUser } from '../services/api.js';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => {
+    const token = localStorage.getItem('token');
+    const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+    const username = localStorage.getItem('username');
+    return token && isLoggedIn && username ? { username } : null;
+  });
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -115,15 +120,13 @@ const Navbar = () => {
           <NavLink to="/products" className={navLinkClass} onClick={closeMenu}>
             Products
           </NavLink>
+          <NavLink to="/dashboard" className={navLinkClass} onClick={closeMenu}>
+            Dashboard
+          </NavLink>
           {user && (
-            <>
-              <NavLink to="/dashboard" className={navLinkClass} onClick={closeMenu}>
-                Dashboard
-              </NavLink>
-              <NavLink to="/profile" className={navLinkClass} onClick={closeMenu}>
-                Profile
-              </NavLink>
-            </>
+            <NavLink to="/profile" className={navLinkClass} onClick={closeMenu}>
+              Profile
+            </NavLink>
           )}
           <NavLink to="/about" className={navLinkClass} onClick={closeMenu}>
             About

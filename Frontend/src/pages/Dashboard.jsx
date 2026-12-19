@@ -724,6 +724,16 @@ function Dashboard() {
               <button type="submit" className="btn btn-primary btn-sm">
                 Find Matches
               </button>
+              {(productForm.skin_type || productForm.concern) && (
+                <Link
+                  to="/products"
+                  state={{ skinType: productForm.skin_type, concern: productForm.concern }}
+                  className="btn btn-secondary btn-sm"
+                  style={{ textAlign: 'center' }}
+                >
+                  Open Full Catalog &amp; Ingredient Details
+                </Link>
+              )}
             </form>
 
             {productMatches.length > 0 && (
