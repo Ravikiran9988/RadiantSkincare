@@ -2,6 +2,13 @@
 
 > **Status:** `CURRENT` | **Last Verified:** 2026-12-19
 
+## [Unreleased] — Task 10B: MongoDB Integration Test Foundation (`2026-12-20`)
+- Added `Backend/tests/mongodb.integration.test.js` with real MongoDB-backed API tests for readiness, user-isolated dashboard reads, checklist/history persistence, and JWT revocation after `tokenVersion` changes.
+- Added an ephemeral MongoDB 7 service container and a dedicated test database to the backend GitHub Actions job. Integration tests require explicit opt-in and reject database names without a `test` segment.
+- Verified GitHub Actions run `50527476292`: backend suite 139 passed, 0 failed, 0 skipped; frontend lint, catalogue validation, recommender checks, and production build passed.
+- Browser E2E, account export/deletion, dependency remediation, full accessibility audit, secrets-rotation confirmation, backup/restore verification, and live external-service smoke tests remain open.
+
+
 ## [Unreleased] — Task 01: Foundation, Authentication & User Onboarding (`2026-12-19`)
 - Added `Backend/config/env.js` (centralized env validation, `JWT_SECRET` ≥ 32), `Backend/utils/logger.js` (secret/PII redacting JSON logger), and `/ready` DB readiness probe + malformed JSON handler + force-exit shutdown timeout in `Backend/server.js`.
 - Fixed `Backend/utils/sendEmail.js` placeholder checks (`re_your_resend_api_key`, SMTP placeholders) and added Resend→SMTP runtime fallback.
