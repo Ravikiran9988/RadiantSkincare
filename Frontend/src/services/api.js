@@ -299,6 +299,27 @@ export const reactivateAdminAccount = (id) =>
 export const getRolesAndPermissions = () => api.get('/admin/super/roles');
 export const listAuditLogs = (params) => api.get('/admin/super/audit', { params });
 
+// Admin CMS, Products, Ingredients, Analytics, Audit Explorer & Platform Settings (Task 08B)
+export const listCmsContent = (params) => api.get('/admin/cms/content', { params });
+export const createCmsContent = (payload) => api.post('/admin/cms/content', payload);
+export const updateCmsContent = (contentId, payload) =>
+  api.put(`/admin/cms/content/${encodeURIComponent(contentId)}`, payload);
+export const updateCmsContentStatus = (contentId, publicationStatus, reason = '') =>
+  api.post(`/admin/cms/content/${encodeURIComponent(contentId)}/status`, { publicationStatus, reason });
+export const listCmsProducts = (params) => api.get('/admin/cms/products', { params });
+export const createCmsProduct = (payload) => api.post('/admin/cms/products', payload);
+export const listCmsIngredients = () => api.get('/admin/cms/ingredients');
+export const createCmsIngredient = (payload) => api.post('/admin/cms/ingredients', payload);
+export const listCmsChallenges = () => api.get('/admin/cms/challenges');
+export const listCmsAchievements = () => api.get('/admin/cms/achievements');
+export const getPlatformAnalytics = (params) => api.get('/admin/cms/analytics', { params });
+export const exportPlatformAnalyticsCsv = () =>
+  api.get('/admin/cms/analytics/export', { responseType: 'blob' });
+export const queryAuditExplorer = (params) => api.get('/admin/cms/audit', { params });
+export const exportAuditCsv = () => api.get('/admin/cms/audit/export', { responseType: 'blob' });
+export const getPlatformSettings = () => api.get('/admin/cms/settings');
+export const savePlatformSettings = (payload) => api.put('/admin/cms/settings', payload);
+
 // Legacy unused helpers retained only to avoid breaking external imports during WS 1 transition
 export const getDoctors = () => api.get('/consultation/doctors');
 export const getMyConsultations = () => api.get('/consultation/my');

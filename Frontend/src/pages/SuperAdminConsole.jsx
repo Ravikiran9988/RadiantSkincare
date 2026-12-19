@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import CmsManagementPanel from '../components/admin/CmsManagementPanel.jsx';
 import {
   getMyAdminPermissions,
   getRolesAndPermissions,
@@ -19,7 +20,13 @@ const TABS = [
   { id: 'dashboard', label: 'Super-admin Dashboard', icon: 'chart' },
   { id: 'admins', label: 'Admin Management', icon: 'user' },
   { id: 'roles', label: 'Roles & Permissions', icon: 'shield' },
-  { id: 'audit', label: 'Administrative Activity', icon: 'history' },
+  { id: 'content', label: 'CMS Content', icon: 'clipboard' },
+  { id: 'products', label: 'Products', icon: 'bottle' },
+  { id: 'ingredients', label: 'Ingredients', icon: 'leaf' },
+  { id: 'achievements', label: 'Achievements', icon: 'sparkle' },
+  { id: 'analytics', label: 'Analytics', icon: 'chart' },
+  { id: 'audit', label: 'Audit Explorer', icon: 'history' },
+  { id: 'settings', label: 'Platform Settings', icon: 'settings' },
   { id: 'profile', label: 'My Profile', icon: 'lock' },
 ];
 
@@ -314,6 +321,10 @@ function SuperAdminConsole() {
               ))}
             </div>
           </section>
+        )}
+
+        {['content', 'products', 'ingredients', 'achievements', 'analytics', 'settings'].includes(activeTab) && (
+          <CmsManagementPanel mode={activeTab} isSuperAdmin={true} />
         )}
 
         {activeTab === 'audit' && (
