@@ -1,6 +1,6 @@
 # Production Readiness Assessment
 
-> **Status:** `CURRENT` — **NOT READY FOR PUBLIC PRODUCTION** | **Last Verified:** 2026-12-19
+> **Status:** `CURRENT` — **NOT READY FOR PUBLIC PRODUCTION** | **Last Verified:** 2026-12-20
 
 | Domain | Status | Readiness | Key Blockers |
 |---|---|---|---|
@@ -10,7 +10,7 @@
 | **Backend Bug & DoS Fixes** | 🟡 Partial | Medium | Fix `sendEmail.js:35`, `ai.js:16` file leak, `dashboardRoutes.js:140`, atomic OTP, `change-password` limiter, bounded `weatherCache` |
 | **Privacy & Legal** | 🔴 Blocker | Low | Missing photo consent checkbox (`RS-015`), account deletion (`RS-142`), formal Privacy Policy & Terms |
 | **Accessibility** | 🟡 Partial | Medium | `Modal` focus trap, `⚠️`/`✕` glyph cleanup, unlabelled Dashboard inputs, `aria-live` gaps |
-| **Testing & CI/CD** | 🔴 Blocker | Low | No GitHub Actions CI, no MongoDB integration tests, no E2E tests |
+| **Testing & CI/CD** | 🟡 Partial | Medium | GitHub Actions now runs backend tests against MongoDB 7 and frontend quality checks; browser E2E, automated accessibility scans, and dependency-security gates remain missing |
 | **Observability & Backups** | 🔴 Blocker | Low | Console-only logging, no error tracker (e.g., Sentry), no `/ready` 503 check, no backup runbook |
 | **SPA Routing & Deploy Config** | 🔴 Blocker | Low | No `vercel.json` / `render.yaml` / `Dockerfile` / SPA fallback rewrite rule |
 | **Core UX & Catalog Integrity** | 🟢 Good | Good | V1 identity intact, 132 validated products, ESLint 0 errors, Vite build 0 warnings |
