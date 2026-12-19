@@ -1,866 +1,837 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import {
+  CategoryScale,
+  Chart as ChartJS,
+  LinearScale,
+  LineElement,
+  PointElement,
+  Title,
+  Tooltip,
+} from 'chart.js';
+import { Line } from 'react-chartjs-2';
 import Modal from '../components/Modal.jsx';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import {
+  addAnalysisHistory,
+  addChecklistItem,
+  analyzeSkin,
+  fetchDashboardData,
+  fetchWeatherByCity,
+  fetchWeatherByCoords,
+  updateChecklist,
+} from '../services/api.js';
+import { SKIN_CONCERNS, SKIN_TYPES } from '../data/products.js';
+import { getRecommendations } from '../data/skincareRecommender.js';
 import './Dashboard.css';
 
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip);
+
+const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+function buildManualClimateGuidance(climate) {
+  const key = String(climate || '').toLowerCase();
+  if (key === 'rainy' || key === 'humid') {
+    return {
+      location: 'Manual Climate (Humid)',
+      condition: 'Humid',
+      temperatureC: null,
+      humidity: null,
+      tips: 'High humidity detected. Opt for lightweight, non-comedogenic gel textures and gentle pore-clearing care.',
+      recommendedProductTypes: ['Foaming Gel Cleanser', 'Niacinamide Serum', 'Oil-Free Gel Moisturizer'],
+    };
+  }
+  if (key === 'sunny') {
+    return {
+      location: 'Manual Climate (Sunny / High UV)',
+      condition: 'Sunny',
+      temperatureC: null,
+      humidity: null,
+      tips: 'High UV exposure. Prioritize broad-spectrum SPF 50+ reapplication and morning antioxidant support.',
+      recommendedProductTypes: ['Broad-Spectrum SPF 50', 'Vitamin C Serum', 'Hydrating Mist'],
+    };
+  }
+  if (key === 'cold') {
+    return {
+      location: 'Manual Climate (Cold / Dry)',
+      condition: 'Cold',
+      temperatureC: null,
+      humidity: null,
+      tips: 'Cool or dry air can stress your moisture barrier. Layer humectants under ceramide-rich creams.',
+      recommendedProductTypes: ['Ceramide Barrier Cream', 'Hyaluronic Acid Serum', 'Gentle Cream Cleanser'],
+    };
+  }
+  return {
+    location: 'Manual Climate (Mild)',
+    condition: 'Mild',
+    temperatureC: null,
+    humidity: null,
+    tips: 'Mild conditions. Maintain a balanced cleanse, hydrate, and daily SPF routine.',
+    recommendedProductTypes: ['Gentle Daily Cleanser', 'Hyaluronic Acid Serum', 'Broad-Spectrum SPF 30+'],
+  };
+}
+
 function Dashboard() {
-  const navigate = useNavigate();
-  const token = localStorage.getItem('token');
   const fileInputRef = useRef(null);
 
-  const [form, setForm] = useState({ skinIssues: '', image: null });
-  const [preview, setPreview] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [responseMsg, setResponseMsg] = useState('');
-  const [resultType, setResultType] = useState('');
-  const [formError, setFormError] = useState('');
-  const [disease, setDisease] = useState('');
-  const [copySuccess, setCopySuccess] = useState('');
-  const [analysisHistory, setAnalysisHistory] = useState([]);
-  const [routineChecklist, setRoutineChecklist] = useState([]);
-  const [userInfo, setUserInfo] = useState(null);
-  const [weatherTip, setWeatherTip] = useState('');
-  const [weatherProducts, setWeatherProducts] = useState([]);
-  const [weatherLoading, setWeatherLoading] = useState(true);
-  const [manualClimate, setManualClimate] = useState('');
-  const [climateError, setClimateError] = useState('');
-  const [concerns, setConcerns] = useState([]);
-  const [skinTypes, setSkinTypes] = useState([]);
-  const [productForm, setProductForm] = useState({ concern: '', skin_type: '' });
-  const [productRecommendation, setProductRecommendation] = useState(null);
-  const [productError, setProductError] = useState('');
-  const [productLoading, setProductLoading] = useState(false);
   const [dashboardLoading, setDashboardLoading] = useState(true);
   const [dashboardError, setDashboardError] = useState('');
+  const [userInfo, setUserInfo] = useState(null);
+
+  // Morning & Evening Routines
+  const [routineChecklist, setRoutineChecklist] = useState([]);
+  const [routineTab, setRoutineTab] = useState('ALL');
+  const [newStepText, setNewStepText] = useState('');
+  const [newStepTime, setNewStepTime] = useState('AM');
+  const [savingRoutine, setSavingRoutine] = useState(false);
+
+  // AI Skin Screening
+  const [skinIssues, setSkinIssues] = useState('');
+  const [imageFile, setImageFile] = useState(null);
+  const [preview, setPreview] = useState(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [analysisLoading, setAnalysisLoading] = useState(false);
+  const [analysisError, setAnalysisError] = useState('');
+  const [analysisResult, setAnalysisResult] = useState(null);
+
+  // Screening History
+  const [analysisHistory, setAnalysisHistory] = useState([]);
+  const [historyFilter, setHistoryFilter] = useState('ALL');
+
+  // Product Recommendations
+  const [productForm, setProductForm] = useState({ concern: '', skin_type: '' });
+  const [productMatches, setProductMatches] = useState([]);
+  const [productError, setProductError] = useState('');
+
+  // Climate-Aware Weather Guidance (Backend-proxied)
+  const [weatherLoading, setWeatherLoading] = useState(true);
+  const [weatherData, setWeatherData] = useState(null);
+  const [weatherError, setWeatherError] = useState('');
+  const [cityInput, setCityInput] = useState('');
+  const [manualClimate, setManualClimate] = useState('');
 
   useEffect(() => {
-    const fetchDashboardData = async () => {
-      if (!token) {
-        setDashboardLoading(false);
-        return;
-      }
-
-      try {
-        const res = await fetch('http://localhost:5000/api/dashboard/data', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (!res.ok) throw new Error('Failed to fetch dashboard data');
-        const data = await res.json();
-        setRoutineChecklist(data.routineChecklist || []);
-        setAnalysisHistory(data.analysisHistory || []);
-        setUserInfo(data.user || {});
-      } catch (err) {
-        console.error('Error loading dashboard data:', err.message);
-        setDashboardError('We could not load your saved dashboard data right now.');
-      } finally {
-        setDashboardLoading(false);
-      }
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
     };
+  }, [preview]);
 
-    const fetchOptions = async () => {
-      try {
-        const response = await axios.get('http://localhost:5004/options');
-        setConcerns(response.data.concerns || []);
-        setSkinTypes(response.data.skin_types || []);
-      } catch (err) {
-        console.error('Failed to fetch product form options:', err.message);
-      }
-    };
+  const loadDashboard = useCallback(async () => {
+    setDashboardLoading(true);
+    setDashboardError('');
+    try {
+      const { data } = await fetchDashboardData();
+      setRoutineChecklist(Array.isArray(data.routineChecklist) ? data.routineChecklist : []);
+      setAnalysisHistory(Array.isArray(data.analysisHistory) ? data.analysisHistory : []);
+      setUserInfo(data.user || {});
+    } catch (err) {
+      setDashboardError(
+        err.response?.data?.message || 'We could not load your saved dashboard data right now.'
+      );
+    } finally {
+      setDashboardLoading(false);
+    }
+  }, []);
 
-    fetchDashboardData();
-    fetchOptions();
-    fetchWeather();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
-
-  const generateWeatherTips = (condition, temp = 25, humidity = 50) => {
-    let tip = '';
-    let products = [];
-
-    if (condition.includes('rain') || condition.includes('humid') || humidity > 75) {
-      tip = 'It’s humid! Use lightweight, non-comedogenic products.';
-      products = ['Oil-Free Moisturizer by NeutroCare', 'Mattifying Sunscreen by ClearSkin'];
-    } else if (condition.includes('clear') || condition.includes('sunny') || temp > 30) {
-      tip = 'It’s sunny! Don’t skip broad-spectrum sunscreen and hydration.';
-      products = ['SPF 50 Sunscreen by SunSafe', 'Hydrating Mist by AquaDerm'];
-    } else if (condition.includes('cold') || temp < 15) {
-      tip = 'It’s cold! Use thick moisturizers and lip balms.';
-      products = ['Deep Nourish Cream by DermaCozy', 'SPF Lip Balm by GlowFix'];
-    } else {
-      tip = 'Mild weather today. Maintain a balanced skincare routine.';
-      products = ['Gentle Cleanser by PureGlow', 'Daily Moisturizer by DermaBalance'];
+  const loadGeoWeather = useCallback(() => {
+    if (!navigator.geolocation) {
+      setWeatherLoading(false);
+      setWeatherError('Geolocation is not supported by your browser. Enter a city or choose a climate below.');
+      return;
     }
 
-    setWeatherTip(tip);
-    setWeatherProducts(products);
-    setWeatherLoading(false);
+    setWeatherLoading(true);
+    setWeatherError('');
+    navigator.geolocation.getCurrentPosition(
+      async ({ coords }) => {
+        try {
+          const { data } = await fetchWeatherByCoords(coords.latitude, coords.longitude);
+          setWeatherData(data);
+        } catch (err) {
+          setWeatherError(
+            err.response?.data?.message || 'Live weather is unavailable right now. Use city lookup or manual climate mode.'
+          );
+        } finally {
+          setWeatherLoading(false);
+        }
+      },
+      () => {
+        setWeatherLoading(false);
+        setWeatherError('Location permission denied or unavailable. Enter a city or choose a climate manually.');
+      },
+      { timeout: 8000 }
+    );
+  }, []);
+
+  useEffect(() => {
+    loadDashboard();
+    loadGeoWeather();
+  }, [loadDashboard, loadGeoWeather]);
+
+  // Routine handlers
+  const filteredRoutine = useMemo(() => {
+    return routineChecklist
+      .map((item, idx) => ({ ...item, _idx: idx }))
+      .filter((item) => {
+        if (routineTab === 'AM') return item.timeOfDay === 'AM' || item.timeOfDay === 'AM | PM' || !item.timeOfDay;
+        if (routineTab === 'PM') return item.timeOfDay === 'PM' || item.timeOfDay === 'AM | PM' || !item.timeOfDay;
+        return true;
+      });
+  }, [routineChecklist, routineTab]);
+
+  const completedCount = routineChecklist.filter((i) => i.done).length;
+  const completionPct =
+    routineChecklist.length > 0 ? Math.round((completedCount / routineChecklist.length) * 100) : 0;
+
+  const handleToggleStep = async (index) => {
+    const previous = routineChecklist;
+    const updated = routineChecklist.map((item, idx) =>
+      idx === index ? { ...item, done: !item.done } : item
+    );
+    setRoutineChecklist(updated);
+
+    try {
+      const { data } = await updateChecklist(updated);
+      if (Array.isArray(data.routineChecklist)) {
+        setRoutineChecklist(data.routineChecklist);
+      }
+    } catch {
+      setRoutineChecklist(previous);
+      toast.error('Could not save routine update.');
+    }
   };
 
-  const fetchWeather = async () => {
+  const handleAddCustomStep = async (e) => {
+    e.preventDefault();
+    if (!newStepText.trim()) return;
+    setSavingRoutine(true);
     try {
-      if (!navigator.geolocation) {
-        setWeatherLoading(false);
-        setWeatherTip('Geolocation not supported. Please select climate manually.');
-        return;
+      const { data } = await addChecklistItem({
+        step: newStepText.trim(),
+        timeOfDay: newStepTime,
+      });
+      if (Array.isArray(data.routineChecklist)) {
+        setRoutineChecklist(data.routineChecklist);
       }
-      navigator.geolocation.getCurrentPosition(
-        async ({ coords }) => {
-          try {
-            const { latitude, longitude } = coords;
-            const apiKey = '23bfad4463c848daa6ef9b170f98efa0';
-            const res = await fetch(
-              `https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&units=metric&appid=${apiKey}`
-            );
-            if (!res.ok) throw new Error('Failed to fetch weather data');
-            const data = await res.json();
-            const { temp, humidity } = data.main;
-            const condition = data.weather[0].main.toLowerCase();
-            generateWeatherTips(condition, temp, humidity);
-          } catch (err) {
-            console.error('Weather fetch error:', err);
-            setWeatherLoading(false);
-            setWeatherTip('Weather data unavailable. Please select climate manually.');
-          }
-        },
-        (err) => {
-          console.error('Geolocation error:', err);
-          setWeatherLoading(false);
-          setWeatherTip('Unable to fetch location. Please select climate manually.');
-        }
-      );
+      setNewStepText('');
+      toast.success(data.alreadyExists ? 'Step already in routine.' : 'Added routine step.');
     } catch (err) {
-      console.error('Weather fetch error:', err);
+      toast.error(err.response?.data?.message || 'Failed to add routine step.');
+    } finally {
+      setSavingRoutine(false);
+    }
+  };
+
+  const handleRemoveStep = async (index) => {
+    const previous = routineChecklist;
+    const updated = routineChecklist.filter((_, idx) => idx !== index);
+    setRoutineChecklist(updated);
+    try {
+      const { data } = await updateChecklist(updated);
+      if (Array.isArray(data.routineChecklist)) {
+        setRoutineChecklist(data.routineChecklist);
+      }
+    } catch {
+      setRoutineChecklist(previous);
+      toast.error('Could not remove routine step.');
+    }
+  };
+
+  // AI Screening handler
+  const handleFileChange = (file) => {
+    if (!file) return;
+    if (!ALLOWED_IMAGE_TYPES.has(file.type.toLowerCase())) {
+      setAnalysisError('Please select a JPEG, PNG, or WebP image.');
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setAnalysisError('Image must be 5 MB or smaller.');
+      return;
+    }
+    if (preview) URL.revokeObjectURL(preview);
+    setImageFile(file);
+    setPreview(URL.createObjectURL(file));
+    setAnalysisError('');
+  };
+
+  const handleSkinAnalysisSubmit = async (e) => {
+    e.preventDefault();
+    if (!imageFile) {
+      setAnalysisError('Please upload a skin photo for AI screening.');
+      return;
+    }
+
+    setAnalysisLoading(true);
+    setAnalysisError('');
+    setAnalysisResult(null);
+
+    try {
+      const fd = new FormData();
+      fd.append('image', imageFile);
+      fd.append('analysisType', 'Complete Skin Analysis');
+      if (skinIssues.trim()) fd.append('skinIssues', skinIssues.trim());
+
+      const { data: resBody } = await analyzeSkin(fd);
+      const resultData = resBody?.data || {};
+      setAnalysisResult(resultData);
+
+      const topConcern = resultData.screeningConcerns?.[0];
+      const summary =
+        topConcern?.label ||
+        (resultData.skinType ? `Skin Type: ${resultData.skinType}` : 'AI Skin Screening');
+      const confidence =
+        typeof topConcern?.confidence === 'number'
+          ? topConcern.confidence
+          : typeof resultData.skinTypeConfidence === 'number'
+            ? resultData.skinTypeConfidence
+            : null;
+
+      const { data: historyRes } = await addAnalysisHistory({
+        skinType: resultData.skinType || '',
+        skinIssues: skinIssues.trim() || topConcern?.canonicalConcern || 'General screening',
+        result: summary,
+        confidence,
+        source: resultData.source || 'ai',
+      });
+      if (Array.isArray(historyRes.analysisHistory)) {
+        setAnalysisHistory(historyRes.analysisHistory);
+      }
+      toast.success('AI screening complete and saved to history.');
+    } catch (err) {
+      setAnalysisError(
+        err.response?.data?.message || 'AI screening failed. Please check backend AI configuration.'
+      );
+    } finally {
+      setAnalysisLoading(false);
+    }
+  };
+
+  // Product Matcher handler
+  const handleProductMatchSubmit = (e) => {
+    e.preventDefault();
+    if (!productForm.concern && !productForm.skin_type) {
+      setProductError('Please select at least a skin type or skin concern.');
+      return;
+    }
+    setProductError('');
+    const matches = getRecommendations(productForm.concern, productForm.skin_type, 'Any Product', 4);
+    setProductMatches(matches);
+  };
+
+  const handleAddProductToRoutine = async (product) => {
+    try {
+      const { data } = await addChecklistItem({
+        step: `${product.product_name} (${product.product_type})`,
+        timeOfDay: product.routine || 'AM | PM',
+        productId: product.product_id,
+        productName: product.product_name,
+      });
+      if (Array.isArray(data.routineChecklist)) {
+        setRoutineChecklist(data.routineChecklist);
+      }
+      toast.success(
+        data.alreadyExists
+          ? `${product.product_name} is already in your routine.`
+          : `Added ${product.product_name} to your routine.`
+      );
+    } catch {
+      toast.error('Failed to add product to routine.');
+    }
+  };
+
+  // Weather handlers
+  const handleCitySearch = async (e) => {
+    e.preventDefault();
+    if (!cityInput.trim()) return;
+    setWeatherLoading(true);
+    setWeatherError('');
+    try {
+      const { data } = await fetchWeatherByCity(cityInput.trim());
+      setWeatherData(data);
+    } catch (err) {
+      setWeatherError(err.response?.data?.message || 'City lookup failed. Try manual climate selection.');
+    } finally {
       setWeatherLoading(false);
-      setWeatherTip('Weather data unavailable. Please select climate manually.');
     }
   };
 
   const handleManualClimate = (e) => {
     e.preventDefault();
-    if (manualClimate.trim()) {
-      setClimateError('');
-      generateWeatherTips(manualClimate.toLowerCase());
-    } else {
-      setClimateError('Please choose a climate first.');
-    }
+    if (!manualClimate) return;
+    setWeatherError('');
+    setWeatherData(buildManualClimateGuidance(manualClimate));
   };
 
-  const handleInputChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-    if (formError) setFormError('');
-  };
-
-  const handleImageChange = (file) => {
-    if (!file) return;
-    setForm({ ...form, image: file });
-    setPreview(URL.createObjectURL(file));
-    if (formError) setFormError('');
-  };
-
-  const removeImage = () => {
-    if (preview) URL.revokeObjectURL(preview);
-    setPreview(null);
-    setForm({ ...form, image: null });
-    if (fileInputRef.current) fileInputRef.current.value = '';
-  };
-
-  const handleProductInputChange = (e) => {
-    setProductForm({ ...productForm, [e.target.name]: e.target.value });
-    if (productError) setProductError('');
-  };
-
-  const toggleChecklist = async (index) => {
-    const previous = routineChecklist;
-    const updated = routineChecklist.map((item, i) =>
-      i === index ? { ...item, done: !item.done } : item
+  // Screening History filtering & chart
+  const filteredHistory = useMemo(() => {
+    if (historyFilter === 'ALL') return analysisHistory;
+    return analysisHistory.filter(
+      (item) => (item.skinType || '').toLowerCase() === historyFilter.toLowerCase()
     );
-    setRoutineChecklist(updated);
-    try {
-      const res = await fetch('http://localhost:5000/api/dashboard/update-checklist', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+  }, [analysisHistory, historyFilter]);
+
+  const confidenceChartData = useMemo(() => {
+    const withConf = [...analysisHistory]
+      .filter((item) => typeof item.confidence === 'number')
+      .reverse();
+    if (withConf.length < 2) return null;
+
+    return {
+      labels: withConf.map((item) =>
+        item.date ? new Date(item.date).toLocaleDateString() : 'Record'
+      ),
+      datasets: [
+        {
+          label: 'Model Confidence (%)',
+          data: withConf.map((item) => item.confidence),
+          borderColor: '#ec4899',
+          backgroundColor: 'rgba(236, 72, 153, 0.2)',
+          tension: 0.3,
         },
-        body: JSON.stringify({ checklist: updated }),
-      });
-      if (!res.ok) throw new Error('Checklist update failed');
-    } catch (err) {
-      console.error('Checklist update failed:', err.message);
-      setRoutineChecklist(previous);
-      toast.error('Could not save your routine progress. Please try again.');
-    }
-  };
-
-  const copyToClipboard = () => {
-    if (!navigator.clipboard) return;
-    navigator.clipboard.writeText(disease).then(() => {
-      setCopySuccess('Copied!');
-      setTimeout(() => setCopySuccess(''), 2000);
-    });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const { skinIssues, image } = form;
-
-    if (!skinIssues.trim() || !image) {
-      setFormError('Please fill in skin issues and upload an image.');
-      return;
-    }
-
-    if (!token) {
-      setFormError('You must be logged in.');
-      return;
-    }
-
-    setFormError('');
-    setResponseMsg('');
-    setResultType('');
-    setDisease('');
-
-    const formData = new FormData();
-    formData.append('skinIssues', skinIssues);
-    formData.append('image', image);
-
-    setLoading(true);
-    try {
-      const res = await fetch('http://localhost:5003/api/submit', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: formData,
-      });
-      const data = await res.json().catch(() => ({}));
-
-      if (res.ok) {
-        setResponseMsg(data.message || 'Analysis complete.');
-        setResultType('success');
-        setDisease(data.disease || 'No disease identified');
-        const newEntry = {
-          skinIssues,
-          result: data.disease || 'No disease identified',
-        };
-        setAnalysisHistory((prev) => [...prev, newEntry]);
-
-        try {
-          const historyRes = await fetch('http://localhost:5000/api/dashboard/add-history', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({ entry: newEntry }),
-          });
-          if (!historyRes.ok) throw new Error('Could not save analysis history');
-        } catch (historyErr) {
-          console.error('History save error:', historyErr.message);
-          toast.error('Analysis complete, but history could not be saved.');
-        }
-      } else {
-        setResponseMsg(data.message || 'We could not analyze this image. Please try again.');
-        setResultType('error');
-        setDisease('');
-      }
-    } catch (err) {
-      console.error('Submit error:', err.message);
-      setResponseMsg('An error occurred during submission.');
-      setResultType('error');
-      setDisease('');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleProductSubmit = async (e) => {
-    e.preventDefault();
-    const { concern, skin_type } = productForm;
-    if (!concern || !skin_type) {
-      setProductError('Please select both a skin concern and skin type.');
-      return;
-    }
-
-    setProductError('');
-    setProductLoading(true);
-    try {
-      const response = await axios.post('http://localhost:5004/', productForm, {
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      });
-      setProductRecommendation(response.data);
-    } catch (err) {
-      console.error('Product recommendation error:', err.message);
-      setProductError('Failed to get product recommendation. Please try again.');
-      setProductRecommendation(null);
-    } finally {
-      setProductLoading(false);
-    }
-  };
-
-  const totalSteps = routineChecklist.length;
-  const completedSteps = routineChecklist.filter((item) => item.done).length;
-  const routineProgress = totalSteps ? Math.round((completedSteps / totalSteps) * 100) : 0;
-  const displayName = userInfo?.username || localStorage.getItem('username') || 'User';
+      ],
+    };
+  }, [analysisHistory]);
 
   return (
     <div className="dashboard-page">
       <div className="dashboard-container">
-        <header className="dashboard-hero">
+        <header className="dashboard-header">
           <div>
             <span className="eyebrow">
-              <BrandSparkle size={13} /> Your skin space
+              <BrandSparkle size={13} /> Personal skincare hub
             </span>
-            <h1>Welcome, {displayName}!</h1>
-            <p>Get customized skincare insights and tools.</p>
+            <h1>Welcome, {userInfo?.username || localStorage.getItem('username') || 'Friend'}</h1>
+            <p>
+              Run AI skin screening, manage your morning &amp; evening routines, track screening history, and check climate-aware guidance.
+            </p>
           </div>
-          <div className="dashboard-hero-actions">
-            <Link to="/products" className="btn btn-primary btn-sm">
-              <Icon name="leaf" size={15} /> Browse products
+          <div className="dashboard-header-actions">
+            <Link to="/products" className="btn btn-secondary">
+              Explore 132 Formulations
             </Link>
-            <Link to="/profile" className="btn btn-secondary btn-sm">
-              <Icon name="user" size={15} /> Profile &amp; settings
+            <Link to="/profile" className="btn btn-primary">
+              Account Settings
             </Link>
           </div>
         </header>
 
         {dashboardError && (
-          <div className="alert alert-warning dashboard-alert" role="alert">
-            <span className="alert-icon" aria-hidden="true">
-              <Icon name="alert" size={17} />
-            </span>
+          <div className="alert alert-error" role="alert">
             <span>{dashboardError}</span>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => window.location.reload()}
-            >
-              Retry
-            </button>
           </div>
         )}
 
-        <section className="stats-grid" aria-label="Dashboard overview">
-          <div className="stat-card">
-            <span className="stat-icon" aria-hidden="true">
-              <Icon name="chart" size={21} />
-            </span>
-            <div>
-              <p className="stat-label">Analyses saved</p>
-              <p className="stat-value">{dashboardLoading ? '—' : analysisHistory.length}</p>
-            </div>
-          </div>
-          <div className="stat-card">
-            <span className="stat-icon stat-icon--pink" aria-hidden="true">
-              <Icon name="checkCircle" size={21} />
-            </span>
-            <div>
-              <p className="stat-label">Routine progress</p>
-              <p className="stat-value">
-                {dashboardLoading ? '—' : `${completedSteps}/${totalSteps}`}
-              </p>
-            </div>
-          </div>
-          <div className="stat-card">
-            <span className="stat-icon stat-icon--green" aria-hidden="true">
-              <Icon name="cloudSun" size={21} />
-            </span>
-            <div>
-              <p className="stat-label">Weather picks</p>
-              <p className="stat-value stat-value--small">
-                {weatherLoading ? 'Checking…' : `${weatherProducts.length} suggestions`}
-              </p>
-            </div>
-          </div>
-          <div className="stat-card">
-            <span className="stat-icon stat-icon--pink" aria-hidden="true">
-              <Icon name="sparkle" size={21} />
-            </span>
-            <div>
-              <p className="stat-label">Latest insight</p>
-              <p
-                className="stat-value stat-value--small stat-value--truncate"
-                title={analysisHistory.length ? analysisHistory[analysisHistory.length - 1].result : ''}
-              >
-                {analysisHistory.length
-                  ? analysisHistory[analysisHistory.length - 1].result
-                  : 'Not yet'}
-              </p>
-            </div>
-          </div>
-        </section>
-
         <div className="dashboard-grid">
-          <div className="dashboard-main">
-            {/* Skin Analysis */}
-            <section className="card dashboard-card" aria-labelledby="skin-analysis-title">
-              <div className="card-header">
-                <div>
-                  <h2 id="skin-analysis-title" className="card-title">
-                    AI Skin Analysis
-                  </h2>
-                  <p className="card-subtitle">
-                    Upload a clear photo and describe your skin concerns.
-                  </p>
-                </div>
-                <span className="card-icon" aria-hidden="true">
-                  <Icon name="scan" size={22} />
-                </span>
+          {/* 1. Morning & Evening Routines */}
+          <section className="card dashboard-card" aria-labelledby="routine-title">
+            <div className="card-header">
+              <div>
+                <h2 id="routine-title" className="card-title">
+                  Morning &amp; Evening Routines
+                </h2>
+                <p className="card-subtitle">
+                  {completedCount} of {routineChecklist.length} steps completed ({completionPct}%)
+                </p>
               </div>
+              <span className="card-icon" aria-hidden="true">
+                <Icon name="checkCircle" size={20} />
+              </span>
+            </div>
 
-              <form onSubmit={handleSubmit} className="dashboard-form" noValidate>
-                <div className="form-field">
-                  <label className="form-label" htmlFor="skin-issues">
-                    Skin issues
-                  </label>
-                  <input
-                    id="skin-issues"
-                    type="text"
-                    name="skinIssues"
-                    className="form-input"
-                    value={form.skinIssues}
-                    onChange={handleInputChange}
-                    placeholder="e.g., acne, redness"
-                    aria-describedby="skin-issues-hint"
-                    required
-                  />
-                  <p id="skin-issues-hint" className="form-hint">
-                    Mention texture, breakouts, dryness or sensitivity.
-                  </p>
-                </div>
+            <div className="filter-chips" style={{ marginBottom: '0.75rem' }}>
+              {['ALL', 'AM', 'PM'].map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  className="chip"
+                  aria-pressed={routineTab === tab}
+                  onClick={() => setRoutineTab(tab)}
+                >
+                  {tab === 'ALL' ? 'All Steps' : tab === 'AM' ? 'Morning (AM)' : 'Evening (PM)'}
+                </button>
+              ))}
+            </div>
 
-                <div className="form-field">
-                  <label className="form-label" htmlFor="skin-image">
-                    Upload image
-                  </label>
-                  <input
-                    id="skin-image"
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => handleImageChange(e.target.files?.[0])}
-                    aria-describedby="skin-image-hint"
-                    required
-                  />
-                  <p id="skin-image-hint" className="form-hint">
-                    A well-lit, front-facing photo works best (JPG or PNG).
-                  </p>
-                </div>
-
-                {preview && (
-                  <div className="image-preview">
+            {dashboardLoading ? (
+              <p>Loading your saved routine…</p>
+            ) : filteredRoutine.length === 0 ? (
+              <p className="empty-text">No steps in this view yet. Add a custom step or pick a product from our catalog.</p>
+            ) : (
+              <ul className="routine-list">
+                {filteredRoutine.map((item) => (
+                  <li key={`${item._idx}-${item.step}`} className="routine-item">
+                    <label className="routine-label">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(item.done)}
+                        onChange={() => handleToggleStep(item._idx)}
+                      />
+                      <span className={item.done ? 'done-step' : ''}>
+                        {item.step} <small>({item.timeOfDay || 'AM | PM'})</small>
+                      </span>
+                    </label>
                     <button
                       type="button"
-                      className="image-preview-open"
-                      onClick={() => setIsPreviewOpen(true)}
-                      aria-label="Open uploaded image preview in a larger window"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => handleRemoveStep(item._idx)}
+                      aria-label={`Remove ${item.step}`}
                     >
-                      <img src={preview} alt="Selected skin photo preview" />
-                      <span className="image-preview-hint">Click to enlarge</span>
+                      ✕
                     </button>
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={removeImage}>
-                      Remove image
-                    </button>
-                  </div>
-                )}
+                  </li>
+                ))}
+              </ul>
+            )}
 
-                {formError && (
-                  <div className="alert alert-error" role="alert">
-                    <span className="alert-icon" aria-hidden="true">
-                      <Icon name="alert" size={17} />
-                    </span>
-                    <span>{formError}</span>
-                  </div>
-                )}
+            <form onSubmit={handleAddCustomStep} style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
+              <input
+                type="text"
+                className="form-input"
+                placeholder="Add custom step (e.g., Vitamin C Serum)"
+                value={newStepText}
+                onChange={(e) => setNewStepText(e.target.value)}
+                style={{ flex: '1 1 180px' }}
+              />
+              <select
+                className="form-select"
+                value={newStepTime}
+                onChange={(e) => setNewStepTime(e.target.value)}
+                aria-label="Time of day"
+              >
+                <option value="AM">AM</option>
+                <option value="PM">PM</option>
+                <option value="AM | PM">AM | PM</option>
+              </select>
+              <button type="submit" className="btn btn-primary btn-sm" disabled={savingRoutine}>
+                {savingRoutine ? 'Adding…' : 'Add Step'}
+              </button>
+            </form>
+          </section>
 
-                <button type="submit" className="btn btn-primary btn-lg" disabled={loading}>
-                  {loading ? (
-                    <>
-                      <span className="spinner" aria-hidden="true" /> Analyzing...
-                    </>
-                  ) : (
-                    'Analyze My Skin'
-                  )}
-                </button>
-              </form>
-
-              {responseMsg ? (
-                <div
-                  className={`alert result-alert ${
-                    resultType === 'error' ? 'alert-error' : 'alert-success'
-                  }`}
-                  role={resultType === 'error' ? 'alert' : 'status'}
-                  aria-live="polite"
-                >
-                  <span className="alert-icon" aria-hidden="true">
-                    <Icon name={resultType === 'error' ? 'alert' : 'checkCircle'} size={18} />
-                  </span>
-                  <div className="result-content">
-                    <strong>Analysis result</strong>
-                    <p>{responseMsg}</p>
-                    {disease && (
-                      <div className="disease">
-                        <span className="disease-label">Disease:</span>
-                        <p className="disease-value">{disease}</p>
-                        <div className="disease-actions">
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            onClick={copyToClipboard}
-                          >
-                            <Icon name="copy" size={14} /> Copy
-                          </button>
-                          {copySuccess && (
-                            <span className="copy-success" role="status">
-                              {copySuccess}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                !loading && (
-                  <div className="empty-state dashboard-empty">
-                    <span className="empty-state-icon" aria-hidden="true">
-                      <Icon name="sparkle" size={20} />
-                    </span>
-                    <span>
-                      <strong>Your next insight will appear here.</strong> Add a photo and concerns
-                      above to get started.
-                    </span>
-                  </div>
-                )
-              )}
-            </section>
-
-            {/* Product recommendation */}
-            <section className="card dashboard-card" aria-labelledby="product-rec-title">
-              <div className="card-header">
-                <div>
-                  <h2 id="product-rec-title" className="card-title">
-                    Get Product Recommendation
-                  </h2>
-                  <p className="card-subtitle">
-                    Choose a concern and skin type to find a matching product.
-                  </p>
-                </div>
-                <span className="card-icon card-icon--pink" aria-hidden="true">
-                  <Icon name="leaf" size={22} />
-                </span>
+          {/* 2. AI Skin Screening */}
+          <section className="card dashboard-card" aria-labelledby="ai-screen-title">
+            <div className="card-header">
+              <div>
+                <h2 id="ai-screen-title" className="card-title">
+                  AI Skin Screening
+                </h2>
+                <p className="card-subtitle">
+                  Upload a skin photo for backend-proxied AI screening (not a medical diagnosis).
+                </p>
               </div>
+              <span className="card-icon" aria-hidden="true">
+                <Icon name="sparkle" size={20} />
+              </span>
+            </div>
 
-              <form onSubmit={handleProductSubmit} className="dashboard-form" noValidate>
-                <div className="form-row">
-                  <div className="form-field">
-                    <label className="form-label" htmlFor="product-concern">
-                      Skin concern
-                    </label>
-                    <select
-                      id="product-concern"
-                      name="concern"
-                      className="form-select"
-                      value={productForm.concern}
-                      onChange={handleProductInputChange}
-                      required
-                    >
-                      <option value="">Select</option>
-                      {concerns.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="form-field">
-                    <label className="form-label" htmlFor="product-skin-type">
-                      Skin type
-                    </label>
-                    <select
-                      id="product-skin-type"
-                      name="skin_type"
-                      className="form-select"
-                      value={productForm.skin_type}
-                      onChange={handleProductInputChange}
-                      required
-                    >
-                      <option value="">Select</option>
-                      {skinTypes.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {productError && (
-                  <div className="alert alert-error" role="alert">
-                    <span className="alert-icon" aria-hidden="true">
-                      <Icon name="alert" size={17} />
-                    </span>
-                    <span>{productError}</span>
-                  </div>
-                )}
-
-                <button type="submit" className="btn btn-primary" disabled={productLoading}>
-                  {productLoading ? (
-                    <>
-                      <span className="spinner" aria-hidden="true" /> Finding product…
-                    </>
-                  ) : (
-                    'Get Recommendation'
-                  )}
-                </button>
-              </form>
-
-              {productRecommendation ? (
-                <div className="recommendation-result" role="status" aria-live="polite">
-                  <h3 className="recommendation-title">Recommended Product</h3>
-                  <dl className="recommendation-details">
-                    <div>
-                      <dt>Product</dt>
-                      <dd>{productRecommendation.product_name || '—'}</dd>
-                    </div>
-                    <div>
-                      <dt>Ingredients</dt>
-                      <dd>{productRecommendation.ingredients || '—'}</dd>
-                    </div>
-                    <div>
-                      <dt>How to use</dt>
-                      <dd>{productRecommendation.how_to_use || '—'}</dd>
-                    </div>
-                    <div>
-                      <dt>Tips</dt>
-                      <dd>{productRecommendation.tips || '—'}</dd>
-                    </div>
-                  </dl>
-                </div>
-              ) : (
-                <div className="empty-state dashboard-empty">
-                  <span className="empty-state-icon" aria-hidden="true">
-                    <Icon name="leaf" size={20} />
-                  </span>
-                  <span>
-                    <strong>No recommendation yet.</strong> Select your skin concern and skin type
-                    above.
-                  </span>
+            <form onSubmit={handleSkinAnalysisSubmit} className="dashboard-form">
+              <div className="form-field">
+                <label className="form-label" htmlFor="dash-skin-issues">
+                  Notes / Concerns (optional)
+                </label>
+                <input
+                  id="dash-skin-issues"
+                  type="text"
+                  className="form-input"
+                  placeholder="e.g., Redness, dryness, breakouts"
+                  value={skinIssues}
+                  onChange={(e) => setSkinIssues(e.target.value)}
+                />
+              </div>
+              <div className="form-field">
+                <label className="form-label" htmlFor="dash-skin-image">
+                  Skin Photo (JPEG, PNG, WebP · max 5 MB)
+                </label>
+                <input
+                  ref={fileInputRef}
+                  id="dash-skin-image"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="form-input"
+                  onChange={(e) => handleFileChange(e.target.files?.[0])}
+                />
+              </div>
+              {preview && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                  <img
+                    src={preview}
+                    alt="Uploaded preview"
+                    style={{ width: '64px', height: '64px', objectFit: 'cover', borderRadius: '10px', cursor: 'pointer' }}
+                    onClick={() => setIsPreviewOpen(true)}
+                  />
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setIsPreviewOpen(true)}>
+                    Inspect Photo
+                  </button>
                 </div>
               )}
-            </section>
+
+              {analysisError && (
+                <div className="alert alert-error" role="alert">
+                  <span>{analysisError}</span>
+                </div>
+              )}
+
+              <button type="submit" className="btn btn-primary" disabled={analysisLoading}>
+                {analysisLoading ? 'Running AI Screening…' : 'Analyze Skin Photo'}
+              </button>
+            </form>
+
+            {analysisResult && (
+              <div className="alert alert-info" style={{ marginTop: '0.75rem', flexDirection: 'column', alignItems: 'flex-start' }}>
+                {analysisResult.skinType && (
+                  <p style={{ margin: 0 }}>
+                    <strong>Skin Type:</strong> {analysisResult.skinType}
+                    {typeof analysisResult.skinTypeConfidence === 'number'
+                      ? ` (${analysisResult.skinTypeConfidence}% model confidence)`
+                      : ''}
+                  </p>
+                )}
+                {analysisResult.screeningConcerns?.[0] && (
+                  <p style={{ margin: 0 }}>
+                    <strong>Observation:</strong> {analysisResult.screeningConcerns[0].label}
+                    {typeof analysisResult.screeningConcerns[0].confidence === 'number'
+                      ? ` (${analysisResult.screeningConcerns[0].confidence}% confidence)`
+                      : ''}
+                  </p>
+                )}
+                <p style={{ margin: 0, fontSize: '0.82rem' }}>
+                  ⚠️ Informational screening only — not a medical diagnosis.
+                </p>
+              </div>
+            )}
+          </section>
+
+          {/* 3. Climate-Aware Guidance */}
+          <section className="card dashboard-card" aria-labelledby="weather-title">
+            <div className="card-header">
+              <div>
+                <h2 id="weather-title" className="card-title">
+                  Climate-Aware Skincare Guidance
+                </h2>
+                <p className="card-subtitle">
+                  Powered securely via our backend weather service.
+                </p>
+              </div>
+              <span className="card-icon" aria-hidden="true">
+                <Icon name="sun" size={20} />
+              </span>
+            </div>
+
+            {weatherLoading ? (
+              <p>Checking local weather…</p>
+            ) : weatherData ? (
+              <div style={{ display: 'grid', gap: '0.5rem' }}>
+                <p style={{ margin: 0 }}>
+                  <strong>Location:</strong> {weatherData.location}
+                  {weatherData.temperatureC !== null && ` · ${weatherData.temperatureC}°C`}
+                  {weatherData.humidity !== null && ` · ${weatherData.humidity}% humidity`}
+                  {weatherData.condition && ` (${weatherData.condition})`}
+                </p>
+                <p style={{ margin: 0 }}>{weatherData.tips}</p>
+                {Array.isArray(weatherData.recommendedProductTypes) && (
+                  <div className="catalog-tags">
+                    {weatherData.recommendedProductTypes.map((p) => (
+                      <span key={p} className="badge badge-purple">
+                        {p}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : null}
+
+            {weatherError && (
+              <p className="form-hint" style={{ marginTop: '0.5rem' }}>
+                {weatherError}
+              </p>
+            )}
+
+            <form onSubmit={handleCitySearch} style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem' }}>
+              <input
+                type="text"
+                className="form-input"
+                placeholder="Enter city (e.g., Mumbai, London)"
+                value={cityInput}
+                onChange={(e) => setCityInput(e.target.value)}
+              />
+              <button type="submit" className="btn btn-secondary btn-sm">
+                Check City
+              </button>
+            </form>
+
+            <form onSubmit={handleManualClimate} style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+              <select
+                className="form-select"
+                value={manualClimate}
+                onChange={(e) => setManualClimate(e.target.value)}
+                aria-label="Manual climate selector"
+              >
+                <option value="">Or select climate manually…</option>
+                <option value="sunny">Sunny / High UV</option>
+                <option value="humid">Rainy / Humid</option>
+                <option value="cold">Cold / Dry</option>
+                <option value="mild">Mild / Balanced</option>
+              </select>
+              <button type="submit" className="btn btn-secondary btn-sm">
+                Apply
+              </button>
+            </form>
+          </section>
+
+          {/* 4. Quick Product Recommendation */}
+          <section className="card dashboard-card" aria-labelledby="rec-title">
+            <div className="card-header">
+              <div>
+                <h2 id="rec-title" className="card-title">
+                  Quick Product Match
+                </h2>
+                <p className="card-subtitle">
+                  Deterministic formulation matching from our 132-product catalog.
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleProductMatchSubmit} style={{ display: 'grid', gap: '0.6rem' }}>
+              <select
+                className="form-select"
+                value={productForm.skin_type}
+                onChange={(e) => setProductForm({ ...productForm, skin_type: e.target.value })}
+                aria-label="Skin Type"
+              >
+                <option value="">Select Skin Type</option>
+                {SKIN_TYPES.filter((s) => s !== 'Not Sure').map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="form-select"
+                value={productForm.concern}
+                onChange={(e) => setProductForm({ ...productForm, concern: e.target.value })}
+                aria-label="Skin Concern"
+              >
+                <option value="">Select Skin Concern</option>
+                {SKIN_CONCERNS.filter((c) => c !== 'Not Sure').map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              {productError && <p className="form-error">{productError}</p>}
+              <button type="submit" className="btn btn-primary btn-sm">
+                Find Matches
+              </button>
+              {(productForm.skin_type || productForm.concern) && (
+                <Link
+                  to="/products"
+                  state={{ skinType: productForm.skin_type, concern: productForm.concern }}
+                  className="btn btn-secondary btn-sm"
+                  style={{ textAlign: 'center' }}
+                >
+                  Open Full Catalog &amp; Ingredient Details
+                </Link>
+              )}
+            </form>
+
+            {productMatches.length > 0 && (
+              <ul className="routine-list" style={{ marginTop: '0.75rem' }}>
+                {productMatches.map(({ product, score }) => (
+                  <li key={product.product_id} className="routine-item">
+                    <div>
+                      <strong>{product.product_name}</strong> ({score}% match)
+                      <div style={{ fontSize: '0.82rem' }}>{product.how_to_use}</div>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => handleAddProductToRoutine(product)}
+                    >
+                      + Routine
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        {/* 5. Screening History & Confidence Trends */}
+        <section className="card" style={{ marginTop: '1.5rem' }} aria-labelledby="history-title">
+          <div className="card-header">
+            <div>
+              <h2 id="history-title" className="card-title">
+                Screening History
+              </h2>
+              <p className="card-subtitle">
+                Your persisted skin screening records. Model confidence indicates algorithmic certainty, not medical improvement.
+              </p>
+            </div>
+            <select
+              className="form-select"
+              style={{ width: 'auto' }}
+              value={historyFilter}
+              onChange={(e) => setHistoryFilter(e.target.value)}
+              aria-label="Filter screening history by skin type"
+            >
+              <option value="ALL">All Skin Types</option>
+              {SKIN_TYPES.filter((s) => s !== 'Not Sure').map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
           </div>
 
-          <aside className="dashboard-side">
-            {/* Routine */}
-            <section className="card dashboard-card" aria-labelledby="routine-title">
-              <div className="card-header">
-                <div>
-                  <h2 id="routine-title" className="card-title">
-                    Your Routine
-                  </h2>
-                  <p className="card-subtitle">
-                    {totalSteps ? `${completedSteps} of ${totalSteps} steps complete` : 'Your daily checklist'}
-                  </p>
-                </div>
-                <span className="card-icon" aria-hidden="true">
-                  <Icon name="checkCircle" size={22} />
-                </span>
-              </div>
+          {confidenceChartData && (
+            <div style={{ maxHeight: '220px', marginBottom: '1rem' }}>
+              <Line
+                data={confidenceChartData}
+                options={{
+                  responsive: true,
+                  maintainAspectRatio: false,
+                  scales: { y: { min: 0, max: 100 } },
+                }}
+              />
+            </div>
+          )}
 
-              {dashboardLoading ? (
-                <div className="loading-state" role="status">
-                  <span className="spinner" aria-hidden="true" /> Loading routine…
-                </div>
-              ) : routineChecklist.length === 0 ? (
-                <div className="empty-state">
-                  <span className="empty-state-icon" aria-hidden="true">
-                    <Icon name="bottle" size={20} />
-                  </span>
-                  <span>
-                    <strong>No routine yet.</strong> Complete your first skin analysis to build your
-                    daily routine.
-                  </span>
-                </div>
-              ) : (
-                <>
-                  <div
-                    className="routine-progress"
-                    role="progressbar"
-                    aria-valuenow={routineProgress}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-label="Routine completion"
-                  >
-                    <span style={{ width: `${routineProgress}%` }} />
-                  </div>
-                  <ul className="checklist">
-                    {routineChecklist.map((item, index) => (
-                      <li
-                        key={index}
-                        className={`checklist-item${item.done ? ' is-done' : ''}`}
-                      >
-                        <label className="checkbox-field">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(item.done)}
-                            onChange={() => toggleChecklist(index)}
-                          />
-                          <span>{item.step}</span>
-                        </label>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </section>
-
-            {/* Weather */}
-            <section className="card dashboard-card" aria-labelledby="weather-title">
-              <div className="card-header">
-                <div>
-                  <h2 id="weather-title" className="card-title">
-                    Weather &amp; Skin
-                  </h2>
-                  <p className="card-subtitle">Climate-aware care for today.</p>
-                </div>
-                <span className="card-icon card-icon--pink" aria-hidden="true">
-                  <Icon name="cloudSun" size={22} />
-                </span>
-              </div>
-
-              {weatherLoading ? (
-                <div className="loading-state" role="status">
-                  <span className="spinner" aria-hidden="true" /> Checking your local weather…
-                </div>
-              ) : (
-                <>
-                  <p className="weather-tip">{weatherTip || 'Select a climate below to get a tip.'}</p>
-                  {weatherProducts.length > 0 && (
-                    <div className="weather-products">
-                      <h3 className="mini-heading">Weather-based products</h3>
-                      <ul>
-                        {weatherProducts.map((product, i) => (
-                          <li key={i}>{product}</li>
-                        ))}
-                      </ul>
+          {filteredHistory.length === 0 ? (
+            <p className="empty-text">
+              No screening records found. Run an AI Skin Screening above or on the AI Consultation page to record real history.
+            </p>
+          ) : (
+            <ul className="routine-list">
+              {filteredHistory.map((item, idx) => (
+                <li key={item._id || idx} className="routine-item">
+                  <div>
+                    <strong>{item.result || 'Skin Screening'}</strong>
+                    <div style={{ fontSize: '0.85rem' }}>
+                      {item.date ? new Date(item.date).toLocaleString() : 'Recent'}
+                      {item.skinType && ` · Skin Type: ${item.skinType}`}
+                      {typeof item.confidence === 'number' && ` · Model Confidence: ${item.confidence}%`}
                     </div>
-                  )}
-                </>
-              )}
-
-              <form onSubmit={handleManualClimate} className="climate-form" noValidate>
-                <div className="form-field">
-                  <label className="form-label" htmlFor="manual-climate">
-                    Choose climate manually
-                  </label>
-                  <div className="climate-controls">
-                    <select
-                      id="manual-climate"
-                      className="form-select"
-                      value={manualClimate}
-                      onChange={(e) => {
-                        setManualClimate(e.target.value);
-                        if (climateError) setClimateError('');
-                      }}
-                      required
-                    >
-                      <option value="">Select climate</option>
-                      <option value="sunny">Sunny</option>
-                      <option value="rainy">Rainy</option>
-                      <option value="humid">Humid</option>
-                      <option value="cold">Cold</option>
-                      <option value="mild">Mild</option>
-                    </select>
-                    <button type="submit" className="btn btn-secondary btn-sm">
-                      Apply
-                    </button>
                   </div>
-                  {climateError && (
-                    <p className="form-error" role="alert">
-                      {climateError}
-                    </p>
-                  )}
-                </div>
-              </form>
-            </section>
-
-            {/* History */}
-            <section className="card dashboard-card" aria-labelledby="history-title">
-              <div className="card-header">
-                <div>
-                  <h2 id="history-title" className="card-title">
-                    AI Analysis History
-                  </h2>
-                  <p className="card-subtitle">Your saved insights over time.</p>
-                </div>
-                <span className="card-icon" aria-hidden="true">
-                  <Icon name="history" size={22} />
-                </span>
-              </div>
-
-              {dashboardLoading ? (
-                <div className="loading-state" role="status">
-                  <span className="spinner" aria-hidden="true" /> Loading history…
-                </div>
-              ) : analysisHistory.length === 0 ? (
-                <div className="empty-state">
-                  <span className="empty-state-icon" aria-hidden="true">
-                    <Icon name="sparkle" size={20} />
-                  </span>
-                  <span>
-                    <strong>No analyses yet.</strong> Upload a photo above to start your history.
-                  </span>
-                </div>
-              ) : (
-                <ul className="history-list">
-                  {analysisHistory.map((entry, index) => (
-                    <li key={index} className="history-item">
-                      <span className="history-dot" aria-hidden="true" />
-                      <div>
-                        <p className="history-concern">{entry.skinIssues || 'Skin concern'}</p>
-                        <p className="history-result">{entry.result || 'No result recorded'}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-
-            {/* Account */}
-            <section className="card dashboard-card" aria-labelledby="account-title">
-              <div className="card-header">
-                <div>
-                  <h2 id="account-title" className="card-title">
-                    Account Settings
-                  </h2>
-                  <p className="card-subtitle">Manage your profile and password.</p>
-                </div>
-                <span className="card-icon" aria-hidden="true">
-                  <Icon name="settings" size={22} />
-                </span>
-              </div>
-              <button
-                type="button"
-                className="btn btn-secondary btn-block"
-                onClick={() => navigate('/profile')}
-              >
-                Go to Profile &amp; Settings
-              </button>
-            </section>
-          </aside>
-        </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
 
       <Modal
         isOpen={isPreviewOpen}
         onClose={() => setIsPreviewOpen(false)}
-        title="Uploaded image preview"
+        title="Skin Photo Preview"
       >
         {preview && (
-          <img className="modal-preview-image" src={preview} alt="Uploaded skin photo enlarged preview" />
+          <img
+            src={preview}
+            alt="Full skin upload preview"
+            style={{ width: '100%', maxHeight: '70vh', objectFit: 'contain', borderRadius: '10px' }}
+          />
         )}
       </Modal>
     </div>

@@ -1,13 +1,14 @@
 const fs = require('fs');
 const express = require('express');
+const auth = require('../middleware/auth');
 const { upload, hasValidImageMagicBytes } = require('../middleware/upload');
 const { runSkinAnalysis, VALID_ANALYSIS_TYPES } = require('../services/ai/orchestrator');
 const { generateExplanation } = require('../services/ai/llmService');
 
 const router = express.Router();
 
-// POST /api/ai/analyze-skin
-router.post('/analyze-skin', upload.single('image'), async (req, res) => {
+// POST /api/ai/analyze-skin (Protected)
+router.post('/analyze-skin', auth, upload.single('image'), async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ message: 'Image file is required (JPEG, PNG, or WebP, max 5 MB)' });
   }
@@ -54,8 +55,8 @@ router.post('/analyze-skin', upload.single('image'), async (req, res) => {
   }
 });
 
-// POST /api/ai/explain-results
-router.post('/explain-results', async (req, res) => {
+// POST /api/ai/explain-results (Protected)
+router.post('/explain-results', auth, async (req, res) => {
   try {
     const explanation = await generateExplanation(req.body || {});
     return res.json({

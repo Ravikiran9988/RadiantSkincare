@@ -10,6 +10,8 @@ const everydayEssentials = [
     routine: 'AM | PM',
     tips: 'Avoid washing your face with hot water, as it can be stripping.',
     safety_notes: 'For external use only. Discontinue use if significant irritation occurs.',
+    skin_types: ['Normal', 'Dry', 'Combination', 'Sensitive', 'Oily'],
+    concerns: ['Sensitivity', 'Dryness', 'Barrier Support'],
     beginner_friendly: true
   },
   {
@@ -23,6 +25,8 @@ const everydayEssentials = [
     routine: 'AM | PM',
     tips: 'Pat your face dry with a clean towel instead of rubbing.',
     safety_notes: 'For external use only. Avoid direct contact with eyes.',
+    skin_types: ['Dry', 'Normal', 'Sensitive', 'Combination'],
+    concerns: ['Dryness', 'Dehydration', 'Barrier Support'],
     beginner_friendly: true
   },
   {
@@ -36,6 +40,8 @@ const everydayEssentials = [
     routine: 'AM | PM',
     tips: 'Applying hydrating serums to slightly damp skin can help lock in moisture.',
     safety_notes: 'For external use only.',
+    skin_types: ['Dry', 'Normal', 'Combination', 'Sensitive', 'Oily'],
+    concerns: ['Dehydration', 'Dryness', 'Dullness'],
     beginner_friendly: true
   },
   {
@@ -49,6 +55,8 @@ const everydayEssentials = [
     routine: 'AM | PM',
     tips: 'A little goes a long way. Start with a pea-sized amount and add more if needed.',
     safety_notes: 'For external use only.',
+    skin_types: ['Oily', 'Combination', 'Normal'],
+    concerns: ['Oiliness', 'Dehydration'],
     beginner_friendly: true
   },
   {
@@ -62,6 +70,8 @@ const everydayEssentials = [
     routine: 'AM | PM',
     tips: 'Particularly useful during colder months or in dry climates.',
     safety_notes: 'For external use only.',
+    skin_types: ['Dry', 'Sensitive', 'Normal', 'Combination'],
+    concerns: ['Barrier Support', 'Dryness', 'Redness', 'Sensitivity'],
     beginner_friendly: true
   },
   {
@@ -75,6 +85,8 @@ const everydayEssentials = [
     routine: 'AM',
     tips: 'Do not forget to apply sunscreen to your neck and the tops of your ears.',
     safety_notes: 'For external use only. Avoid contact with eyes. Consult a doctor for use on children under 6 months of age.',
+    skin_types: ['Normal', 'Oily', 'Dry', 'Combination', 'Sensitive'],
+    concerns: ['Signs of Aging', 'Dark Spots', 'Dullness', 'Redness'],
     beginner_friendly: true
   },
   {
@@ -88,6 +100,8 @@ const everydayEssentials = [
     routine: 'AM | PM',
     tips: 'Can be layered multiple times if your skin feels particularly dry.',
     safety_notes: 'For external use only.',
+    skin_types: ['Dry', 'Normal', 'Combination', 'Sensitive'],
+    concerns: ['Dehydration', 'Dryness', 'Sensitivity'],
     beginner_friendly: true
   },
   {
@@ -101,6 +115,8 @@ const everydayEssentials = [
     routine: 'AM | PM',
     tips: 'Keep one in your bag or by your bed for easy reapplication.',
     safety_notes: 'For external use only.',
+    skin_types: ['Normal', 'Dry', 'Sensitive', 'Combination', 'Oily'],
+    concerns: ['Dryness', 'Barrier Support'],
     beginner_friendly: true
   }
 ];

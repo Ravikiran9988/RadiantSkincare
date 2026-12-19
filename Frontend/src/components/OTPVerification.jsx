@@ -1,24 +1,25 @@
 import React, { useState } from "react";
-import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
+import { Icon } from "./GlowIcon.jsx";
+import { resendOtp, verifyOtp } from "../services/api.js";
 
 const OTPVerification = ({ email }) => {
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
   const navigate = useNavigate();
 
   const handleVerify = async (e) => {
     e.preventDefault();
     setError("");
+    setInfo("");
     setSubmitting(true);
 
     try {
-      const res = await axios.post("http://localhost:5000/api/verify-otp", {
-        email,
-        otp,
-      });
-
+      const res = await verifyOtp({ email, otp });
+      sessionStorage.removeItem("pendingVerifyEmail");
       navigate("/login", {
         state: { message: res.data.message || "Email verified! You can log in now." },
       });
@@ -27,6 +28,20 @@ const OTPVerification = ({ email }) => {
       setError(err.response?.data?.message || "Invalid OTP. Please try again.");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleResend = async () => {
+    setError("");
+    setInfo("");
+    setResending(true);
+    try {
+      const res = await resendOtp(email);
+      setInfo(res.data?.message || "A new verification code has been sent.");
+    } catch (err) {
+      setError(err.response?.data?.message || "Could not resend OTP.");
+    } finally {
+      setResending(false);
     }
   };
 
@@ -39,6 +54,15 @@ const OTPVerification = ({ email }) => {
             Enter the 6-digit code sent to <strong>{email}</strong>
           </p>
         </div>
+
+        {info && (
+          <div className="alert alert-success" role="status">
+            <span className="alert-icon" aria-hidden="true">
+              <Icon name="checkCircle" size={17} />
+            </span>
+            <span>{info}</span>
+          </div>
+        )}
 
         {error && (
           <div className="alert alert-error" role="alert">
@@ -83,6 +107,16 @@ const OTPVerification = ({ email }) => {
         </form>
 
         <div className="auth-footer">
+          <p>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleResend}
+              disabled={resending}
+            >
+              {resending ? "Sending…" : "Resend OTP"}
+            </button>
+          </p>
           <p>
             Wrong email address? <Link to="/register">Register again</Link>
           </p>

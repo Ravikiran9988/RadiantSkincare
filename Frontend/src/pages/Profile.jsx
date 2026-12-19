@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import { changePassword as changePasswordApi, getCurrentUser, updateProfile as updateProfileApi } from '../services/api.js';
 import './Profile.css';
 
 function Profile() {
@@ -22,24 +23,13 @@ function Profile() {
       }
 
       try {
-        const res = await fetch('http://localhost:5000/api/user/me', {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
+        const { data } = await getCurrentUser();
+        setProfile({
+          username: data.username || '',
+          email: data.email || '',
         });
-
-        const data = await res.json();
-        if (res.ok) {
-          setProfile({
-            username: data.username || '',
-            email: data.email || '',
-          });
-        } else {
-          toast.error(data.message || 'Failed to fetch profile');
-        }
       } catch (err) {
-        console.error('Fetch error:', err.message);
-        toast.error('Error fetching profile');
+        toast.error(err.response?.data?.message || 'Failed to fetch profile');
       } finally {
         setLoadingProfile(false);
       }
@@ -65,25 +55,12 @@ function Profile() {
 
     setSavingProfile(true);
     try {
-      const res = await fetch('http://localhost:5000/api/user/update-profile', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(profile),
-      });
-
-      const data = await res.json();
-      if (res.ok) {
-        toast.success(data.message || 'Profile updated successfully');
-        window.dispatchEvent(new Event('profileUpdated'));
-      } else {
-        toast.error(data.message || 'Profile update failed');
-      }
+      const { data } = await updateProfileApi(profile);
+      toast.success(data.message || 'Profile updated successfully');
+      localStorage.setItem('username', data.username || profile.username);
+      window.dispatchEvent(new Event('profileUpdated'));
     } catch (err) {
-      console.error('Update error:', err.message);
-      toast.error('Error updating profile');
+      toast.error(err.response?.data?.message || 'Profile update failed');
     } finally {
       setSavingProfile(false);
     }
@@ -98,25 +75,11 @@ function Profile() {
 
     setSavingPassword(true);
     try {
-      const res = await fetch('http://localhost:5000/api/user/change-password', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(passwords),
-      });
-
-      const data = await res.json();
-      if (res.ok) {
-        toast.success(data.message || 'Password changed successfully');
-        setPasswords({ currentPassword: '', newPassword: '' });
-      } else {
-        toast.error(data.message || 'Password change failed');
-      }
+      const { data } = await changePasswordApi(passwords);
+      toast.success(data.message || 'Password changed successfully');
+      setPasswords({ currentPassword: '', newPassword: '' });
     } catch (err) {
-      console.error('Password error:', err.message);
-      toast.error('Error changing password');
+      toast.error(err.response?.data?.message || 'Password change failed');
     } finally {
       setSavingPassword(false);
     }

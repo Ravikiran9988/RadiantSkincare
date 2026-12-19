@@ -4,7 +4,7 @@ import OTPVerification from "../components/OTPVerification";
 
 const VerifyOTP = () => {
   const location = useLocation();
-  const { email } = location.state || {};
+  const email = location.state?.email || sessionStorage.getItem("pendingVerifyEmail") || "";
 
   if (!email) {
     return (
