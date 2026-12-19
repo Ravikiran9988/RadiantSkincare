@@ -142,7 +142,8 @@
 
 ## 11. Admin RBAC & Audit Foundation (Task 08A)
 
-- **`User1` additive fields:** `adminPermissions: [String]` (validated strictly against `ADMIN_PERMISSIONS`), `suspendedAt: Date`, `suspensionReason: String`, `lastLoginAt: Date`, compound index `{ role: 1, isSuspended: 1, createdAt: -1 }`.
+- **`User1` additive fields:** `adminPermissions: [String]` (validated strictly against `ADMIN_PERMISSIONS`), `adminPermissionsConfigured: Boolean` (default `false`, distinguishes an explicitly configured empty permission set from an unconfigured legacy Admin), `suspendedAt: Date`, `suspensionReason: String`, `lastLoginAt: Date`, compound index `{ role: 1, isSuspended: 1, createdAt: -1 }`.
+- **Permission semantics:** New Admins and any Admin whose permissions are explicitly edited set `adminPermissionsConfigured: true`. An explicitly empty `adminPermissions: []` grants no Admin permissions. Only legacy Admins whose permission set has never been explicitly configured retain the backwards-compatible default permission set.
 - **`AuditLog` (`Backend/models/AuditLog.js`, collection: `auditlogs`):** `eventType`, `actorId`, `actorRole`, `targetUserId`, `targetResourceType`, `targetResourceId`, `result` (`success`/`denied`/`failed`), `reason`, sanitized `metadata`, optional unique sparse `idempotencyKey`. Indexed on `{ createdAt: -1 }` and `{ eventType: 1, createdAt: -1 }`.
 
 ## 12. CMS Versioning & Platform Settings (Task 08B)
