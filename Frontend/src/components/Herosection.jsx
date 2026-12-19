@@ -292,7 +292,7 @@ const HeroSection = () => {
                 </li>
                 <li>
                   <Icon name="check" size={12} className="split-list-icon" />
-                  <span>A handy copy-ready summary for your records</span>
+                  <span>A clear summary of observations and assessment limitations</span>
                 </li>
                 <li>
                   <Icon name="check" size={12} className="split-list-icon" />
