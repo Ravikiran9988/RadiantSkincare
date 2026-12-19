@@ -436,10 +436,13 @@ test('Task 05: Product comparison & budget-aware alternatives honesty', async (t
 });
 
 test('Task 05: API routes, optionalAuth, saved-item CRUD & cross-user isolation', async () => {
-  const userA = { _id: new mongoose.Types.ObjectId(), role: 'user', tokenVersion: 0, preferences: {} };
-  const userB = { _id: new mongoose.Types.ObjectId(), role: 'user', tokenVersion: 0, preferences: {} };
+  const userA = { _id: new mongoose.Types.ObjectId(), role: 'user', tokenVersion: 0, isVerified: true, isSuspended: false, preferences: {} };
+  const userB = { _id: new mongoose.Types.ObjectId(), role: 'user', tokenVersion: 0, isVerified: true, isSuspended: false, preferences: {} };
   const tokenA = signToken(userA);
   const tokenB = signToken(userB);
+
+  const origReadyDesc = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
+  Object.defineProperty(mongoose.connection, 'readyState', { value: 1, configurable: true });
 
   const savedProductsStore = [];
   const savedAnalysesStore = [];
@@ -639,7 +642,9 @@ test('Task 05: API routes, optionalAuth, saved-item CRUD & cross-user isolation'
       200
     );
   } finally {
+    server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));
+    if (origReadyDesc) Object.defineProperty(mongoose.connection, 'readyState', origReadyDesc);
     User.findById = originals.userFindById;
     SkinProfile.findOne = originals.skinFindOne;
     HairProfile.findOne = originals.hairFindOne;
