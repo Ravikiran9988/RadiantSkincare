@@ -1,6 +1,6 @@
 # API Endpoint Reference
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (All 61 mounted routes in `Backend/`)
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (All 120 `router.*` handlers + 3 root/health routes in `Backend/`)
 
 ## Root & Health (`Backend/server.js`)
 
@@ -118,6 +118,57 @@
 | Method | Path | Auth | Notes |
 |---|---|---|---|
 | `GET` | `/api/haircare-plan/education` | `auth` | 15 beginner modules, usage defaults, allowed categories/activities/weekdays |
+
+## Product Intelligence (`Backend/routes/productIntelligence.js` — Task 05)
+
+> 19 routes mounted at `/api/product-intelligence`. Public/guest routes use `optionalAuth` (guest passes when no `Authorization` header; invalid/expired Bearer token returns `401`). Saved-item routes require strict `auth` and scope exclusively to `req.user.id`.
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| `GET` | `/api/product-intelligence/metadata` | Public | Categories (10 skincare, 9 haircare), 52 ingredient count, suitability/compatibility levels, 22 rules, catalog summary |
+| `GET` | `/api/product-intelligence/products` | `optionalAuth` | Search/filter/sort/paginate unified catalog (`140` non-branded `formulation_reference` records; `profileSuitability` when signed in) |
+| `GET` | `/api/product-intelligence/products/:productId` | `optionalAuth` | Detail view + ingredient analysis + internal pairing check + optional profile suitability |
+| `GET` | `/api/product-intelligence/products/:productId/alternatives` | `optionalAuth` | Category/formulation alternatives (strict matching-currency price delta only when verified prices exist) |
+| `GET` | `/api/product-intelligence/ingredients` | Public | Search/filter curated `52`-ingredient knowledge base |
+| `GET` | `/api/product-intelligence/ingredients/:ingredientId` | Public | Single ingredient record with `evidenceLevel`, `sourceReference`, `lastReviewedAt` |
+| `POST` | `/api/product-intelligence/ingredients/analyze` | `optionalAuth` | Normalize & classify pasted list (`recognized` / `ambiguous` / `unknown`, `safetyScore: null`, exclusion alerts) |
+| `GET` | `/api/product-intelligence/compatibility-rules` | Public | Data-driven 22-rule compatibility library |
+| `POST` | `/api/product-intelligence/ingredients/compatibility` | `optionalAuth` | Pairwise evaluation for 2–12 ingredients (non-medical, sensitivity-aware) |
+| `POST` | `/api/product-intelligence/compare` | `optionalAuth` | Side-by-side comparison for 2–4 products (missing ≠ 0, unit-price only when currency+sizeUnit match, `overallWinner: null`) |
+| `GET` | `/api/product-intelligence/saved-products` | `auth` | List user's saved products (annotates unavailable items gracefully) |
+| `POST` | `/api/product-intelligence/saved-products` | `auth` | Save/update note for product (`req.user.id` only) |
+| `DELETE` | `/api/product-intelligence/saved-products/:productId` | `auth` | Remove user's saved product (`404` if missing/other user) |
+| `GET` | `/api/product-intelligence/saved-analyses` | `auth` | List user's saved ingredient analyses |
+| `POST` | `/api/product-intelligence/saved-analyses` | `auth` | Re-run & persist analysis snapshot (`req.user.id` only) |
+| `DELETE` | `/api/product-intelligence/saved-analyses/:id` | `auth` | Delete user's saved analysis (`400` invalid ObjectId, `404` other user) |
+| `GET` | `/api/product-intelligence/saved-comparisons` | `auth` | List user's saved comparisons |
+| `POST` | `/api/product-intelligence/saved-comparisons` | `auth` | Persist 2–4 product comparison (`req.user.id` only) |
+| `DELETE` | `/api/product-intelligence/saved-comparisons/:id` | `auth` | Delete user's saved comparison (`400` invalid ObjectId, `404` other user) |
+
+## Routine & Product Management Hub (`Backend/routes/routineManagement.js` — Task 06)
+
+> 28 routes mounted at `/api/routine-hub`. Every route requires `auth` and enforces strict `req.user.id` ownership. Legacy `/api/routine` remains untouched.
+
+| Group | Routes | Notes |
+|---|---|---|
+| Plan Drafts | `GET /drafts/skincare`, `GET /drafts/haircare` | Consumes `skincare-plan-to-routine-v1` & `haircare-plan-to-routine-v1` contracts (review before activating) |
+| Routines Builder | `GET /routines`, `POST /routines`, `GET /routines/:id`, `PUT /routines/:id`, `PATCH /routines/:id/status`, `POST /routines/:id/duplicate`, `DELETE /routines/:id` | Full CRUD, active/paused/archived status, outdated source-plan flag, Task 05 compatibility check reuse |
+| Today / Calendar / Logs | `GET /today`, `GET /calendar`, `POST /logs`, `DELETE /logs`, `GET /history` | User IANA timezone, idempotent `{ userId, routineId, stepId, dateKey }` completion/skip upsert, 7d/30d history |
+| Personal Shelf & Expiry | `GET /shelf`, `GET /shelf/expiry-overview`, `POST /shelf`, `PUT /shelf/:id`, `DELETE /shelf/:id` | Catalog-linked or private custom products; separate printed expiry & estimated PAO |
+| Patch Tests | `GET /patch-tests`, `POST /patch-tests`, `PUT /patch-tests/:id`, `DELETE /patch-tests/:id` | Statuses, observations, reaction flag, non-medical safety guidance |
+| Reminders & Notifications | `GET /reminders/preferences`, `PUT /reminders/preferences`, `POST /notifications/sync`, `GET /notifications`, `PATCH /notifications/:id` | IANA timezone validation, global pause, expiry lead days, idempotent `dedupeKey` in-app alerts, read/snooze/dismiss |
+
+## Beauty Journal, Check-ins & Progress Insights (`Backend/routes/journalHub.js` — Task 07A)
+
+> 15 routes mounted at `/api/journal-hub`. Every route requires `auth` and enforces strict `req.user.id` ownership.
+
+| Group | Routes | Notes |
+|---|---|---|
+| Journal Entries | `GET /entries`, `POST /entries`, `PUT /entries/:id`, `DELETE /entries/:id` | Text-based private journal (search/type/tag/date filters); photo journaling deferred pending secure object storage |
+| Daily Check-ins | `GET /check-ins`, `POST /check-ins`, `DELETE /check-ins/:id` | Upsert unique per `{ userId, type, dateKey }`; subjective observations only |
+| Personal Goals | `GET /goals`, `POST /goals`, `PUT /goals/:id`, `DELETE /goals/:id` | Flexible skincare/haircare/custom goals with status history |
+| Product Experiences | `GET /product-experiences`, `POST /product-experiences`, `DELETE /product-experiences/:id` | Private personal notes (never public reviews/ratings) |
+| Progress Insights | `GET /insights?days=7\|14\|30\|90` | Descriptive summaries from actual saved records across Tasks 02–07A (`insufficientData` when empty) |
 | `GET` | `/api/haircare-plan` | `auth` | Saved plan (or unsaved preview), `isOutdated`, `outdatedReasons`, `profileOverview` |
 | `POST` | `/api/haircare-plan/generate` | `auth` | Generates (and optionally saves w/ `save: true`) with version history |
 | `PUT` | `/api/haircare-plan` | `auth` | Saves customized wash-day, between-wash & weekly plan (enforces rules) |

@@ -91,5 +91,41 @@
 | `seasonalGuidance` | `Mixed` | Live weather (`updatedAt`), manual selection, or honest general fallback |
 | `warnings` / `notices` / `history` | `[String]` / `[Object]` | `history` capped at 10 prior snapshots |
 
-## 7. `Routine`, `UserSubmission`, `DashboardData`
-Unchanged by Tasks 01–04B (see [`DATABASE_ARCHITECTURE.md`](./DATABASE_ARCHITECTURE.md) and [`DATABASE_AUDIT.md`](../09-Audit-Reports/DATABASE_AUDIT.md)).
+## 7. Product Intelligence Collections (Task 05)
+
+> Future-admin-ready Mongoose schemas (`verificationStatus` defaults to `formulation_reference` / `unverified`; zero fake retail entries seeded). All saved-item models enforce strict `userId` (`req.user.id`) ownership.
+
+| Model / File | Collection | Key Fields / Indexes |
+|---|---|---|
+| `CatalogProduct` (`Backend/models/CatalogProduct.js`) | `catalogproducts` | `productId` (unique), `domain` (`skincare`/`haircare`), `category`, `skinTypes[]`/`hairTypes[]`/`porosities[]`/`scalpTypes[]`, optional verified `brand`, `price`, `currency`, `officialUrl`, `verificationStatus`, text index |
+| `IngredientRecord` (`Backend/models/IngredientRecord.js`) | `ingredientrecords` | `id` (unique), `name`, `aliases[]`, `category`, `domain`, `evidenceLevel`, `sourceReference`, `lastReviewedAt` |
+| `SavedProductItem` (`Backend/models/SavedProductItem.js`) | `savedproductitems` | Unique compound index `{ userId, productId }`, `domain`, `note` (max 300) |
+| `SavedIngredientAnalysis` (`Backend/models/SavedIngredientAnalysis.js`) | `savedingredientanalyses` | `userId`, `label`, `domain`, `rawIngredientList` (max 5000), `analysisSnapshot` |
+| `SavedProductComparison` (`Backend/models/SavedProductComparison.js`) | `savedproductcomparisons` | `userId`, `label`, `productIds[]` (validated 2–4), `domain` |
+
+## 8. Routine & Product Management Collections (Task 06)
+
+> All collections enforce strict `userId` (`req.user.id`) ownership and clean indexes. Legacy `Routine` model remains untouched.
+
+| Model / File | Collection | Key Fields / Indexes |
+|---|---|---|
+| `TrackedRoutine` (`Backend/models/TrackedRoutine.js`) | `trackedroutines` | `userId`, `name`, `type` (`skincare`/`haircare`/`custom`), `status` (`active`/`paused`/`archived`), `scheduledDays[]`, `timeOfDay`, `preferredTime`, `steps[]`, `sourcePlanType`/`Id`/`Version`/`ContractVersion` |
+| `RoutineLog` (`Backend/models/RoutineLog.js`) | `routinelogs` | Unique compound `{ userId, routineId, stepId, dateKey }`, `status` (`completed`/`skipped`), `reason`, `note`, `timezone`, `completedAt` |
+| `ShelfProduct` (`Backend/models/ShelfProduct.js`) | `shelfproducts` | `userId`, `sourceType` (`catalog`/`custom`), `catalogProductId`, `name`, `brand`, `domain`, `openedDate`, `expiryDate`, `paoMonths`, `status` |
+| `PatchTestRecord` (`Backend/models/PatchTestRecord.js`) | `patchtestrecords` | `userId`, `shelfItemId`, `productName`, `status`, `startedAt`, `followUpAt`, `instructions`, `observations[]`, `decision` |
+| `ReminderPreference` (`Backend/models/ReminderPreference.js`) | `reminderpreferences` | Unique `userId`, `timezone` (IANA), `globalPaused`, `expiryLeadDays`, `emailEnabled`, `categorySettings`, `rules[]` |
+| `InAppNotification` (`Backend/models/InAppNotification.js`) | `inappnotifications` | Unique `{ userId, dedupeKey }`, `category`, `title`, `message`, `status`, `snoozedUntil`, TTL `expiresAt` (90 days) |
+
+## 9. Beauty Journal, Check-ins, Goals & Experiences (Task 07A)
+
+> Private per-user collections enforcing strict `userId` (`req.user.id`) ownership.
+
+| Model / File | Collection | Key Fields / Indexes |
+|---|---|---|
+| `BeautyJournalEntry` (`Backend/models/BeautyJournalEntry.js`) | `beautyjournalentries` | `userId`, `title`, `entryType`, `entryDate`, `skinObservations`, `hairObservations`, `notes`, `mood`, `tags[]`, `productNames[]`, optional refs |
+| `DailyCheckIn` (`Backend/models/DailyCheckIn.js`) | `dailycheckins` | Unique `{ userId, type, dateKey }`, subjective skincare/haircare levels & notes |
+| `PersonalGoal` (`Backend/models/PersonalGoal.js`) | `personalgoals` | `userId`, `title`, `category`, `status`, `startDate`, `targetDate`, `targetFrequency`, `history[]` |
+| `ProductExperience` (`Backend/models/ProductExperience.js`) | `productexperiences` | `userId`, `productName`, `domain`, `startedDate`, `stoppedDate`, `perceivedSuitability`, `discomfortReported`, `discontinued`, `notes` |
+
+## 10. `Routine`, `UserSubmission`, `DashboardData`
+Unchanged by Tasks 01–07A (see [`DATABASE_ARCHITECTURE.md`](./DATABASE_ARCHITECTURE.md) and [`DATABASE_AUDIT.md`](../09-Audit-Reports/DATABASE_AUDIT.md)).

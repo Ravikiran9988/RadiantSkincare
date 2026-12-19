@@ -1,156 +1,296 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { BrandSparkle, Icon } from './GlowIcon.jsx';
 import { clearAuthSession, getCurrentUser, logout as logoutApi } from '../services/api.js';
+import {
+  getCachedNavUser,
+  getDisplayName,
+  getInitials,
+  getSafeAvatarUrl,
+  getTokenExpiryMs,
+  hasValidAuthSession,
+  isTokenExpired,
+} from '../utils/navbarUi.js';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [user, setUser] = useState(() => {
-    const token = localStorage.getItem('token');
-    const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
-    const username = localStorage.getItem('username');
-    return token && isLoggedIn && username ? { username } : null;
-  });
-  const userMenuRef = useRef(null);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState('');
+  const [user, setUser] = useState(() => getCachedNavUser(localStorage));
+
+  const headerRef = useRef(null);
+  const menuToggleRef = useRef(null);
+  const accountRef = useRef(null);
+  const accountTriggerRef = useRef(null);
+  const accountMenuRef = useRef(null);
+  const focusOnOpenRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
 
-  const toggleMenu = () => {
-    setUserMenuOpen(false);
-    setIsOpen((prev) => !prev);
-  };
-  const closeMenus = () => {
-    setIsOpen(false);
-    setUserMenuOpen(false);
-  };
-  const closeMenu = closeMenus;
-
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
+    if (!hasValidAuthSession(localStorage)) return;
     const token = localStorage.getItem('token');
-    if (!token) {
-      setUser(null);
-      return;
-    }
 
     try {
       const { data } = await getCurrentUser();
+      if (localStorage.getItem('token') !== token || !hasValidAuthSession(localStorage)) return;
+
       if (data?.username) {
+        localStorage.setItem('username', data.username);
         setUser(data);
-        return;
-      }
-      setUser(null);
-    } catch (err) {
-      if (err.response?.status === 401 || err.response?.status === 403) {
+      } else {
         setUser(null);
       }
-      // Keep cached display name on transient network errors
+    } catch (err) {
+      if (localStorage.getItem('token') !== token) return;
+      const status = err.response?.status;
+      if (status === 401 || status === 403 || status === 404) {
+        clearAuthSession({ expired: status === 401 });
+        setUser(null);
+        return;
+      }
+      // Keep the cached display name when the network is temporarily unavailable.
+      setUser(getCachedNavUser(localStorage));
     }
-  };
+  }, []);
+
+  const syncAuthState = useCallback(() => {
+    if (!hasValidAuthSession(localStorage)) {
+      const token = localStorage.getItem('token');
+      const hadStaleSession =
+        Boolean(token) || localStorage.getItem('isLoggedIn') === 'true';
+      setUser(null);
+      if (hadStaleSession) {
+        clearAuthSession({ expired: Boolean(token && isTokenExpired(token)) });
+      }
+      return;
+    }
+
+    setUser((previous) => {
+      const cached = getCachedNavUser(localStorage);
+      if (!cached) return null;
+      if (previous && previous.username === cached.username) return previous;
+      return cached;
+    });
+    fetchProfile();
+  }, [fetchProfile]);
 
   useEffect(() => {
-    fetchProfile();
+    syncAuthState();
 
-    const handleStorageChange = () => fetchProfile();
-    window.addEventListener('storage', handleStorageChange);
-    window.addEventListener('profileUpdated', handleStorageChange);
+    const handleAuthChange = () => syncAuthState();
+    window.addEventListener('storage', handleAuthChange);
+    window.addEventListener('profileUpdated', handleAuthChange);
+    window.addEventListener('auth:expired', handleAuthChange);
 
     return () => {
-      window.removeEventListener('storage', handleStorageChange);
-      window.removeEventListener('profileUpdated', handleStorageChange);
+      window.removeEventListener('storage', handleAuthChange);
+      window.removeEventListener('profileUpdated', handleAuthChange);
+      window.removeEventListener('auth:expired', handleAuthChange);
     };
-  }, []);
+  }, [syncAuthState]);
+
+  // Clear an authenticated navbar as soon as the current token expires.
+  useEffect(() => {
+    if (!user) return undefined;
+    const token = localStorage.getItem('token');
+    const expiresAt = getTokenExpiryMs(token);
+    if (expiresAt === null) return undefined;
+
+    const delay = expiresAt - Date.now();
+    if (delay <= 0) {
+      syncAuthState();
+      return undefined;
+    }
+
+    const timer = window.setTimeout(() => {
+      clearAuthSession({ expired: true });
+    }, Math.min(delay, 2147483000));
+
+    return () => window.clearTimeout(timer);
+  }, [user, syncAuthState]);
 
   // Close menus whenever the route changes.
   useEffect(() => {
     setIsOpen(false);
-    setUserMenuOpen(false);
+    setAccountOpen(false);
+    focusOnOpenRef.current = null;
   }, [location.pathname]);
 
-  // Close open menus with Escape.
+  const closeMenus = () => {
+    setIsOpen(false);
+    setAccountOpen(false);
+    focusOnOpenRef.current = null;
+  };
+
+  const handleMenuToggle = () => {
+    setAccountOpen(false);
+    setIsOpen((previous) => !previous);
+  };
+
+  const openAccountMenu = (focusTarget = 'first') => {
+    focusOnOpenRef.current = focusTarget;
+    setAccountOpen(true);
+  };
+
+  const handleAccountToggle = () => {
+    if (accountOpen) {
+      setAccountOpen(false);
+      return;
+    }
+    openAccountMenu('first');
+  };
+
+  const handleAccountTriggerKeyDown = (event) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    event.preventDefault();
+
+    if (!accountOpen) {
+      openAccountMenu(event.key === 'ArrowUp' ? 'last' : 'first');
+      return;
+    }
+
+    const items = Array.from(
+      accountMenuRef.current?.querySelectorAll('[role="menuitem"]:not(:disabled)') || []
+    );
+    if (!items.length) return;
+    (event.key === 'ArrowUp' ? items[items.length - 1] : items[0]).focus();
+  };
+
+  const handleAccountMenuKeyDown = (event) => {
+    const items = Array.from(
+      accountMenuRef.current?.querySelectorAll('[role="menuitem"]:not(:disabled)') || []
+    );
+    if (!items.length) return;
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      setAccountOpen(false);
+      accountTriggerRef.current?.focus();
+      return;
+    }
+
+    if (
+      event.key !== 'ArrowDown' &&
+      event.key !== 'ArrowUp' &&
+      event.key !== 'Home' &&
+      event.key !== 'End'
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    const currentIndex = items.indexOf(document.activeElement);
+    let nextIndex = 0;
+
+    if (event.key === 'End') {
+      nextIndex = items.length - 1;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'ArrowDown') {
+      nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % items.length;
+    } else {
+      nextIndex = currentIndex < 0 ? items.length - 1 : (currentIndex - 1 + items.length) % items.length;
+    }
+
+    items[nextIndex].focus();
+  };
+
+  const handleAccountBlur = (event) => {
+    if (!accountOpen) return;
+    if (!accountRef.current?.contains(event.relatedTarget)) {
+      setAccountOpen(false);
+    }
+  };
+
   useEffect(() => {
-    if (!isOpen && !userMenuOpen) return undefined;
+    if (!accountOpen) return undefined;
+    const target = focusOnOpenRef.current;
+    focusOnOpenRef.current = null;
+    if (!target) return undefined;
+
+    const items = Array.from(
+      accountMenuRef.current?.querySelectorAll('[role="menuitem"]:not(:disabled)') || []
+    );
+    if (!items.length) return undefined;
+    (target === 'last' ? items[items.length - 1] : items[0]).focus();
+    return undefined;
+  }, [accountOpen]);
+
+  // Close open menus with Escape and restore focus to their trigger.
+  useEffect(() => {
+    if (!isOpen && !accountOpen) return undefined;
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
+      if (event.key !== 'Escape') return;
+      if (accountOpen) {
+        setAccountOpen(false);
+        accountTriggerRef.current?.focus();
+      } else {
         setIsOpen(false);
-        setUserMenuOpen(false);
+        menuToggleRef.current?.focus();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, userMenuOpen]);
+  }, [isOpen, accountOpen]);
 
-  // Close the account dropdown when clicking outside it.
+  // Close dropdowns when clicking outside them.
   useEffect(() => {
-    if (!userMenuOpen) return undefined;
+    if (!isOpen && !accountOpen) return undefined;
     const handlePointerDown = (event) => {
-      if (userMenuRef.current && !userMenuRef.current.contains(event.target)) {
-        setUserMenuOpen(false);
+      if (
+        accountOpen &&
+        accountRef.current &&
+        !accountRef.current.contains(event.target)
+      ) {
+        setAccountOpen(false);
+      }
+      if (isOpen && headerRef.current && !headerRef.current.contains(event.target)) {
+        setIsOpen(false);
       }
     };
     document.addEventListener('pointerdown', handlePointerDown);
     return () => document.removeEventListener('pointerdown', handlePointerDown);
-  }, [userMenuOpen]);
+  }, [isOpen, accountOpen]);
 
   const handleLogout = async () => {
-    try {
-      await logoutApi();
-    } catch {
-      // Clear local session even if server is unreachable
-    }
+    if (signingOut) return;
+    setSigningOut(true);
+
+    const token = localStorage.getItem('token');
+    const revokeRequest =
+      token && hasValidAuthSession(localStorage) ? logoutApi(token) : null;
+
+    // Clear the authenticated UI immediately while the revocation request settles.
     clearAuthSession();
     setUser(null);
     closeMenus();
-    navigate('/');
+    navigate('/', { replace: true });
+
+    try {
+      if (revokeRequest) await revokeRequest;
+    } catch {
+      // Local session is already cleared even when the server is unreachable.
+    } finally {
+      setSigningOut(false);
+    }
   };
 
   const navLinkClass = ({ isActive }) => `nav-link${isActive ? ' active' : ''}`;
-  const menuLinkClass = ({ isActive }) => `nav-menu-link${isActive ? ' active' : ''}`;
+  const dashboardLinkClass = ({ isActive }) =>
+    `btn btn-primary nav-dashboard-btn${isActive ? ' active' : ''}`;
+  const menuLinkClass = ({ isActive }) =>
+    `nav-menu-link${isActive ? ' active' : ''}`;
 
-  const renderAccountMenu = () => {
-    if (!user) return null;
-
-    return (
-      <div className="nav-user-wrap" ref={userMenuRef}>
-        <button
-          type="button"
-          className="nav-user"
-          onClick={() => setUserMenuOpen((prev) => !prev)}
-          aria-haspopup="menu"
-          aria-expanded={userMenuOpen}
-          aria-controls="account-menu"
-          aria-label={`Account menu for ${user.username}`}
-        >
-          <Icon name="user" size={16} />
-          <span className="nav-user-name">Hi, {user.username}</span>
-          <span className="nav-caret" aria-hidden="true" />
-        </button>
-        {userMenuOpen && (
-          <div id="account-menu" className="nav-menu" role="menu" aria-label="Account">
-            <div className="nav-menu-heading">My account</div>
-            <NavLink to="/dashboard" role="menuitem" className={menuLinkClass} onClick={closeMenus}>
-              Dashboard
-            </NavLink>
-            <NavLink to="/profile" role="menuitem" className={menuLinkClass} onClick={closeMenus}>
-              Profile
-            </NavLink>
-            <div className="nav-menu-divider" role="separator" />
-            <button
-              type="button"
-              role="menuitem"
-              className="nav-menu-link nav-menu-logout"
-              onClick={handleLogout}
-            >
-              Logout
-            </button>
-          </div>
-        )}
-      </div>
-    );
-  };
+  const displayName = getDisplayName(user);
+  const initials = getInitials(displayName);
+  const avatarUrl = getSafeAvatarUrl(user);
+  const showAvatarImage = Boolean(avatarUrl) && failedAvatarUrl !== avatarUrl;
 
   return (
-    <header className="navbar">
+    <header className="navbar" ref={headerRef}>
       <nav className="navbar-container" aria-label="Primary navigation">
         <Link to="/" className="logo" aria-label="Radiant Skincare - Home" onClick={closeMenus}>
           <span className="logo-mark" aria-hidden="true">
@@ -160,54 +300,152 @@ const Navbar = () => {
         </Link>
 
         <button
+          ref={menuToggleRef}
           type="button"
           className="menu-toggle"
-          onClick={toggleMenu}
+          onClick={handleMenuToggle}
           aria-expanded={isOpen}
           aria-controls="primary-navigation"
           aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
         >
-          {isOpen ? <Icon name="close" size={22} strokeWidth={2.2} /> : <Icon name="menu" size={22} strokeWidth={2.2} />}
+          {isOpen ? (
+            <Icon name="close" size={22} strokeWidth={2.2} />
+          ) : (
+            <Icon name="menu" size={22} strokeWidth={2.2} />
+          )}
         </button>
 
         <div id="primary-navigation" className={`nav-links${isOpen ? ' open' : ''}`}>
-          <NavLink to="/" end className={navLinkClass} onClick={closeMenu}>
-            Home
-          </NavLink>
-          <NavLink to="/ai-consultation" className={navLinkClass} onClick={closeMenu}>
-            AI Consultation
-          </NavLink>
-          <NavLink to="/products" className={navLinkClass} onClick={closeMenu}>
-            Products
-          </NavLink>
-          <NavLink to="/intelligence" className={navLinkClass} onClick={closeMenu}>
-            Product Intel
-          </NavLink>
-          <NavLink to="/haircare" className={navLinkClass} onClick={closeMenu}>
-            Haircare
-          </NavLink>
-          <NavLink to="/dashboard" className={navLinkClass} onClick={closeMenu}>
-            Dashboard
-          </NavLink>
-          <NavLink to="/skincare-plan" className={navLinkClass} onClick={closeMenu}>
-            Skincare Plan
-          </NavLink>
-          <NavLink to="/about" className={navLinkClass} onClick={closeMenu}>
-            About
-          </NavLink>
-
-          <div className="nav-buttons">
+          <div className="nav-main-links">
+            <NavLink to="/" end className={navLinkClass} onClick={closeMenus}>
+              Home
+            </NavLink>
+            <NavLink to="/ai-consultation" className={navLinkClass} onClick={closeMenus}>
+              Skin Analysis
+            </NavLink>
+            <NavLink to="/products" className={navLinkClass} onClick={closeMenus}>
+              Products
+            </NavLink>
+            <NavLink to="/haircare" className={navLinkClass} onClick={closeMenus}>
+              Haircare
+            </NavLink>
             {user ? (
-              renderAccountMenu()
+              <NavLink to="/routines" className={navLinkClass} onClick={closeMenus}>
+                My Routine
+              </NavLink>
             ) : (
+              <NavLink to="/about" className={navLinkClass} onClick={closeMenus}>
+                About
+              </NavLink>
+            )}
+          </div>
+
+          <div className="nav-actions">
+            {user ? (
               <>
-                <Link to="/login" className="btn btn-secondary btn-sm" onClick={closeMenu}>
-                  Login
-                </Link>
-                <Link to="/register" className="btn btn-primary btn-sm" onClick={closeMenu}>
-                  Register
-                </Link>
+                <NavLink to="/dashboard" className={dashboardLinkClass} onClick={closeMenus}>
+                  Dashboard
+                </NavLink>
+                <div
+                  className="nav-account"
+                  ref={accountRef}
+                  onBlur={handleAccountBlur}
+                >
+                  <button
+                    ref={accountTriggerRef}
+                    type="button"
+                    className="nav-avatar-btn"
+                    onClick={handleAccountToggle}
+                    onKeyDown={handleAccountTriggerKeyDown}
+                    aria-haspopup="menu"
+                    aria-expanded={accountOpen}
+                    aria-controls="account-menu"
+                    aria-label={`${displayName || 'Account'} — account menu`}
+                    title={displayName ? `Account: ${displayName}` : 'Account menu'}
+                  >
+                    {showAvatarImage ? (
+                      <img
+                        src={avatarUrl}
+                        alt=""
+                        className="nav-avatar-img"
+                        referrerPolicy="no-referrer"
+                        onError={() => setFailedAvatarUrl(avatarUrl)}
+                      />
+                    ) : initials ? (
+                      <span className="nav-avatar-initials" aria-hidden="true">
+                        {initials}
+                      </span>
+                    ) : (
+                      <Icon name="user" size={18} />
+                    )}
+                  </button>
+
+                  {accountOpen && (
+                    <div
+                      id="account-menu"
+                      ref={accountMenuRef}
+                      className="nav-account-menu"
+                      role="menu"
+                      aria-label="Account"
+                      onKeyDown={handleAccountMenuKeyDown}
+                    >
+                      <div className="nav-account-summary">
+                        <span className="nav-account-name">{displayName || 'Account'}</span>
+                        {user.email && (
+                          <span className="nav-account-email">{user.email}</span>
+                        )}
+                      </div>
+                      <div className="nav-menu-divider" role="separator" />
+                      <NavLink
+                        to="/skincare-plan"
+                        role="menuitem"
+                        className={menuLinkClass}
+                        onClick={closeMenus}
+                      >
+                        <Icon name="clipboard" size={16} />
+                        <span>Skincare Plan</span>
+                      </NavLink>
+                      <NavLink
+                        to="/journal"
+                        role="menuitem"
+                        className={menuLinkClass}
+                        onClick={closeMenus}
+                      >
+                        <Icon name="chart" size={16} />
+                        <span>Beauty Journal</span>
+                      </NavLink>
+                      <NavLink
+                        to="/profile"
+                        role="menuitem"
+                        className={menuLinkClass}
+                        onClick={closeMenus}
+                      >
+                        <Icon name="user" size={16} />
+                        <span>My Profile</span>
+                      </NavLink>
+                      <div className="nav-menu-divider" role="separator" />
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="nav-menu-link nav-menu-signout"
+                        onClick={handleLogout}
+                        disabled={signingOut}
+                      >
+                        {signingOut ? 'Signing out…' : 'Sign out'}
+                      </button>
+                    </div>
+                  )}
+                </div>
               </>
+            ) : (
+              <div className="nav-guest-actions">
+                <Link to="/login" className="btn btn-secondary nav-auth-btn" onClick={closeMenus}>
+                  Sign in
+                </Link>
+                <Link to="/register" className="btn btn-primary nav-auth-btn" onClick={closeMenus}>
+                  Sign up
+                </Link>
+              </div>
             )}
           </div>
         </div>

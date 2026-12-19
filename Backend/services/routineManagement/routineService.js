@@ -1,0 +1,332 @@
+const crypto = require('node:crypto');
+const {
+  ROUTINE_TYPES,
+  ROUTINE_TIME_SLOTS,
+  WEEKDAY_NAMES,
+} = require('../../models/TrackedRoutine');
+const { getUnifiedCatalog } = require('../productIntelligence/catalogSchema');
+const { analyzeIngredientList } = require('../productIntelligence/ingredientAnalyzerService');
+const { checkIngredientsCompatibility } = require('../productIntelligence/compatibilityRulesEngine');
+const { getLocalDateParts, getWeekdayForDateKey, listDateKeysInRange } = require('./timezoneUtils');
+
+function makeRoutineStepId(prefix = 'step') {
+  return `${prefix}-${crypto.randomBytes(4).toString('hex')}`;
+}
+
+function sanitizeSteps(rawSteps = []) {
+  if (!Array.isArray(rawSteps)) return [];
+  return rawSteps
+    .filter((s) => s && typeof s.title === 'string' && s.title.trim())
+    .slice(0, 40)
+    .map((s, idx) => ({
+      stepId: typeof s.stepId === 'string' && s.stepId.trim() ? s.stepId.trim().slice(0, 80) : makeRoutineStepId(),
+      order: idx + 1,
+      title: s.title.trim().slice(0, 160),
+      category: typeof s.category === 'string' && s.category.trim() ? s.category.trim().slice(0, 80) : 'General',
+      timeOfDay: ROUTINE_TIME_SLOTS.includes(s.timeOfDay) ? s.timeOfDay : 'custom',
+      productId: typeof s.productId === 'string' && s.productId.trim() ? s.productId.trim().slice(0, 60) : null,
+      shelfItemId: s.shelfItemId || null,
+      productName: typeof s.productName === 'string' && s.productName.trim() ? s.productName.trim().slice(0, 160) : null,
+      instructions: typeof s.instructions === 'string' ? s.instructions.trim().slice(0, 1000) : '',
+      frequency: typeof s.frequency === 'string' ? s.frequency.trim().slice(0, 120) : '',
+      precautions: Array.isArray(s.precautions)
+        ? s.precautions.filter((p) => typeof p === 'string' && p.trim()).map((p) => p.trim().slice(0, 400)).slice(0, 10)
+        : [],
+      isCore: Boolean(s.isCore),
+      isOptional: s.isCore ? false : s.isOptional !== false,
+      sourceStepId: typeof s.sourceStepId === 'string' && s.sourceStepId.trim() ? s.sourceStepId.trim().slice(0, 80) : null,
+    }));
+}
+
+function sanitizeScheduledDays(days) {
+  if (!Array.isArray(days) || days.length === 0) return [...WEEKDAY_NAMES];
+  const valid = [...new Set(days.filter((d) => WEEKDAY_NAMES.includes(d)))];
+  return valid.length > 0 ? valid : [...WEEKDAY_NAMES];
+}
+
+function buildRoutineDraftFromSkincareContract(contractDraft, { timeFilter = 'all' } = {}) {
+  if (!contractDraft || !Array.isArray(contractDraft.steps)) return null;
+  const filtered = contractDraft.steps.filter((s) =>
+    timeFilter === 'AM' ? s.timeOfDay === 'AM' : timeFilter === 'PM' ? s.timeOfDay === 'PM' : true
+  );
+  return {
+    name:
+      timeFilter === 'AM'
+        ? 'Morning Skincare Routine'
+        : timeFilter === 'PM'
+          ? 'Evening Skincare Routine'
+          : 'Personalized Skincare Routine',
+    type: 'skincare',
+    description: 'Converted from your saved personalized skincare plan. Review and edit before activating.',
+    timeOfDay: timeFilter === 'AM' ? 'AM' : timeFilter === 'PM' ? 'PM' : 'AM | PM',
+    preferredTime: timeFilter === 'PM' ? '21:00' : '08:00',
+    scheduledDays: [...WEEKDAY_NAMES],
+    sourcePlanType: 'skincare',
+    sourcePlanId: contractDraft.sourcePlanId || null,
+    sourcePlanVersion: contractDraft.sourcePlanVersion || 1,
+    sourceContractVersion: contractDraft.contractVersion || 'skincare-plan-to-routine-v1',
+    steps: filtered.map((s, idx) => ({
+      stepId: makeRoutineStepId('sk'),
+      order: idx + 1,
+      title: s.stepTitle || `${s.category} Step`,
+      category: s.category || 'General',
+      timeOfDay: s.timeOfDay === 'AM' || s.timeOfDay === 'PM' ? s.timeOfDay : 'AM | PM',
+      productId: s.productId || null,
+      productName: s.productName || null,
+      instructions: s.usageNotes || '',
+      frequency: s.frequency || 'Follow product label directions.',
+      precautions: Array.isArray(s.precautions) ? s.precautions : [],
+      isCore: Boolean(s.isCore),
+      isOptional: Boolean(s.isOptional),
+      sourceStepId: s.sourceStepId || null,
+    })),
+  };
+}
+
+function buildRoutineDraftFromHaircareContract(contractDraft, { groupFilter = 'all' } = {}) {
+  if (!contractDraft || !Array.isArray(contractDraft.steps)) return null;
+  const filtered = contractDraft.steps.filter((s) =>
+    groupFilter === 'wash_day'
+      ? s.group === 'wash_day'
+      : groupFilter === 'between_wash'
+        ? s.group === 'between_wash'
+        : true
+  );
+  const washDaysFromWeekly = Array.isArray(contractDraft.weeklySuggestedActivities)
+    ? [...new Set(
+        contractDraft.weeklySuggestedActivities
+          .filter((a) => String(a.activityType || '').toLowerCase().includes('wash'))
+          .map((a) => String(a.day || '').slice(0, 3))
+          .filter((d) => WEEKDAY_NAMES.includes(d))
+      )]
+    : [];
+
+  return {
+    name:
+      groupFilter === 'wash_day'
+        ? 'Hair Wash-Day Routine'
+        : groupFilter === 'between_wash'
+          ? 'Between-Wash Haircare Routine'
+          : 'Personalized Haircare Routine',
+    type: 'haircare',
+    description: 'Converted from your saved personalized haircare plan. Review and edit before activating.',
+    timeOfDay: groupFilter === 'between_wash' ? 'between_wash' : 'wash_day',
+    preferredTime: '09:00',
+    scheduledDays: washDaysFromWeekly.length > 0 ? washDaysFromWeekly : ['Sun', 'Wed'],
+    sourcePlanType: 'haircare',
+    sourcePlanId: contractDraft.sourcePlanId || null,
+    sourcePlanVersion: contractDraft.sourcePlanVersion || 1,
+    sourceContractVersion: contractDraft.contractVersion || 'haircare-plan-to-routine-v1',
+    steps: filtered.map((s, idx) => ({
+      stepId: makeRoutineStepId('hr'),
+      order: idx + 1,
+      title: s.stepTitle || `${s.category} Step`,
+      category: s.category || 'General',
+      timeOfDay: s.group === 'between_wash' ? 'between_wash' : 'wash_day',
+      productId: s.productId || null,
+      productName: s.productName || null,
+      instructions: s.instructions || '',
+      frequency: s.frequency || '',
+      precautions: Array.isArray(s.precautions) ? s.precautions : [],
+      isCore: Boolean(s.isRequired),
+      isOptional: Boolean(s.isOptional),
+      sourceStepId: s.stepId || null,
+    })),
+  };
+}
+
+function isRoutineSourceOutdated(routine, { skincarePlan, haircarePlan } = {}) {
+  if (!routine?.sourcePlanType || !routine?.sourcePlanVersion) return false;
+  if (routine.sourcePlanType === 'skincare' && skincarePlan) {
+    return Number(skincarePlan.version || 1) > Number(routine.sourcePlanVersion);
+  }
+  if (routine.sourcePlanType === 'haircare' && haircarePlan) {
+    return Number(haircarePlan.version || 1) > Number(routine.sourcePlanVersion);
+  }
+  return false;
+}
+
+/**
+ * Reuses Task 05 ingredient analyzer & compatibility rules engine
+ * to inspect products inside a routine without duplicating compatibility logic.
+ */
+async function checkRoutineIntelligence(steps = [], { userExclusions = [], isSensitive = false } = {}) {
+  const catalog = await getUnifiedCatalog();
+  const byId = new Map(catalog.map((p) => [p.productId.toUpperCase(), p]));
+
+  const listedIngredients = [];
+  const exclusionAlerts = [];
+  const usageNotes = [];
+  const unverifiedSteps = [];
+
+  for (const step of steps) {
+    const product = step.productId ? byId.get(String(step.productId).toUpperCase()) : null;
+    if (product && Array.isArray(product.keyIngredients) && product.keyIngredients.length > 0) {
+      for (const ing of product.keyIngredients) listedIngredients.push(ing);
+      const anal = analyzeIngredientList(product.keyIngredients, {
+        domain: product.domain,
+        userExclusions,
+      });
+      if (anal.valid && anal.exclusionMatches?.length > 0) {
+        for (const m of anal.exclusionMatches) {
+          exclusionAlerts.push({
+            stepId: step.stepId,
+            stepTitle: step.title,
+            excluded: m.excluded,
+            matched: m.matched,
+          });
+        }
+      }
+      if (product.usageInstructions) {
+        usageNotes.push({ stepTitle: step.title, guidance: product.usageInstructions });
+      }
+    } else if (step.productId || step.shelfItemId) {
+      unverifiedSteps.push(step.title);
+    }
+  }
+
+  const uniqueIngredients = [...new Set(listedIngredients)];
+  let compatibility = null;
+  if (uniqueIngredients.length >= 2) {
+    const check = checkIngredientsCompatibility(uniqueIngredients.slice(0, 12), {
+      userExclusions,
+      isSensitive,
+    });
+    if (check.valid) compatibility = check;
+  }
+
+  return {
+    ingredientsInspected: uniqueIngredients.length,
+    exclusionAlerts,
+    compatibilitySummary: compatibility?.overallSummary || 'Insufficient information',
+    compatibilityWarnings: (compatibility?.pairResults || []).filter(
+      (p) => p.classification === 'Potential irritation concern' || p.classification === 'Use with care'
+    ),
+    usageNotes,
+    unverifiedSteps,
+    notice:
+      unverifiedSteps.length > 0
+        ? 'Some steps lack verified catalog ingredient data—compatibility cannot be assumed safe for unlisted formulas.'
+        : 'Compatibility checks reuse RadiantSkincare Task 05 educational rules and are not a medical assessment.',
+  };
+}
+
+function buildScheduleForDate(routines = [], logs = [], dateKey, timeZone = 'UTC') {
+  const weekday = getWeekdayForDateKey(dateKey) || getLocalDateParts(new Date(), timeZone).weekday;
+  const logByKey = new Map();
+  for (const log of logs) {
+    if (log.dateKey === dateKey) {
+      logByKey.set(`${String(log.routineId)}::${log.stepId}`, log);
+    }
+  }
+
+  const activeRoutines = [];
+  const pausedRoutines = [];
+  let totalSteps = 0;
+  let completedSteps = 0;
+  let skippedSteps = 0;
+
+  for (const r of routines) {
+    if (r.status === 'archived') continue;
+    const idStr = String(r._id || r.id || '');
+    const days = Array.isArray(r.scheduledDays) && r.scheduledDays.length > 0 ? r.scheduledDays : WEEKDAY_NAMES;
+    if (!days.includes(weekday)) continue;
+
+    if (r.status === 'paused') {
+      pausedRoutines.push({
+        routineId: idStr,
+        name: r.name,
+        type: r.type,
+        timeOfDay: r.timeOfDay,
+        preferredTime: r.preferredTime,
+        status: 'paused',
+      });
+      continue;
+    }
+
+    const mappedSteps = (r.steps || []).map((s) => {
+      const log = logByKey.get(`${idStr}::${s.stepId}`);
+      const state = log ? log.status : 'pending';
+      totalSteps += 1;
+      if (state === 'completed') completedSteps += 1;
+      else if (state === 'skipped') skippedSteps += 1;
+      return {
+        ...s,
+        status: state,
+        reason: log?.reason || '',
+        note: log?.note || '',
+        completedAt: log?.completedAt || null,
+      };
+    });
+
+    activeRoutines.push({
+      routineId: idStr,
+      name: r.name,
+      type: r.type,
+      timeOfDay: r.timeOfDay,
+      preferredTime: r.preferredTime,
+      estimatedMinutes: r.estimatedMinutes ?? null,
+      status: 'active',
+      steps: mappedSteps,
+    });
+  }
+
+  const pendingSteps = Math.max(0, totalSteps - completedSteps - skippedSteps);
+  const completionPct = totalSteps > 0 ? Math.round((completedSteps / totalSteps) * 100) : 0;
+
+  return {
+    dateKey,
+    weekday,
+    timeZone,
+    summary: {
+      totalSteps,
+      completedSteps,
+      skippedSteps,
+      pendingSteps,
+      completionPct,
+    },
+    activeRoutines,
+    pausedRoutines,
+  };
+}
+
+function buildCalendarRange(routines = [], logs = [], startKey, endKey, timeZone = 'UTC') {
+  const dateKeys = listDateKeysInRange(startKey, endKey, 42);
+  return dateKeys.map((dateKey) => {
+    const day = buildScheduleForDate(routines, logs, dateKey, timeZone);
+    return {
+      dateKey: day.dateKey,
+      weekday: day.weekday,
+      summary: day.summary,
+      routineCount: day.activeRoutines.length,
+      pausedCount: day.pausedRoutines.length,
+      routines: day.activeRoutines.map((r) => ({
+        routineId: r.routineId,
+        name: r.name,
+        type: r.type,
+        timeOfDay: r.timeOfDay,
+        preferredTime: r.preferredTime,
+        stepCount: r.steps.length,
+        completedCount: r.steps.filter((s) => s.status === 'completed').length,
+        skippedCount: r.steps.filter((s) => s.status === 'skipped').length,
+      })),
+    };
+  });
+}
+
+function validateRoutineType(type) {
+  return ROUTINE_TYPES.includes(type);
+}
+
+module.exports = {
+  makeRoutineStepId,
+  sanitizeSteps,
+  sanitizeScheduledDays,
+  validateRoutineType,
+  buildRoutineDraftFromSkincareContract,
+  buildRoutineDraftFromHaircareContract,
+  isRoutineSourceOutdated,
+  checkRoutineIntelligence,
+  buildScheduleForDate,
+  buildCalendarRange,
+};

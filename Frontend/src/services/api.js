@@ -54,7 +54,8 @@ export const register = (data) => api.post('/register', data);
 export const verifyOtp = (data) => api.post('/verify-otp', data);
 export const resendOtp = (email) => api.post('/resend-otp', { email });
 export const login = (credentials) => api.post('/login', credentials);
-export const logout = () => api.post('/logout');
+export const logout = (token) =>
+  api.post('/logout', null, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
 export const forgotPassword = (email) => api.post('/forgot-password', { email });
 export const resetPassword = (data) => api.post('/reset-password', data);
 export const getCurrentUser = () => api.get('/user/me');
@@ -177,6 +178,78 @@ export const saveProductComparison = (payload) =>
   api.post('/product-intelligence/saved-comparisons', payload);
 export const deleteSavedComparison = (id) =>
   api.delete(`/product-intelligence/saved-comparisons/${encodeURIComponent(id)}`);
+
+// Routine & Product Management Hub (Task 06)
+export const getSkincareRoutineHubDraft = (timeFilter = 'all') =>
+  api.get('/routine-hub/drafts/skincare', { params: { timeFilter } });
+export const getHaircareRoutineHubDraft = (groupFilter = 'all') =>
+  api.get('/routine-hub/drafts/haircare', { params: { groupFilter } });
+export const listTrackedRoutines = (status) =>
+  api.get('/routine-hub/routines', { params: status ? { status } : undefined });
+export const getTrackedRoutine = (id) =>
+  api.get(`/routine-hub/routines/${encodeURIComponent(id)}`);
+export const createTrackedRoutine = (payload) =>
+  api.post('/routine-hub/routines', payload);
+export const updateTrackedRoutine = (id, payload) =>
+  api.put(`/routine-hub/routines/${encodeURIComponent(id)}`, payload);
+export const updateTrackedRoutineStatus = (id, status) =>
+  api.patch(`/routine-hub/routines/${encodeURIComponent(id)}/status`, { status });
+export const duplicateTrackedRoutine = (id) =>
+  api.post(`/routine-hub/routines/${encodeURIComponent(id)}/duplicate`);
+export const deleteTrackedRoutine = (id) =>
+  api.delete(`/routine-hub/routines/${encodeURIComponent(id)}`);
+export const getRoutineToday = (params) => api.get('/routine-hub/today', { params });
+export const getRoutineCalendar = (params) => api.get('/routine-hub/calendar', { params });
+export const logRoutineStep = (payload) => api.post('/routine-hub/logs', payload);
+export const undoRoutineStepLog = (params) => api.delete('/routine-hub/logs', { params });
+export const getRoutineHistory = () => api.get('/routine-hub/history');
+export const listShelfProducts = (status) =>
+  api.get('/routine-hub/shelf', { params: status ? { status } : undefined });
+export const getShelfExpiryOverview = () => api.get('/routine-hub/shelf/expiry-overview');
+export const addShelfProduct = (payload) => api.post('/routine-hub/shelf', payload);
+export const updateShelfProduct = (id, payload) =>
+  api.put(`/routine-hub/shelf/${encodeURIComponent(id)}`, payload);
+export const deleteShelfProduct = (id) =>
+  api.delete(`/routine-hub/shelf/${encodeURIComponent(id)}`);
+export const listPatchTests = () => api.get('/routine-hub/patch-tests');
+export const createPatchTest = (payload) => api.post('/routine-hub/patch-tests', payload);
+export const updatePatchTest = (id, payload) =>
+  api.put(`/routine-hub/patch-tests/${encodeURIComponent(id)}`, payload);
+export const deletePatchTest = (id) =>
+  api.delete(`/routine-hub/patch-tests/${encodeURIComponent(id)}`);
+export const getReminderPreferences = () => api.get('/routine-hub/reminders/preferences');
+export const saveReminderPreferences = (payload) =>
+  api.put('/routine-hub/reminders/preferences', payload);
+export const syncRemindersNow = () => api.post('/routine-hub/notifications/sync');
+export const listNotifications = (status) =>
+  api.get('/routine-hub/notifications', { params: status ? { status } : undefined });
+export const updateNotificationStatus = (id, status, snoozeMinutes) =>
+  api.patch(`/routine-hub/notifications/${encodeURIComponent(id)}`, { status, snoozeMinutes });
+
+// Beauty Journal, Daily Check-ins, Goals, Product Experiences & Progress Insights (Task 07A)
+export const listJournalEntries = (params) => api.get('/journal-hub/entries', { params });
+export const createJournalEntry = (payload) => api.post('/journal-hub/entries', payload);
+export const updateJournalEntry = (id, payload) =>
+  api.put(`/journal-hub/entries/${encodeURIComponent(id)}`, payload);
+export const deleteJournalEntry = (id) =>
+  api.delete(`/journal-hub/entries/${encodeURIComponent(id)}`);
+export const listDailyCheckIns = (params) => api.get('/journal-hub/check-ins', { params });
+export const saveDailyCheckIn = (payload) => api.post('/journal-hub/check-ins', payload);
+export const deleteDailyCheckIn = (id) =>
+  api.delete(`/journal-hub/check-ins/${encodeURIComponent(id)}`);
+export const listPersonalGoals = () => api.get('/journal-hub/goals');
+export const createPersonalGoal = (payload) => api.post('/journal-hub/goals', payload);
+export const updatePersonalGoal = (id, payload) =>
+  api.put(`/journal-hub/goals/${encodeURIComponent(id)}`, payload);
+export const deletePersonalGoal = (id) =>
+  api.delete(`/journal-hub/goals/${encodeURIComponent(id)}`);
+export const listProductExperiences = () => api.get('/journal-hub/product-experiences');
+export const createProductExperience = (payload) =>
+  api.post('/journal-hub/product-experiences', payload);
+export const deleteProductExperience = (id) =>
+  api.delete(`/journal-hub/product-experiences/${encodeURIComponent(id)}`);
+export const getProgressInsights = (days = 30) =>
+  api.get('/journal-hub/insights', { params: { days } });
 
 // Legacy unused helpers retained only to avoid breaking external imports during WS 1 transition
 export const getDoctors = () => api.get('/consultation/doctors');

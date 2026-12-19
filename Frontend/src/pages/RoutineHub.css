@@ -1,0 +1,330 @@
+/* ============================================================
+   RadiantSkincare — Routine & Product Hub (Task 06)
+   Reuses V1 tokens.css design identity.
+   ============================================================ */
+
+.rh-page {
+  min-height: calc(100vh - var(--navbar-height));
+  background: var(--gradient-canvas);
+  padding-bottom: var(--space-16);
+}
+
+.rh-hero {
+  background: var(--gradient-hero);
+  border-bottom: 1px solid rgba(107, 70, 193, 0.12);
+  padding: var(--space-10) var(--space-6) var(--space-8);
+}
+
+.rh-hero-inner {
+  max-width: var(--container-xl);
+  margin: 0 auto;
+}
+
+.rh-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.32rem 0.85rem;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: var(--letter-spacing-wide);
+  margin-bottom: var(--space-3);
+}
+
+.rh-hero h1 {
+  margin: 0 0 var(--space-2);
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  color: var(--color-heading);
+}
+
+.rh-hero p {
+  margin: 0;
+  max-width: 720px;
+  color: var(--color-body);
+  font-size: var(--font-size-base);
+}
+
+.rh-shell {
+  max-width: var(--container-xl);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-6) 0;
+}
+
+.rh-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-6);
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+.rh-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.62rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-body);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.rh-tab-btn:hover {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.rh-tab-btn.is-active {
+  background: var(--gradient-brand);
+  color: #fff;
+  box-shadow: var(--shadow-brand);
+}
+
+.rh-panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-card);
+}
+
+.rh-panel + .rh-panel {
+  margin-top: var(--space-6);
+}
+
+.rh-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.rh-header h2 {
+  margin: 0 0 var(--space-1);
+  color: var(--color-heading);
+  font-size: var(--font-size-xl);
+}
+
+.rh-header p {
+  margin: 0;
+  color: var(--color-body);
+  font-size: var(--font-size-sm);
+}
+
+.rh-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.rh-stat {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--gradient-spotlight);
+  border: 1px solid rgba(107, 70, 193, 0.14);
+}
+
+.rh-stat-val {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-primary);
+}
+
+.rh-stat-label {
+  font-size: var(--font-size-xs);
+  color: var(--color-body);
+  margin-top: 2px;
+}
+
+.rh-progress-track {
+  height: 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-soft);
+  overflow: hidden;
+  margin-bottom: var(--space-5);
+}
+
+.rh-progress-fill {
+  height: 100%;
+  background: var(--gradient-brand);
+  transition: width var(--transition-base);
+}
+
+.rh-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.rh-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: var(--space-4);
+}
+
+.rh-card {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.rh-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.rh-step-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.rh-step-row.is-done {
+  background: var(--color-success-bg);
+  border-color: var(--color-success-border);
+}
+
+.rh-step-row.is-skipped {
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+}
+
+.rh-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  border: 1px solid transparent;
+}
+
+.rh-badge--purple { background: var(--color-primary-soft); color: var(--color-primary); border-color: rgba(107, 70, 193, 0.2); }
+.rh-badge--success { background: var(--color-success-bg); color: var(--color-success); border-color: var(--color-success-border); }
+.rh-badge--warning { background: var(--color-warning-bg); color: var(--color-warning); border-color: var(--color-warning-border); }
+.rh-badge--error { background: var(--color-error-bg); color: var(--color-error); border-color: var(--color-error-border); }
+.rh-badge--info { background: var(--color-info-bg); color: var(--color-info); border-color: var(--color-info-border); }
+.rh-badge--muted { background: var(--color-canvas); color: var(--color-muted); border-color: var(--color-border); }
+
+.rh-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.rh-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rh-field label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-heading);
+}
+
+.rh-days-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.rh-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.rh-notice {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-info-bg);
+  border: 1px solid var(--color-info-border);
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-4);
+}
+
+.rh-notice--warn {
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+}
+
+.rh-notice--error {
+  background: var(--color-error-bg);
+  border-color: var(--color-error-border);
+  color: var(--color-error);
+}
+
+.rh-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--space-3);
+}
+
+.rh-day-cell {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-subtle);
+}
+
+.rh-day-cell.is-today {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-xs);
+}
+
+.rh-muted {
+  color: var(--color-muted);
+  font-size: var(--font-size-xs);
+}
+
+.rh-empty {
+  text-align: center;
+  padding: var(--space-8) var(--space-5);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-subtle);
+}
+
+@media (max-width: 768px) {
+  .rh-hero { padding: var(--space-7) var(--space-4) var(--space-5); }
+  .rh-shell { padding: var(--space-4) var(--space-4) 0; }
+  .rh-panel { padding: var(--space-4); }
+  .rh-tabs { overflow-x: auto; flex-wrap: nowrap; }
+  .rh-tab-btn { white-space: nowrap; }
+}
