@@ -340,7 +340,7 @@ function AIConsultation() {
                   <Icon name="sparkle" size={17} />
                   <strong>AI Screening Summary</strong>
                   {savedToHistory && (
-                    <span className="badge badge-success" style={{ marginLeft: '0.5rem' }}>
+                    <span className="badge badge-green" style={{ marginLeft: '0.5rem' }}>
                       Saved to History
                     </span>
                   )}
