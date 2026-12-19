@@ -101,6 +101,12 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: USER_ROLES,
       default: 'user',
+      index: true,
+    },
+
+    adminPermissions: {
+      type: [{ type: String, trim: true, maxLength: 80 }],
+      default: [],
     },
 
     isVerified: {
@@ -111,6 +117,24 @@ const userSchema = new mongoose.Schema(
     isSuspended: {
       type: Boolean,
       default: false,
+      index: true,
+    },
+
+    suspendedAt: {
+      type: Date,
+      default: null,
+    },
+
+    suspensionReason: {
+      type: String,
+      trim: true,
+      maxLength: 300,
+      default: '',
+    },
+
+    lastLoginAt: {
+      type: Date,
+      default: null,
     },
 
     tokenVersion: {
@@ -154,6 +178,8 @@ const userSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+userSchema.index({ role: 1, isSuspended: 1, createdAt: -1 });
 
 const User1 = mongoose.models.User1 || mongoose.model('User1', userSchema);
 

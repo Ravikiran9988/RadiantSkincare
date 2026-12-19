@@ -17,6 +17,8 @@ import HaircarePlan from "./pages/HaircarePlan.jsx";
 import RoutineHub from "./pages/RoutineHub.jsx";
 import JournalHub from "./pages/JournalHub.jsx";
 import DiscoverHub from "./pages/DiscoverHub.jsx";
+import AdminConsole from "./pages/AdminConsole.jsx";
+import SuperAdminConsole from "./pages/SuperAdminConsole.jsx";
 import AIConsultation from "./components/AIConsultation.jsx";
 import Profile from "./pages/Profile.jsx";
 import PrivateRoute from "./Routes/PrivateRoute.jsx";
@@ -100,6 +102,22 @@ function App() {
             element={
               <PrivateRoute>
                 <JournalHub />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <PrivateRoute>
+                <AdminConsole />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/super-admin"
+            element={
+              <PrivateRoute>
+                <SuperAdminConsole />
               </PrivateRoute>
             }
           />

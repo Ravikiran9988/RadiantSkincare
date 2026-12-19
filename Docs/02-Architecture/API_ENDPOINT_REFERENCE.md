@@ -1,6 +1,6 @@
 # API Endpoint Reference
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (All 138 `router.*` handlers + 3 root/health routes in `Backend/`)
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (All 152 `router.*` handlers + 3 root/health routes in `Backend/`)
 
 ## Root & Health (`Backend/server.js`)
 
@@ -182,6 +182,16 @@
 | Saved Content | `GET /saved`, `POST /saved`, `DELETE /saved/:itemType/:itemId` | Unified bookmarks across tips, articles, guides, spotlights, FAQs, and challenges |
 | Challenges | `GET /challenges`, `GET /challenges/:challengeId`, `POST /challenges/:challengeId/join`, `POST /challenges/:challengeId/activity`, `PATCH /challenges/:challengeId/status` | Optional habit challenges; duplicate-safe participation; never alters tracked routines |
 | Achievements | `GET /achievements`, `POST /achievements/evaluate` | Idempotent server-side evaluation against real Tasks 06–07B records |
+
+## Admin & Super-admin Workspaces (`Backend/routes/admin.js` — Task 08A)
+
+> 14 routes mounted at `/api/admin` behind `auth` + `adminActionLimiter` + deny-by-default `requirePermission()` middleware. Super-admin routes additionally enforce `requireRole('super_admin')`.
+
+| Group | Routes | Required Permission |
+|---|---|---|
+| Shared Identity | `GET /me/permissions` | `admin` or `super_admin` role |
+| Admin Workspace | `GET /dashboard`, `GET /users`, `GET /users/:id`, `PATCH /users/:id/suspend`, `PATCH /users/:id/reactivate` | `admin.dashboard.view`, `admin.users.view`, `admin.users.suspend` (ordinary users only) |
+| Super-admin Workspace | `GET /super/dashboard`, `GET /super/admins`, `POST /super/admins`, `PATCH /super/admins/:id/permissions`, `PATCH /super/admins/:id/suspend`, `PATCH /super/admins/:id/reactivate`, `GET /super/roles`, `GET /super/audit` | `super_admin` role + `superadmin.*` permission |
 | `GET` | `/api/haircare-plan` | `auth` | Saved plan (or unsaved preview), `isOutdated`, `outdatedReasons`, `profileOverview` |
 | `POST` | `/api/haircare-plan/generate` | `auth` | Generates (and optionally saves w/ `save: true`) with version history |
 | `PUT` | `/api/haircare-plan` | `auth` | Saves customized wash-day, between-wash & weekly plan (enforces rules) |

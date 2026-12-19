@@ -140,5 +140,10 @@
 | `UserChallengeParticipation` (`Backend/models/UserChallengeParticipation.js`) | `userchallengeparticipations` | Unique `{ userId, challengeId }`, `status`, `activityLogs[]` |
 | `UserAchievement` (`Backend/models/UserAchievement.js`) | `userachievements` | Unique `{ userId, achievementId }`, `title`, `category`, `evidenceSummary`, `unlockedAt` |
 
-## 11. `Routine`, `UserSubmission`, `DashboardData`
-Unchanged by Tasks 01–07B (see [`DATABASE_ARCHITECTURE.md`](./DATABASE_ARCHITECTURE.md) and [`DATABASE_AUDIT.md`](../09-Audit-Reports/DATABASE_AUDIT.md)).
+## 11. Admin RBAC & Audit Foundation (Task 08A)
+
+- **`User1` additive fields:** `adminPermissions: [String]` (validated strictly against `ADMIN_PERMISSIONS`), `suspendedAt: Date`, `suspensionReason: String`, `lastLoginAt: Date`, compound index `{ role: 1, isSuspended: 1, createdAt: -1 }`.
+- **`AuditLog` (`Backend/models/AuditLog.js`, collection: `auditlogs`):** `eventType`, `actorId`, `actorRole`, `targetUserId`, `targetResourceType`, `targetResourceId`, `result` (`success`/`denied`/`failed`), `reason`, sanitized `metadata`, optional unique sparse `idempotencyKey`. Indexed on `{ createdAt: -1 }` and `{ eventType: 1, createdAt: -1 }`.
+
+## 12. `Routine`, `UserSubmission`, `DashboardData`
+Unchanged by Tasks 01–08A (see [`DATABASE_ARCHITECTURE.md`](./DATABASE_ARCHITECTURE.md) and [`DATABASE_AUDIT.md`](../09-Audit-Reports/DATABASE_AUDIT.md)).
