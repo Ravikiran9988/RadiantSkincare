@@ -1,13 +1,13 @@
 # Feature Status Matrix
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-20 (Branch `feature/task-10a-functional-quality-fixes`)  
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-20 (Branch `feature/task-10b-mongodb-integration`)  
 > **Classification Values:** `IMPLEMENTED` · `PARTIALLY_IMPLEMENTED` · `BROKEN` · `MISSING` · `UNVERIFIED` · `DEPRECATED`
 
 ## Summary Counts (Current Active Codebase)
 
 - **Core product modules:** Tasks 01–09 are present in the active source tree. Their feature-specific implementation states and live-integration limitations remain listed below.
-- **Task 10A fixes on this branch:** explicit photo-processing consent UI in both AI screening entry points; no default skin type/concern substitution; null confidence preservation; explicit `Complete Routine` category filtering; filter pagination reset; accurate landing-page feature links/copy; accessible modal focus containment; explicit empty Admin permission support; baseline GitHub Actions validation.
-- **Verified by GitHub Actions at the latest completed validation run:** backend test suite, frontend ESLint, product catalogue validation, recommendation regression checks, and frontend production build all passed. A final run is required after the last UI and documentation commits.
+- **Task 10A fixes:** explicit photo-processing consent UI in both AI screening entry points; no default skin type/concern substitution; null confidence preservation; explicit `Complete Routine` category filtering; filter pagination reset; accurate landing-page feature links/copy; accessible modal focus containment; explicit empty Admin permission support; baseline GitHub Actions validation.\n- **Task 10B MongoDB integration coverage:** real MongoDB-backed API tests verify readiness, account-scoped dashboard reads, routine checklist and screening-history persistence isolation, and database-backed JWT revocation. CI uses an ephemeral MongoDB 7 service and a dedicated test database.
+- **Verified by GitHub Actions run `50527476292`:** backend suite `139 passed / 0 failed / 0 skipped`, including MongoDB 7 integration tests; frontend ESLint, product catalogue validation, recommendation regression checks, and production build all passed.
 - **Still `UNVERIFIED`:** Live MongoDB persistence, Resend/SMTP delivery, Hugging Face model availability and endpoint behavior, and OpenWeatherMap responses. A passing CI run does not verify these external services.
 - **Remaining quality/launch work:** MongoDB integration tests, browser E2E tests, account deletion/export lifecycle, full accessibility audit, dependency vulnerability review, production secrets rotation confirmation, live-service smoke tests, backup/restore verification, and deployment configuration.
 
