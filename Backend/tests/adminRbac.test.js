@@ -14,6 +14,7 @@ const { createApp } = require('../server');
 const {
   ADMIN_PERMISSIONS,
   SUPER_ADMIN_PERMISSIONS,
+  DEFAULT_ADMIN_PERMISSIONS,
   sanitizeAdminPermissions,
   getEffectivePermissions,
   hasPermission,
@@ -94,6 +95,14 @@ test('Task 08A: Permission registry & audit metadata sanitization', () => {
   assert.equal(hasPermission({ role: 'admin', isSuspended: true, adminPermissions: ['admin.users.view'] }, 'admin.users.view'), false);
   assert.equal(hasPermission({ role: 'super_admin', isSuspended: false }, SUPER_ADMIN_PERMISSIONS[0]), true);
   assert.equal(getEffectivePermissions({ role: 'admin', isSuspended: false, adminPermissions: ['admin.users.view'] }).length, 1);
+  assert.deepEqual(
+    getEffectivePermissions({ role: 'admin', isSuspended: false, adminPermissions: [], adminPermissionsConfigured: true }),
+    []
+  );
+  assert.deepEqual(
+    getEffectivePermissions({ role: 'admin', isSuspended: false, adminPermissions: [], adminPermissionsConfigured: false }),
+    [...DEFAULT_ADMIN_PERMISSIONS]
+  );
 
   // Audit sanitizer strictly strips secrets & private user notes
   const safeMeta = sanitizeMetadata({
