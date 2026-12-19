@@ -155,6 +155,19 @@ test(
         );
       });
 
+      await t.test('the second account sees only its own stored dashboard data', async () => {
+        const response = await requestJson(baseUrl, '/api/dashboard/data', { token: tokenB });
+
+        assert.equal(response.status, 200);
+        assert.equal(response.body.user.email, emailB);
+        assert.equal(response.body.analysisHistory.length, 1);
+        assert.equal(response.body.analysisHistory[0].result, 'B-only screening history');
+        assert.ok(
+          !JSON.stringify(response.body).includes('A-only'),
+          'the second account must not receive the first account\'s private data'
+        );
+      });
+
       await t.test('routine checklist writes persist only for the authenticated account', async () => {
         const response = await requestJson(baseUrl, '/api/dashboard/update-checklist', {
           method: 'POST',
