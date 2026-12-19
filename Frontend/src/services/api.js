@@ -102,6 +102,18 @@ export const getRecommendationsBySkinType = (skinType, params) =>
 export const explainProductRecommendation = (productId, params) =>
   api.get(`/recommendations/explain/${encodeURIComponent(productId)}`, { params });
 
+// Personalized Skincare Plans & Guidance (Task 03B)
+export const getSkincarePlan = () => api.get('/skincare-plan');
+export const generateSkincarePlan = (payload) => api.post('/skincare-plan/generate', payload);
+export const saveSkincarePlan = (payload) => api.put('/skincare-plan', payload);
+export const updateSkincarePlanPreferences = (preferences) =>
+  api.patch('/skincare-plan/preferences', preferences);
+export const addSkincarePlanStep = (step) => api.post('/skincare-plan/steps', step);
+export const removeSkincarePlanStep = (stepId) =>
+  api.delete(`/skincare-plan/steps/${encodeURIComponent(stepId)}`);
+export const getSkincareEducation = () => api.get('/skincare-plan/education');
+export const getSkincareRoutineDraft = () => api.get('/skincare-plan/routine-draft');
+
 // Legacy unused helpers retained only to avoid breaking external imports during WS 1 transition
 export const getDoctors = () => api.get('/consultation/doctors');
 export const getMyConsultations = () => api.get('/consultation/my');
