@@ -59,7 +59,7 @@ function evaluateMessageSafety(rawMessage) {
 function classifyQueryIntent(message) {
   const q = String(message || '').toLowerCase();
   if (/\b(compare|difference\s+between|versus|vs\.?)\b/.test(q)) return 'comparison';
-  if (/\b(compatib|mix|layer|together|pair|combine)\b/.test(q)) return 'compatibility';
+  if (/\b(compatib\w*|mix|layer|together|pair|combine)\b/.test(q)) return 'compatibility';
   if (/\b(ingredient|inci|niacinamide|salicylic|hyaluronic|ceramide|retinol|vitamin\s*c|glycolic|panthenol|glycerin|benzoyl|azelaic)\b/.test(q)) {
     return 'ingredient';
   }
