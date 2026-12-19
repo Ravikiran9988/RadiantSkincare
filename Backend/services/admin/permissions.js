@@ -121,7 +121,7 @@ function requirePermission(permission) {
       return res.status(401).json({ message: 'Authentication required' });
     }
     try {
-      const dbUser = await User.findById(req.user.id).select('role isSuspended adminPermissions');
+      const dbUser = await User.findById(req.user.id).select('role isSuspended adminPermissions adminPermissionsConfigured');
       if (!dbUser || dbUser.isSuspended) {
         return res.status(403).json({ message: 'Forbidden: account is unavailable or suspended' });
       }
