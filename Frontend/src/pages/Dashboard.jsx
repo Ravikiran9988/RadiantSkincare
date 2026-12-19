@@ -624,7 +624,7 @@ function Dashboard() {
                   <span>I consent to my skin photo being sent to Hugging Face Inference Providers solely to generate non-diagnostic skincare observations.</span>
                 </label>
                 <p className="card-subtitle" style={{ margin: '0.4rem 0 0 1.6rem' }}>
-                  Your uploaded photo is discarded after analysis by default unless site-level retention is enabled. A saved assessment remains in your account until you delete it.
+                  Your uploaded photo is discarded after analysis by default unless site-level retention is enabled. The assessment result may be saved to your RadiantSkincare account history.
                 </p>
               </div>
 
