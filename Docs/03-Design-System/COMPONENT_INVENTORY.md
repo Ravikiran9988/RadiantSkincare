@@ -27,6 +27,11 @@
 | `OTPVerification.jsx` | 6-digit OTP entry, resend button, error/status alerts | `VerifyOTP.jsx` |
 | `Modal.jsx` | Portal dialog (`Escape`, backdrop close, scroll lock) | `Products.jsx`, `Dashboard.jsx` |
 | `GlowIcon.jsx` | Exports `BrandSparkle`, `Icon`, `ProductGlyph` | Across all pages |
+| `RecommendationCard.jsx` | Suitability badge, origin tags, reasons, conflict/notice boxes, precautions & unavailable-data disclosure (Task 03A) | `Products.jsx`, `RecommendationSummaryPanel.jsx` |
+| `RecommendationSummaryPanel.jsx` | Active inputs bar, conflicts, empty fallback essentials, `insufficientInformation` & `excludedRecommendations` (Task 03A) | Reusable |
+| `SkincareStepCard.jsx` | AM/PM step card with Core/Optional badge, product reference, usage education disclosure, alternatives swap, remove optional (Task 03B) | `SkincarePlan.jsx` |
+| `SeasonalGuidancePanel.jsx` | Live geolocation/city/manual weather controls with `updatedAt` timestamp, `uvIndex: null` honesty & fallback guidance (Task 03B) | `SkincarePlan.jsx` |
+| `BeginnerEducationAccordion.jsx` | Expandable 10-topic beginner skincare basics grid (Task 03B) | `SkincarePlan.jsx` |
 
 ## `GlowIcon.jsx` Complete Icon Catalog
 

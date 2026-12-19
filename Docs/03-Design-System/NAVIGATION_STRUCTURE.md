@@ -11,6 +11,7 @@
 | `AI Consultation` | `/ai-consultation` | Always | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
 | `Products` | `/products` | Always | Public (Add-to-Routine prompts auth modal if logged out) |
 | `Dashboard` | `/dashboard` | Always | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
+| `Skincare Plan` | `/skincare-plan` | Always | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |
 | `Profile` | `/profile` | Signed-in only | Protected via `PrivateRoute` |
 | `About` | `/about` | Always | Public |
 | `Hi, {username}` | `/dashboard` | Signed-in only | Button |

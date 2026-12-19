@@ -21,7 +21,7 @@ RadiantSkincare empowers users to understand their skin and hair, decode cosmeti
 |---|---|---|---|
 | Foundation, Auth & Onboarding | `RS-001`–`RS-012` | `PARTIALLY_IMPLEMENTED` | Email/OTP signup, login, JWT/session security, password reset, email re-verification, onboarding quiz |
 | Skin Profile & Assessment | `RS-013`–`RS-024` | `PARTIALLY_IMPLEMENTED` | Persisted skin profile, photo assessment, lighting guidance, history, consent, export |
-| Skincare Intelligence | `RS-025`–`RS-034` | `PARTIALLY_IMPLEMENTED` | Concern guides, climate-aware tips, seasonal adjustments, UV/humidity guidance |
+| Skincare Intelligence | `RS-025`–`RS-034` | `IMPLEMENTED` *(live APIs `UNVERIFIED`)* | Deterministic recommendation engine (Task 03A), personalized AM/PM suggested skincare plans with customization/saving, usage education, beginner basics, and seasonal/weather fallback guidance (Task 03B) |
 | Haircare | `RS-035`–`RS-046` | `MISSING` | Scalp/hair profile, porosity/texture guide, wash-day routines, hair product categories |
 | Product Library | `RS-047`–`RS-058` | `PARTIALLY_IMPLEMENTED` | 132 non-branded skincare items today; haircare + third-party product references, reviews/notes, filters, URL state |
 | Ingredient Intelligence | `RS-059`–`RS-070` | `PARTIALLY_IMPLEMENTED` | 5 core actives today; INCI dictionary, conflict/pairing engine, routine-wide checker |

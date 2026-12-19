@@ -55,3 +55,14 @@ Retained for guest browsing on `/products` (`RS-047`–`RS-052`) until Task 03B 
 
 - `skincareTips.js`: `29` exact `skinType|concern` keys (5 tips each), `0` dead keys; remaining `31` of `60` pairs fall back to `defaultTips[skinType]`.
 - `ingredientIntelligence.js`: 5 core actives + 3 interaction rules (full routine-wide checker reserved for Task 05 / WS 7).
+
+## 4. Personalized AM/PM Skincare Plans & Usage Guidance (`Backend/services/skincarePlan/*` — Task 03B)
+
+Built strictly on top of Task 03A (`generateRecommendations`, `explainSingleProduct`, `getProductById`) without duplicating scoring logic:
+
+- **AM Plan:** Core `Cleanser`, `Moisturizer`, `Sunscreen`. Optional `Serum` added only when `planComplexity === 'balanced'`, `includeOptionalActives !== false`, profile is non-uncertain, and AM-relevant concerns match an eligible non-excluded product.
+- **PM Plan:** Core `Cleanser`, `Moisturizer`. Optional `Treatment` or `Essence` added when justified; **never automatically stacks two strong/exfoliating actives** across the generated plan (skips second active and appends a warning).
+- **Incomplete/Uncertain Profiles:** Return a non-personalized 3-step AM / 2-step PM starter outline referencing `everydayEssentials` (`nonPersonalized: true`) with profile-update prompt.
+- **Usage Guidance (`usageEducationService.js`):** Explicitly separates `generalGuidance` (*General educational guidance*) from `manufacturerInstructions` (catalog formulation reference text only, noting non-branded entries lack retail leaflet directions). `recommendedAmount` is always `null` (no invented quantities, concentrations, or SPF ratings).
+- **Seasonal Guidance (`seasonalGuidanceService.js`):** Buckets live/manual/fallback into `hot`, `humid`, `dry`, `cold`, `sunny`, `mild`, or `general`. Preserves real `updatedAt` and returns `uvIndex: null` when missing. Never fabricates temperature, humidity, UV index, or location.
+- **Plan Versioning & Task 06 Contract (`skincare-plan-to-routine-v1`):** Saves prior versions in `history[]` (capped at 10), detects profile/assessment drift via `computePlanOutdated()` without deleting history, re-verifies every product/exclusion on `PUT /api/skincare-plan` and `POST /api/skincare-plan/steps`, and exposes `GET /api/skincare-plan/routine-draft` (`trackingCreated: false`) for future Routine Management (Task 06) conversion.

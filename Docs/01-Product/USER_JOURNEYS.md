@@ -26,6 +26,14 @@
 3. User filters routine by `All Steps`, `Morning (AM)`, or `Evening (PM)`, checks off steps (optimistic update with rollback on failure), or adds custom steps.
 4. User checks **Screening History** filter and views confidence trend line chart when ≥ 2 records carry numeric confidence.
 
+## Journey 3B — Personalized AM/PM Skincare Plan & Seasonal Guidance (`CURRENT` · Task 03B)
+
+1. Authenticated user opens `/skincare-plan` (from Navbar **Skincare Plan** or Dashboard banner).
+2. `GET /api/skincare-plan` returns their saved plan (or an honest unsaved preview built from Task 03A's deterministic engine), flags `isOutdated` if `SkinProfile` or latest `SkinAssessment` changed, and shows `nonPersonalized` starter basics if the profile is incomplete.
+3. User inspects AM & PM suggested steps (core cleanser/moisturizer/AM sunscreen plus justified optional steps), expands **How to use & safety precautions** (separating catalog instructions vs general education), compares alternatives, customizes preferences (minimal/balanced, fragrance, budget, exclusions), adds/removes optional steps, and saves (`PUT /api/skincare-plan` or `POST /api/skincare-plan/generate` with `save: true`).
+4. User adjusts weather via geolocation, city lookup, or manual climate mode; live weather shows real `updatedAt` and explicit `uvIndex: null` when unavailable, with general seasonal fallback if weather API is unreachable.
+5. Suggested plans stay explicitly separate from daily tracked routines; **Preview Task 06 Routine Handoff** exposes `skincare-plan-to-routine-v1` (`trackingCreated: false`).
+
 ## Journey 4 — First-Time Haircare Routine Setup (`PLANNED` · WS 5 & WS 9)
 
 1. User completes Hair & Scalp profile (type, porosity, scalp, concerns).

@@ -21,9 +21,9 @@
 | Entry & Styles | `main.jsx`, `styles/tokens.css`, `styles.css` | Imports tokens before global styles; mounts `<App />` in `StrictMode` |
 | Router Shell | `App.jsx`, `Routes/PrivateRoute.jsx` | `BrowserRouter`, skip link, `<Navbar />`, `<main id="main-content">`, `<Footer />`, `<ToastContainer />`, auth guard |
 | API Service | `services/api.js` | Centralized Axios instance (`VITE_API_URL`), Bearer attachment, 401 session cleanup, 21 exported helpers (6 unused) |
-| Reusable UI | `components/Navbar.jsx`, `Footer.jsx`, `GlowIcon.jsx`, `Modal.jsx`, `OTPVerification.jsx` | Shell chrome, SVG icon family, portal dialog, OTP form |
+| Reusable UI | `components/Navbar.jsx`, `Footer.jsx`, `GlowIcon.jsx`, `Modal.jsx`, `OTPVerification.jsx`, `RecommendationCard.jsx`, `RecommendationSummaryPanel.jsx`, `SkincareStepCard.jsx`, `SeasonalGuidancePanel.jsx`, `BeginnerEducationAccordion.jsx` | Shell chrome, SVG icon family, dialog, OTP form, Task 03A recommendation cards, Task 03B AM/PM step/weather/education UI |
 | Feature Components | `components/Herosection.jsx`, `AIConsultation.jsx` | Landing page (`/`), AI skin screening flow (`/ai-consultation`) |
-| Pages | `pages/About.jsx`, `Dashboard.jsx`, `Login.jsx`, `Products.jsx`, `Profile.jsx`, `RegisterWithOTP.jsx`, `VerifyOTP.jsx`, `Home.jsx` *(unused)* | Route-level views |
+| Pages | `pages/About.jsx`, `Dashboard.jsx`, `SkincarePlan.jsx`, `Login.jsx`, `Onboarding.jsx`, `ForgotPassword.jsx`, `Products.jsx`, `Profile.jsx`, `RegisterWithOTP.jsx`, `VerifyOTP.jsx`, `Home.jsx` *(unused)* | Route-level views |
 | Data & Logic | `data/products.js`, `everydayEssentials.js`, `beginnerTips.js`, `skincareTips.js`, `skincareRecommender.js`, `ingredientIntelligence.js` | Pure client-side catalog, scoring, tips, ingredient info & interaction rules |
 | Verification Scripts | `scripts/validateProducts.js`, `scripts/testRecommender.js` | Standalone Node validation scripts |
 
@@ -38,7 +38,8 @@
 | `/about` | `pages/About.jsx` | Public | Static educational info |
 | `/products` | `pages/Products.jsx` | Public | Reads `state.skinType` & `state.concern`; auth modal on Add-to-Routine for guests |
 | `/ai-consultation` | `components/AIConsultation.jsx` | `PrivateRoute` | Protected (note stale `{/* Public Routes */}` comment at `App.jsx:28`) |
-| `/dashboard` | `pages/Dashboard.jsx` | `PrivateRoute` | Routines, AI screening, weather, quick match, history chart |
+| `/dashboard` | `pages/Dashboard.jsx` | `PrivateRoute` | Routines, Skincare Plan CTA, AI screening, weather, quick match, history chart |
+| `/skincare-plan` | `pages/SkincarePlan.jsx` | `PrivateRoute` | Personalized AM/PM suggested skincare plans, customization, seasonal guidance, beginner education, Task 06 draft preview |
 | `/profile` | `pages/Profile.jsx` | `PrivateRoute` | Username edit & change password |
 | `*` | `<Navigate to="/" replace />` | Public | Catch-all |
 
