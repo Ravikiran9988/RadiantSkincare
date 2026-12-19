@@ -12,6 +12,7 @@
 | `Products` | `/products` | Always | Public (Add-to-Routine prompts auth modal if logged out; links to `/intelligence`) |
 | `Product Intel` | `/intelligence` | Always | Public (`optionalAuth` explorer, analyzer, compatibility, compare; Saved tab & Save actions require sign-in) |
 | `Haircare` | `/haircare` | Always | Public (education + guest preview; auth enables saving `HairProfile` & recommendations) |
+| `Discover` | `/discover` | Always | Public (`optionalAuth` daily tip, feed, Ingredient Spotlights, challenges; auth unlocks Save, Dismiss, Join & Achievements) |
 | `My Routine` | `/routines` | Signed-in main nav | Protected via `PrivateRoute` (Today, Builder, Calendar, My Products, Patch Tests, Reminders & History) |
 | `About` | `/about` | Guest only | Public |
 | `Dashboard` (compact primary button) | `/dashboard` | Signed-in only | Protected via `PrivateRoute` → redirects to `/login` (`state.from`) |

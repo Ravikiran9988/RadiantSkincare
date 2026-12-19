@@ -1,6 +1,6 @@
 # API Endpoint Reference
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (All 120 `router.*` handlers + 3 root/health routes in `Backend/`)
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (All 138 `router.*` handlers + 3 root/health routes in `Backend/`)
 
 ## Root & Health (`Backend/server.js`)
 
@@ -169,6 +169,19 @@
 | Personal Goals | `GET /goals`, `POST /goals`, `PUT /goals/:id`, `DELETE /goals/:id` | Flexible skincare/haircare/custom goals with status history |
 | Product Experiences | `GET /product-experiences`, `POST /product-experiences`, `DELETE /product-experiences/:id` | Private personal notes (never public reviews/ratings) |
 | Progress Insights | `GET /insights?days=7\|14\|30\|90` | Descriptive summaries from actual saved records across Tasks 02–07A (`insufficientData` when empty) |
+
+## Daily Tips, Personalized Feed, Challenges & Achievements (`Backend/routes/engagement.js` — Task 07B)
+
+> 18 routes mounted at `/api/engagement`. Public/guest routes use `optionalAuth` and expose `publicationStatus: 'published'` content only; user-specific routes require `auth` and enforce strict `req.user.id` ownership.
+
+| Group | Routes | Notes |
+|---|---|---|
+| Public Content & Spotlights | `GET /content`, `GET /content/:contentId`, `GET /ingredient-spotlights` | Paginated published guides only (`404` on drafts/review_needed); reuses Task 05 Ingredient KB |
+| Daily Tip & Feed | `GET /daily-tip`, `GET /feed` | Explainable rule-based ranking using profile/interests/climate; avoids dismissed/viewed items |
+| Preferences & Interactions | `GET /preferences`, `PUT /preferences`, `POST /interactions` | Interests, climate pref, `hideAchievements`, `view`/`read`/`dismiss`/`undismiss` |
+| Saved Content | `GET /saved`, `POST /saved`, `DELETE /saved/:itemType/:itemId` | Unified bookmarks across tips, articles, guides, spotlights, FAQs, and challenges |
+| Challenges | `GET /challenges`, `GET /challenges/:challengeId`, `POST /challenges/:challengeId/join`, `POST /challenges/:challengeId/activity`, `PATCH /challenges/:challengeId/status` | Optional habit challenges; duplicate-safe participation; never alters tracked routines |
+| Achievements | `GET /achievements`, `POST /achievements/evaluate` | Idempotent server-side evaluation against real Tasks 06–07B records |
 | `GET` | `/api/haircare-plan` | `auth` | Saved plan (or unsaved preview), `isOutdated`, `outdatedReasons`, `profileOverview` |
 | `POST` | `/api/haircare-plan/generate` | `auth` | Generates (and optionally saves w/ `save: true`) with version history |
 | `PUT` | `/api/haircare-plan` | `auth` | Saves customized wash-day, between-wash & weekly plan (enforces rules) |

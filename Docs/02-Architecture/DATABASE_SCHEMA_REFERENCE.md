@@ -127,5 +127,18 @@
 | `PersonalGoal` (`Backend/models/PersonalGoal.js`) | `personalgoals` | `userId`, `title`, `category`, `status`, `startDate`, `targetDate`, `targetFrequency`, `history[]` |
 | `ProductExperience` (`Backend/models/ProductExperience.js`) | `productexperiences` | `userId`, `productName`, `domain`, `startedDate`, `stoppedDate`, `perceivedSuitability`, `discomfortReported`, `discontinued`, `notes` |
 
-## 10. `Routine`, `UserSubmission`, `DashboardData`
-Unchanged by Tasks 01–07A (see [`DATABASE_ARCHITECTURE.md`](./DATABASE_ARCHITECTURE.md) and [`DATABASE_AUDIT.md`](../09-Audit-Reports/DATABASE_AUDIT.md)).
+## 10. Engagement, Content, Challenges & Achievements (Task 07B)
+
+> Future-admin-ready content/challenge schemas plus strictly owner-scoped preference, bookmark, participation, and achievement collections.
+
+| Model / File | Collection | Key Fields / Indexes |
+|---|---|---|
+| `ContentItem` (`Backend/models/ContentItem.js`) | `contentitems` | `contentId` (unique), `contentType`, `domain`, `publicationStatus` (`published`/`draft`/`review_needed`), `reviewStatus`, `evidenceLevel`, `lastReviewedAt` |
+| `UserContentPreference` (`Backend/models/UserContentPreference.js`) | `usercontentpreferences` | Unique `userId`, `interests[]`, `climatePreference`, `dismissedContentIds[]`, `viewedContentIds[]`, `readContentIds[]`, `hideAchievements` |
+| `SavedContentItem` (`Backend/models/SavedContentItem.js`) | `savedcontentitems` | Unique `{ userId, itemType, itemId }`, `title`, `category`, `domain` |
+| `ChallengeDefinition` (`Backend/models/ChallengeDefinition.js`) | `challengedefinitions` | `challengeId` (unique), `category`, `durationDays`, `activities[]`, `publicationStatus` |
+| `UserChallengeParticipation` (`Backend/models/UserChallengeParticipation.js`) | `userchallengeparticipations` | Unique `{ userId, challengeId }`, `status`, `activityLogs[]` |
+| `UserAchievement` (`Backend/models/UserAchievement.js`) | `userachievements` | Unique `{ userId, achievementId }`, `title`, `category`, `evidenceSummary`, `unlockedAt` |
+
+## 11. `Routine`, `UserSubmission`, `DashboardData`
+Unchanged by Tasks 01–07B (see [`DATABASE_ARCHITECTURE.md`](./DATABASE_ARCHITECTURE.md) and [`DATABASE_AUDIT.md`](../09-Audit-Reports/DATABASE_AUDIT.md)).

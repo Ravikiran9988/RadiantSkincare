@@ -1,6 +1,6 @@
 # Implementation Tracker
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (Branch `feature/task-07a-beauty-journal-insights`, working tree verified)  
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 (Branch `feature/task-07b-engagement-feed-challenges`, working tree verified)  
 > **Rule:** Update status only after code & verification checks pass.
 
 | WS | Workstream | Status | Progress | Next Gate / Blocker |
@@ -17,7 +17,7 @@
 | 9 | Routine Management | `IMPLEMENTED` *(live DB `UNVERIFIED`)* | ~90% | Task 06 unified `TrackedRoutine`, `RoutineLog` (unique per step+dateKey), plan conversion (`skincare-plan-to-routine-v1`, `haircare-plan-to-routine-v1`), Daily Checklist, 14-day Calendar, IANA timezone utils, idempotent `InAppNotification` reminders, Task 05 compatibility check reuse. Legacy `Routine.js` / `/api/routine` preserved. |
 | 10 | Product Shelf & Tracking | `IMPLEMENTED` *(live DB `UNVERIFIED`)* | ~90% | Task 06 private `ShelfProduct` (catalog-linked or custom), separate printed expiry & PAO estimation (`expiryService.js`), Expiry Overview dashboard, `PatchTestRecord` tracking w/ observations & safety guidance, `/routines` UI. |
 | 11 | Beauty Journal & Progress | `IMPLEMENTED` *(live DB `UNVERIFIED`; photo journal deferred)* | ~85% | Task 07A: `BeautyJournalEntry`, `DailyCheckIn` (unique per user+type+dateKey), `PersonalGoal` (+history), `ProductExperience`, `progressInsightsService.js` (descriptive real-data summaries + Chart.js bar chart), `/journal` UI. Optional private photo journaling deferred until secure object storage is configured. |
-| 12 | Engagement & Personalized Content | `NOT_STARTED` | 0% | Depends on WS 9, WS 10, WS 13 |
+| 12 | Engagement & Personalized Content | `IMPLEMENTED` *(live DB `UNVERIFIED`; editorial CMS deferred to WS 13)* | ~90% | Task 07B: `ContentItem`, `UserContentPreference`, `SavedContentItem`, `ChallengeDefinition`, `UserChallengeParticipation`, `UserAchievement`, curated published tips/guides (draft/review_needed gated out), Task 05 Ingredient Spotlight reuse, explainable `personalizationService.js`, `8` optional challenges, `8` reproducible server-side achievement rules, `/discover` UI. |
 | 13 | Admin & Super Admin | `NOT_STARTED` | 0% | Depends on WS 2, WS 6, WS 7 |
 | 14 | AI Beauty Assistant | `NOT_STARTED` | 0% | Depends on WS 3–13 |
 | 15 | Security, Accessibility & Quality | `PARTIAL` | ~55% | Task 01 closed auth/RBAC/JWT/logger/ready-probe items; `9414c3c` fixed `ai.js` `analysisType` guard & consent check; Task 03B bounded `weatherCache` (`max 100`). Remaining: Modal focus trap, a11y fixes, `dashboardRoutes.js:140`, CI/CD, E2E, dep upgrades |
@@ -25,4 +25,4 @@
 
 ## Recommended Immediate Next Implementation Task
 
-Continue **Workstream 12 (Task 07B Engagement & Personalized Content)** or **Workstream 13 (Task 08 Admin & Super Admin)**.
+Continue **Workstream 13 (Task 08 Admin & Super Admin)** or **Workstream 14 (Task 09 AI Beauty Assistant)**.
