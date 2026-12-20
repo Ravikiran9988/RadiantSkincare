@@ -173,7 +173,7 @@ const HeroSection = () => {
     if (isLoggedIn) {
       navigate("/dashboard");
     } else {
-      navigate("/login", { state: { from: "/dashboard" } });
+      navigate("/get-started");
     }
   };
 
@@ -206,8 +206,8 @@ const HeroSection = () => {
               >
                 Get Started <Icon name="arrowRight" size={18} />
               </button>
-              <Link to="/discover" className="btn btn-secondary btn-lg">
-                Start Learning
+              <Link to="/guest" className="btn btn-secondary btn-lg">
+                Explore as Guest
               </Link>
             </div>
 
