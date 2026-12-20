@@ -36,6 +36,8 @@ import AIConsultation from "./components/AIConsultation.jsx";
 import Profile from "./pages/Profile.jsx";
 import PrivateRoute from "./Routes/PrivateRoute.jsx";
 import Footer from "./components/Footer.jsx";
+import ScrollManager from "./components/ScrollManager.jsx";
+import RouteErrorBoundary from "./components/RouteErrorBoundary.jsx";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
@@ -45,9 +47,11 @@ function App() {
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>
+      <ScrollManager />
       <Navbar />
 
       <main id="main-content">
+        <RouteErrorBoundary>
         <Routes>
           {/* Public Routes */}
           <Route path="/" element={<HeroSection />} />
@@ -198,6 +202,7 @@ function App() {
           {/* Unknown or removed routes return to the homepage */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </RouteErrorBoundary>
       </main>
 
       <Footer />
