@@ -28,10 +28,12 @@ async function runMigrations() {
     const db = drizzle(client);
     const migrationsFolder = path.join(__dirname, '..', 'drizzle');
     await migrate(db, { migrationsFolder });
-    // Ensure app_records runtime table is also present idempotently
-    const appRecordsSql = path.join(migrationsFolder, '0001_app_records.sql');
-    if (fs.existsSync(appRecordsSql)) {
-      await client.query(fs.readFileSync(appRecordsSql, 'utf8'));
+    // Apply incremental idempotent SQL extensions in order
+    for (const file of ['0001_app_records.sql', '0002_prompt2_domains.sql']) {
+      const sqlPath = path.join(migrationsFolder, file);
+      if (fs.existsSync(sqlPath)) {
+        await client.query(fs.readFileSync(sqlPath, 'utf8'));
+      }
     }
     console.log('PostgreSQL migrations applied successfully.');
   } finally {
