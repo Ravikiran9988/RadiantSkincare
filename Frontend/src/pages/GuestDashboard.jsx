@@ -3,23 +3,24 @@ import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import { endGuestSession, getGuestSession } from '../services/api.js';
+import { clearGuestTrial } from '../utils/guestTrialStore.js';
 import '../components/ui/BeginnerUI.css';
 import './Dashboard.css';
 
 const GUEST_MODULES = [
   {
-    to: '/skin',
+    to: '/guest/trial/skin',
     icon: 'scan',
-    title: 'Skin Care Overview',
-    desc: 'Learn skin fundamentals, daily habits, and how educational skin screening works.',
-    cta: 'Explore Skin Care',
+    title: 'Skin Care Trial',
+    desc: 'Try setting up a skin profile, concerns, and goals with temporary session data.',
+    cta: 'Try Skin Care',
   },
   {
-    to: '/haircare/overview',
+    to: '/guest/trial/hair',
     icon: 'leaf',
-    title: 'Hair Care Overview',
-    desc: 'Understand hair types, porosity, scalp comfort, and try the preview guide.',
-    cta: 'Explore Hair Care',
+    title: 'Hair Care Trial',
+    desc: 'Explore hair type, porosity, scalp feel, and haircare goals interactively.',
+    cta: 'Try Hair Care',
   },
   {
     to: '/products',
@@ -34,6 +35,27 @@ const GUEST_MODULES = [
     title: 'Ingredient Intelligence',
     desc: 'Look up 52+ cosmetic ingredients, functions, and formulation notes.',
     cta: 'Search Ingredients',
+  },
+  {
+    to: '/guest/trial/routines',
+    icon: 'clipboard',
+    title: 'Routine Studio Trial',
+    desc: 'Copy real PostgreSQL templates, customize steps, and test checklists.',
+    cta: 'Try Routines',
+  },
+  {
+    to: '/guest/trial/shelf',
+    icon: 'checkCircle',
+    title: 'My Shelf Trial',
+    desc: 'Organize temporary product items before creating an account to save them.',
+    cta: 'Try My Shelf',
+  },
+  {
+    to: '/guest/trial/journal',
+    icon: 'chart',
+    title: 'Journal Trial',
+    desc: 'Write temporary skincare or haircare notes cleared when you exit.',
+    cta: 'Try Journal',
   },
   {
     to: '/learn',
@@ -105,6 +127,7 @@ function GuestDashboard() {
     }
     localStorage.removeItem('guestToken');
     localStorage.removeItem('guestSession');
+    clearGuestTrial();
     window.dispatchEvent(new Event('storage'));
     toast.info('Guest session ended.');
     navigate('/', { replace: true });
