@@ -13,7 +13,10 @@ import Dashboard from "./pages/Dashboard.jsx";
 import SkincarePlan from "./pages/SkincarePlan.jsx";
 import About from "./pages/About.jsx";
 import Products from "./pages/Products.jsx";
+import ProductDetail from "./pages/ProductDetail.jsx";
+import IngredientDetail from "./pages/IngredientDetail.jsx";
 import ProductIntelligence from "./pages/ProductIntelligence.jsx";
+import PersonalCarePlanner from "./pages/PersonalCarePlanner.jsx";
 import Haircare from "./pages/Haircare.jsx";
 import HaircarePlan from "./pages/HaircarePlan.jsx";
 import SkinOverview from "./pages/SkinOverview.jsx";
@@ -53,6 +56,9 @@ function App() {
           <Route path="/guest/dashboard" element={<GuestDashboard />} />
           <Route path="/about" element={<About />} />
           <Route path="/products" element={<Products />} />
+          <Route path="/products/:productId" element={<ProductDetail />} />
+          <Route path="/ingredients" element={<ProductIntelligence defaultTab="analyzer" />} />
+          <Route path="/ingredients/:ingredientId" element={<IngredientDetail />} />
           <Route path="/discover" element={<DiscoverHub />} />
           <Route path="/assistant" element={<BeautyAssistant />} />
           <Route path="/intelligence" element={<ProductIntelligence />} />
@@ -126,10 +132,34 @@ function App() {
             }
           />
           <Route
+            path="/shelf"
+            element={
+              <PrivateRoute>
+                <RoutineHub defaultTab="shelf" />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/planner"
+            element={
+              <PrivateRoute>
+                <PersonalCarePlanner />
+              </PrivateRoute>
+            }
+          />
+          <Route
             path="/journal"
             element={
               <PrivateRoute>
                 <JournalHub />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/progress"
+            element={
+              <PrivateRoute>
+                <JournalHub defaultTab="insights" />
               </PrivateRoute>
             }
           />

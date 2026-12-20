@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import TodayTab from '../components/routineHub/TodayTab.jsx';
 import RoutineBuilderTab from '../components/routineHub/RoutineBuilderTab.jsx';
+import RoutineTemplatesTab from '../components/routineHub/RoutineTemplatesTab.jsx';
 import CalendarTab from '../components/routineHub/CalendarTab.jsx';
 import ProductShelfTab from '../components/routineHub/ProductShelfTab.jsx';
 import PatchTestsTab from '../components/routineHub/PatchTestsTab.jsx';
@@ -11,14 +13,34 @@ import './RoutineHub.css';
 const TABS = [
   { id: 'today', label: 'Today', icon: 'checkCircle' },
   { id: 'builder', label: 'Routine Builder', icon: 'clipboard' },
+  { id: 'templates', label: 'Templates', icon: 'copy' },
   { id: 'calendar', label: 'Calendar', icon: 'calendar' },
   { id: 'shelf', label: 'My Products', icon: 'bottle' },
   { id: 'patch', label: 'Patch Tests', icon: 'shield' },
   { id: 'reminders', label: 'Reminders & History', icon: 'clock' },
 ];
 
-function RoutineHub() {
-  const [activeTab, setActiveTab] = useState('today');
+const VALID_ROUTINE_TABS = new Set(TABS.map((t) => t.id));
+
+function RoutineHub({ defaultTab = 'today' }) {
+  const [searchParams] = useSearchParams();
+  const paramTab = searchParams.get('tab');
+  const initialTab =
+    paramTab && VALID_ROUTINE_TABS.has(paramTab)
+      ? paramTab
+      : VALID_ROUTINE_TABS.has(defaultTab)
+        ? defaultTab
+        : 'today';
+  const [activeTab, setActiveTab] = useState(initialTab);
+
+  useEffect(() => {
+    const p = searchParams.get('tab');
+    if (p && VALID_ROUTINE_TABS.has(p)) {
+      setActiveTab(p);
+    } else if (VALID_ROUTINE_TABS.has(defaultTab)) {
+      setActiveTab(defaultTab);
+    }
+  }, [defaultTab, searchParams]);
 
   return (
     <div className="rh-page">
@@ -62,6 +84,9 @@ function RoutineHub() {
             />
           )}
           {activeTab === 'builder' && <RoutineBuilderTab />}
+          {activeTab === 'templates' && (
+            <RoutineTemplatesTab onTemplateCopied={() => setActiveTab('builder')} />
+          )}
           {activeTab === 'calendar' && <CalendarTab />}
           {activeTab === 'shelf' && <ProductShelfTab />}
           {activeTab === 'patch' && <PatchTestsTab />}
