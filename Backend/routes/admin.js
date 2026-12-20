@@ -1,7 +1,7 @@
 const express = require('express');
 const crypto = require('node:crypto');
 const bcrypt = require('bcryptjs');
-const mongoose = require('mongoose');
+const { isValidId } = require('../db/pgModel');
 const rateLimit = require('express-rate-limit');
 const auth = require('../middleware/auth');
 const { requireRole, ROLES } = require('../middleware/auth');
@@ -36,7 +36,7 @@ router.use(auth);
 router.use(adminActionLimiter);
 
 function isValidObjectId(id) {
-  return mongoose.Types.ObjectId.isValid(String(id || ''));
+  return isValidId(String(id || ''));
 }
 
 function parsePageLimit(query) {

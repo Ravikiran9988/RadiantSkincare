@@ -1,18 +1,5 @@
-const mongoose = require('mongoose');
+const { createPgModel } = require('../db/pgModel');
 
-const checklistItemSchema = new mongoose.Schema({
-  task: String,
-  checked: Boolean,
-});
+const Model = createPgModel('DashboardData', {"uniqueFields":[],"hiddenFields":[]});
 
-const dashboardDataSchema = new mongoose.Schema({
-  userId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User1',
-    required: true,
-    unique: true,
-  },
-  routineChecklist: [checklistItemSchema],
-});
-
-module.exports = mongoose.models.DashboardData || mongoose.model('DashboardData', dashboardDataSchema);
+module.exports = Model;

@@ -22,7 +22,9 @@ function getEnv() {
   return {
     port: Number(process.env.PORT) || 5000,
     nodeEnv: (process.env.NODE_ENV || 'development').trim(),
-    mongoUri: (process.env.MONGO_URI || '').trim(),
+    databaseUrl: (process.env.DATABASE_URL || '').trim(),
+    databaseUrlUnpooled: (process.env.DATABASE_URL_UNPOOLED || '').trim(),
+    pgPoolMax: Number(process.env.PG_POOL_MAX) || 10,
     jwtSecret: process.env.JWT_SECRET || '',
     jwtExpiresIn: (process.env.JWT_EXPIRES_IN || '7d').trim(),
     jwtIssuer: (process.env.JWT_ISSUER || 'radiant-skincare').trim(),
@@ -60,8 +62,8 @@ function validateEnv({ requireDb = true } = {}) {
     );
   }
 
-  if (requireDb && !env.mongoUri) {
-    errors.push('MONGO_URI must be set');
+  if (requireDb && !env.databaseUrl) {
+    errors.push('DATABASE_URL must be set');
   }
 
   if (errors.length > 0) {
