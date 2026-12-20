@@ -87,8 +87,14 @@ jobs:
         run: npm ci
       - name: Apply Drizzle PostgreSQL migrations
         run: npm run db:migrate
+      - name: Seed verified reference data (idempotent)
+        run: npm run db:seed
       - name: Verify schema, pool & rollback smoke test
         run: npm run db:verify
+      - name: Run PostgreSQL 16 repository integration suite
+        env:
+          RUN_POSTGRES_INTEGRATION: "1"
+        run: node --test tests/postgres.integration.test.js
 
   frontend:
     name: Frontend lint, catalog validation, and production build

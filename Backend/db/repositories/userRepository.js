@@ -1,4 +1,4 @@
-const { eq, and, sql, gt } = require('drizzle-orm');
+const { eq, and, sql, gt, desc, ilike, or } = require('drizzle-orm');
 const { getDb } = require('../pool');
 const { users, otpVerifications } = require('../schema');
 
@@ -22,7 +22,14 @@ async function findUserById(id) {
   return row || null;
 }
 
-async function createUser({ username, email, passwordHash, role = 'user', isVerified = false }) {
+async function createUser({
+  username,
+  email,
+  passwordHash,
+  role = 'user',
+  isVerified = false,
+  adminPermissions = [],
+}) {
   const db = getDb();
   const [created] = await db
     .insert(users)
@@ -31,10 +38,66 @@ async function createUser({ username, email, passwordHash, role = 'user', isVeri
       email: normalizeEmail(email),
       passwordHash,
       role,
+      adminPermissions,
       isVerified: Boolean(isVerified),
     })
     .returning();
   return created;
+}
+
+async function updateUserById(id, patch) {
+  const db = getDb();
+  const [updated] = await db
+    .update(users)
+    .set({ ...patch, updatedAt: new Date() })
+    .where(eq(users.id, id))
+    .returning();
+  return updated || null;
+}
+
+async function listUsers({ q = '', role = '', limit = 50, offset = 0 } = {}) {
+  const db = getDb();
+  const conditions = [];
+  if (role) conditions.push(eq(users.role, role));
+  if (q && q.trim()) {
+    const pattern = `%${q.trim()}%`;
+    conditions.push(or(ilike(users.username, pattern), ilike(users.email, pattern)));
+  }
+  const baseQuery = db
+    .select({
+      id: users.id,
+      username: users.username,
+      email: users.email,
+      role: users.role,
+      adminPermissions: users.adminPermissions,
+      isVerified: users.isVerified,
+      suspendedAt: users.suspendedAt,
+      lastLoginAt: users.lastLoginAt,
+      createdAt: users.createdAt,
+    })
+    .from(users);
+
+  const filtered = conditions.length > 0 ? baseQuery.where(and(...conditions)) : baseQuery;
+  return filtered
+    .orderBy(desc(users.createdAt))
+    .limit(Math.min(Math.max(Number(limit) || 50, 1), 100))
+    .offset(Math.max(Number(offset) || 0, 0));
+}
+
+async function countActiveSuperAdmins(excludeUserId = null) {
+  const db = getDb();
+  const conditions = [
+    eq(users.role, 'super_admin'),
+    sql`${users.suspendedAt} IS NULL`,
+  ];
+  if (excludeUserId) {
+    conditions.push(sql`${users.id} <> ${excludeUserId}`);
+  }
+  const [row] = await db
+    .select({ count: sql`count(*)::int` })
+    .from(users)
+    .where(and(...conditions));
+  return row?.count ?? 0;
 }
 
 async function bumpTokenVersion(userId) {
@@ -50,24 +113,53 @@ async function bumpTokenVersion(userId) {
   return updated || null;
 }
 
+async function deleteUserAccountCascade(userId, email) {
+  const db = getDb();
+  return db.transaction(async (tx) => {
+    if (email) {
+      await tx.delete(otpVerifications).where(eq(otpVerifications.email, normalizeEmail(email)));
+    }
+    const [deleted] = await tx.delete(users).where(eq(users.id, userId)).returning({ id: users.id });
+    return Boolean(deleted);
+  });
+}
+
 async function saveOtpRecord({ email, purpose = 'register', otpHash, expiresAt }) {
   const db = getDb();
   const cleanEmail = normalizeEmail(email);
-  await db
-    .delete(otpVerifications)
-    .where(and(eq(otpVerifications.email, cleanEmail), eq(otpVerifications.purpose, purpose)));
-  const [created] = await db
-    .insert(otpVerifications)
-    .values({
-      email: cleanEmail,
-      purpose,
-      otpHash,
-      attempts: 0,
-      expiresAt,
-      lastSentAt: new Date(),
-    })
-    .returning();
-  return created;
+  return db.transaction(async (tx) => {
+    await tx
+      .delete(otpVerifications)
+      .where(and(eq(otpVerifications.email, cleanEmail), eq(otpVerifications.purpose, purpose)));
+    const [created] = await tx
+      .insert(otpVerifications)
+      .values({
+        email: cleanEmail,
+        purpose,
+        otpHash,
+        attempts: 0,
+        expiresAt,
+        lastSentAt: new Date(),
+      })
+      .returning();
+    return created;
+  });
+}
+
+async function findActiveOtp(email, purpose = 'register') {
+  const db = getDb();
+  const [row] = await db
+    .select()
+    .from(otpVerifications)
+    .where(
+      and(
+        eq(otpVerifications.email, normalizeEmail(email)),
+        eq(otpVerifications.purpose, purpose),
+        gt(otpVerifications.expiresAt, new Date())
+      )
+    )
+    .limit(1);
+  return row || null;
 }
 
 async function incrementOtpAttempts(otpId, maxAttempts = 5) {
@@ -86,12 +178,23 @@ async function incrementOtpAttempts(otpId, maxAttempts = 5) {
   return updated || null;
 }
 
+async function deleteOtpById(otpId) {
+  const db = getDb();
+  await db.delete(otpVerifications).where(eq(otpVerifications.id, otpId));
+}
+
 module.exports = {
   normalizeEmail,
   findUserByEmail,
   findUserById,
   createUser,
+  updateUserById,
+  listUsers,
+  countActiveSuperAdmins,
   bumpTokenVersion,
+  deleteUserAccountCascade,
   saveOtpRecord,
+  findActiveOtp,
   incrementOtpAttempts,
+  deleteOtpById,
 };
