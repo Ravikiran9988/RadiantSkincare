@@ -317,10 +317,36 @@ router.get('/ingredients', (req, res) => {
 });
 
 // GET /api/product-intelligence/ingredients/:ingredientId
-router.get('/ingredients/:ingredientId', (req, res) => {
+router.get('/ingredients/:ingredientId', async (req, res) => {
   const rec = getIngredientRecordById(req.params.ingredientId);
   if (!rec) return res.status(404).json({ message: 'Ingredient not found in knowledge base' });
-  return res.json({ success: true, ingredient: rec });
+  try {
+    const catalog = await getUnifiedCatalog();
+    const terms = [rec.name, ...(Array.isArray(rec.aliases) ? rec.aliases : [])]
+      .map((t) => String(t || '').trim().toLowerCase())
+      .filter((t) => t.length >= 2);
+    const relatedProducts = catalog
+      .filter((p) => {
+        const list = Array.isArray(p.keyIngredients) ? p.keyIngredients : [];
+        return list.some((ing) => {
+          const lower = String(ing || '').toLowerCase();
+          return terms.some((term) => lower.includes(term) || term.includes(lower));
+        });
+      })
+      .slice(0, 24)
+      .map((p) => ({
+        productId: p.productId,
+        name: p.name,
+        category: p.category,
+        subcategory: p.subcategory || null,
+        domain: p.domain,
+        productType: p.productType || null,
+      }));
+    return res.json({ success: true, ingredient: rec, relatedProducts });
+  } catch (err) {
+    logger.error('GET /api/product-intelligence/ingredients/:id failed', { message: err.message });
+    return res.json({ success: true, ingredient: rec, relatedProducts: [] });
+  }
 });
 
 // POST /api/product-intelligence/ingredients/analyze

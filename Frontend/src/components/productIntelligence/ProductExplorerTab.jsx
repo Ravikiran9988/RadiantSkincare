@@ -480,8 +480,14 @@ function ProductExplorerTab({
                       className="btn btn-primary btn-sm"
                       onClick={() => openDetails(product.productId)}
                     >
-                      Details
+                      Quick View
                     </button>
+                    <Link
+                      to={`/products/${encodeURIComponent(product.productId)}`}
+                      className="btn btn-secondary btn-sm"
+                    >
+                      Full Page
+                    </Link>
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"

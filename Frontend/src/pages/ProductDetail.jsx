@@ -1,0 +1,267 @@
+import React, { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
+import { Icon } from '../components/GlowIcon.jsx';
+import {
+  addShelfProduct,
+  getPIProductAlternatives,
+  getPIProductDetail,
+  removeSavedProduct,
+  saveProduct,
+} from '../services/api.js';
+import './ProductIntelligence.css';
+
+function toIngredientSlug(name) {
+  return String(name || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+function ProductDetail() {
+  const { productId } = useParams();
+  const isAuthenticated =
+    localStorage.getItem('isLoggedIn') === 'true' && Boolean(localStorage.getItem('token'));
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [data, setData] = useState(null);
+  const [alternatives, setAlternatives] = useState([]);
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError('');
+    Promise.all([
+      getPIProductDetail(productId),
+      getPIProductAlternatives(productId).catch(() => ({ data: { items: [] } })),
+    ])
+      .then(([detailRes, altRes]) => {
+        if (!active) return;
+        setData(detailRes.data || null);
+        setAlternatives(altRes?.data?.items || altRes?.data?.alternatives || []);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err?.response?.data?.message || 'Unable to load product details.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [productId]);
+
+  const product = data?.product || null;
+
+  const handleToggleSave = async () => {
+    if (!isAuthenticated) {
+      toast.info('Please sign in with a verified account to save products.');
+      return;
+    }
+    setBusy(true);
+    try {
+      if (saved) {
+        await removeSavedProduct(product.productId);
+        setSaved(false);
+        toast.success('Removed from saved products.');
+      } else {
+        await saveProduct({ productId: product.productId });
+        setSaved(true);
+        toast.success('Saved to your personal product list.');
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not update saved state.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAddToShelf = async () => {
+    if (!isAuthenticated) {
+      toast.info('Please sign in with a verified account to add products to My Shelf.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await addShelfProduct({
+        sourceType: 'catalog',
+        catalogProductId: product.productId,
+        name: product.name,
+        brand: product.brand || '',
+        domain: product.domain || 'skincare',
+        category: product.category || 'Other',
+        status: 'active',
+      });
+      toast.success('Added to My Shelf.');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Could not add product to My Shelf.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="pi-page">
+      <div className="pi-shell" style={{ paddingTop: '1.5rem', paddingBottom: '3rem' }}>
+        <Breadcrumbs
+          items={[
+            { label: 'Home', to: '/' },
+            { label: 'Products', to: '/intelligence' },
+            { label: product?.name || productId },
+          ]}
+        />
+
+        {loading && <div className="pi-card" style={{ marginTop: '1rem' }}>Loading product details…</div>}
+        {error && (
+          <div className="pi-card" role="alert" style={{ marginTop: '1rem' }}>
+            <h2>Product unavailable</h2>
+            <p>{error}</p>
+            <Link to="/intelligence" className="btn btn-primary btn-sm">Back to Product Explorer</Link>
+          </div>
+        )}
+
+        {!loading && !error && product && (
+          <div style={{ display: 'grid', gap: '1.25rem', marginTop: '1rem' }}>
+            <section className="pi-card">
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                <span className="pi-badge pi-badge--purple">{product.domain || 'skincare'}</span>
+                <span className="pi-badge pi-badge--info">{product.category}</span>
+                <span className="pi-badge pi-badge--muted">
+                  {product.verificationStatus === 'formulation_reference'
+                    ? 'Non-branded formulation reference'
+                    : product.verificationStatus || 'Reference'}
+                </span>
+              </div>
+              <h1 style={{ margin: '0 0 0.5rem' }}>{product.name}</h1>
+              <p style={{ marginBottom: '1rem' }}>{product.description}</p>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                  gap: '0.75rem',
+                  marginBottom: '1.25rem',
+                }}
+              >
+                <div>
+                  <strong className="pi-muted">Brand</strong>
+                  <div>{product.brand || 'Unavailable (non-branded reference)'}</div>
+                </div>
+                <div>
+                  <strong className="pi-muted">Product Type</strong>
+                  <div>{product.productType || product.subcategory || 'Unavailable'}</div>
+                </div>
+                <div>
+                  <strong className="pi-muted">Price</strong>
+                  <div>
+                    {typeof product.price === 'number' && product.currency
+                      ? `${product.price} ${product.currency}`
+                      : 'Unavailable (not fabricated)'}
+                  </div>
+                </div>
+                <div>
+                  <strong className="pi-muted">Data Source</strong>
+                  <div>{product.dataSource || 'RadiantSkincare reference catalog'}</div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  disabled={busy}
+                  onClick={handleAddToShelf}
+                >
+                  <Icon name="bottle" size={16} /> Add to My Shelf
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={busy}
+                  onClick={handleToggleSave}
+                >
+                  <Icon name="heart" size={16} /> {saved ? 'Saved' : 'Save Product'}
+                </button>
+                <Link to="/intelligence?tab=compare" className="btn btn-secondary btn-sm">
+                  Compare Products
+                </Link>
+              </div>
+              {!isAuthenticated && (
+                <p className="pi-muted" style={{ marginTop: '0.75rem', fontSize: '0.875rem' }}>
+                  Guests can browse public reference details.{' '}
+                  <Link to="/login">Sign in</Link> with a verified account to save products or add them to My Shelf.
+                </p>
+              )}
+            </section>
+
+            <section className="pi-card">
+              <h2>Key Ingredients</h2>
+              {Array.isArray(product.keyIngredients) && product.keyIngredients.length > 0 ? (
+                <div className="pi-tags" style={{ marginTop: '0.5rem' }}>
+                  {product.keyIngredients.map((ing) => (
+                    <Link
+                      key={ing}
+                      to={`/ingredients/${encodeURIComponent(toIngredientSlug(ing))}`}
+                      className="pi-badge pi-badge--purple"
+                      style={{ textDecoration: 'none' }}
+                    >
+                      {ing} →
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <p className="pi-muted">No ingredient list provided for this entry.</p>
+              )}
+            </section>
+
+            {product.usageInstructions && (
+              <section className="pi-card">
+                <h2>Usage Guidance</h2>
+                <p>{product.usageInstructions}</p>
+                {product.precautions && (
+                  <p className="pi-muted" style={{ marginTop: '0.5rem' }}>
+                    <strong>Precautions:</strong> {product.precautions}
+                  </p>
+                )}
+              </section>
+            )}
+
+            {alternatives.length > 0 && (
+              <section className="pi-card">
+                <h2>Related Reference Alternatives</h2>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                    gap: '0.75rem',
+                    marginTop: '0.75rem',
+                  }}
+                >
+                  {alternatives.slice(0, 4).map((alt) => (
+                    <Link
+                      key={alt.productId}
+                      to={`/products/${encodeURIComponent(alt.productId)}`}
+                      className="pi-card"
+                      style={{ textDecoration: 'none', padding: '0.9rem' }}
+                    >
+                      <strong>{alt.name}</strong>
+                      <div className="pi-muted">{alt.category}</div>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default ProductDetail;
