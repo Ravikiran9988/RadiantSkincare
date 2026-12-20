@@ -8,6 +8,7 @@ import VerifyOTP from "./pages/VerifyOTP.jsx";
 import ForgotPassword from "./pages/ForgotPassword.jsx";
 import GuestEntry from "./pages/GuestEntry.jsx";
 import GuestDashboard from "./pages/GuestDashboard.jsx";
+import GetStarted from "./pages/GetStarted.jsx";
 import Onboarding from "./pages/Onboarding.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import SkincarePlan from "./pages/SkincarePlan.jsx";
@@ -56,6 +57,7 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/guest" element={<GuestEntry />} />
           <Route path="/guest/dashboard" element={<GuestDashboard />} />
+          <Route path="/get-started" element={<GetStarted />} />
           <Route path="/about" element={<About />} />
           <Route path="/products" element={<Products />} />
           <Route path="/products/:productId" element={<ProductDetail />} />

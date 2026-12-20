@@ -302,6 +302,33 @@ const Navbar = () => {
   const menuLinkClass = ({ isActive }) =>
     `nav-menu-link${isActive ? ' active' : ''}`;
 
+  const handleExitGuest = async () => {
+    const guestToken = localStorage.getItem('guestToken');
+    localStorage.removeItem('guestToken');
+    localStorage.removeItem('guestSession');
+    setGuestName('');
+    closeMenus();
+    navigate('/', { replace: true });
+    if (guestToken) {
+      try {
+        await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/guest/logout`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${guestToken}` },
+        });
+      } catch {
+        // Local guest state is already cleared.
+      }
+    }
+  };
+
+  const logoHomePath = user
+    ? user.role === 'admin' || user.role === 'super_admin'
+      ? '/admin'
+      : '/dashboard'
+    : guestName
+      ? '/guest/dashboard'
+      : '/';
+
   const displayName = getDisplayName(user);
   const initials = getInitials(displayName);
   const avatarUrl = getSafeAvatarUrl(user);
@@ -310,7 +337,7 @@ const Navbar = () => {
   return (
     <header className="navbar" ref={headerRef}>
       <nav className="navbar-container" aria-label="Primary navigation">
-        <Link to="/" className="logo" aria-label="Radiant Skincare - Home" onClick={closeMenus}>
+        <Link to={logoHomePath} className="logo" aria-label="Radiant Skincare - Home" onClick={closeMenus}>
           <span className="logo-mark" aria-hidden="true">
             <BrandSparkle size={22} />
           </span>
@@ -367,12 +394,18 @@ const Navbar = () => {
                 <NavLink to="/products" className={navLinkClass} onClick={closeMenus}>
                   Products
                 </NavLink>
-                <NavLink to="/discover" className={navLinkClass} onClick={closeMenus}>
+                <NavLink to="/ingredients" className={navLinkClass} onClick={closeMenus}>
+                  Ingredients
+                </NavLink>
+                <NavLink to="/learn" className={navLinkClass} onClick={closeMenus}>
                   Learn
                 </NavLink>
               </>
             ) : (
               <>
+                <NavLink to="/" end className={navLinkClass} onClick={closeMenus}>
+                  Home
+                </NavLink>
                 <NavLink to="/skin" className={navLinkClass} onClick={closeMenus}>
                   Skin Care
                 </NavLink>
@@ -382,10 +415,10 @@ const Navbar = () => {
                 <NavLink to="/products" className={navLinkClass} onClick={closeMenus}>
                   Products
                 </NavLink>
-                <NavLink to="/intelligence" className={navLinkClass} onClick={closeMenus}>
+                <NavLink to="/ingredients" className={navLinkClass} onClick={closeMenus}>
                   Ingredients
                 </NavLink>
-                <NavLink to="/discover" className={navLinkClass} onClick={closeMenus}>
+                <NavLink to="/learn" className={navLinkClass} onClick={closeMenus}>
                   Learn
                 </NavLink>
                 <NavLink to="/about" className={navLinkClass} onClick={closeMenus}>
@@ -544,19 +577,20 @@ const Navbar = () => {
               </>
             ) : guestName ? (
               <div className="nav-guest-actions">
-                <Link to="/guest/dashboard" className="btn btn-secondary nav-auth-btn" onClick={closeMenus}>
-                  Guest: {guestName.slice(0, 12)}
-                </Link>
                 <Link to="/register" className="btn btn-primary nav-auth-btn" onClick={closeMenus}>
-                  Upgrade
+                  Upgrade Account
                 </Link>
+                <button
+                  type="button"
+                  className="btn btn-secondary nav-auth-btn"
+                  onClick={handleExitGuest}
+                >
+                  Exit Guest
+                </button>
               </div>
             ) : (
               <div className="nav-guest-actions">
-                <Link to="/login" className="btn btn-secondary nav-auth-btn" onClick={closeMenus}>
-                  Sign in
-                </Link>
-                <Link to="/register" className="btn btn-primary nav-auth-btn" onClick={closeMenus}>
+                <Link to="/get-started" className="btn btn-primary nav-auth-btn" onClick={closeMenus}>
                   Get Started
                 </Link>
               </div>
