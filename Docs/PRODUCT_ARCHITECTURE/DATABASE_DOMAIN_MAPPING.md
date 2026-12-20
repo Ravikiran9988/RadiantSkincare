@@ -27,18 +27,17 @@
 | **Engagement & Notifications** | `content_items`, `content_versions`, `user_content_preferences`, `saved_content_items`, `challenge_definitions`, `user_challenge_participations`, `user_achievements`, `notifications`, `reminder_preferences` | Unique `(user_id, dedupe_key)` on `notifications` |
 | **Admin & Settings** | `admin_audit_logs`, `platform_settings` | Append-only audit log (`actor_id` nullable on user delete) |
 
-## 3. Proposed Incremental Tables (Missing — Prompts 3 & 8)
+## 3. Prompt 2 Domain Extension Tables (`0002_prompt2_domains.sql` — NOW LIVE)
 
-| New Table | Purpose | Prompt |
+All **`10`** tables below were applied non-destructively to Neon **`radiantskincare`** (**`51` total `public` tables: `50` normalized Drizzle + `app_records`**) and verified via `postgres.schema.test.js` & `postgres.integration.test.js` (`9/9` pass):
+
+| Table | Purpose | Repository |
 |---|---|---|
-| `guest_sessions` | Temporary username-only sessions (`id`, `username`, `token_jti`, `expires_at`, `created_at`, `revoked_at`) | **Prompt 3** |
-| `learning_courses` | Structured Skincare/Haircare/Ingredient Academy courses | **Prompt 8** |
-| `learning_chapters` | Ordered chapters FK to `learning_courses` | **Prompt 8** |
-| `learning_lessons` | Lessons (markdown, illustrated/video metadata) FK to `learning_chapters` | **Prompt 8** |
-| `learning_quizzes` & `learning_quiz_attempts` | Knowledge checks & genuine server-graded scores | **Prompt 8** |
-| `user_lesson_progress` | Unique `(user_id, lesson_id)` completion & last-viewed state | **Prompt 8** |
-| `routine_templates` | Admin-curated reusable AM/PM/wash-day templates | **Prompt 7/8** |
-| `feature_flags` | Managed rollout toggles (separate from general `platform_settings`) | **Prompt 8** |
+| `guest_sessions` | Temporary username-only sessions (24h TTL, `token_jti` unique, revoke/purge) | `guestSessionRepository.js` |
+| `routine_templates` | Admin-curated reusable AM/PM/wash-day templates | *(Admin/Routine services)* |
+| `learning_courses`, `learning_chapters`, `learning_lessons`, `learning_quizzes`, `learning_quiz_attempts`, `user_lesson_progress` | Full Learning Hub hierarchy, server-graded quizzes & per-user progress | `learningRepository.js` |
+| `feature_flags` | Managed rollout toggles (separate from `platform_settings`) | *(Admin services)* |
+| `migration_audit_records` | Tracks migration run metadata (zero PII/secrets) | *(CLI/ops)* |
 
 ## 4. MongoDB Status
 

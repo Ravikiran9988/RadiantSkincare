@@ -15,6 +15,8 @@ const routineRepo = require('../db/repositories/routineRepository');
 const journalRepo = require('../db/repositories/journalRepository');
 const assistantRepo = require('../db/repositories/assistantRepository');
 const adminRepo = require('../db/repositories/adminRepository');
+const guestRepo = require('../db/repositories/guestSessionRepository');
+const learningRepo = require('../db/repositories/learningRepository');
 
 test(
   'PostgreSQL 16 full repository integration suite (Auth, Isolation, Cascade, Catalog, Routines, Journal, AI, Admin)',
@@ -190,6 +192,42 @@ test(
         targetId: userA.id,
       });
       assert.ok(audit?.id);
+
+      // Prompt 2: Guest session lifecycle (create, lookup, revoke, purge)
+      const guestJti = `guest-jti-${suffix}`;
+      const gs = await guestRepo.createGuestSession({
+        username: 'Guest Tester',
+        tokenJti: guestJti,
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      });
+      assert.ok(gs?.id);
+      assert.ok(await guestRepo.findActiveGuestSessionByJti(guestJti));
+      assert.equal(await guestRepo.revokeGuestSessionByJti(guestJti), true);
+      assert.equal(await guestRepo.findActiveGuestSessionByJti(guestJti), null);
+
+      // Prompt 2: Learning Hub hierarchy & progress
+      const course = await learningRepo.upsertCourse({
+        courseCode: `test-course-${suffix}`,
+        academy: 'skincare',
+        title: 'Test Barrier Course',
+        status: 'published',
+      });
+      const chapter = await learningRepo.createChapter(course.id, { title: 'Ch 1' });
+      const lesson = await learningRepo.upsertLesson(chapter.id, {
+        lessonCode: `test-lesson-${suffix}`,
+        title: 'Lesson 1',
+        status: 'published',
+      });
+      const prog = await learningRepo.markLessonProgress(userA.id, lesson.id, { completed: true });
+      assert.equal(prog.completed, true);
+      assert.equal((await learningRepo.listUserLessonProgress(userB.id)).length, 0);
+
+      // Cleanup synthetic guest & learning rows
+      await guestRepo.purgeExpiredGuestSessions(new Date(Date.now() + 2 * 60 * 60 * 1000));
+      const { getDb } = require('../db/pool');
+      const { learningCourses } = require('../db/schema');
+      const { eq } = require('drizzle-orm');
+      await getDb().delete(learningCourses).where(eq(learningCourses.id, course.id));
 
       const deleted = await userRepo.deleteUserAccountCascade(userA.id, emailA);
       assert.equal(deleted, true);
