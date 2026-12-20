@@ -330,7 +330,7 @@ const Navbar = () => {
               Haircare
             </NavLink>
             <NavLink to="/discover" className={navLinkClass} onClick={closeMenus}>
-              Discover
+              Learn
             </NavLink>
             {user ? (
               <NavLink to="/routines" className={navLinkClass} onClick={closeMenus}>
@@ -407,6 +407,15 @@ const Navbar = () => {
                       >
                         <Icon name="clipboard" size={16} />
                         <span>Skincare Plan</span>
+                      </NavLink>
+                      <NavLink
+                        to="/intelligence"
+                        role="menuitem"
+                        className={menuLinkClass}
+                        onClick={closeMenus}
+                      >
+                        <Icon name="leaf" size={16} />
+                        <span>Ingredients Guide</span>
                       </NavLink>
                       <NavLink
                         to="/journal"

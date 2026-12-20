@@ -7,26 +7,50 @@ const features = [
   {
     icon: "scan",
     tone: "purple",
-    title: "AI Skin Analysis",
-    text: "Upload a photo and describe your concerns. Receive a clear, easy-to-read skin insight in moments.",
+    title: "AI Skin Screening",
+    text: "Upload a photo with explicit consent for educational, non-diagnostic skin observations and gentle next steps.",
     link: "/ai-consultation",
-    linkLabel: "Start skin screening",
+    linkLabel: "Try skin screening",
   },
   {
     icon: "leaf",
     tone: "pink",
-    title: "Smart Product Picks",
-    text: "Discover products matched to your skin type and concerns, with ingredients and how-to-use guidance.",
-    link: "/products",
-    linkLabel: "Browse products",
+    title: "Skincare & Haircare Plans",
+    text: "Explore personalized AM/PM skincare suggestions and flexible hair wash-day guidance built around your profile.",
+    link: "/haircare",
+    linkLabel: "Explore haircare",
   },
   {
-    icon: "sun",
+    icon: "shield",
     tone: "green",
-    title: "Weather-Aware Routines",
-    text: "Daily tips and a simple checklist that adapt to your local climate — sunny, humid, rainy or cold.",
-    link: "/dashboard",
-    linkLabel: "View weather guidance",
+    title: "Ingredient Intelligence",
+    text: "Decode product labels, compare formulations side by side, and check ingredient compatibility in plain language.",
+    link: "/intelligence",
+    linkLabel: "Open ingredients guide",
+  },
+  {
+    icon: "clipboard",
+    tone: "purple",
+    title: "Routine & Product Shelf",
+    text: "Build daily routines, track completion, record patch tests, and monitor product opening and expiry dates.",
+    link: "/routines",
+    linkLabel: "Open my routine",
+  },
+  {
+    icon: "chart",
+    tone: "pink",
+    title: "Beauty Journal & Learning",
+    text: "Log check-ins, track personal goals, read beginner guides, and export your own records anytime.",
+    link: "/discover",
+    linkLabel: "Start learning",
+  },
+  {
+    icon: "sparkle",
+    tone: "green",
+    title: "AI Beauty Assistant",
+    text: "Ask everyday skincare and haircare questions grounded in our curated ingredient and routine knowledge base.",
+    link: "/assistant",
+    linkLabel: "Ask the assistant",
   },
 ];
 
@@ -113,24 +137,24 @@ const HeroSection = () => {
         <div className="hero-inner container">
           <div className="hero-copy">
             <span className="eyebrow">
-              <BrandSparkle size={13} /> AI-powered skincare
+              <BrandSparkle size={13} /> Personal skincare &amp; haircare companion
             </span>
             <h1 id="hero-title" className="hero-title">
-              Glow with <span className="hero-accent">AI</span>{" "}
+              Care made <span className="hero-accent">simple</span>{" "}
               <BrandSparkle className="hero-title-sparkle" size={30} />
             </h1>
-            <p className="hero-subtitle">Personalized skincare insights at your fingertips</p>
+            <p className="hero-subtitle">Understand your skin. Care for your hair. Build your beauty routine.</p>
             <p className="hero-description">
-              Understand your skin with a friendly AI consultation, find products that suit your skin
-              type, and follow a simple routine that adapts to your day.
+              A calm, beginner-friendly guide to skincare, haircare, ingredients, and daily routines —
+              with educational AI assistance and full control over your private data.
             </p>
 
             <div className="hero-actions">
               <button type="button" className="hero-btn btn btn-primary btn-lg" onClick={handleClick}>
-                Start Your Consultation <Icon name="arrowRight" size={18} />
+                Get Started <Icon name="arrowRight" size={18} />
               </button>
-              <Link to="/products" className="btn btn-secondary btn-lg">
-                Explore Products
+              <Link to="/discover" className="btn btn-secondary btn-lg">
+                Start Learning
               </Link>
             </div>
 
