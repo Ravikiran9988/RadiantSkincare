@@ -1,0 +1,851 @@
+const {
+  pgTable,
+  uuid,
+  text,
+  varchar,
+  boolean,
+  integer,
+  numeric,
+  timestamp,
+  jsonb,
+  uniqueIndex,
+  index,
+  primaryKey,
+} = require('drizzle-orm/pg-core');
+
+// ===========================================================================
+// A. USERS, AUTHENTICATION, RBAC & LEGACY COMPAT
+// ===========================================================================
+
+const users = pgTable(
+  'users',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    username: varchar('username', { length: 80 }).notNull(),
+    email: varchar('email', { length: 255 }).notNull(),
+    passwordHash: text('password_hash').notNull(),
+    role: varchar('role', { length: 24 }).notNull().default('user'),
+    adminPermissions: jsonb('admin_permissions').notNull().default([]),
+    isVerified: boolean('is_verified').notNull().default(false),
+    tokenVersion: integer('token_version').notNull().default(0),
+    pendingEmail: varchar('pending_email', { length: 255 }),
+    suspendedAt: timestamp('suspended_at', { withTimezone: true }),
+    suspensionReason: text('suspension_reason'),
+    lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+    // Preferences & onboarding (1:1 embedded JSONB keeps auth reads fast with zero N+1)
+    onboarding: jsonb('onboarding').notNull().default({
+      completed: false,
+      skipped: false,
+      completedAt: null,
+    }),
+    preferences: jsonb('preferences').notNull().default({
+      displayName: '',
+      focusAreas: [],
+      routineComplexity: 'balanced',
+      fragrancePreference: 'no_preference',
+      budgetRange: 'any',
+      climatePreference: '',
+    }),
+    privacy: jsonb('privacy').notNull().default({
+      aiConsentAcknowledged: false,
+      marketingEmails: false,
+      productUpdates: false,
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex('users_email_unique_idx').on(t.email),
+    index('users_role_idx').on(t.role),
+  ]
+);
+
+const otpVerifications = pgTable(
+  'otp_verifications',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    email: varchar('email', { length: 255 }).notNull(),
+    purpose: varchar('purpose', { length: 40 }).notNull().default('register'),
+    otpHash: text('otp_hash').notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    lastSentAt: timestamp('last_sent_at', { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index('otp_email_purpose_idx').on(t.email, t.purpose),
+    index('otp_expires_at_idx').on(t.expiresAt),
+  ]
+);
+
+const legacyChecklistItems = pgTable(
+  'legacy_checklist_items',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    step: varchar('step', { length: 140 }).notNull(),
+    done: boolean('done').notNull().default(false),
+    timeOfDay: varchar('time_of_day', { length: 16 }).notNull().default('AM | PM'),
+    productId: varchar('product_id', { length: 64 }),
+    productName: varchar('product_name', { length: 120 }),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('legacy_checklist_user_idx').on(t.userId)]
+);
+
+const legacyAnalysisHistory = pgTable(
+  'legacy_analysis_history',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    skinType: varchar('skin_type', { length: 60 }).default(''),
+    skinIssues: varchar('skin_issues', { length: 240 }).default(''),
+    result: varchar('result', { length: 320 }).default(''),
+    confidence: numeric('confidence', { precision: 5, scale: 2 }),
+    source: varchar('source', { length: 40 }).default('ai'),
+    recordedAt: timestamp('recorded_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('legacy_history_user_date_idx').on(t.userId, t.recordedAt)]
+);
+
+// ===========================================================================
+// B. SKIN INTELLIGENCE
+// ===========================================================================
+
+const skinProfiles = pgTable(
+  'skin_profiles',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    skinType: varchar('skin_type', { length: 40 }).default('unknown'),
+    concerns: jsonb('concerns').notNull().default([]),
+    sensitivityLevel: varchar('sensitivity_level', { length: 40 }),
+    goals: jsonb('goals').notNull().default([]),
+    exclusions: jsonb('exclusions').notNull().default([]),
+    climate: varchar('climate', { length: 60 }),
+    metadata: jsonb('metadata').notNull().default({}),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('skin_profiles_user_unique_idx').on(t.userId)]
+);
+
+const skinAssessments = pgTable(
+  'skin_assessments',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    method: varchar('method', { length: 24 }).notNull().default('ai'),
+    status: varchar('status', { length: 32 }).notNull().default('COMPLETED'),
+    analysisType: varchar('analysis_type', { length: 80 }),
+    clientRequestId: varchar('client_request_id', { length: 120 }),
+    input: jsonb('input').notNull().default({}),
+    result: jsonb('result').notNull().default({}),
+    certainty: varchar('certainty', { length: 32 }).default('unknown'),
+    confidence: numeric('confidence', { precision: 5, scale: 2 }),
+    source: varchar('source', { length: 60 }),
+    modelMeta: jsonb('model_meta').notNull().default({}),
+    imageMeta: jsonb('image_meta').notNull().default({}),
+    consent: jsonb('consent').notNull().default({}),
+    warnings: jsonb('warnings').notNull().default([]),
+    limitations: jsonb('limitations').notNull().default([]),
+    disclaimer: text('disclaimer'),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index('skin_assessments_user_created_idx').on(t.userId, t.createdAt),
+    uniqueIndex('skin_assessments_user_req_idx').on(t.userId, t.clientRequestId),
+  ]
+);
+
+const skincarePlans = pgTable(
+  'skincare_plans',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    version: integer('version').notNull().default(1),
+    isActive: boolean('is_active').notNull().default(true),
+    planData: jsonb('plan_data').notNull().default({}),
+    preferences: jsonb('preferences').notNull().default({}),
+    profileSnapshotHash: varchar('profile_snapshot_hash', { length: 128 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('skincare_plans_user_idx').on(t.userId)]
+);
+
+const legacySubmissions = pgTable(
+  'legacy_submissions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    skinType: varchar('skin_type', { length: 80 }),
+    skinIssues: text('skin_issues'),
+    recommendation: text('recommendation'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('legacy_submissions_user_idx').on(t.userId)]
+);
+
+// ===========================================================================
+// C. HAIRCARE INTELLIGENCE
+// ===========================================================================
+
+const hairProfiles = pgTable(
+  'hair_profiles',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    hairType: varchar('hair_type', { length: 40 }).default('unknown'),
+    subType: varchar('sub_type', { length: 16 }),
+    porosity: varchar('porosity', { length: 32 }).default('unknown'),
+    scalpType: varchar('scalp_type', { length: 40 }).default('unknown'),
+    density: varchar('density', { length: 32 }),
+    strandTexture: varchar('strand_texture', { length: 32 }),
+    concerns: jsonb('concerns').notNull().default([]),
+    goals: jsonb('goals').notNull().default([]),
+    preferences: jsonb('preferences').notNull().default({}),
+    exclusions: jsonb('exclusions').notNull().default([]),
+    assessmentMeta: jsonb('assessment_meta').notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('hair_profiles_user_unique_idx').on(t.userId)]
+);
+
+const haircarePlans = pgTable(
+  'haircare_plans',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    version: integer('version').notNull().default(1),
+    isActive: boolean('is_active').notNull().default(true),
+    planData: jsonb('plan_data').notNull().default({}),
+    washSchedule: jsonb('wash_schedule').notNull().default({}),
+    preferences: jsonb('preferences').notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('haircare_plans_user_idx').on(t.userId)]
+);
+
+// ===========================================================================
+// D. PRODUCT CATALOG & INGREDIENT INTELLIGENCE
+// ===========================================================================
+
+const catalogProducts = pgTable(
+  'catalog_products',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    productCode: varchar('product_code', { length: 64 }).notNull(),
+    domain: varchar('domain', { length: 24 }).notNull().default('skincare'),
+    recordType: varchar('record_type', { length: 40 }).notNull().default('formulation_reference'),
+    name: varchar('name', { length: 180 }).notNull(),
+    brand: varchar('brand', { length: 140 }),
+    category: varchar('category', { length: 80 }).notNull(),
+    description: text('description'),
+    suitableSkinTypes: jsonb('suitable_skin_types').notNull().default([]),
+    targetConcerns: jsonb('target_concerns').notNull().default([]),
+    usageInstructions: text('usage_instructions'),
+    precautions: text('precautions'),
+    keyIngredients: jsonb('key_ingredients').notNull().default([]),
+    fullIngredients: jsonb('full_ingredients').notNull().default([]),
+    priceAmount: numeric('price_amount', { precision: 10, scale: 2 }),
+    priceCurrency: varchar('price_currency', { length: 8 }),
+    metadata: jsonb('metadata').notNull().default({}),
+    status: varchar('status', { length: 24 }).notNull().default('published'),
+    verifiedAt: timestamp('verified_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex('catalog_products_code_unique_idx').on(t.productCode),
+    index('catalog_products_domain_cat_idx').on(t.domain, t.category),
+  ]
+);
+
+const ingredients = pgTable(
+  'ingredients',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    slug: varchar('slug', { length: 120 }).notNull(),
+    name: varchar('name', { length: 160 }).notNull(),
+    inciName: varchar('inci_name', { length: 200 }),
+    aliases: jsonb('aliases').notNull().default([]),
+    category: varchar('category', { length: 80 }),
+    functionSummary: text('function_summary'),
+    skincareRelevance: jsonb('skincare_relevance').notNull().default({}),
+    haircareRelevance: jsonb('haircare_relevance').notNull().default({}),
+    cautions: text('cautions'),
+    evidenceLevel: varchar('evidence_level', { length: 40 }),
+    sourceReference: text('source_reference'),
+    status: varchar('status', { length: 24 }).notNull().default('published'),
+    lastReviewedAt: timestamp('last_reviewed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('ingredients_slug_unique_idx').on(t.slug)]
+);
+
+const productIngredients = pgTable(
+  'product_ingredients',
+  {
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => catalogProducts.id, { onDelete: 'cascade' }),
+    ingredientId: uuid('ingredient_id')
+      .notNull()
+      .references(() => ingredients.id, { onDelete: 'cascade' }),
+    isKey: boolean('is_key').notNull().default(false),
+  },
+  (t) => [primaryKey({ columns: [t.productId, t.ingredientId] })]
+);
+
+const savedProducts = pgTable(
+  'saved_products',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    productCode: varchar('product_code', { length: 64 }).notNull(),
+    snapshot: jsonb('snapshot').notNull().default({}),
+    notes: text('notes'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('saved_products_user_code_idx').on(t.userId, t.productCode)]
+);
+
+const savedIngredientAnalyses = pgTable(
+  'saved_ingredient_analyses',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: varchar('title', { length: 160 }),
+    rawInput: text('raw_input').notNull(),
+    analysisResult: jsonb('analysis_result').notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('saved_ing_analyses_user_idx').on(t.userId)]
+);
+
+const savedProductComparisons = pgTable(
+  'saved_product_comparisons',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: varchar('title', { length: 160 }),
+    productCodes: jsonb('product_codes').notNull().default([]),
+    comparisonResult: jsonb('comparison_result').notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('saved_comparisons_user_idx').on(t.userId)]
+);
+
+// ===========================================================================
+// E. ROUTINE MANAGEMENT
+// ===========================================================================
+
+const routines = pgTable(
+  'routines',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 140 }).notNull(),
+    routineType: varchar('routine_type', { length: 32 }).notNull().default('skincare'),
+    description: text('description'),
+    status: varchar('status', { length: 24 }).notNull().default('active'),
+    timeOfDay: varchar('time_of_day', { length: 24 }),
+    scheduledDays: jsonb('scheduled_days').notNull().default([]),
+    sourcePlanId: varchar('source_plan_id', { length: 80 }),
+    sourcePlanVersion: integer('source_plan_version'),
+    notes: text('notes'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('routines_user_status_idx').on(t.userId, t.status)]
+);
+
+const routineSteps = pgTable(
+  'routine_steps',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    routineId: uuid('routine_id')
+      .notNull()
+      .references(() => routines.id, { onDelete: 'cascade' }),
+    stepOrder: integer('step_order').notNull().default(0),
+    stepName: varchar('step_name', { length: 160 }).notNull(),
+    category: varchar('category', { length: 80 }),
+    productRef: varchar('product_ref', { length: 80 }),
+    instructions: text('instructions'),
+    frequency: varchar('frequency', { length: 80 }),
+    precautions: text('precautions'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('routine_steps_routine_idx').on(t.routineId, t.stepOrder)]
+);
+
+const routineLogs = pgTable(
+  'routine_logs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    routineId: uuid('routine_id')
+      .notNull()
+      .references(() => routines.id, { onDelete: 'cascade' }),
+    stepId: uuid('step_id')
+      .notNull()
+      .references(() => routineSteps.id, { onDelete: 'cascade' }),
+    dateKey: varchar('date_key', { length: 16 }).notNull(),
+    completed: boolean('completed').notNull().default(false),
+    notes: text('notes'),
+    loggedAt: timestamp('logged_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex('routine_logs_user_step_date_idx').on(t.userId, t.stepId, t.dateKey),
+    index('routine_logs_user_date_idx').on(t.userId, t.dateKey),
+  ]
+);
+
+const legacyRoutines = pgTable(
+  'legacy_routines',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    steps: jsonb('steps').notNull().default([]),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('legacy_routines_user_unique_idx').on(t.userId)]
+);
+
+// ===========================================================================
+// F. PERSONAL PRODUCT SHELF & PATCH TESTS
+// ===========================================================================
+
+const shelfProducts = pgTable(
+  'shelf_products',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 160 }).notNull(),
+    brand: varchar('brand', { length: 140 }),
+    category: varchar('category', { length: 80 }),
+    catalogProductCode: varchar('catalog_product_code', { length: 64 }),
+    status: varchar('status', { length: 32 }).notNull().default('active'),
+    openedDate: timestamp('opened_date', { withTimezone: true }),
+    printedExpiryDate: timestamp('printed_expiry_date', { withTimezone: true }),
+    paoMonths: integer('pao_months'),
+    notes: text('notes'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('shelf_products_user_idx').on(t.userId)]
+);
+
+const patchTestRecords = pgTable(
+  'patch_test_records',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    shelfProductId: uuid('shelf_product_id').references(() => shelfProducts.id, {
+      onDelete: 'set null',
+    }),
+    productName: varchar('product_name', { length: 160 }).notNull(),
+    status: varchar('status', { length: 32 }).notNull().default('in_progress'),
+    startedAt: timestamp('started_at', { withTimezone: true }).defaultNow().notNull(),
+    observations: text('observations'),
+    reactionFlag: boolean('reaction_flag').notNull().default(false),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('patch_tests_user_idx').on(t.userId)]
+);
+
+// ===========================================================================
+// G. JOURNAL & PROGRESS
+// ===========================================================================
+
+const journalEntries = pgTable(
+  'journal_entries',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: varchar('title', { length: 180 }),
+    entryType: varchar('entry_type', { length: 48 }).notNull().default('note'),
+    dateKey: varchar('date_key', { length: 16 }),
+    notes: text('notes'),
+    tags: jsonb('tags').notNull().default([]),
+    metadata: jsonb('metadata').notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('journal_entries_user_created_idx').on(t.userId, t.createdAt)]
+);
+
+const dailyCheckIns = pgTable(
+  'daily_check_ins',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    checkInType: varchar('check_in_type', { length: 24 }).notNull(),
+    dateKey: varchar('date_key', { length: 16 }).notNull(),
+    observations: jsonb('observations').notNull().default({}),
+    notes: text('notes'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex('daily_checkins_user_type_date_idx').on(t.userId, t.checkInType, t.dateKey),
+  ]
+);
+
+const personalGoals = pgTable(
+  'personal_goals',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: varchar('title', { length: 180 }).notNull(),
+    description: text('description'),
+    category: varchar('category', { length: 40 }).notNull().default('skincare'),
+    status: varchar('status', { length: 24 }).notNull().default('active'),
+    targetFrequency: varchar('target_frequency', { length: 80 }),
+    startDate: timestamp('start_date', { withTimezone: true }).defaultNow().notNull(),
+    targetDate: timestamp('target_date', { withTimezone: true }),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    notes: text('notes'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('personal_goals_user_status_idx').on(t.userId, t.status)]
+);
+
+const productExperiences = pgTable(
+  'product_experiences',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    productName: varchar('product_name', { length: 160 }).notNull(),
+    productCode: varchar('product_code', { length: 64 }),
+    impression: varchar('impression', { length: 40 }),
+    notes: text('notes'),
+    recordedAt: timestamp('recorded_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('product_experiences_user_idx').on(t.userId)]
+);
+
+// ===========================================================================
+// H. AI BEAUTY ASSISTANT
+// ===========================================================================
+
+const aiConversations = pgTable(
+  'ai_conversations',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: varchar('title', { length: 180 }).notNull().default('New Conversation'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('ai_conversations_user_idx').on(t.userId, t.updatedAt)]
+);
+
+const aiMessages = pgTable(
+  'ai_messages',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    conversationId: uuid('conversation_id')
+      .notNull()
+      .references(() => aiConversations.id, { onDelete: 'cascade' }),
+    role: varchar('role', { length: 24 }).notNull(),
+    content: text('content').notNull(),
+    sources: jsonb('sources').notNull().default([]),
+    safetyFlag: varchar('safety_flag', { length: 64 }),
+    suggestedAction: jsonb('suggested_action'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('ai_messages_conv_created_idx').on(t.conversationId, t.createdAt)]
+);
+
+const aiFeedback = pgTable(
+  'ai_feedback',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    conversationId: uuid('conversation_id').references(() => aiConversations.id, {
+      onDelete: 'cascade',
+    }),
+    messageId: uuid('message_id').references(() => aiMessages.id, { onDelete: 'set null' }),
+    rating: varchar('rating', { length: 24 }).notNull(),
+    comment: text('comment'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('ai_feedback_user_idx').on(t.userId)]
+);
+
+// ===========================================================================
+// I. ENGAGEMENT, LEARNING & NOTIFICATIONS
+// ===========================================================================
+
+const contentItems = pgTable(
+  'content_items',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    contentCode: varchar('content_code', { length: 80 }).notNull(),
+    title: varchar('title', { length: 200 }).notNull(),
+    category: varchar('category', { length: 64 }).notNull(),
+    topic: varchar('topic', { length: 80 }),
+    summary: text('summary'),
+    body: text('body'),
+    status: varchar('status', { length: 24 }).notNull().default('draft'),
+    evidenceLevel: varchar('evidence_level', { length: 40 }),
+    sourceReference: text('source_reference'),
+    metadata: jsonb('metadata').notNull().default({}),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex('content_items_code_unique_idx').on(t.contentCode),
+    index('content_items_status_cat_idx').on(t.status, t.category),
+  ]
+);
+
+const contentVersions = pgTable(
+  'content_versions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    resourceType: varchar('resource_type', { length: 48 }).notNull(),
+    resourceId: varchar('resource_id', { length: 120 }).notNull(),
+    version: integer('version').notNull(),
+    snapshot: jsonb('snapshot').notNull().default({}),
+    changedBy: uuid('changed_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('content_versions_res_idx').on(t.resourceType, t.resourceId)]
+);
+
+const userContentPreferences = pgTable(
+  'user_content_preferences',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    interests: jsonb('interests').notNull().default([]),
+    dismissedIds: jsonb('dismissed_ids').notNull().default([]),
+    readIds: jsonb('read_ids').notNull().default([]),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('user_content_prefs_user_unique_idx').on(t.userId)]
+);
+
+const savedContentItems = pgTable(
+  'saved_content_items',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    itemType: varchar('item_type', { length: 40 }).notNull(),
+    itemId: varchar('item_id', { length: 120 }).notNull(),
+    snapshot: jsonb('snapshot').notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('saved_content_user_item_idx').on(t.userId, t.itemType, t.itemId)]
+);
+
+const challengeDefinitions = pgTable(
+  'challenge_definitions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    challengeCode: varchar('challenge_code', { length: 80 }).notNull(),
+    title: varchar('title', { length: 180 }).notNull(),
+    description: text('description'),
+    category: varchar('category', { length: 40 }),
+    durationDays: integer('duration_days').notNull().default(7),
+    status: varchar('status', { length: 24 }).notNull().default('active'),
+    metadata: jsonb('metadata').notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('challenge_defs_code_unique_idx').on(t.challengeCode)]
+);
+
+const userChallengeParticipations = pgTable(
+  'user_challenge_participations',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    challengeCode: varchar('challenge_code', { length: 80 }).notNull(),
+    status: varchar('status', { length: 24 }).notNull().default('active'),
+    activityDates: jsonb('activity_dates').notNull().default([]),
+    joinedAt: timestamp('joined_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('user_challenge_user_code_idx').on(t.userId, t.challengeCode)]
+);
+
+const userAchievements = pgTable(
+  'user_achievements',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    achievementCode: varchar('achievement_code', { length: 80 }).notNull(),
+    awardedAt: timestamp('awarded_at', { withTimezone: true }).defaultNow().notNull(),
+    evidence: jsonb('evidence').notNull().default({}),
+  },
+  (t) => [uniqueIndex('user_achievements_user_code_idx').on(t.userId, t.achievementCode)]
+);
+
+const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: varchar('kind', { length: 48 }).notNull(),
+    title: varchar('title', { length: 180 }).notNull(),
+    body: text('body'),
+    dedupeKey: varchar('dedupe_key', { length: 160 }),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex('notifications_user_dedupe_idx').on(t.userId, t.dedupeKey),
+    index('notifications_user_read_idx').on(t.userId, t.readAt),
+  ]
+);
+
+const reminderPreferences = pgTable(
+  'reminder_preferences',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    timeZone: varchar('time_zone', { length: 80 }).notNull().default('UTC'),
+    inAppEnabled: boolean('in_app_enabled').notNull().default(true),
+    preferences: jsonb('preferences').notNull().default({}),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('reminder_prefs_user_unique_idx').on(t.userId)]
+);
+
+// ===========================================================================
+// J. ADMINISTRATION, AUDIT LOGS & PLATFORM SETTINGS
+// ===========================================================================
+
+const adminAuditLogs = pgTable(
+  'admin_audit_logs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    actorId: uuid('actor_id').references(() => users.id, { onDelete: 'set null' }),
+    actorRole: varchar('actor_role', { length: 24 }),
+    action: varchar('action', { length: 100 }).notNull(),
+    targetType: varchar('target_type', { length: 64 }),
+    targetId: varchar('target_id', { length: 120 }),
+    metadata: jsonb('metadata').notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index('audit_logs_actor_idx').on(t.actorId),
+    index('audit_logs_action_created_idx').on(t.action, t.createdAt),
+  ]
+);
+
+const platformSettings = pgTable('platform_settings', {
+  key: varchar('key', { length: 80 }).primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+module.exports = {
+  users,
+  otpVerifications,
+  legacyChecklistItems,
+  legacyAnalysisHistory,
+  skinProfiles,
+  skinAssessments,
+  skincarePlans,
+  legacySubmissions,
+  hairProfiles,
+  haircarePlans,
+  catalogProducts,
+  ingredients,
+  productIngredients,
+  savedProducts,
+  savedIngredientAnalyses,
+  savedProductComparisons,
+  routines,
+  routineSteps,
+  routineLogs,
+  legacyRoutines,
+  shelfProducts,
+  patchTestRecords,
+  journalEntries,
+  dailyCheckIns,
+  personalGoals,
+  productExperiences,
+  aiConversations,
+  aiMessages,
+  aiFeedback,
+  contentItems,
+  contentVersions,
+  userContentPreferences,
+  savedContentItems,
+  challengeDefinitions,
+  userChallengeParticipations,
+  userAchievements,
+  notifications,
+  reminderPreferences,
+  adminAuditLogs,
+  platformSettings,
+};

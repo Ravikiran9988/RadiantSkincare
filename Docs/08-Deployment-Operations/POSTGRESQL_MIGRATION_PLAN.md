@@ -1,22 +1,25 @@
 # RadiantSkincare — MongoDB to Neon PostgreSQL Migration Plan (Task 10E)
 
-> **Status:** `BLOCKED ON EXTERNAL PREREQUISITES` (PR 1: Blueprint & Planning Complete; live schema cutover NOT started)  
+> **Status:** `PR 2 COMPLETE — LIVE NEON SCHEMA APPLIED & VERIFIED` (40 tables migrated on Neon PostgreSQL 16.16; PRs 3–6 swap routes off Mongoose & remove MongoDB)  
 > **Branch:** `feature/task-10e-neon-postgres-migration` (from `main` at `380e4da`)  
 > **Date:** 2026-12-20  
 > **Target Stack:** React 19 + Vite (Vercel) · Node.js + Express 5 (Render) · **Lakebase Postgres on Neon** (`pg` + Drizzle ORM in JavaScript + `drizzle-kit`)
 
 ---
 
-## 1. Verified Prerequisites & Blockers (Honest Status)
+## 1. Verified Prerequisites & Progress
 
-| Prerequisite | Status | Verified Detail |
+| Prerequisite / Milestone | Status | Verified Detail |
 |---|---|---|
 | **Official Neon Agent Skills** | `DONE` | Cloned `https://github.com/neondatabase/agent-skills` to session scratch and read `plugins/antigravity/skills/neon/SKILL.md` and `neon-postgres/SKILL.md`. |
-| **Neon CLI / Auth / Credentials** | `BLOCKED` | `neon` / `neonctl` not installed; no `NEON_API_KEY`, `DATABASE_URL`, or `DATABASE_URL_UNPOOLED` present. Unattended browser login is prohibited. |
-| **Existing MongoDB Data Audit** | `BLOCKED` | Read-only collection count check against `Backend/.env`'s `MONGO_URI` failed with `MongooseServerSelectionError`. Must verify deployed Atlas/production collections are empty before any cutover. |
-| **Local PostgreSQL / Docker** | `BLOCKED` | Neither `psql` nor `docker` is installed locally for running real PostgreSQL integration tests before removing MongoDB. |
+| **Existing MongoDB User Check** | `DONE` | Confirmed by project owner: **no users in MongoDB** — clean-schema migration is safe. |
+| **Neon Project & Env Vars** | `DONE` | Verified `DATABASE_URL` (pooled `-pooler`) and `DATABASE_URL_UNPOOLED` (direct) in local `Backend/.env` (values never logged). |
+| **Drizzle Schema + Migration** | `DONE` | `Backend/db/schema/index.js` (`40` normalized tables), `drizzle/0000_daily_sauron.sql`, applied live to Neon database `radiantskincare` (**PostgreSQL 16.16**). |
+| **Neon Smoke Test (`verifyNeon.js`)** | `DONE` | Pooled OK, direct OK, `40/40` tables present, transactional `INSERT` + `ROLLBACK` OK (zero rows persisted). |
+| **CI `postgres:16` Migration Check** | `DONE` | Added `postgres-migrations` job to `.github/workflows/ci.yml`. |
+| **Route Cutover (PRs 3–6)** | `PENDING` | Swap all 17 routes & 51 services from Mongoose models to Drizzle repositories, then remove `mongoose`/`MONGO_URI`. |
 
-**Safety decision:** Do **not** remove `mongoose`, `MONGO_URI`, or working MongoDB models until (a) deployed MongoDB counts are verified, (b) Neon project + pooled/direct URLs exist, and (c) PostgreSQL 16 integration tests pass in CI.
+**Safety decision:** Keep `mongoose` and `MONGO_URI` intact as rollback reference until **PRs 3–6** migrate every route and pass full PostgreSQL integration tests in CI.
 
 ---
 

@@ -6,6 +6,7 @@ const rateLimit = require('express-rate-limit');
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 const connectDB = require('./config/db');
+const { checkPostgresReady, closePostgresPool } = require('./db/pool');
 const { getEnv, validateEnv, parseOrigins } = require('./config/env');
 const logger = require('./utils/logger');
 
@@ -99,11 +100,14 @@ function createApp() {
     });
   });
 
-  app.get('/ready', (_req, res) => {
-    const ready = mongoose.connection.readyState === 1;
+  app.get('/ready', async (_req, res) => {
+    const mongoReady = mongoose.connection.readyState === 1;
+    const pgStatus = await checkPostgresReady();
+    const ready = pgStatus.configured ? pgStatus.ready : mongoReady;
     return res.status(ready ? 200 : 503).json({
       status: ready ? 'ready' : 'not_ready',
       dbState: mongoose.connection.readyState,
+      postgres: pgStatus.configured ? (pgStatus.ready ? 'ready' : 'not_ready') : 'not_configured',
       timestamp: new Date().toISOString(),
     });
   });
@@ -192,7 +196,10 @@ async function startServer() {
 
     server.close(async () => {
       try {
-        await mongoose.connection.close();
+        await Promise.allSettled([
+          mongoose.connection.close(),
+          closePostgresPool(),
+        ]);
         logger.info('Graceful shutdown complete');
         clearTimeout(forceTimer);
         process.exit(0);

@@ -17,6 +17,12 @@ services:
         value: 1
       - key: MONGO_URI
         sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: PG_POOL_MAX
+        value: 10
       - key: JWT_SECRET
         sync: false
       - key: FRONTEND_URL
