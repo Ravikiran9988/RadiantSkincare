@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: radiant-skincare-api
+    runtime: node
+    rootDir: Backend
+    plan: free
+    buildCommand: npm ci
+    startCommand: node server.js
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: TRUST_PROXY
+        value: 1
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: OPENWEATHER_API_KEY
+        sync: false
+      - key: HF_TOKEN
+        sync: false
+      - key: HF_INFERENCE_BASE_URL
+        value: https://router.huggingface.co/hf-inference/models
+      - key: SKIN_IMAGE_RETENTION_DAYS
+        value: 0

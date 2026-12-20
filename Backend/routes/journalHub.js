@@ -19,6 +19,7 @@ const ReminderPreference = require('../models/ReminderPreference');
 
 const { getLocalDateParts, isValidDateKey, normalizeTimeZone } = require('../services/routineManagement/timezoneUtils');
 const { buildProgressInsights } = require('../services/journal/progressInsightsService');
+const { buildSafeCsv } = require('../services/admin/csvUtils');
 
 const router = express.Router();
 router.use(auth);
@@ -434,6 +435,54 @@ router.get('/insights', async (req, res) => {
   } catch (err) {
     logger.error('GET /journal-hub/insights failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to build progress insights' });
+  }
+});
+
+// GET /api/journal-hub/export?format=json|csv (owner-scoped export w/ OWASP CSV guard)
+router.get('/export', async (req, res) => {
+  const format = String(req.query.format || 'json').toLowerCase() === 'csv' ? 'csv' : 'json';
+  try {
+    const [entries, checkIns, goals, productExperiences] = await Promise.all([
+      BeautyJournalEntry.find({ userId: req.user.id }).sort({ createdAt: -1 }),
+      DailyCheckIn.find({ userId: req.user.id }).sort({ dateKey: -1 }),
+      PersonalGoal.find({ userId: req.user.id }).sort({ createdAt: -1 }),
+      ProductExperience.find({ userId: req.user.id }).sort({ createdAt: -1 }),
+    ]);
+
+    const plainEntries = entries.map(toPlain);
+    const plainCheckIns = checkIns.map(toPlain);
+    const plainGoals = goals.map(toPlain);
+    const plainExp = productExperiences.map(toPlain);
+
+    if (format === 'csv') {
+      const headers = ['dateKey', 'entryType', 'title', 'notes', 'tags'];
+      const rows = plainEntries.map((item) => ({
+        dateKey: item.dateKey || item.entryDate || '',
+        entryType: item.entryType || '',
+        title: item.title || '',
+        notes: item.notes || item.body || '',
+        tags: Array.isArray(item.tags) ? item.tags.join('; ') : '',
+      }));
+      const csv = buildSafeCsv(headers, rows);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="radiant-skincare-journal.csv"');
+      return res.status(200).send(csv);
+    }
+
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="radiant-skincare-journal.json"');
+    return res.status(200).json({
+      exportedAt: new Date().toISOString(),
+      disclaimer:
+        'Self-reported personal beauty journal records. Observations are subjective and non-medical.',
+      entries: plainEntries,
+      checkIns: plainCheckIns,
+      goals: plainGoals,
+      productExperiences: plainExp,
+    });
+  } catch (err) {
+    logger.error('GET /journal-hub/export failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to export journal data' });
   }
 });
 

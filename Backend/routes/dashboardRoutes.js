@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const auth = require('../middleware/auth');
 const User = require('../models/User1');
+const { buildSafeCsv } = require('../services/admin/csvUtils');
 
 const DEFAULT_CHECKLIST = [
   { step: 'Gentle Cleanser', done: false, timeOfDay: 'AM' },
@@ -173,6 +174,103 @@ router.post('/add-history', auth, async (req, res) => {
   } catch (err) {
     console.error('Add history error:', err.message);
     return res.status(500).json({ message: 'Failed to save screening history' });
+  }
+});
+
+// GET /api/dashboard/history/export?format=json|csv (owner-scoped, safe CSV formula guard)
+router.get('/history/export', auth, async (req, res) => {
+  const format = String(req.query.format || 'json').toLowerCase() === 'csv' ? 'csv' : 'json';
+  try {
+    const user = await User.findById(req.user.id).select('analysisHistory');
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    const rows = [...(user.analysisHistory || [])]
+      .sort((a, b) => new Date(b.date) - new Date(a.date))
+      .map((item) => ({
+        date: item.date ? new Date(item.date).toISOString() : '',
+        skinType: item.skinType || '',
+        skinIssues: item.skinIssues || '',
+        result: item.result || '',
+        confidence: typeof item.confidence === 'number' ? item.confidence : '',
+        source: item.source || '',
+      }));
+
+    if (format === 'csv') {
+      const headers = ['date', 'skinType', 'skinIssues', 'result', 'confidence', 'source'];
+      const csv = buildSafeCsv(headers, rows);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader(
+        'Content-Disposition',
+        'attachment; filename="radiant-skincare-screening-history.csv"'
+      );
+      return res.status(200).send(csv);
+    }
+
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename="radiant-skincare-screening-history.json"'
+    );
+    return res.status(200).json({
+      exportedAt: new Date().toISOString(),
+      disclaimer:
+        'Educational, non-diagnostic screening history. Model confidence is not a medical measure.',
+      count: rows.length,
+      items: rows,
+    });
+  } catch (err) {
+    console.error('Export history error:', err.message);
+    return res.status(500).json({ message: 'Failed to export screening history' });
+  }
+});
+
+// DELETE /api/dashboard/history/:id (delete a single screening history record owned by user)
+router.delete('/history/:id', auth, async (req, res) => {
+  const entryId = String(req.params.id || '').trim();
+  if (!entryId) {
+    return res.status(400).json({ message: 'History entry id is required' });
+  }
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    const history = Array.isArray(user.analysisHistory) ? user.analysisHistory : [];
+    const nextHistory = history.filter((item) => String(item._id || item.id) !== entryId);
+    if (nextHistory.length === history.length) {
+      return res.status(404).json({ message: 'History entry not found' });
+    }
+
+    user.analysisHistory = nextHistory;
+    await user.save();
+
+    return res.json({
+      success: true,
+      analysisHistory: user.analysisHistory,
+    });
+  } catch (err) {
+    console.error('Delete history entry error:', err.message);
+    return res.status(500).json({ message: 'Failed to delete screening history entry' });
+  }
+});
+
+// DELETE /api/dashboard/history (clear all screening history for authenticated user)
+router.delete('/history', auth, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    const removed = Array.isArray(user.analysisHistory) ? user.analysisHistory.length : 0;
+    user.analysisHistory = [];
+    await user.save();
+
+    return res.json({
+      success: true,
+      removed,
+      analysisHistory: [],
+    });
+  } catch (err) {
+    console.error('Clear history error:', err.message);
+    return res.status(500).json({ message: 'Failed to clear screening history' });
   }
 });
 

@@ -5,6 +5,8 @@ import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import {
   changePassword as changePasswordApi,
   clearAuthSession,
+  deleteMyAccount,
+  exportMyData,
   getCurrentUser,
   logout as logoutApi,
   requestEmailChange,
@@ -59,6 +61,10 @@ function Profile() {
   const [savingEmail, setSavingEmail] = useState(false);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
+  const [exportingData, setExportingData] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   const loadUser = useCallback(async () => {
     setLoadingProfile(true);
@@ -234,6 +240,46 @@ function Profile() {
     clearAuthSession();
     toast.info('Signed out from all active sessions.');
     navigate('/login', { replace: true });
+  };
+
+  const handleExportData = async () => {
+    setExportingData(true);
+    try {
+      const response = await exportMyData();
+      const blob = new Blob([response.data], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'radiant-skincare-data-export.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success('Your account data export has been downloaded.');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not export your data.');
+    } finally {
+      setExportingData(false);
+    }
+  };
+
+  const handleDeleteAccount = async (e) => {
+    e.preventDefault();
+    if (!deletePassword) {
+      toast.error('Enter your current password to confirm account deletion.');
+      return;
+    }
+    setDeletingAccount(true);
+    try {
+      await deleteMyAccount(deletePassword);
+      clearAuthSession();
+      toast.success('Your account and associated data have been permanently deleted.');
+      navigate('/', { replace: true });
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not delete your account.');
+    } finally {
+      setDeletingAccount(false);
+    }
   };
 
   return (
@@ -688,13 +734,81 @@ function Profile() {
 
               <hr className="divider" />
 
-              <button
-                type="button"
-                className="btn btn-danger btn-sm"
-                onClick={handleLogoutAllDevices}
-              >
-                Sign out from all devices
-              </button>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={handleExportData}
+                  disabled={exportingData}
+                >
+                  {exportingData ? 'Preparing Export…' : 'Download My Data (JSON)'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={handleLogoutAllDevices}
+                >
+                  Sign out from all devices
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  onClick={() => setShowDeleteConfirm((prev) => !prev)}
+                >
+                  Delete My Account
+                </button>
+              </div>
+
+              {showDeleteConfirm && (
+                <form
+                  onSubmit={handleDeleteAccount}
+                  style={{
+                    marginTop: '1rem',
+                    padding: '1rem',
+                    borderRadius: '10px',
+                    border: '1px solid #fecdd3',
+                    background: '#fff1f2',
+                  }}
+                >
+                  <p style={{ marginTop: 0, fontSize: '0.9rem', color: '#881337' }}>
+                    <strong>Permanent action:</strong> Deleting your account removes your profile,
+                    screening history, plans, routines, shelf items, journal entries, and assistant
+                    conversations. Export your data first if you want a copy.
+                  </p>
+                  <label htmlFor="delete-account-password" style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.35rem' }}>
+                    Confirm with your current password
+                  </label>
+                  <input
+                    id="delete-account-password"
+                    type="password"
+                    className="form-input"
+                    value={deletePassword}
+                    onChange={(e) => setDeletePassword(e.target.value)}
+                    placeholder="Enter current password"
+                    autoComplete="current-password"
+                    required
+                  />
+                  <div style={{ display: 'flex', gap: '0.6rem', marginTop: '0.75rem' }}>
+                    <button
+                      type="submit"
+                      className="btn btn-danger btn-sm"
+                      disabled={deletingAccount}
+                    >
+                      {deletingAccount ? 'Deleting…' : 'Permanently Delete Account'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => {
+                        setShowDeleteConfirm(false);
+                        setDeletePassword('');
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
             </section>
           </div>
         )}

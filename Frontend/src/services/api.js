@@ -67,12 +67,21 @@ export const saveOnboarding = (data) => api.put('/user/onboarding', data);
 export const requestEmailChange = (data) => api.post('/user/request-email-change', data);
 export const verifyEmailChange = (otp) => api.post('/user/verify-email-change', { otp });
 export const changePassword = (data) => api.put('/user/change-password', data);
+export const exportMyData = () => api.get('/user/export', { responseType: 'blob' });
+export const deleteMyAccount = (currentPassword) =>
+  api.delete('/user/account', { data: { currentPassword } });
 
 // Dashboard, Routines & Screening History
 export const fetchDashboardData = () => api.get('/dashboard/data');
 export const updateChecklist = (checklist) => api.post('/dashboard/update-checklist', { checklist });
 export const addChecklistItem = (item) => api.post('/dashboard/checklist/item', item);
 export const addAnalysisHistory = (entry) => api.post('/dashboard/add-history', { entry });
+export const exportAnalysisHistory = (format = 'json') =>
+  api.get('/dashboard/history/export', { params: { format }, responseType: 'blob' });
+export const deleteHistoryItem = (id) => api.delete(`/dashboard/history/${encodeURIComponent(id)}`);
+export const clearAnalysisHistory = () => api.delete('/dashboard/history');
+export const exportJournalData = (format = 'json') =>
+  api.get('/journal-hub/export', { params: { format }, responseType: 'blob' });
 
 // AI Skin Analysis
 export const analyzeSkin = (formData) =>
