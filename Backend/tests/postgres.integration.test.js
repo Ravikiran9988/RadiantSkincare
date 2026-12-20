@@ -1,0 +1,201 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
+
+const RUN_PG = process.env.RUN_POSTGRES_INTEGRATION === '1';
+
+const { closePostgresPool } = require('../db/pool');
+const userRepo = require('../db/repositories/userRepository');
+const skinRepo = require('../db/repositories/skinRepository');
+const hairRepo = require('../db/repositories/hairRepository');
+const dashboardRepo = require('../db/repositories/dashboardRepository');
+const catalogRepo = require('../db/repositories/catalogRepository');
+const routineRepo = require('../db/repositories/routineRepository');
+const journalRepo = require('../db/repositories/journalRepository');
+const assistantRepo = require('../db/repositories/assistantRepository');
+const adminRepo = require('../db/repositories/adminRepository');
+
+test(
+  'PostgreSQL 16 full repository integration suite (Auth, Isolation, Cascade, Catalog, Routines, Journal, AI, Admin)',
+  { skip: !RUN_PG ? 'Set RUN_POSTGRES_INTEGRATION=1 with DATABASE_URL to run' : false },
+  async (t) => {
+    const suffix = crypto.randomBytes(4).toString('hex');
+    const emailA = `pg-int-a-${suffix}@invalid.local`;
+    const emailB = `pg-int-b-${suffix}@invalid.local`;
+    const pwHash = await bcrypt.hash('TestPass123!', 4);
+
+    let userA = null;
+    let userB = null;
+
+    t.after(async () => {
+      try {
+        if (userA) await userRepo.deleteUserAccountCascade(userA.id, emailA);
+        if (userB) await userRepo.deleteUserAccountCascade(userB.id, emailB);
+      } finally {
+        await closePostgresPool().catch(() => {});
+      }
+    });
+
+    await t.test('Auth & OTP: unique normalized email, token_version revocation, atomic OTP cap', async () => {
+      userA = await userRepo.createUser({
+        username: 'PG User A',
+        email: emailA.toUpperCase(),
+        passwordHash: pwHash,
+        isVerified: true,
+      });
+      userB = await userRepo.createUser({
+        username: 'PG User B',
+        email: emailB,
+        passwordHash: pwHash,
+        isVerified: true,
+      });
+      assert.equal(userA.email, emailA);
+
+      await assert.rejects(() =>
+        userRepo.createUser({ username: 'Dup', email: emailA, passwordHash: pwHash })
+      );
+
+      const bumped = await userRepo.bumpTokenVersion(userA.id);
+      assert.equal(bumped.tokenVersion, 1);
+
+      const otp = await userRepo.saveOtpRecord({
+        email: emailA,
+        purpose: 'register',
+        otpHash: pwHash,
+        expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+      });
+      const attempt1 = await userRepo.incrementOtpAttempts(otp.id, 2);
+      const attempt2 = await userRepo.incrementOtpAttempts(otp.id, 2);
+      const attempt3 = await userRepo.incrementOtpAttempts(otp.id, 2);
+      assert.equal(attempt1.attempts, 1);
+      assert.equal(attempt2.attempts, 2);
+      assert.equal(attempt3, null, 'Atomic attempt cap must block attempts >= max');
+      await userRepo.deleteOtpById(otp.id);
+    });
+
+    await t.test('Skin, Hair & Dashboard: persistence, nullable confidence & cross-user isolation', async () => {
+      const sp = await skinRepo.upsertSkinProfile(userA.id, {
+        skinType: 'combination',
+        concerns: ['oiliness'],
+      });
+      assert.equal(sp.skinType, 'combination');
+      assert.equal(await skinRepo.getSkinProfile(userB.id), null);
+
+      const assess = await skinRepo.createSkinAssessment(userA.id, {
+        method: 'ai',
+        status: 'COMPLETED',
+        confidence: null,
+      });
+      assert.equal(assess.confidence, null);
+      assert.equal((await skinRepo.listSkinAssessments(userB.id)).length, 0);
+
+      const hp = await hairRepo.upsertHairProfile(userA.id, { hairType: 'wavy', porosity: 'medium' });
+      assert.equal(hp.hairType, 'wavy');
+      assert.equal(await hairRepo.getHairProfile(userB.id), null);
+
+      const entry = await dashboardRepo.addAnalysisHistoryEntry(userA.id, {
+        skinType: 'Combination',
+        result: 'Balanced routine',
+        confidence: null,
+      });
+      assert.equal(entry.confidence, null);
+      assert.equal(await dashboardRepo.deleteAnalysisHistoryEntry(userB.id, entry.id), false);
+      assert.equal(await dashboardRepo.deleteAnalysisHistoryEntry(userA.id, entry.id), true);
+    });
+
+    await t.test('Catalog, Routines, Shelf & Journal: M:N, idempotency, isolation', async () => {
+      const prods = await catalogRepo.listCatalogProducts({ limit: 5 });
+      assert.ok(Array.isArray(prods));
+
+      await catalogRepo.saveProductBookmark(userA.id, 'PROD001', { name: 'Test Ref' });
+      assert.equal((await catalogRepo.listSavedProducts(userB.id)).length, 0);
+      assert.equal(await catalogRepo.removeSavedProduct(userA.id, 'PROD001'), true);
+
+      const { routine, steps } = await routineRepo.createRoutineWithSteps(
+        userA.id,
+        { name: 'AM Routine', routineType: 'skincare', timeOfDay: 'AM' },
+        [{ stepName: 'Gentle Cleanser', category: 'Cleanser' }]
+      );
+      assert.equal(steps.length, 1);
+      const log1 = await routineRepo.toggleRoutineLog(userA.id, {
+        routineId: routine.id,
+        stepId: steps[0].id,
+        dateKey: '2026-12-20',
+        completed: true,
+      });
+      const log2 = await routineRepo.toggleRoutineLog(userA.id, {
+        routineId: routine.id,
+        stepId: steps[0].id,
+        dateKey: '2026-12-20',
+        completed: false,
+      });
+      assert.equal(log1.id, log2.id, 'Unique (user, step, dateKey) upsert must preserve row');
+      assert.equal(log2.completed, false);
+      assert.equal((await routineRepo.listRoutines(userB.id)).length, 0);
+
+      await routineRepo.addShelfProduct(userA.id, { name: 'Daily Moisturizer', status: 'active' });
+      assert.equal((await routineRepo.listShelfProducts(userB.id)).length, 0);
+
+      const n1 = await routineRepo.createNotificationIdempotent(userA.id, {
+        kind: 'reminder',
+        title: 'AM Check',
+        dedupeKey: `am-${suffix}`,
+      });
+      const n2 = await routineRepo.createNotificationIdempotent(userA.id, {
+        kind: 'reminder',
+        title: 'AM Check',
+        dedupeKey: `am-${suffix}`,
+      });
+      assert.ok(n1?.id);
+      assert.equal(n2, null, 'Duplicate notification dedupeKey must be ignored');
+
+      const je = await journalRepo.createJournalEntry(userA.id, {
+        title: 'Calm day',
+        entryType: 'note',
+        dateKey: '2026-12-20',
+        notes: 'No irritation',
+      });
+      assert.equal(await journalRepo.deleteJournalEntry(userB.id, je.id), false);
+      assert.equal(await journalRepo.deleteJournalEntry(userA.id, je.id), true);
+
+      const ci1 = await journalRepo.upsertDailyCheckIn(userA.id, {
+        checkInType: 'skincare',
+        dateKey: '2026-12-20',
+        observations: { dryness: 'low' },
+      });
+      const ci2 = await journalRepo.upsertDailyCheckIn(userA.id, {
+        checkInType: 'skincare',
+        dateKey: '2026-12-20',
+        observations: { dryness: 'none' },
+      });
+      assert.equal(ci1.id, ci2.id);
+    });
+
+    await t.test('AI Assistant, Audit Logs & Cascade Deletion', async () => {
+      const conv = await assistantRepo.createConversation(userA.id, 'Ingredient question');
+      const msg = await assistantRepo.appendMessage(userA.id, conv.id, {
+        role: 'user',
+        content: 'What is niacinamide?',
+      });
+      assert.ok(msg?.id);
+      assert.equal(await assistantRepo.getConversationForUser(userB.id, conv.id), null);
+      assert.equal(await assistantRepo.appendMessage(userB.id, conv.id, { role: 'user', content: 'hijack' }), null);
+
+      const audit = await adminRepo.recordAuditLog({
+        actorId: userA.id,
+        actorRole: 'user',
+        action: 'test.pg_integration',
+        targetType: 'user',
+        targetId: userA.id,
+      });
+      assert.ok(audit?.id);
+
+      const deleted = await userRepo.deleteUserAccountCascade(userA.id, emailA);
+      assert.equal(deleted, true);
+      assert.equal(await userRepo.findUserById(userA.id), null);
+      assert.equal(await skinRepo.getSkinProfile(userA.id), null, 'FK cascade must remove skin profile');
+      userA = null;
+    });
+  }
+);

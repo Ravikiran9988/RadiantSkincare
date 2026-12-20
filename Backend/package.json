@@ -7,6 +7,7 @@
     "start": "node server.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migratePostgres.js",
+    "db:seed": "node scripts/seedReferenceData.js",
     "db:verify": "node scripts/verifyNeon.js"
   },
   "keywords": [],
@@ -23,7 +24,6 @@
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
-    "mongoose": "^8.13.2",
     "multer": "^2.0.2",
     "nodemailer": "^6.10.0",
     "pg": "^8.23.1"

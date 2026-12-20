@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
+const { randomUUID } = require('crypto');
 
 process.env.JWT_SECRET = 'task04b_haircare_plan_test_secret_at_least_32_characters';
 process.env.NODE_ENV = 'test';
@@ -240,21 +240,20 @@ test('Task 04B: Haircare plan generation, wash schedule, weekly outline, usage &
 });
 
 test('Task 04B: HaircarePlan HTTP API lifecycle, auth, isolation & exclusions', async (t) => {
-  const userA = { _id: new mongoose.Types.ObjectId(), email: 'hp-a@example.com', username: 'HP A', role: 'user', isVerified: true, isSuspended: false, tokenVersion: 0 };
-  const userB = { _id: new mongoose.Types.ObjectId(), email: 'hp-b@example.com', username: 'HP B', role: 'user', isVerified: true, isSuspended: false, tokenVersion: 0 };
+  const userA = { _id: randomUUID(), email: 'hp-a@example.com', username: 'HP A', role: 'user', isVerified: true, isSuspended: false, tokenVersion: 0 };
+  const userB = { _id: randomUUID(), email: 'hp-b@example.com', username: 'HP B', role: 'user', isVerified: true, isSuspended: false, tokenVersion: 0 };
   const profiles = [
     { userId: userA._id, hairType: { value: 'Straight', origin: 'self_reported' }, porosity: { value: 'Low', origin: 'self_reported' }, scalpType: { value: 'Oily', origin: 'self_reported' }, concerns: [], preferences: { goals: [] }, assessmentHistory: [] },
     { userId: userB._id, hairType: { value: 'Coily', origin: 'self_reported' }, porosity: { value: 'High', origin: 'self_reported' }, scalpType: { value: 'Dry', origin: 'self_reported' }, concerns: [{ value: 'Dryness' }], preferences: { goals: [] }, assessmentHistory: [] },
   ];
   const plans = [];
 
-  const origReadyDesc = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
   const origUserFindById = User.findById;
   const origHairFindOne = HairProfile.findOne;
   const origPlanFindOne = HaircarePlan.findOne;
   const origPlanUpsert = HaircarePlan.findOneAndUpdate;
 
-  Object.defineProperty(mongoose.connection, 'readyState', { configurable: true, get: () => 1 });
+  
   User.findById = (id) => makeQuery([userA, userB].find((u) => String(u._id) === String(id)) || null);
   HairProfile.findOne = (q) => makeQuery(profiles.find((p) => String(p.userId) === String(q?.userId)) || null);
   HaircarePlan.findOne = (q) => {
@@ -264,7 +263,7 @@ test('Task 04B: HaircarePlan HTTP API lifecycle, auth, isolation & exclusions', 
   HaircarePlan.findOneAndUpdate = async (q, update) => {
     const data = update.$set || update;
     const idx = plans.findIndex((p) => String(p.userId) === String(q.userId));
-    const record = { _id: idx >= 0 ? plans[idx]._id : new mongoose.Types.ObjectId(), ...data };
+    const record = { _id: idx >= 0 ? plans[idx]._id : randomUUID(), ...data };
     if (idx >= 0) plans[idx] = record;
     else plans.push(record);
     return makePlanDoc(plans, record);
@@ -359,7 +358,7 @@ test('Task 04B: HaircarePlan HTTP API lifecycle, auth, isolation & exclusions', 
     });
   } finally {
     server.close();
-    if (origReadyDesc) Object.defineProperty(mongoose.connection, 'readyState', origReadyDesc);
+
     User.findById = origUserFindById;
     HairProfile.findOne = origHairFindOne;
     HaircarePlan.findOne = origPlanFindOne;

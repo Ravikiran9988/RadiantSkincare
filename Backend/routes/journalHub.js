@@ -1,5 +1,5 @@
 const express = require('express');
-const mongoose = require('mongoose');
+const { isValidId } = require('../db/pgModel');
 const auth = require('../middleware/auth');
 const logger = require('../utils/logger');
 
@@ -30,7 +30,7 @@ function toPlain(doc) {
 }
 
 function isValidObjectId(id) {
-  return mongoose.Types.ObjectId.isValid(String(id || ''));
+  return isValidId(String(id || ''));
 }
 
 function cleanTags(raw) {

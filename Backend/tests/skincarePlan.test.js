@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
+const { randomUUID } = require('crypto');
 
 process.env.JWT_SECRET = 'task03b_skincare_plan_test_secret_at_least_32_characters';
 process.env.NODE_ENV = 'test';
@@ -276,7 +276,7 @@ test('Task 03B: AM/PM generation, personalization, exclusions, usage & seasonal 
 
 test('Task 03B: SkincarePlan API lifecycle, auth, isolation, exclusions & Task 06 contract', async (t) => {
   const userA = {
-    _id: new mongoose.Types.ObjectId(),
+    _id: randomUUID(),
     email: 'plan-a@example.com',
     username: 'Plan A',
     role: 'user',
@@ -286,7 +286,7 @@ test('Task 03B: SkincarePlan API lifecycle, auth, isolation, exclusions & Task 0
     preferences: { fragrancePreference: 'no_preference', budgetRange: 'budget', climatePreference: 'humid' },
   };
   const userB = {
-    _id: new mongoose.Types.ObjectId(),
+    _id: randomUUID(),
     email: 'plan-b@example.com',
     username: 'Plan B',
     role: 'user',
@@ -316,14 +316,13 @@ test('Task 03B: SkincarePlan API lifecycle, auth, isolation, exclusions & Task 0
   ];
   const plans = [];
 
-  const origReadyDesc = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
   const origUserFindById = User.findById;
   const origProfileFindOne = SkinProfile.findOne;
   const origAssessmentFindOne = SkinAssessment.findOne;
   const origPlanFindOne = SkincarePlan.findOne;
   const origPlanUpsert = SkincarePlan.findOneAndUpdate;
 
-  Object.defineProperty(mongoose.connection, 'readyState', { configurable: true, get: () => 1 });
+  
   User.findById = (id) => makeQuery([userA, userB].find((u) => String(u._id) === String(id)) || null);
   SkinProfile.findOne = (q) => makeQuery(profiles.find((p) => String(p.userId) === String(q?.userId)) || null);
   SkinAssessment.findOne = () => makeQuery(null);
@@ -335,7 +334,7 @@ test('Task 03B: SkincarePlan API lifecycle, auth, isolation, exclusions & Task 0
     const data = update.$set || update;
     const idx = plans.findIndex((p) => String(p.userId) === String(q.userId));
     const record = {
-      _id: idx >= 0 ? plans[idx]._id : new mongoose.Types.ObjectId(),
+      _id: idx >= 0 ? plans[idx]._id : randomUUID(),
       ...data,
     };
     if (idx >= 0) plans[idx] = record;
@@ -468,7 +467,7 @@ test('Task 03B: SkincarePlan API lifecycle, auth, isolation, exclusions & Task 0
     });
   } finally {
     server.close();
-    if (origReadyDesc) Object.defineProperty(mongoose.connection, 'readyState', origReadyDesc);
+
     User.findById = origUserFindById;
     SkinProfile.findOne = origProfileFindOne;
     SkinAssessment.findOne = origAssessmentFindOne;

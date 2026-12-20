@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const bcrypt = require('bcryptjs');
-const mongoose = require('mongoose');
+const { randomUUID } = require('crypto');
 
 const { createApp } = require('../server');
 const { signAuthToken } = require('../routes/auth');
@@ -29,8 +29,7 @@ function startTestServer() {
 }
 
 test('Task 10C: X-Request-Id, data export, account deletion, history CRUD/export & journal export', async (t) => {
-  const { server, baseUrl } = await startTestServer();
-  const originalReadyState = mongoose.connection.readyState;
+  const { server, baseUrl } = await startTestServer();
 
   const userId = '64f0000000000000000010c1';
   const adminId = '64f0000000000000000010c2';
@@ -96,9 +95,7 @@ test('Task 10C: X-Request-Id, data export, account deletion, history CRUD/export
   const origExpFind = ProductExperience.find;
 
   let deletedUserId = null;
-  let deletedOtpQuery = null;
-
-  mongoose.connection.readyState = 1;
+  let deletedOtpQuery = null;
 
   User.findById = (id) => {
     const target = String(id) === userId ? userDoc : String(id) === adminId ? superAdminDoc : null;
@@ -137,8 +134,7 @@ test('Task 10C: X-Request-Id, data export, account deletion, history CRUD/export
   PersonalGoal.find = () => ({ lean: async () => [], sort: async () => [] });
   ProductExperience.find = () => ({ lean: async () => [], sort: async () => [] });
 
-  t.after(() => {
-    mongoose.connection.readyState = originalReadyState;
+  t.after(() => {
     User.findById = origUserFindById;
     User.deleteOne = origUserDeleteOne;
     User.countDocuments = origUserCount;

@@ -1,14 +1,5 @@
-const mongoose = require('mongoose');
+const { createPgModel } = require('../db/pgModel');
 
-const routineStepSchema = new mongoose.Schema({
-  stepName: String,
-  product: String,
-  timeOfDay: { type: String, enum: ['morning', 'evening'] },
-});
+const Model = createPgModel('Routine', {"uniqueFields":["userId"],"hiddenFields":[]});
 
-const routineSchema = new mongoose.Schema({
-  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User1' },
-  steps: [routineStepSchema],
-});
-
-module.exports = mongoose.models.Routine || mongoose.model('Routine', routineSchema);
+module.exports = Model;

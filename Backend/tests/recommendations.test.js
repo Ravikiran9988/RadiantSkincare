@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
+const { randomUUID } = require('crypto');
 
 process.env.JWT_SECRET = 'task03a_recommendations_test_secret_at_least_32_chars';
 process.env.NODE_ENV = 'test';
@@ -222,7 +222,7 @@ test('Task 03A: Deterministic matching, exclusions, uncertainty, budget & fallba
   await t.test('does not treat uncertain AI assessment as confirmed skin type', async () => {
     const res = await generateRecommendations({
       latestAssessment: {
-        _id: new mongoose.Types.ObjectId(),
+        _id: randomUUID(),
         method: 'ai',
         status: 'REQUIRES_REVIEW',
         certainty: 'uncertain',
@@ -245,7 +245,7 @@ test('Task 03A: Deterministic matching, exclusions, uncertainty, budget & fallba
         sensitivity: { value: 'No', origin: 'self_reported' },
       },
       latestAssessment: {
-        _id: new mongoose.Types.ObjectId(),
+        _id: randomUUID(),
         method: 'ai',
         status: 'COMPLETED',
         certainty: 'clear',
@@ -424,7 +424,7 @@ test('Task 03A: Deterministic matching, exclusions, uncertainty, budget & fallba
 
 test('Task 03A: Recommendation HTTP API auth, isolation, validation & endpoints', async (t) => {
   const userA = {
-    _id: new mongoose.Types.ObjectId(),
+    _id: randomUUID(),
     email: 'a@example.com',
     username: 'User A',
     role: 'user',
@@ -434,7 +434,7 @@ test('Task 03A: Recommendation HTTP API auth, isolation, validation & endpoints'
     preferences: { fragrancePreference: 'no_preference', budgetRange: 'budget', climatePreference: 'dry' },
   };
   const userB = {
-    _id: new mongoose.Types.ObjectId(),
+    _id: randomUUID(),
     email: 'b@example.com',
     username: 'User B',
     role: 'user',
@@ -460,15 +460,11 @@ test('Task 03A: Recommendation HTTP API auth, isolation, validation & endpoints'
     notes: '',
   };
 
-  const origReadyDesc = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
   const origUserFindById = User.findById;
   const origProfileFindOne = SkinProfile.findOne;
   const origAssessmentFindOne = SkinAssessment.findOne;
 
-  Object.defineProperty(mongoose.connection, 'readyState', {
-    configurable: true,
-    get: () => 1,
-  });
+  
 
   User.findById = (id) => {
     const found = [userA, userB].find((u) => String(u._id) === String(id)) || null;
@@ -576,7 +572,7 @@ test('Task 03A: Recommendation HTTP API auth, isolation, validation & endpoints'
     });
   } finally {
     server.close();
-    if (origReadyDesc) Object.defineProperty(mongoose.connection, 'readyState', origReadyDesc);
+
     User.findById = origUserFindById;
     SkinProfile.findOne = origProfileFindOne;
     SkinAssessment.findOne = origAssessmentFindOne;

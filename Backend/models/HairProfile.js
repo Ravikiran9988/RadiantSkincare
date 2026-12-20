@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const { createPgModel } = require('../db/pgModel');
 
 const HAIR_TYPES = ['Straight', 'Wavy', 'Curly', 'Coily', 'Unknown'];
 const HAIR_SUBCATEGORIES = [
@@ -68,110 +68,9 @@ const originMeta = () => ({
   updatedAt: { type: Date, default: null },
 });
 
-const hairConcernSchema = new mongoose.Schema(
-  {
-    value: { type: String, enum: HAIR_CONCERNS, required: true },
-    ...originMeta(),
-  },
-  { _id: false }
-);
+const Model = createPgModel('HairProfile', {"uniqueFields":["userId"],"hiddenFields":[]});
 
-const hairPreferencesSchema = new mongoose.Schema(
-  {
-    length: { type: String, enum: HAIR_LENGTHS, default: '' },
-    density: { type: String, enum: HAIR_DENSITIES, default: '' },
-    strandThickness: { type: String, enum: STRAND_THICKNESSES, default: '' },
-    chemicalHistory: {
-      type: [{ type: String, enum: CHEMICAL_HISTORIES }],
-      default: [],
-    },
-    heatStylingFrequency: { type: String, enum: HEAT_STYLING_FREQUENCIES, default: '' },
-    washFrequencyPreference: { type: String, enum: WASH_FREQUENCY_PREFERENCES, default: '' },
-    fragrancePreference: { type: String, enum: FRAGRANCE_PREFERENCES, default: 'no_preference' },
-    productPreferences: { type: [String], default: [] },
-    knownSensitivities: { type: [String], default: [] },
-    goals: {
-      type: [{ type: String, enum: HAIR_GOALS }],
-      default: [],
-    },
-  },
-  { _id: false }
-);
-
-const hairManualAssessmentEntrySchema = new mongoose.Schema(
-  {
-    assessmentId: { type: String, trim: true, required: true, maxLength: 80 },
-    method: { type: String, default: 'manual' },
-    certainty: { type: String, enum: ['clear', 'uncertain', 'insufficient'], default: 'uncertain' },
-    answers: { type: mongoose.Schema.Types.Mixed, default: {} },
-    result: { type: mongoose.Schema.Types.Mixed, default: {} },
-    appliedToProfile: { type: Boolean, default: false },
-    createdAt: { type: Date, default: Date.now },
-  },
-  { _id: false }
-);
-
-const hairHistorySchema = new mongoose.Schema(
-  {
-    snapshot: { type: mongoose.Schema.Types.Mixed, required: true },
-    changedAt: { type: Date, default: Date.now },
-    changeSource: { type: String, trim: true, maxLength: 60, default: 'profile_update' },
-    assessmentId: { type: String, trim: true, maxLength: 80, default: null },
-  },
-  { _id: false }
-);
-
-const hairProfileSchema = new mongoose.Schema(
-  {
-    userId: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'User1',
-      required: true,
-      unique: true,
-      index: true,
-    },
-    hairType: {
-      value: { type: String, enum: HAIR_TYPES, default: 'Unknown' },
-      subcategory: { type: String, enum: HAIR_SUBCATEGORIES, default: '' },
-      ...originMeta(),
-    },
-    porosity: {
-      value: { type: String, enum: HAIR_POROSITIES, default: 'Unknown' },
-      ...originMeta(),
-    },
-    scalpType: {
-      value: { type: String, enum: SCALP_TYPES, default: 'Unknown' },
-      ...originMeta(),
-    },
-    concerns: {
-      type: [hairConcernSchema],
-      default: [],
-    },
-    preferences: {
-      type: hairPreferencesSchema,
-      default: () => ({}),
-    },
-    notes: {
-      type: String,
-      trim: true,
-      maxLength: 500,
-      default: '',
-    },
-    assessmentHistory: {
-      type: [hairManualAssessmentEntrySchema],
-      default: [],
-    },
-    history: {
-      type: [hairHistorySchema],
-      default: [],
-    },
-  },
-  { timestamps: true }
-);
-
-const HairProfile = mongoose.models.HairProfile || mongoose.model('HairProfile', hairProfileSchema);
-
-module.exports = HairProfile;
+module.exports = Model;
 module.exports.HAIR_TYPES = HAIR_TYPES;
 module.exports.HAIR_SUBCATEGORIES = HAIR_SUBCATEGORIES;
 module.exports.HAIR_SUBCATEGORIES_BY_TYPE = HAIR_SUBCATEGORIES_BY_TYPE;

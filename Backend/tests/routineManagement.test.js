@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
+const { randomUUID } = require('crypto');
 
 process.env.JWT_SECRET = 'task06_routine_management_test_secret_at_least_32_chars';
 process.env.NODE_ENV = 'test';
@@ -62,7 +62,7 @@ function makeDoc(plain, store) {
     async save() {
       const idx = store.findIndex((i) => String(i._id) === String(this._id));
       const clean = this.toObject();
-      if (!clean._id) clean._id = new mongoose.Types.ObjectId();
+      if (!clean._id) clean._id = randomUUID();
       this._id = clean._id;
       if (idx >= 0) store[idx] = clean;
       else store.push(clean);
@@ -239,21 +239,21 @@ test('Task 06: Idempotent reminder sync', async () => {
     notifStore.find((n) => String(n.userId) === String(q.userId) && n.dedupeKey === q.dedupeKey) || null
   );
   InAppNotification.create = async (data) => {
-    const rec = { ...data, _id: new mongoose.Types.ObjectId() };
+    const rec = { ...data, _id: randomUUID() };
     notifStore.push(rec);
     return rec;
   };
 
   try {
-    const userId = new mongoose.Types.ObjectId();
+    const userId = randomUUID();
     const now = new Date('2026-12-21T10:00:00Z'); // Monday 10:00 UTC
     const pref = { timezone: 'UTC', globalPaused: false, expiryLeadDays: 30, categorySettings: {} };
     const routines = [
-      { _id: new mongoose.Types.ObjectId(), name: 'AM Routine', type: 'skincare', timeOfDay: 'AM', status: 'active', scheduledDays: ['Mon'], preferredTime: '08:00', steps: [{ stepId: 'a' }] },
-      { _id: new mongoose.Types.ObjectId(), name: 'Paused', type: 'skincare', timeOfDay: 'PM', status: 'paused', scheduledDays: ['Mon'], preferredTime: '07:00', steps: [{ stepId: 'b' }] },
+      { _id: randomUUID(), name: 'AM Routine', type: 'skincare', timeOfDay: 'AM', status: 'active', scheduledDays: ['Mon'], preferredTime: '08:00', steps: [{ stepId: 'a' }] },
+      { _id: randomUUID(), name: 'Paused', type: 'skincare', timeOfDay: 'PM', status: 'paused', scheduledDays: ['Mon'], preferredTime: '07:00', steps: [{ stepId: 'b' }] },
     ];
-    const shelfItems = [{ _id: new mongoose.Types.ObjectId(), name: 'Expiring Serum', status: 'using', expiryDate: '2026-12-25' }];
-    const patchTests = [{ _id: new mongoose.Types.ObjectId(), productName: 'New Oil', status: 'in_progress', followUpAt: '2026-12-20T00:00:00Z' }];
+    const shelfItems = [{ _id: randomUUID(), name: 'Expiring Serum', status: 'using', expiryDate: '2026-12-25' }];
+    const patchTests = [{ _id: randomUUID(), productName: 'New Oil', status: 'in_progress', followUpAt: '2026-12-20T00:00:00Z' }];
 
     const first = await syncDueRemindersForUser({ userId, pref, routines, shelfItems, patchTests, now });
     assert.equal(first.createdCount, 3); // 1 active routine + 1 expiry + 1 patch test (paused skipped)
@@ -271,13 +271,12 @@ test('Task 06: Idempotent reminder sync', async () => {
 });
 
 test('Task 06: HTTP API auth, ownership isolation, shelf, logs, patch tests & reminders', async () => {
-  const userA = { _id: new mongoose.Types.ObjectId(), role: 'user', tokenVersion: 0, isVerified: true, isSuspended: false };
-  const userB = { _id: new mongoose.Types.ObjectId(), role: 'user', tokenVersion: 0, isVerified: true, isSuspended: false };
+  const userA = { _id: randomUUID(), role: 'user', tokenVersion: 0, isVerified: true, isSuspended: false };
+  const userB = { _id: randomUUID(), role: 'user', tokenVersion: 0, isVerified: true, isSuspended: false };
   const tokenA = signToken(userA);
   const tokenB = signToken(userB);
 
-  const origReadyDesc = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
-  Object.defineProperty(mongoose.connection, 'readyState', { value: 1, configurable: true });
+  
 
   const stores = { routines: [], logs: [], shelf: [], patches: [], prefs: [], notifs: [] };
   const originals = {
@@ -321,7 +320,7 @@ test('Task 06: HTTP API auth, ownership isolation, shelf, logs, patch tests & re
     return makeQuery(hit ? makeDoc(hit, stores.routines) : null);
   };
   TrackedRoutine.create = async (data) => {
-    const doc = makeDoc({ ...data, _id: new mongoose.Types.ObjectId(), createdAt: new Date() }, stores.routines);
+    const doc = makeDoc({ ...data, _id: randomUUID(), createdAt: new Date() }, stores.routines);
     await doc.save();
     return doc;
   };
@@ -334,7 +333,7 @@ test('Task 06: HTTP API auth, ownership isolation, shelf, logs, patch tests & re
   RoutineLog.find = (q) => makeQuery(stores.logs.filter((i) => String(i.userId) === String(q.userId)));
   RoutineLog.findOneAndUpdate = async (q, u) => {
     const idx = stores.logs.findIndex((i) => String(i.userId) === String(q.userId) && String(i.routineId) === String(q.routineId) && i.stepId === q.stepId && i.dateKey === q.dateKey);
-    const merged = { ...(idx >= 0 ? stores.logs[idx] : { _id: new mongoose.Types.ObjectId(), ...q }), ...(u.$set || {}) };
+    const merged = { ...(idx >= 0 ? stores.logs[idx] : { _id: randomUUID(), ...q }), ...(u.$set || {}) };
     if (idx >= 0) stores.logs[idx] = merged;
     else stores.logs.push(merged);
     return makeDoc(merged, stores.logs);
@@ -352,7 +351,7 @@ test('Task 06: HTTP API auth, ownership isolation, shelf, logs, patch tests & re
     return makeQuery(hit ? makeDoc(hit, stores.shelf) : null);
   };
   ShelfProduct.create = async (data) => {
-    const doc = makeDoc({ ...data, _id: new mongoose.Types.ObjectId(), createdAt: new Date() }, stores.shelf);
+    const doc = makeDoc({ ...data, _id: randomUUID(), createdAt: new Date() }, stores.shelf);
     await doc.save();
     return doc;
   };
@@ -368,7 +367,7 @@ test('Task 06: HTTP API auth, ownership isolation, shelf, logs, patch tests & re
     return makeQuery(hit ? makeDoc(hit, stores.patches) : null);
   };
   PatchTestRecord.create = async (data) => {
-    const doc = makeDoc({ ...data, _id: new mongoose.Types.ObjectId(), createdAt: new Date() }, stores.patches);
+    const doc = makeDoc({ ...data, _id: randomUUID(), createdAt: new Date() }, stores.patches);
     await doc.save();
     return doc;
   };
@@ -381,7 +380,7 @@ test('Task 06: HTTP API auth, ownership isolation, shelf, logs, patch tests & re
   ReminderPreference.findOne = (q) => makeQuery(stores.prefs.find((p) => String(p.userId) === String(q.userId)) || null);
   ReminderPreference.findOneAndUpdate = async (q, u) => {
     const idx = stores.prefs.findIndex((p) => String(p.userId) === String(q.userId));
-    const merged = { ...(idx >= 0 ? stores.prefs[idx] : { _id: new mongoose.Types.ObjectId() }), ...(u.$set || {}) };
+    const merged = { ...(idx >= 0 ? stores.prefs[idx] : { _id: randomUUID() }), ...(u.$set || {}) };
     if (idx >= 0) stores.prefs[idx] = merged;
     else stores.prefs.push(merged);
     return makeDoc(merged, stores.prefs);
@@ -393,7 +392,7 @@ test('Task 06: HTTP API auth, ownership isolation, shelf, logs, patch tests & re
     return makeQuery(hit ? makeDoc(hit, stores.notifs) : null);
   };
   InAppNotification.create = async (data) => {
-    const doc = makeDoc({ ...data, _id: new mongoose.Types.ObjectId() }, stores.notifs);
+    const doc = makeDoc({ ...data, _id: randomUUID() }, stores.notifs);
     await doc.save();
     return doc;
   };
@@ -492,7 +491,7 @@ test('Task 06: HTTP API auth, ownership isolation, shelf, logs, patch tests & re
   } finally {
     server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));
-    if (origReadyDesc) Object.defineProperty(mongoose.connection, 'readyState', origReadyDesc);
+
     User.findById = originals.userFindById;
     SkincarePlan.findOne = originals.skinPlanFindOne;
     HaircarePlan.findOne = originals.hairPlanFindOne;

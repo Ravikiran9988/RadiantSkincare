@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
 const User = require('../models/User1');
+const { isValidId } = require('../db/pgModel');
 const { getEnv } = require('../config/env');
 
 const ROLES = Object.freeze({
@@ -13,8 +13,8 @@ const ALLOWED_ROLES = new Set(Object.values(ROLES));
 
 /**
  * Verifies Bearer JWT (HS256, issuer, audience) and checks live account status
- * and tokenVersion against MongoDB so logout, suspension, and password changes
- * revoke tokens immediately.
+ * and tokenVersion against Neon PostgreSQL so logout, suspension, and password
+ * changes revoke tokens immediately.
  */
 const auth = async (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -57,12 +57,8 @@ const auth = async (req, res, next) => {
     return res.status(403).json({ message: 'Forbidden: unrecognized role' });
   }
 
-  if (!mongoose.Types.ObjectId.isValid(decoded.id)) {
+  if (!isValidId(decoded.id)) {
     return res.status(401).json({ message: 'Invalid token claims' });
-  }
-
-  if (mongoose.connection.readyState !== 1) {
-    return res.status(503).json({ message: 'Authentication service temporarily unavailable' });
   }
 
   try {
@@ -90,16 +86,13 @@ const auth = async (req, res, next) => {
     }
 
     // Always trust the role from the database, never solely from token/client payload
-    req.user = { id: user._id.toString(), role: user.role };
+    req.user = { id: String(user._id || user.id), role: user.role };
     return next();
   } catch {
-    return res.status(500).json({ message: 'Authentication verification failed' });
+    return res.status(503).json({ message: 'Authentication service temporarily unavailable' });
   }
 };
 
-/**
- * Reusable RBAC guard. Denies by default if role is missing or not permitted.
- */
 function requireRole(...allowedRoles) {
   const validAllowed = new Set(allowedRoles.filter((r) => ALLOWED_ROLES.has(r)));
   return (req, res, next) => {
@@ -113,10 +106,6 @@ function requireRole(...allowedRoles) {
   };
 }
 
-/**
- * Ensures the authenticated user owns the target resource.
- * Never trusts client-supplied roles or IDs to bypass ownership.
- */
 function requireOwnership(getOwnerId) {
   return (req, res, next) => {
     if (!req.user?.id) {
@@ -133,11 +122,6 @@ function requireOwnership(getOwnerId) {
 const requireAdmin = requireRole(ROLES.ADMIN, ROLES.SUPER_ADMIN);
 const requireSuperAdmin = requireRole(ROLES.SUPER_ADMIN);
 
-/**
- * Allows guest access when no Authorization header is supplied.
- * When an Authorization header IS present, enforces full JWT + live DB checks
- * so invalid/expired tokens fail with 401 rather than silently degrading.
- */
 const optionalAuth = (req, res, next) => {
   if (!req.headers.authorization) {
     req.user = null;

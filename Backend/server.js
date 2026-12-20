@@ -3,10 +3,8 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
-const mongoose = require('mongoose');
 const dotenv = require('dotenv');
-const connectDB = require('./config/db');
-const { checkPostgresReady, closePostgresPool } = require('./db/pool');
+const { checkPostgresReady, closePostgresPool, getPostgresPool } = require('./db/pool');
 const { getEnv, validateEnv, parseOrigins } = require('./config/env');
 const logger = require('./utils/logger');
 
@@ -96,17 +94,15 @@ function createApp() {
       status: 'healthy',
       service: 'radiant-skincare-api',
       timestamp: new Date().toISOString(),
-      dbState: mongoose.connection.readyState,
+      database: 'postgresql',
     });
   });
 
   app.get('/ready', async (_req, res) => {
-    const mongoReady = mongoose.connection.readyState === 1;
     const pgStatus = await checkPostgresReady();
-    const ready = pgStatus.configured ? pgStatus.ready : mongoReady;
-    return res.status(ready ? 200 : 503).json({
-      status: ready ? 'ready' : 'not_ready',
-      dbState: mongoose.connection.readyState,
+    return res.status(pgStatus.ready ? 200 : 503).json({
+      status: pgStatus.ready ? 'ready' : 'not_ready',
+      database: 'postgresql',
       postgres: pgStatus.configured ? (pgStatus.ready ? 'ready' : 'not_ready') : 'not_configured',
       timestamp: new Date().toISOString(),
     });
@@ -178,7 +174,10 @@ function createApp() {
 
 async function startServer() {
   const env = validateEnv({ requireDb: true });
-  await connectDB(env.mongoUri);
+  // Verify pooled Neon PostgreSQL connectivity on startup (never run migrations on boot)
+  const pool = getPostgresPool();
+  await pool.query('SELECT 1 AS ok');
+  logger.info('Neon PostgreSQL pool connected');
 
   const { app } = createApp();
 
@@ -196,10 +195,7 @@ async function startServer() {
 
     server.close(async () => {
       try {
-        await Promise.allSettled([
-          mongoose.connection.close(),
-          closePostgresPool(),
-        ]);
+        await closePostgresPool();
         logger.info('Graceful shutdown complete');
         clearTimeout(forceTimer);
         process.exit(0);

@@ -1,0 +1,655 @@
+const crypto = require('crypto');
+const { getPostgresPool } = require('./pool');
+
+const HEX_24_RE = /^[a-f0-9]{24}$/i;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isValidId(value) {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  return HEX_24_RE.test(trimmed) || UUID_RE.test(trimmed);
+}
+
+function generateId() {
+  return crypto.randomUUID();
+}
+
+function clone(value, seen = new WeakSet()) {
+  if (value === null || value === undefined || typeof value !== 'object') {
+    return value;
+  }
+  if (value instanceof Date) return value.toISOString();
+  if (value instanceof RegExp) return new RegExp(value.source, value.flags);
+  if (seen.has(value)) return undefined;
+  seen.add(value);
+  if (Array.isArray(value)) {
+    return value.map((item) => clone(item, seen));
+  }
+  const out = {};
+  for (const key of Object.keys(value)) {
+    const val = value[key];
+    if (typeof val === 'function') continue;
+    out[key] = clone(val, seen);
+  }
+  return out;
+}
+
+function getByPath(obj, path) {
+  if (!obj || typeof obj !== 'object') return undefined;
+  const parts = String(path).split('.');
+  let curr = obj;
+  for (const part of parts) {
+    if (curr === null || curr === undefined) return undefined;
+    curr = curr[part];
+  }
+  return curr;
+}
+
+function setByPath(obj, path, value) {
+  const parts = String(path).split('.');
+  let curr = obj;
+  for (let i = 0; i < parts.length - 1; i += 1) {
+    const key = parts[i];
+    if (!curr[key] || typeof curr[key] !== 'object' || Array.isArray(curr[key])) {
+      curr[key] = {};
+    }
+    curr = curr[key];
+  }
+  curr[parts[parts.length - 1]] = value;
+}
+
+function deleteByPath(obj, path) {
+  const parts = String(path).split('.');
+  let curr = obj;
+  for (let i = 0; i < parts.length - 1; i += 1) {
+    const key = parts[i];
+    if (!curr || typeof curr[key] !== 'object') return;
+    curr = curr[key];
+  }
+  if (curr && typeof curr === 'object') {
+    delete curr[parts[parts.length - 1]];
+  }
+}
+
+function toComparable(val) {
+  if (val instanceof Date) return val.getTime();
+  if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(val)) {
+    const ms = Date.parse(val);
+    if (!Number.isNaN(ms)) return ms;
+  }
+  return val;
+}
+
+function matchesCondition(actual, cond) {
+  if (cond instanceof RegExp) {
+    return typeof actual === 'string' && cond.test(actual);
+  }
+  if (cond && typeof cond === 'object' && !(cond instanceof Date) && !Array.isArray(cond)) {
+    const ops = Object.keys(cond);
+    const hasOperator = ops.some((k) => k.startsWith('$'));
+    if (hasOperator) {
+      for (const op of ops) {
+        const target = cond[op];
+        if (op === '$eq') {
+          if (toComparable(actual) !== toComparable(target)) return false;
+        } else if (op === '$ne') {
+          if (toComparable(actual) === toComparable(target)) return false;
+        } else if (op === '$in') {
+          if (!Array.isArray(target)) return false;
+          if (Array.isArray(actual)) {
+            if (!actual.some((a) => target.some((t) => String(a) === String(t)))) return false;
+          } else if (!target.some((t) => String(actual) === String(t))) {
+            return false;
+          }
+        } else if (op === '$nin') {
+          if (Array.isArray(target) && target.some((t) => String(actual) === String(t))) {
+            return false;
+          }
+        } else if (op === '$gt') {
+          if (actual === undefined || actual === null || !(toComparable(actual) > toComparable(target))) return false;
+        } else if (op === '$gte') {
+          if (actual === undefined || actual === null || !(toComparable(actual) >= toComparable(target))) return false;
+        } else if (op === '$lt') {
+          if (actual === undefined || actual === null || !(toComparable(actual) < toComparable(target))) return false;
+        } else if (op === '$lte') {
+          if (actual === undefined || actual === null || !(toComparable(actual) <= toComparable(target))) return false;
+        } else if (op === '$exists') {
+          const exists = actual !== undefined && actual !== null;
+          if (Boolean(target) !== exists) return false;
+        } else if (op === '$regex') {
+          const flags = cond.$options || '';
+          const re = target instanceof RegExp ? target : new RegExp(String(target), flags);
+          if (typeof actual !== 'string' || !re.test(actual)) return false;
+        } else if (op === '$options') {
+          // Handled with $regex
+        } else if (op === '$all') {
+          if (!Array.isArray(actual) || !Array.isArray(target)) return false;
+          if (!target.every((t) => actual.some((a) => String(a) === String(t)))) return false;
+        }
+      }
+      return true;
+    }
+  }
+  if (Array.isArray(actual) && !Array.isArray(cond)) {
+    return actual.some((item) => String(item) === String(cond));
+  }
+  if (actual === cond) return true;
+  if (actual === null || actual === undefined || cond === null || cond === undefined) return false;
+  return String(toComparable(actual)) === String(toComparable(cond));
+}
+
+function matchesFilter(doc, filter) {
+  if (!filter || typeof filter !== 'object') return true;
+  for (const [key, val] of Object.entries(filter)) {
+    if (key === '$and') {
+      if (!Array.isArray(val) || !val.every((sub) => matchesFilter(doc, sub))) return false;
+    } else if (key === '$or') {
+      if (!Array.isArray(val) || !val.some((sub) => matchesFilter(doc, sub))) return false;
+    } else if (key === '$nor') {
+      if (!Array.isArray(val) || val.some((sub) => matchesFilter(doc, sub))) return false;
+    } else if (key === '_id' || key === 'id') {
+      const idVal = doc._id ?? doc.id;
+      if (!matchesCondition(String(idVal), val)) return false;
+    } else {
+      const actual = getByPath(doc, key);
+      if (!matchesCondition(actual, val)) return false;
+    }
+  }
+  return true;
+}
+
+function applyUpdate(doc, update) {
+  const next = clone(doc);
+  if (!update || typeof update !== 'object') return next;
+  const keys = Object.keys(update);
+  const hasOps = keys.some((k) => k.startsWith('$'));
+
+  if (!hasOps) {
+    for (const [k, v] of Object.entries(update)) {
+      if (k === '_id' || k === 'id') continue;
+      setByPath(next, k, clone(v));
+    }
+    return next;
+  }
+
+  if (update.$set && typeof update.$set === 'object') {
+    for (const [k, v] of Object.entries(update.$set)) {
+      if (k === '_id' || k === 'id') continue;
+      setByPath(next, k, clone(v));
+    }
+  }
+  if (update.$unset && typeof update.$unset === 'object') {
+    for (const k of Object.keys(update.$unset)) {
+      deleteByPath(next, k);
+    }
+  }
+  if (update.$inc && typeof update.$inc === 'object') {
+    for (const [k, delta] of Object.entries(update.$inc)) {
+      const curr = Number(getByPath(next, k)) || 0;
+      setByPath(next, k, curr + Number(delta));
+    }
+  }
+  if (update.$push && typeof update.$push === 'object') {
+    for (const [k, spec] of Object.entries(update.$push)) {
+      let arr = getByPath(next, k);
+      if (!Array.isArray(arr)) arr = [];
+      if (spec && typeof spec === 'object' && Array.isArray(spec.$each)) {
+        const items = clone(spec.$each);
+        if (typeof spec.$position === 'number') {
+          arr.splice(spec.$position, 0, ...items);
+        } else {
+          arr.push(...items);
+        }
+        if (typeof spec.$slice === 'number') {
+          arr = spec.$slice >= 0 ? arr.slice(0, spec.$slice) : arr.slice(spec.$slice);
+        }
+      } else {
+        arr.push(clone(spec));
+      }
+      setByPath(next, k, arr);
+    }
+  }
+  if (update.$pull && typeof update.$pull === 'object') {
+    for (const [k, cond] of Object.entries(update.$pull)) {
+      const arr = getByPath(next, k);
+      if (Array.isArray(arr)) {
+        setByPath(
+          next,
+          k,
+          arr.filter((item) => !matchesCondition(item, cond) && !(item && typeof item === 'object' && matchesFilter(item, cond)))
+        );
+      }
+    }
+  }
+  if (update.$addToSet && typeof update.$addToSet === 'object') {
+    for (const [k, val] of Object.entries(update.$addToSet)) {
+      let arr = getByPath(next, k);
+      if (!Array.isArray(arr)) arr = [];
+      const additions = val && typeof val === 'object' && Array.isArray(val.$each) ? val.$each : [val];
+      for (const item of additions) {
+        if (!arr.some((e) => String(e) === String(item))) {
+          arr.push(clone(item));
+        }
+      }
+      setByPath(next, k, arr);
+    }
+  }
+  next.updatedAt = new Date().toISOString();
+  return next;
+}
+
+function applySelect(doc, selectSpec) {
+  if (!selectSpec || !doc) return doc;
+  const tokens = typeof selectSpec === 'string'
+    ? selectSpec.trim().split(/\s+/).filter(Boolean)
+    : Object.entries(selectSpec)
+        .filter(([, v]) => v !== undefined)
+        .map(([k, v]) => (v ? k : `-${k}`));
+  if (!tokens.length) return doc;
+
+  const isExclusion = tokens.every((t) => t.startsWith('-'));
+  if (isExclusion) {
+    const copy = clone(doc);
+    for (const t of tokens) {
+      deleteByPath(copy, t.slice(1));
+    }
+    return copy;
+  }
+
+  const out = { _id: doc._id, id: doc.id };
+  for (const t of tokens) {
+    if (t.startsWith('+')) {
+      const path = t.slice(1);
+      const val = getByPath(doc, path);
+      if (val !== undefined) setByPath(out, path, clone(val));
+    } else if (!t.startsWith('-')) {
+      const val = getByPath(doc, t);
+      if (val !== undefined) setByPath(out, t, clone(val));
+    }
+  }
+  return out;
+}
+
+function sortDocs(docs, sortSpec) {
+  if (!sortSpec) return docs;
+  const entries = typeof sortSpec === 'string'
+    ? sortSpec
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((f) => (f.startsWith('-') ? [f.slice(1), -1] : [f, 1]))
+    : Object.entries(sortSpec);
+  if (!entries.length) return docs;
+
+  return [...docs].sort((a, b) => {
+    for (const [field, dir] of entries) {
+      const va = toComparable(getByPath(a, field));
+      const vb = toComparable(getByPath(b, field));
+      if (va === vb) continue;
+      if (va === undefined || va === null) return 1;
+      if (vb === undefined || vb === null) return -1;
+      const mult = dir === -1 || dir === 'desc' ? -1 : 1;
+      if (va < vb) return -1 * mult;
+      if (va > vb) return 1 * mult;
+    }
+    return 0;
+  });
+}
+
+function makeQuery(execFn) {
+  const state = {
+    selectSpec: null,
+    sortSpec: null,
+    limitVal: null,
+    skipVal: null,
+    leanVal: false,
+  };
+  const q = {
+    select(spec) {
+      state.selectSpec = spec;
+      return q;
+    },
+    sort(spec) {
+      state.sortSpec = spec;
+      return q;
+    },
+    limit(n) {
+      state.limitVal = n;
+      return q;
+    },
+    skip(n) {
+      state.skipVal = n;
+      return q;
+    },
+    lean() {
+      state.leanVal = true;
+      return q;
+    },
+    populate() {
+      return q;
+    },
+    exec() {
+      return execFn(state);
+    },
+    then(onFulfilled, onRejected) {
+      return execFn(state).then(onFulfilled, onRejected);
+    },
+    catch(onRejected) {
+      return execFn(state).catch(onRejected);
+    },
+  };
+  return q;
+}
+
+function wrapDoc(Model, raw, { lean = false } = {}) {
+  if (!raw) return null;
+  if (lean) {
+    return { ...clone(raw), _id: raw._id, id: raw._id };
+  }
+  const doc = clone(raw);
+  doc._id = raw._id;
+  doc.id = raw._id;
+  Object.defineProperty(doc, 'toObject', {
+    enumerable: false,
+    value() {
+      return { ...clone(doc), _id: doc._id, id: doc.id };
+    },
+  });
+  Object.defineProperty(doc, 'toJSON', {
+    enumerable: false,
+    value() {
+      return { ...clone(doc), _id: doc._id, id: doc.id };
+    },
+  });
+  Object.defineProperty(doc, 'save', {
+    enumerable: false,
+    async value() {
+      if (Model.prototype && typeof Model.prototype.save === 'function' && Model.prototype.save !== Object.prototype.save) {
+        return Model.prototype.save.call(doc);
+      }
+      const pool = getPostgresPool();
+      doc.updatedAt = new Date().toISOString();
+      const userId = doc.userId ? String(doc.userId) : null;
+      const expiresAt = doc.expiresAt ? new Date(doc.expiresAt) : null;
+      const payload = clone(doc);
+      payload._id = doc._id;
+      payload.id = doc._id;
+      await pool.query(
+        `INSERT INTO app_records (model_name, record_id, user_id, data, expires_at, created_at, updated_at)
+         VALUES ($1, $2, $3, $4::jsonb, $5, COALESCE($6::timestamptz, now()), now())
+         ON CONFLICT (model_name, record_id)
+         DO UPDATE SET user_id = EXCLUDED.user_id, data = EXCLUDED.data, expires_at = EXCLUDED.expires_at, updated_at = now()`,
+        [Model.modelName, String(doc._id), userId, JSON.stringify(payload), expiresAt, doc.createdAt || null]
+      );
+      return doc;
+    },
+  });
+  Object.defineProperty(doc, 'deleteOne', {
+    enumerable: false,
+    async value() {
+      return Model.deleteOne({ _id: doc._id });
+    },
+  });
+  Object.defineProperty(doc, 'isModified', {
+    enumerable: false,
+    value() {
+      return true;
+    },
+  });
+  Object.defineProperty(doc, 'markModified', {
+    enumerable: false,
+    value() {},
+  });
+  return doc;
+}
+
+function createPgModel(modelName, options = {}) {
+  const {
+    uniqueFields = [],
+    defaults = {},
+    hiddenFields = [],
+  } = options;
+
+  async function fetchAllRows(filter) {
+    const pool = getPostgresPool();
+    const params = [modelName];
+    let whereSql = `model_name = $1 AND (expires_at IS NULL OR expires_at > now())`;
+    if (filter && typeof filter === 'object' && filter.userId && typeof filter.userId === 'string') {
+      params.push(String(filter.userId));
+      whereSql += ` AND user_id = $${params.length}`;
+    } else if (filter && typeof filter === 'object' && (filter._id || filter.id) && typeof (filter._id || filter.id) === 'string') {
+      params.push(String(filter._id || filter.id));
+      whereSql += ` AND record_id = $${params.length}`;
+    }
+    const res = await pool.query(
+      `SELECT record_id, data, created_at, updated_at FROM app_records WHERE ${whereSql} ORDER BY created_at DESC`,
+      params
+    );
+    return res.rows.map((r) => ({
+      ...(r.data || {}),
+      _id: r.record_id,
+      id: r.record_id,
+      createdAt: r.data?.createdAt || r.created_at?.toISOString?.() || new Date().toISOString(),
+      updatedAt: r.data?.updatedAt || r.updated_at?.toISOString?.() || new Date().toISOString(),
+    }));
+  }
+
+  function applyDefaultRedaction(doc, selectSpec) {
+    if (!doc || !hiddenFields.length) return applySelect(doc, selectSpec);
+    const hasExplicitInclude =
+      typeof selectSpec === 'string' &&
+      hiddenFields.some((f) => selectSpec.includes(`+${f}`));
+    const result = applySelect(doc, selectSpec);
+    if (!hasExplicitInclude && !(typeof selectSpec === 'string' && selectSpec.trim().split(/\s+/).every((t) => !t.startsWith('-') && hiddenFields.includes(t)))) {
+      for (const f of hiddenFields) {
+        if (typeof selectSpec === 'string' && selectSpec.includes(`+${f}`)) continue;
+        deleteByPath(result, f);
+      }
+    }
+    return result;
+  }
+
+  async function checkUnique(candidate, excludeId = null) {
+    if (!uniqueFields.length) return;
+    const rows = await fetchAllRows({});
+    for (const fieldSpec of uniqueFields) {
+      const fields = Array.isArray(fieldSpec) ? fieldSpec : [fieldSpec];
+      const values = fields.map((f) => getByPath(candidate, f));
+      if (values.some((v) => v === undefined || v === null || v === '')) continue;
+      const conflict = rows.find((r) => {
+        if (excludeId && String(r._id) === String(excludeId)) return false;
+        return fields.every((f, idx) => String(getByPath(r, f)) === String(values[idx]));
+      });
+      if (conflict) {
+        const err = new Error(`Duplicate key on ${modelName}(${fields.join(',')})`);
+        err.code = 11000;
+        throw err;
+      }
+    }
+  }
+
+  function Model(initial = {}) {
+    const nowIso = new Date().toISOString();
+    const base = {
+      ...clone(typeof defaults === 'function' ? defaults() : defaults),
+      ...clone(initial || {}),
+    };
+    base._id = base._id || base.id || generateId();
+    base.id = base._id;
+    base.createdAt = base.createdAt || nowIso;
+    base.updatedAt = base.updatedAt || nowIso;
+    return wrapDoc(Model, base);
+  }
+
+  Model.modelName = modelName;
+
+  Model.find = (filter = {}) =>
+    makeQuery(async (state) => {
+      let rows = (await fetchAllRows(filter)).filter((r) => matchesFilter(r, filter));
+      if (state.sortSpec) rows = sortDocs(rows, state.sortSpec);
+      if (typeof state.skipVal === 'number' && state.skipVal > 0) rows = rows.slice(state.skipVal);
+      if (typeof state.limitVal === 'number' && state.limitVal >= 0) rows = rows.slice(0, state.limitVal);
+      return rows.map((r) => wrapDoc(Model, applyDefaultRedaction(r, state.selectSpec), { lean: state.leanVal }));
+    });
+
+  Model.findOne = (filter = {}) =>
+    makeQuery(async (state) => {
+      let rows = (await fetchAllRows(filter)).filter((r) => matchesFilter(r, filter));
+      if (state.sortSpec) rows = sortDocs(rows, state.sortSpec);
+      const hit = rows[0] || null;
+      return hit ? wrapDoc(Model, applyDefaultRedaction(hit, state.selectSpec), { lean: state.leanVal }) : null;
+    });
+
+  Model.findById = (id) =>
+    makeQuery(async (state) => {
+      if (!id) return null;
+      const rows = await fetchAllRows({ _id: String(id) });
+      const hit = rows.find((r) => String(r._id) === String(id)) || null;
+      return hit ? wrapDoc(Model, applyDefaultRedaction(hit, state.selectSpec), { lean: state.leanVal }) : null;
+    });
+
+  Model.create = async (input) => {
+    const isArray = Array.isArray(input);
+    const items = isArray ? input : [input];
+    const pool = getPostgresPool();
+    const created = [];
+    for (const item of items) {
+      const nowIso = new Date().toISOString();
+      const doc = {
+        ...clone(typeof defaults === 'function' ? defaults() : defaults),
+        ...clone(item || {}),
+      };
+      doc._id = String(doc._id || doc.id || generateId());
+      doc.id = doc._id;
+      doc.createdAt = doc.createdAt || nowIso;
+      doc.updatedAt = nowIso;
+      await checkUnique(doc);
+      const userId = doc.userId ? String(doc.userId) : null;
+      const expiresAt = doc.expiresAt ? new Date(doc.expiresAt) : null;
+      await pool.query(
+        `INSERT INTO app_records (model_name, record_id, user_id, data, expires_at, created_at, updated_at)
+         VALUES ($1, $2, $3, $4::jsonb, $5, $6::timestamptz, now())`,
+        [modelName, doc._id, userId, JSON.stringify(doc), expiresAt, doc.createdAt]
+      );
+      created.push(wrapDoc(Model, doc));
+    }
+    return isArray ? created : created[0];
+  };
+
+  Model.insertMany = async (docs = []) => Model.create(docs);
+
+  Model.findOneAndUpdate = (filter = {}, update = {}, opts = {}) =>
+    makeQuery(async (state) => {
+      const rows = (await fetchAllRows(filter)).filter((r) => matchesFilter(r, filter));
+      let target = rows[0] || null;
+      if (!target) {
+        if (!opts.upsert) return null;
+        const seed = {};
+        for (const [k, v] of Object.entries(filter || {})) {
+          if (!k.startsWith('$') && (typeof v !== 'object' || v === null)) {
+            setByPath(seed, k, v);
+          }
+        }
+        const created = applyUpdate(
+          {
+            ...clone(typeof defaults === 'function' ? defaults() : defaults),
+            ...seed,
+            _id: generateId(),
+            createdAt: new Date().toISOString(),
+          },
+          update
+        );
+        return Model.create(created);
+      }
+      const next = applyUpdate(target, update);
+      next._id = target._id;
+      next.id = target._id;
+      await checkUnique(next, target._id);
+      const pool = getPostgresPool();
+      const userId = next.userId ? String(next.userId) : null;
+      const expiresAt = next.expiresAt ? new Date(next.expiresAt) : null;
+      await pool.query(
+        `UPDATE app_records SET user_id = $3, data = $4::jsonb, expires_at = $5, updated_at = now()
+         WHERE model_name = $1 AND record_id = $2`,
+        [modelName, String(target._id), userId, JSON.stringify(next), expiresAt]
+      );
+      const out = opts.new ? next : target;
+      return wrapDoc(Model, applyDefaultRedaction(out, state.selectSpec), { lean: state.leanVal });
+    });
+
+  Model.findByIdAndUpdate = (id, update = {}, opts = {}) =>
+    Model.findOneAndUpdate({ _id: String(id) }, update, opts);
+
+  Model.updateOne = async (filter = {}, update = {}, opts = {}) => {
+    const updated = await Model.findOneAndUpdate(filter, update, { ...opts, new: true });
+    return { acknowledged: true, matchedCount: updated ? 1 : 0, modifiedCount: updated ? 1 : 0 };
+  };
+
+  Model.updateMany = async (filter = {}, update = {}) => {
+    const rows = (await fetchAllRows(filter)).filter((r) => matchesFilter(r, filter));
+    const pool = getPostgresPool();
+    for (const row of rows) {
+      const next = applyUpdate(row, update);
+      next._id = row._id;
+      next.id = row._id;
+      const userId = next.userId ? String(next.userId) : null;
+      const expiresAt = next.expiresAt ? new Date(next.expiresAt) : null;
+      await pool.query(
+        `UPDATE app_records SET user_id = $3, data = $4::jsonb, expires_at = $5, updated_at = now()
+         WHERE model_name = $1 AND record_id = $2`,
+        [modelName, String(row._id), userId, JSON.stringify(next), expiresAt]
+      );
+    }
+    return { acknowledged: true, matchedCount: rows.length, modifiedCount: rows.length };
+  };
+
+  Model.findOneAndDelete = (filter = {}) =>
+    makeQuery(async (state) => {
+      const rows = (await fetchAllRows(filter)).filter((r) => matchesFilter(r, filter));
+      const target = rows[0] || null;
+      if (!target) return null;
+      const pool = getPostgresPool();
+      await pool.query(`DELETE FROM app_records WHERE model_name = $1 AND record_id = $2`, [
+        modelName,
+        String(target._id),
+      ]);
+      return wrapDoc(Model, applyDefaultRedaction(target, state.selectSpec), { lean: state.leanVal });
+    });
+
+  Model.findByIdAndDelete = (id) => Model.findOneAndDelete({ _id: String(id) });
+
+  Model.deleteOne = async (filter = {}) => {
+    const deleted = await Model.findOneAndDelete(filter);
+    return { acknowledged: true, deletedCount: deleted ? 1 : 0 };
+  };
+
+  Model.deleteMany = async (filter = {}) => {
+    const rows = (await fetchAllRows(filter)).filter((r) => matchesFilter(r, filter));
+    if (!rows.length) return { acknowledged: true, deletedCount: 0 };
+    const pool = getPostgresPool();
+    const ids = rows.map((r) => String(r._id));
+    await pool.query(`DELETE FROM app_records WHERE model_name = $1 AND record_id = ANY($2::text[])`, [
+      modelName,
+      ids,
+    ]);
+    return { acknowledged: true, deletedCount: ids.length };
+  };
+
+  Model.countDocuments = async (filter = {}) => {
+    const rows = (await fetchAllRows(filter)).filter((r) => matchesFilter(r, filter));
+    return rows.length;
+  };
+
+  Model.exists = async (filter = {}) => {
+    const rows = (await fetchAllRows(filter)).filter((r) => matchesFilter(r, filter));
+    return rows[0] ? { _id: rows[0]._id } : null;
+  };
+
+  return Model;
+}
+
+module.exports = {
+  createPgModel,
+  isValidId,
+  generateId,
+};

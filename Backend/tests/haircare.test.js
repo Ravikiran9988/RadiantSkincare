@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
+const { randomUUID } = require('crypto');
 
 process.env.JWT_SECRET = 'task04a_hair_intelligence_test_secret_at_least_32_chars';
 process.env.NODE_ENV = 'test';
@@ -50,7 +50,7 @@ function makeHairDoc(store, record) {
     async save() {
       const idx = store.findIndex((item) => String(item.userId) === String(this.userId));
       const plain = this.toObject();
-      if (!plain._id) plain._id = new mongoose.Types.ObjectId();
+      if (!plain._id) plain._id = randomUUID();
       this._id = plain._id;
       if (idx >= 0) store[idx] = plain;
       else store.push(plain);
@@ -272,7 +272,7 @@ test('Task 04A: Deterministic hair recommendation rules, exclusions & future pro
 
 test('Task 04A: Haircare HTTP API guest access, auth, ownership isolation & validation', async (t) => {
   const userA = {
-    _id: new mongoose.Types.ObjectId(),
+    _id: randomUUID(),
     email: 'hair-a@example.com',
     username: 'Hair A',
     role: 'user',
@@ -281,7 +281,7 @@ test('Task 04A: Haircare HTTP API guest access, auth, ownership isolation & vali
     tokenVersion: 0,
   };
   const userB = {
-    _id: new mongoose.Types.ObjectId(),
+    _id: randomUUID(),
     email: 'hair-b@example.com',
     username: 'Hair B',
     role: 'user',
@@ -291,12 +291,11 @@ test('Task 04A: Haircare HTTP API guest access, auth, ownership isolation & vali
   };
   const profiles = [];
 
-  const origReadyDesc = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
   const origUserFindById = User.findById;
   const origHairFindOne = HairProfile.findOne;
   const origSave = HairProfile.prototype.save;
 
-  Object.defineProperty(mongoose.connection, 'readyState', { configurable: true, get: () => 1 });
+  
   User.findById = (id) => makeQuery([userA, userB].find((u) => String(u._id) === String(id)) || null);
   HairProfile.findOne = (q) => {
     const found = profiles.find((p) => String(p.userId) === String(q?.userId)) || null;
@@ -304,7 +303,7 @@ test('Task 04A: Haircare HTTP API guest access, auth, ownership isolation & vali
   };
   HairProfile.prototype.save = async function saveStub() {
     const plain = this.toObject({ depopulate: true });
-    if (!plain._id) plain._id = new mongoose.Types.ObjectId();
+    if (!plain._id) plain._id = randomUUID();
     this._id = plain._id;
     const idx = profiles.findIndex((p) => String(p.userId) === String(plain.userId));
     if (idx >= 0) profiles[idx] = plain;
@@ -435,7 +434,7 @@ test('Task 04A: Haircare HTTP API guest access, auth, ownership isolation & vali
     });
   } finally {
     server.close();
-    if (origReadyDesc) Object.defineProperty(mongoose.connection, 'readyState', origReadyDesc);
+
     User.findById = origUserFindById;
     HairProfile.findOne = origHairFindOne;
     HairProfile.prototype.save = origSave;

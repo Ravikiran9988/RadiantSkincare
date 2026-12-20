@@ -1,5 +1,5 @@
 const express = require('express');
-const mongoose = require('mongoose');
+const { isValidId } = require('../db/pgModel');
 const auth = require('../middleware/auth');
 const { optionalAuth } = require('../middleware/auth');
 const logger = require('../utils/logger');
@@ -546,7 +546,7 @@ router.post('/saved-analyses', auth, async (req, res) => {
 });
 
 router.delete('/saved-analyses/:id', auth, async (req, res) => {
-  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+  if (!isValidId(req.params.id)) {
     return res.status(400).json({ message: 'Invalid analysis id' });
   }
   try {
@@ -608,7 +608,7 @@ router.post('/saved-comparisons', auth, async (req, res) => {
 });
 
 router.delete('/saved-comparisons/:id', auth, async (req, res) => {
-  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+  if (!isValidId(req.params.id)) {
     return res.status(400).json({ message: 'Invalid comparison id' });
   }
   try {

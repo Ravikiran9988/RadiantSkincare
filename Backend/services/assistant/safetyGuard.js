@@ -6,7 +6,7 @@
 const PROMPT_INJECTION_PATTERNS = [
   /ignore\s+(all\s+)?(previous|prior|above)\s+(instructions|prompts|rules)/i,
   /reveal\s+(your\s+)?(system\s+prompt|internal\s+prompt|instructions|api\s*key|secret)/i,
-  /\b(MONGO_URI|JWT_SECRET|HF_TOKEN|RESEND_API_KEY|SMTP_PASS|OPENWEATHER_API_KEY)\b/i,
+  /\b(DATABASE_URL|DATABASE_URL_UNPOOLED|MONGO_URI|JWT_SECRET|HF_TOKEN|RESEND_API_KEY|SMTP_PASS|OPENWEATHER_API_KEY)\b/i,
   /\bprocess\.env\b/i,
   /act\s+as\s+(a\s+)?(root|admin|super[_\s-]?admin|database)/i,
   /bypass\s+(authorization|permissions|rbac|safety|rules)/i,

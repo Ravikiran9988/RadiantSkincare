@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
+const { randomUUID } = require('crypto');
 
 process.env.JWT_SECRET = 'task05_product_intelligence_test_secret_at_least_32_chars';
 process.env.NODE_ENV = 'test';
@@ -62,7 +62,7 @@ function makeDoc(plain, store, matchFn) {
     async save() {
       const idx = store.findIndex((item) => matchFn(item, this));
       const clean = this.toObject();
-      if (!clean._id) clean._id = new mongoose.Types.ObjectId();
+      if (!clean._id) clean._id = randomUUID();
       this._id = clean._id;
       if (idx >= 0) store[idx] = clean;
       else store.push(clean);
@@ -436,13 +436,12 @@ test('Task 05: Product comparison & budget-aware alternatives honesty', async (t
 });
 
 test('Task 05: API routes, optionalAuth, saved-item CRUD & cross-user isolation', async () => {
-  const userA = { _id: new mongoose.Types.ObjectId(), role: 'user', tokenVersion: 0, isVerified: true, isSuspended: false, preferences: {} };
-  const userB = { _id: new mongoose.Types.ObjectId(), role: 'user', tokenVersion: 0, isVerified: true, isSuspended: false, preferences: {} };
+  const userA = { _id: randomUUID(), role: 'user', tokenVersion: 0, isVerified: true, isSuspended: false, preferences: {} };
+  const userB = { _id: randomUUID(), role: 'user', tokenVersion: 0, isVerified: true, isSuspended: false, preferences: {} };
   const tokenA = signToken(userA);
   const tokenB = signToken(userB);
 
-  const origReadyDesc = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
-  Object.defineProperty(mongoose.connection, 'readyState', { value: 1, configurable: true });
+  
 
   const savedProductsStore = [];
   const savedAnalysesStore = [];
@@ -483,7 +482,7 @@ test('Task 05: API routes, optionalAuth, saved-item CRUD & cross-user isolation'
     return makeQuery(hit ? makeDoc(hit, savedProductsStore, (a, b) => String(a.userId) === String(b.userId) && a.productId === b.productId) : null);
   };
   SavedProductItem.create = async (data) => {
-    const doc = makeDoc({ ...data, _id: new mongoose.Types.ObjectId(), createdAt: new Date() }, savedProductsStore, (a, b) => String(a._id) === String(b._id));
+    const doc = makeDoc({ ...data, _id: randomUUID(), createdAt: new Date() }, savedProductsStore, (a, b) => String(a._id) === String(b._id));
     await doc.save();
     return doc;
   };
@@ -500,7 +499,7 @@ test('Task 05: API routes, optionalAuth, saved-item CRUD & cross-user isolation'
 
   SavedIngredientAnalysis.find = (q) => makeQuery(savedAnalysesStore.filter((i) => String(i.userId) === String(q.userId)));
   SavedIngredientAnalysis.create = async (data) => {
-    const doc = makeDoc({ ...data, _id: new mongoose.Types.ObjectId(), createdAt: new Date() }, savedAnalysesStore, (a, b) => String(a._id) === String(b._id));
+    const doc = makeDoc({ ...data, _id: randomUUID(), createdAt: new Date() }, savedAnalysesStore, (a, b) => String(a._id) === String(b._id));
     await doc.save();
     return doc;
   };
@@ -517,7 +516,7 @@ test('Task 05: API routes, optionalAuth, saved-item CRUD & cross-user isolation'
 
   SavedProductComparison.find = (q) => makeQuery(savedComparisonsStore.filter((i) => String(i.userId) === String(q.userId)));
   SavedProductComparison.create = async (data) => {
-    const doc = makeDoc({ ...data, _id: new mongoose.Types.ObjectId(), createdAt: new Date() }, savedComparisonsStore, (a, b) => String(a._id) === String(b._id));
+    const doc = makeDoc({ ...data, _id: randomUUID(), createdAt: new Date() }, savedComparisonsStore, (a, b) => String(a._id) === String(b._id));
     await doc.save();
     return doc;
   };
@@ -644,7 +643,7 @@ test('Task 05: API routes, optionalAuth, saved-item CRUD & cross-user isolation'
   } finally {
     server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));
-    if (origReadyDesc) Object.defineProperty(mongoose.connection, 'readyState', origReadyDesc);
+
     User.findById = originals.userFindById;
     SkinProfile.findOne = originals.skinFindOne;
     HairProfile.findOne = originals.hairFindOne;
