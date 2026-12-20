@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
+const { randomUUID } = require('crypto');
 
 process.env.JWT_SECRET = 'task08b_admin_cms_test_secret_at_least_32_characters';
 process.env.NODE_ENV = 'test';
@@ -45,7 +45,7 @@ function makeDoc(plain, store, keyFn) {
     async save() {
       const idx = store.findIndex((i) => keyFn(i, this));
       const clean = this.toObject();
-      if (!clean._id) clean._id = new mongoose.Types.ObjectId();
+      if (!clean._id) clean._id = randomUUID();
       this._id = clean._id;
       if (idx >= 0) store[idx] = clean;
       else store.push(clean);
@@ -105,7 +105,7 @@ test('Task 08B: CSV formula-injection protection & CMS XSS sanitizer', () => {
 
 test('Task 08B: CMS workflow, product validation, analytics, audit explorer & settings allowlist', async () => {
   const editorAdmin = {
-    _id: new mongoose.Types.ObjectId(),
+    _id: randomUUID(),
     role: 'admin',
     adminPermissions: ['admin.content.view', 'admin.content.create', 'admin.content.update'],
     isVerified: true,
@@ -113,15 +113,14 @@ test('Task 08B: CMS workflow, product validation, analytics, audit explorer & se
     tokenVersion: 0,
   };
   const superAdmin = {
-    _id: new mongoose.Types.ObjectId(),
+    _id: randomUUID(),
     role: 'super_admin',
     isVerified: true,
     isSuspended: false,
     tokenVersion: 0,
   };
 
-  const origReadyDesc = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
-  Object.defineProperty(mongoose.connection, 'readyState', { value: 1, configurable: true });
+  
 
   const stores = { content: [], versions: [], products: [], ingredients: [], settings: [], audits: [] };
   const originals = {
@@ -167,7 +166,7 @@ test('Task 08B: CMS workflow, product validation, analytics, audit explorer & se
     return makeQuery(hit ? makeDoc(hit, stores.content, (a, b) => a.contentId === b.contentId) : null);
   };
   ContentItem.create = async (data) => {
-    const doc = makeDoc({ ...data, _id: new mongoose.Types.ObjectId(), createdAt: new Date() }, stores.content, (a, b) => a.contentId === b.contentId);
+    const doc = makeDoc({ ...data, _id: randomUUID(), createdAt: new Date() }, stores.content, (a, b) => a.contentId === b.contentId);
     await doc.save();
     return doc;
   };
@@ -175,14 +174,14 @@ test('Task 08B: CMS workflow, product validation, analytics, audit explorer & se
 
   ContentVersion.find = (q) => makeQuery(stores.versions.filter((v) => v.resourceType === q.resourceType && v.resourceId === q.resourceId));
   ContentVersion.create = async (data) => {
-    stores.versions.push({ ...data, _id: new mongoose.Types.ObjectId() });
+    stores.versions.push({ ...data, _id: randomUUID() });
     return data;
   };
 
   CatalogProduct.find = () => makeQuery(stores.products);
   CatalogProduct.findOne = (q) => makeQuery(stores.products.find((p) => p.productId === q.productId) || null);
   CatalogProduct.create = async (data) => {
-    const doc = { ...data, _id: new mongoose.Types.ObjectId() };
+    const doc = { ...data, _id: randomUUID() };
     stores.products.push(doc);
     return doc;
   };
@@ -191,7 +190,7 @@ test('Task 08B: CMS workflow, product validation, analytics, audit explorer & se
   IngredientRecord.find = () => makeQuery(stores.ingredients);
   IngredientRecord.findOne = (q) => makeQuery(stores.ingredients.find((i) => i.id === q.id) || null);
   IngredientRecord.create = async (data) => {
-    const doc = { ...data, _id: new mongoose.Types.ObjectId() };
+    const doc = { ...data, _id: randomUUID() };
     stores.ingredients.push(doc);
     return doc;
   };
@@ -204,7 +203,7 @@ test('Task 08B: CMS workflow, product validation, analytics, audit explorer & se
 
   AuditLog.find = (q) => makeQuery(stores.audits.filter((a) => !q?.result || a.result === q.result));
   AuditLog.create = async (data) => {
-    const rec = { ...data, _id: new mongoose.Types.ObjectId(), createdAt: new Date() };
+    const rec = { ...data, _id: randomUUID(), createdAt: new Date() };
     stores.audits.push(rec);
     return rec;
   };
@@ -288,7 +287,7 @@ test('Task 08B: CMS workflow, product validation, analytics, audit explorer & se
   } finally {
     server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));
-    if (origReadyDesc) Object.defineProperty(mongoose.connection, 'readyState', origReadyDesc);
+
     User.findById = originals.userFindById;
     User.countDocuments = originals.userCount;
     ContentItem.find = originals.cFind;

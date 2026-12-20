@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
+const { randomUUID } = require('crypto');
 
 process.env.JWT_SECRET = 'task07a_journal_hub_test_secret_at_least_32_characters';
 process.env.NODE_ENV = 'test';
@@ -39,7 +39,7 @@ function makeDoc(plain, store) {
     async save() {
       const idx = store.findIndex((i) => String(i._id) === String(this._id));
       const clean = this.toObject();
-      if (!clean._id) clean._id = new mongoose.Types.ObjectId();
+      if (!clean._id) clean._id = randomUUID();
       this._id = clean._id;
       if (idx >= 0) store[idx] = clean;
       else store.push(clean);
@@ -120,13 +120,12 @@ test('Task 07A: Progress insights service honesty & aggregation', () => {
 });
 
 test('Task 07A: Journal Hub HTTP API auth, isolation, check-in dedupe, goals & insights', async () => {
-  const userA = { _id: new mongoose.Types.ObjectId(), role: 'user', tokenVersion: 0, isVerified: true, isSuspended: false };
-  const userB = { _id: new mongoose.Types.ObjectId(), role: 'user', tokenVersion: 0, isVerified: true, isSuspended: false };
+  const userA = { _id: randomUUID(), role: 'user', tokenVersion: 0, isVerified: true, isSuspended: false };
+  const userB = { _id: randomUUID(), role: 'user', tokenVersion: 0, isVerified: true, isSuspended: false };
   const tokenA = signToken(userA);
   const tokenB = signToken(userB);
 
-  const origReadyDesc = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
-  Object.defineProperty(mongoose.connection, 'readyState', { value: 1, configurable: true });
+  
 
   const stores = { entries: [], checkIns: [], goals: [], experiences: [] };
   const originals = {
@@ -163,7 +162,7 @@ test('Task 07A: Journal Hub HTTP API auth, isolation, check-in dedupe, goals & i
     return makeQuery(hit ? makeDoc(hit, stores.entries) : null);
   };
   BeautyJournalEntry.create = async (data) => {
-    const doc = makeDoc({ ...data, _id: new mongoose.Types.ObjectId(), createdAt: new Date() }, stores.entries);
+    const doc = makeDoc({ ...data, _id: randomUUID(), createdAt: new Date() }, stores.entries);
     await doc.save();
     return doc;
   };
@@ -176,7 +175,7 @@ test('Task 07A: Journal Hub HTTP API auth, isolation, check-in dedupe, goals & i
   DailyCheckIn.find = (q) => makeQuery(stores.checkIns.filter((i) => String(i.userId) === String(q.userId)));
   DailyCheckIn.findOneAndUpdate = async (q, u) => {
     const idx = stores.checkIns.findIndex((i) => String(i.userId) === String(q.userId) && i.type === q.type && i.dateKey === q.dateKey);
-    const merged = { ...(idx >= 0 ? stores.checkIns[idx] : { _id: new mongoose.Types.ObjectId(), ...q }), ...(u.$set || {}) };
+    const merged = { ...(idx >= 0 ? stores.checkIns[idx] : { _id: randomUUID(), ...q }), ...(u.$set || {}) };
     if (idx >= 0) stores.checkIns[idx] = merged;
     else stores.checkIns.push(merged);
     return makeDoc(merged, stores.checkIns);
@@ -193,7 +192,7 @@ test('Task 07A: Journal Hub HTTP API auth, isolation, check-in dedupe, goals & i
     return makeQuery(hit ? makeDoc(hit, stores.goals) : null);
   };
   PersonalGoal.create = async (data) => {
-    const doc = makeDoc({ ...data, _id: new mongoose.Types.ObjectId(), createdAt: new Date() }, stores.goals);
+    const doc = makeDoc({ ...data, _id: randomUUID(), createdAt: new Date() }, stores.goals);
     await doc.save();
     return doc;
   };
@@ -205,7 +204,7 @@ test('Task 07A: Journal Hub HTTP API auth, isolation, check-in dedupe, goals & i
 
   ProductExperience.find = (q) => makeQuery(stores.experiences.filter((i) => String(i.userId) === String(q.userId)));
   ProductExperience.create = async (data) => {
-    const doc = makeDoc({ ...data, _id: new mongoose.Types.ObjectId(), createdAt: new Date() }, stores.experiences);
+    const doc = makeDoc({ ...data, _id: randomUUID(), createdAt: new Date() }, stores.experiences);
     await doc.save();
     return doc;
   };
@@ -272,7 +271,7 @@ test('Task 07A: Journal Hub HTTP API auth, isolation, check-in dedupe, goals & i
   } finally {
     server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));
-    if (origReadyDesc) Object.defineProperty(mongoose.connection, 'readyState', origReadyDesc);
+
     User.findById = originals.userFindById;
     BeautyJournalEntry.find = originals.eFind;
     BeautyJournalEntry.findOne = originals.eFindOne;

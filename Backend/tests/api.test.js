@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
+const { randomUUID } = require('crypto');
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test_jwt_secret_key_for_unit_tests_32chars';
 process.env.NODE_ENV = 'test';
@@ -30,8 +30,7 @@ function makeQuery(doc) {
 }
 
 test('Backend API Security, RBAC, AI, Weather & Health Suite', async (t) => {
-  const { server, baseUrl } = await startTestServer();
-  const originalReadyStateDesc = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
+  const { server, baseUrl } = await startTestServer();
   const originalFindById = User.findById;
 
   const env = getEnv();
@@ -46,17 +45,13 @@ test('Backend API Security, RBAC, AI, Weather & Health Suite', async (t) => {
     async save() {},
   };
 
-  Object.defineProperty(mongoose.connection, 'readyState', {
-    configurable: true,
-    get: () => 1,
-  });
+  
   User.findById = (id) => makeQuery(String(id) === fakeUserId ? userDoc : null);
 
   t.after(() => {
     if (originalReadyStateDesc) {
       Object.defineProperty(mongoose.connection, 'readyState', originalReadyStateDesc);
     } else {
-      delete mongoose.connection.readyState;
     }
     User.findById = originalFindById;
     server.close();

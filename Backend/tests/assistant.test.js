@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
+const { randomUUID } = require('crypto');
 
 process.env.JWT_SECRET = 'task09_ai_beauty_assistant_test_secret_at_least_32_chars';
 process.env.NODE_ENV = 'test';
@@ -44,7 +44,7 @@ function makeDoc(plain, store) {
     async save() {
       const idx = store.findIndex((i) => String(i._id) === String(this._id));
       const clean = this.toObject();
-      if (!clean._id) clean._id = new mongoose.Types.ObjectId();
+      if (!clean._id) clean._id = randomUUID();
       this._id = clean._id;
       if (idx >= 0) store[idx] = clean;
       else store.push(clean);
@@ -107,13 +107,12 @@ test('Task 09: RAG retrieval excludes unpublished drafts and grounds ingredients
 });
 
 test('Task 09: HTTP API guest/auth, cross-user isolation, action confirmation & feedback', async () => {
-  const userA = { _id: new mongoose.Types.ObjectId(), role: 'user', isVerified: true, isSuspended: false, tokenVersion: 0 };
-  const userB = { _id: new mongoose.Types.ObjectId(), role: 'user', isVerified: true, isSuspended: false, tokenVersion: 0 };
+  const userA = { _id: randomUUID(), role: 'user', isVerified: true, isSuspended: false, tokenVersion: 0 };
+  const userB = { _id: randomUUID(), role: 'user', isVerified: true, isSuspended: false, tokenVersion: 0 };
   const tokenA = signToken(userA);
   const tokenB = signToken(userB);
 
-  const origReadyDesc = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
-  Object.defineProperty(mongoose.connection, 'readyState', { value: 1, configurable: true });
+  
 
   const stores = { convs: [], savedContent: [], savedProducts: [], goals: [], feedback: [] };
   const originals = {
@@ -150,19 +149,19 @@ test('Task 09: HTTP API guest/auth, cross-user isolation, action confirmation & 
   ShelfProduct.find = () => makeQuery([]);
   PersonalGoal.find = () => makeQuery([]);
   PersonalGoal.create = async (data) => {
-    const doc = { ...data, _id: new mongoose.Types.ObjectId() };
+    const doc = { ...data, _id: randomUUID() };
     stores.goals.push(doc);
     return doc;
   };
   SavedContentItem.findOne = () => makeQuery(null);
   SavedContentItem.create = async (data) => {
-    const doc = { ...data, _id: new mongoose.Types.ObjectId() };
+    const doc = { ...data, _id: randomUUID() };
     stores.savedContent.push(doc);
     return doc;
   };
   SavedProductItem.findOne = () => makeQuery(null);
   SavedProductItem.create = async (data) => {
-    const doc = { ...data, _id: new mongoose.Types.ObjectId() };
+    const doc = { ...data, _id: randomUUID() };
     stores.savedProducts.push(doc);
     return doc;
   };
@@ -173,7 +172,7 @@ test('Task 09: HTTP API guest/auth, cross-user isolation, action confirmation & 
     return makeQuery(hit ? makeDoc(hit, stores.convs) : null);
   };
   AssistantConversation.create = async (data) => {
-    const doc = makeDoc({ ...data, _id: new mongoose.Types.ObjectId(), createdAt: new Date(), updatedAt: new Date() }, stores.convs);
+    const doc = makeDoc({ ...data, _id: randomUUID(), createdAt: new Date(), updatedAt: new Date() }, stores.convs);
     await doc.save();
     return doc;
   };
@@ -270,7 +269,7 @@ test('Task 09: HTTP API guest/auth, cross-user isolation, action confirmation & 
   } finally {
     server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));
-    if (origReadyDesc) Object.defineProperty(mongoose.connection, 'readyState', origReadyDesc);
+
     User.findById = originals.userFindById;
     SkinProfile.findOne = originals.skinFindOne;
     HairProfile.findOne = originals.hairFindOne;

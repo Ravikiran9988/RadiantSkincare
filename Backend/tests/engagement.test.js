@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
+const { randomUUID } = require('crypto');
 
 process.env.JWT_SECRET = 'task07b_engagement_test_secret_at_least_32_characters';
 process.env.NODE_ENV = 'test';
@@ -51,7 +51,7 @@ function makeDoc(plain, store, matchFn) {
     async save() {
       const idx = store.findIndex((i) => matchFn(i, this));
       const clean = this.toObject();
-      if (!clean._id) clean._id = new mongoose.Types.ObjectId();
+      if (!clean._id) clean._id = randomUUID();
       this._id = clean._id;
       if (idx >= 0) store[idx] = clean;
       else store.push(clean);
@@ -153,13 +153,12 @@ test('Task 07B: Reproducible achievement rules', () => {
 });
 
 test('Task 07B: HTTP API guest/auth, unpublished 404, saved content, challenges & achievements', async () => {
-  const userA = { _id: new mongoose.Types.ObjectId(), role: 'user', tokenVersion: 0, isVerified: true, isSuspended: false };
-  const userB = { _id: new mongoose.Types.ObjectId(), role: 'user', tokenVersion: 0, isVerified: true, isSuspended: false };
+  const userA = { _id: randomUUID(), role: 'user', tokenVersion: 0, isVerified: true, isSuspended: false };
+  const userB = { _id: randomUUID(), role: 'user', tokenVersion: 0, isVerified: true, isSuspended: false };
   const tokenA = signToken(userA);
   const tokenB = signToken(userB);
 
-  const origReadyDesc = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
-  Object.defineProperty(mongoose.connection, 'readyState', { value: 1, configurable: true });
+  
 
   const stores = { prefs: [], saved: [], parts: [], achs: [] };
   const originals = {
@@ -201,7 +200,7 @@ test('Task 07B: HTTP API guest/auth, unpublished 404, saved content, challenges 
   };
   UserContentPreference.findOneAndUpdate = async (q, u) => {
     const idx = stores.prefs.findIndex((p) => String(p.userId) === String(q.userId));
-    const merged = { ...(idx >= 0 ? stores.prefs[idx] : { _id: new mongoose.Types.ObjectId(), interests: [], dismissedContentIds: [], viewedContentIds: [], readContentIds: [] }), ...(u.$set || {}) };
+    const merged = { ...(idx >= 0 ? stores.prefs[idx] : { _id: randomUUID(), interests: [], dismissedContentIds: [], viewedContentIds: [], readContentIds: [] }), ...(u.$set || {}) };
     if (idx >= 0) stores.prefs[idx] = merged;
     else stores.prefs.push(merged);
     return makeDoc(merged, stores.prefs, (a, b) => String(a.userId) === String(b.userId));
@@ -210,7 +209,7 @@ test('Task 07B: HTTP API guest/auth, unpublished 404, saved content, challenges 
   SavedContentItem.find = (q) => makeQuery(stores.saved.filter((i) => String(i.userId) === String(q.userId)));
   SavedContentItem.findOne = (q) => makeQuery(stores.saved.find((i) => String(i.userId) === String(q.userId) && i.itemType === q.itemType && i.itemId === q.itemId) || null);
   SavedContentItem.create = async (data) => {
-    const rec = { ...data, _id: new mongoose.Types.ObjectId(), createdAt: new Date() };
+    const rec = { ...data, _id: randomUUID(), createdAt: new Date() };
     stores.saved.push(rec);
     return makeDoc(rec, stores.saved, (a, b) => String(a._id) === String(b._id));
   };
@@ -226,14 +225,14 @@ test('Task 07B: HTTP API guest/auth, unpublished 404, saved content, challenges 
     return makeQuery(hit ? makeDoc(hit, stores.parts, (a, b) => String(a.userId) === String(b.userId) && a.challengeId === b.challengeId) : null);
   };
   UserChallengeParticipation.create = async (data) => {
-    const doc = makeDoc({ ...data, _id: new mongoose.Types.ObjectId() }, stores.parts, (a, b) => String(a.userId) === String(b.userId) && a.challengeId === b.challengeId);
+    const doc = makeDoc({ ...data, _id: randomUUID() }, stores.parts, (a, b) => String(a.userId) === String(b.userId) && a.challengeId === b.challengeId);
     await doc.save();
     return doc;
   };
 
   UserAchievement.find = (q) => makeQuery(stores.achs.filter((i) => String(i.userId) === String(q.userId)));
   UserAchievement.create = async (data) => {
-    const rec = { ...data, _id: new mongoose.Types.ObjectId() };
+    const rec = { ...data, _id: randomUUID() };
     stores.achs.push(rec);
     return makeDoc(rec, stores.achs, (a, b) => String(a._id) === String(b._id));
   };
@@ -302,7 +301,7 @@ test('Task 07B: HTTP API guest/auth, unpublished 404, saved content, challenges 
   } finally {
     server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));
-    if (origReadyDesc) Object.defineProperty(mongoose.connection, 'readyState', origReadyDesc);
+
     User.findById = originals.userFindById;
     SkinProfile.findOne = originals.skinFindOne;
     HairProfile.findOne = originals.hairFindOne;

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
+const { randomUUID } = require('crypto');
 
 process.env.JWT_SECRET = 'task08a_admin_rbac_test_secret_at_least_32_characters';
 process.env.NODE_ENV = 'test';
@@ -41,7 +41,7 @@ function makeDoc(plain, store) {
     async save() {
       const idx = store.findIndex((i) => String(i._id) === String(this._id));
       const clean = this.toObject();
-      if (!clean._id) clean._id = new mongoose.Types.ObjectId();
+      if (!clean._id) clean._id = randomUUID();
       this._id = clean._id;
       if (idx >= 0) store[idx] = clean;
       else store.push(clean);
@@ -123,15 +123,13 @@ test('Task 08A: Permission registry & audit metadata sanitization', () => {
 });
 
 test('Task 08A: HTTP RBAC separation, suspension revocation, provisioning & audit logging', async () => {
-  const ordinaryUser = { _id: new mongoose.Types.ObjectId(), username: 'Alice', email: 'alice@example.com', role: 'user', isVerified: true, isSuspended: false, tokenVersion: 0 };
-  const adminUser = { _id: new mongoose.Types.ObjectId(), username: 'OpsAdmin', email: 'ops@example.com', role: 'admin', adminPermissions: ['admin.dashboard.view', 'admin.users.view', 'admin.users.suspend'], isVerified: true, isSuspended: false, tokenVersion: 0 };
-  const superAdminUser = { _id: new mongoose.Types.ObjectId(), username: 'RootSA', email: 'root@example.com', role: 'super_admin', isVerified: true, isSuspended: false, tokenVersion: 0 };
+  const ordinaryUser = { _id: randomUUID(), username: 'Alice', email: 'alice@example.com', role: 'user', isVerified: true, isSuspended: false, tokenVersion: 0 };
+  const adminUser = { _id: randomUUID(), username: 'OpsAdmin', email: 'ops@example.com', role: 'admin', adminPermissions: ['admin.dashboard.view', 'admin.users.view', 'admin.users.suspend'], isVerified: true, isSuspended: false, tokenVersion: 0 };
+  const superAdminUser = { _id: randomUUID(), username: 'RootSA', email: 'root@example.com', role: 'super_admin', isVerified: true, isSuspended: false, tokenVersion: 0 };
 
   const usersStore = [ordinaryUser, adminUser, superAdminUser];
-  const auditStore = [];
-
-  const origReadyDesc = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
-  Object.defineProperty(mongoose.connection, 'readyState', { value: 1, configurable: true });
+  const auditStore = [];
+  
 
   const originals = {
     userFindById: User.findById,
@@ -171,17 +169,17 @@ test('Task 08A: HTTP RBAC separation, suspension revocation, provisioning & audi
     return list.length;
   };
   User.create = async (data) => {
-    const rec = { ...data, _id: new mongoose.Types.ObjectId(), createdAt: new Date() };
+    const rec = { ...data, _id: randomUUID(), createdAt: new Date() };
     usersStore.push(rec);
     return makeDoc(rec, usersStore);
   };
   AuditLog.create = async (data) => {
-    const rec = { ...data, _id: new mongoose.Types.ObjectId(), createdAt: new Date() };
+    const rec = { ...data, _id: randomUUID(), createdAt: new Date() };
     auditStore.push(rec);
     return rec;
   };
   AuditLog.find = () => makeQuery([...auditStore].reverse());
-  Otp.create = async (data) => ({ ...data, _id: new mongoose.Types.ObjectId() });
+  Otp.create = async (data) => ({ ...data, _id: randomUUID() });
 
   const userToken = signToken(ordinaryUser);
   const adminToken = signToken(adminUser);
@@ -281,7 +279,6 @@ test('Task 08A: HTTP RBAC separation, suspension revocation, provisioning & audi
   } finally {
     server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));
-    if (origReadyDesc) Object.defineProperty(mongoose.connection, 'readyState', origReadyDesc);
     User.findById = originals.userFindById;
     User.findOne = originals.userFindOne;
     User.find = originals.userFind;

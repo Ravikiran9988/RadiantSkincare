@@ -4,7 +4,7 @@ const http = require('node:http');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
+const { randomUUID } = require('crypto');
 
 process.env.JWT_SECRET = 'task01_lifecycle_test_secret_at_least_32_characters_long';
 process.env.NODE_ENV = 'test';
@@ -70,7 +70,6 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
   const users = [];
   const otps = [];
 
-  const origReadyDesc = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
   const origUserMethods = {
     findOne: User.findOne,
     findById: User.findById,
@@ -85,10 +84,7 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
     findOneAndUpdate: Otp.findOneAndUpdate,
   };
 
-  Object.defineProperty(mongoose.connection, 'readyState', {
-    configurable: true,
-    get: () => 1,
-  });
+  
 
   User.findOne = (query) => {
     const found = users.find((u) => !query.email || u.email === query.email);
@@ -104,7 +100,7 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
       err.code = 11000;
       throw err;
     }
-    const id = new mongoose.Types.ObjectId();
+    const id = randomUUID();
     const record = {
       _id: id,
       username: data.username,
@@ -159,7 +155,7 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
   };
   Otp.create = async (data) => {
     const rec = {
-      _id: new mongoose.Types.ObjectId(),
+      _id: randomUUID(),
       email: data.email,
       purpose: data.purpose || 'email_verify',
       userId: data.userId || null,
@@ -202,7 +198,7 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
     if (origReadyDesc) {
       Object.defineProperty(mongoose.connection, 'readyState', origReadyDesc);
     } else {
-      delete mongoose.connection.readyState;
+
     }
     Object.assign(User, origUserMethods);
     Object.assign(Otp, origOtpMethods);
@@ -222,17 +218,17 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
   const rbacUrl = `http://127.0.0.1:${rbacServer.address().port}`;
   t.after(() => rbacServer.close());
 
-  await t.test('validateEnv rejects missing/short JWT_SECRET and missing MONGO_URI', () => {
+  await t.test('validateEnv rejects missing/short JWT_SECRET and missing DATABASE_URL', () => {
     const savedJwt = process.env.JWT_SECRET;
-    const savedMongo = process.env.MONGO_URI;
+    const savedDbUrl = process.env.DATABASE_URL;
     try {
       process.env.JWT_SECRET = 'too-short';
-      delete process.env.MONGO_URI;
-      assert.throws(() => validateEnv({ requireDb: true }), /JWT_SECRET.*MONGO_URI/s);
+      delete process.env.DATABASE_URL;
+      assert.throws(() => validateEnv({ requireDb: true }), /JWT_SECRET.*DATABASE_URL/s);
     } finally {
       process.env.JWT_SECRET = savedJwt;
-      if (savedMongo === undefined) delete process.env.MONGO_URI;
-      else process.env.MONGO_URI = savedMongo;
+      if (savedDbUrl === undefined) delete process.env.DATABASE_URL;
+      else process.env.DATABASE_URL = savedDbUrl;
     }
   });
 
@@ -429,7 +425,7 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
       403
     );
     assert.equal(
-      (await fetch(`${rbacUrl}/owner/${new mongoose.Types.ObjectId()}`, {
+      (await fetch(`${rbacUrl}/owner/${randomUUID()}`, {
         headers: { Authorization: `Bearer ${aliceToken}` },
       })).status,
       403
