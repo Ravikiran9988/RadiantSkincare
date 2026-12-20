@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { BrandSparkle } from '../components/GlowIcon.jsx';
+import { Icon } from '../components/GlowIcon.jsx';
 import { register } from '../services/api.js';
 import './Login.css';
 
@@ -13,6 +13,8 @@ function RegisterWithOTP() {
     password: '',
     confirmPassword: '',
   });
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -65,19 +67,27 @@ function RegisterWithOTP() {
   };
 
   return (
-    <div className="login-page">
-      <div className="login-card card">
-        <div className="login-header">
-          <span className="eyebrow">
-            <BrandSparkle size={13} /> Glow with AI · Create Account
-          </span>
-          <h1>Sign Up</h1>
-          <p>Create your free RadiantSkincare account to save your profiles, routines, shelf, and journal.</p>
+    <div className="auth-shell">
+      <div className="auth-card auth-card--login">
+        <div className="auth-header">
+          <h1>Create account</h1>
+          <p>Start your personal skincare and haircare companion with Radiant Skincare.</p>
         </div>
 
-        <form className="login-form" onSubmit={handleSubmit} noValidate>
+        {error && (
+          <div className="alert alert-error" role="alert">
+            <span className="alert-icon" aria-hidden="true">
+              <Icon name="alert" size={17} />
+            </span>
+            <span>{error}</span>
+          </div>
+        )}
+
+        <form className="auth-form" onSubmit={handleSubmit} noValidate>
           <div className="form-field">
-            <label htmlFor="reg-name">Full name</label>
+            <label className="form-label" htmlFor="reg-name">
+              Full name
+            </label>
             <input
               id="reg-name"
               type="text"
@@ -91,7 +101,9 @@ function RegisterWithOTP() {
           </div>
 
           <div className="form-field">
-            <label htmlFor="reg-email">Email</label>
+            <label className="form-label" htmlFor="reg-email">
+              Email address
+            </label>
             <input
               id="reg-email"
               type="email"
@@ -105,47 +117,75 @@ function RegisterWithOTP() {
           </div>
 
           <div className="form-field">
-            <label htmlFor="reg-password">Password</label>
-            <input
-              id="reg-password"
-              type="password"
-              className="form-input"
-              placeholder="At least 6 characters"
-              value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-              autoComplete="new-password"
-              required
-            />
+            <label className="form-label" htmlFor="reg-password">
+              Password
+            </label>
+            <div className="password-field">
+              <input
+                id="reg-password"
+                type={showPassword ? 'text' : 'password'}
+                className="form-input"
+                placeholder="At least 6 characters"
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                autoComplete="new-password"
+                required
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
           </div>
 
           <div className="form-field">
-            <label htmlFor="reg-confirm">Confirm password</label>
-            <input
-              id="reg-confirm"
-              type="password"
-              className="form-input"
-              placeholder="Re-enter your password"
-              value={form.confirmPassword}
-              onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
-              autoComplete="new-password"
-              required
-            />
+            <label className="form-label" htmlFor="reg-confirm">
+              Confirm password
+            </label>
+            <div className="password-field">
+              <input
+                id="reg-confirm"
+                type={showConfirmPassword ? 'text' : 'password'}
+                className="form-input"
+                placeholder="Re-enter your password"
+                value={form.confirmPassword}
+                onChange={(e) => setForm({ ...form, confirmPassword: e.target.value })}
+                autoComplete="new-password"
+                required
+              />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowConfirmPassword((prev) => !prev)}
+                aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                aria-pressed={showConfirmPassword}
+              >
+                {showConfirmPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
           </div>
 
-          {error && (
-            <div className="alert alert-error" role="alert">
-              {error}
-            </div>
-          )}
-
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
-            {submitting ? 'Creating account…' : 'Create Account'}
+          <button type="submit" className="btn btn-primary btn-lg" disabled={submitting}>
+            {submitting ? (
+              <>
+                <span className="spinner" aria-hidden="true" /> Creating account…
+              </>
+            ) : (
+              'Create Account'
+            )}
           </button>
+        </form>
 
-          <p className="login-footer-text">
+        <div className="auth-footer">
+          <p>
             Already have an account? <Link to="/login">Sign In</Link>
           </p>
-        </form>
+        </div>
       </div>
     </div>
   );
