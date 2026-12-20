@@ -173,7 +173,7 @@ const HeroSection = () => {
     if (isLoggedIn) {
       navigate("/dashboard");
     } else {
-      navigate("/get-started");
+      navigate("/register");
     }
   };
 
@@ -206,8 +206,8 @@ const HeroSection = () => {
               >
                 Get Started <Icon name="arrowRight" size={18} />
               </button>
-              <Link to="/guest" className="btn btn-secondary btn-lg">
-                Explore as Guest
+              <Link to="/login" className="btn btn-secondary btn-lg">
+                Sign In
               </Link>
             </div>
 

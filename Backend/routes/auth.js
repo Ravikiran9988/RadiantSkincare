@@ -269,21 +269,14 @@ router.post('/register', async (req, res) => {
 
   try {
     const existing = await User.findOne({ email: cleanEmail });
-    if (existing && existing.isVerified) {
+    if (existing) {
       return res.status(400).json({ message: 'Email already registered' });
-    }
-    if (existing && !existing.isVerified) {
-      return res.status(409).json({
-        message: 'An account with this email is pending verification. Please verify your email or resend the OTP.',
-        needsVerification: true,
-      });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const otp = generateNumericOtp();
-    const hashedOtp = await bcrypt.hash(otp, 10);
 
-    // Explicitly assign role: 'user'; ignore any client-supplied role/privilege fields
+    // Explicitly assign role: 'user'; ignore any client-supplied role/privilege fields.
+    // Do NOT fake email verification: isVerified remains false until optional future email verification.
     const user = await User.create({
       username: cleanUsername,
       email: cleanEmail,
@@ -295,43 +288,13 @@ router.post('/register', async (req, res) => {
       otp: null,
     });
 
-    await Otp.deleteMany({ email: cleanEmail, purpose: 'email_verify' });
-    await Otp.create({
-      email: cleanEmail,
-      purpose: 'email_verify',
-      userId: user._id,
-      otp: hashedOtp,
-      attempts: 0,
-      lastSentAt: new Date(),
-    });
-
-    try {
-      await sendEmail(
-        cleanEmail,
-        'Radiant Skincare - Email Verification OTP',
-        `Your verification code is: ${otp}\n\nThis code expires in 5 minutes.`,
-        buildOtpEmailHtml(
-          'Verify your email',
-          'Use the 6-digit verification code below to activate your account:',
-          otp
-        )
-      );
-    } catch (emailErr) {
-      logger.error('Registration email delivery failed', {
-        email: cleanEmail,
-        message: emailErr.message,
-      });
-      await Otp.deleteMany({ email: cleanEmail, purpose: 'email_verify' });
-      await User.deleteOne({ _id: user._id, isVerified: false });
-      return res.status(503).json({
-        message: 'Could not send verification email. Please try again shortly.',
-      });
-    }
+    const token = signAuthToken(user);
 
     return res.status(201).json({
       success: true,
-      message: 'OTP sent to email',
-      email: cleanEmail,
+      message: 'Account created successfully',
+      token,
+      user: serializeUser(user),
     });
   } catch (err) {
     if (err.code === 11000) {
@@ -479,13 +442,6 @@ router.post('/login', async (req, res) => {
 
     if (user.isSuspended) {
       return res.status(403).json({ message: 'Account is suspended' });
-    }
-
-    if (!user.isVerified) {
-      return res.status(403).json({
-        message: 'Please verify your email before logging in.',
-        needsVerification: true,
-      });
     }
 
     const token = signAuthToken(user);

@@ -2,9 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
-import GuestTrialBanner from '../components/ui/GuestTrialBanner.jsx';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
-import { loadGuestTrial, saveGuestTrial } from '../utils/guestTrialStore.js';
 import './RoutineHub.css';
 
 const CONDITION_OPTIONS = [
@@ -41,25 +39,11 @@ function HairTypeAssessment() {
 
   const handleConfirm = (e) => {
     e.preventDefault();
-    const current = loadGuestTrial();
-    saveGuestTrial({
-      ...current,
-      hairProfile: {
-        ...current.hairProfile,
-        hairType: form.curlPattern,
-        strandThickness: form.strandThickness,
-        density: form.density,
-        porosity: form.porosity,
-        scalp: form.scalpType,
-        conditions: form.conditions,
-        method: 'manual_multi_attribute',
-      },
-    });
     setSaved(true);
     toast.success(
       isAuthenticated
         ? 'Hair attributes confirmed. Continue in Haircare Plan to organize wash days.'
-        : 'Saved hair attributes for this temporary guest session.'
+        : 'Hair attributes recorded for review. Sign up to save your profile permanently.'
     );
   };
 
@@ -74,7 +58,7 @@ function HairTypeAssessment() {
           ]}
         />
 
-        {!isAuthenticated && <GuestTrialBanner featureLabel="Hair Type Detection" />}
+
 
         <header className="rh-card">
           <div className="rh-eyebrow" style={{ marginBottom: '0.5rem' }}>
@@ -200,8 +184,8 @@ function HairTypeAssessment() {
             <button type="submit" className="btn btn-primary">
               Confirm Hair Attributes <Icon name="checkCircle" size={16} />
             </button>
-            <Link to={isAuthenticated ? '/haircare-plan' : '/guest/trial/routines'} className="btn btn-secondary">
-              Explore Wash-Day Routines
+            <Link to={isAuthenticated ? '/haircare-plan' : '/register'} className="btn btn-secondary">
+              {isAuthenticated ? 'Explore Wash-Day Routines' : 'Sign Up to Save'}
             </Link>
             <Link to="/haircare" className="btn btn-secondary">
               Open Hair Education Quiz

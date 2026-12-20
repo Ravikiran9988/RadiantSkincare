@@ -187,9 +187,6 @@ const Login = () => {
           <p>
             New to Radiant Skincare? <Link to="/register">Create an account</Link>
           </p>
-          <p>
-            Just browsing? <Link to="/guest">Explore as Guest</Link>
-          </p>
         </div>
       </div>
     </div>
