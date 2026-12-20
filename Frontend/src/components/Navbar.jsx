@@ -578,14 +578,14 @@ const Navbar = () => {
             ) : guestName ? (
               <div className="nav-guest-actions">
                 <Link to="/register" className="btn btn-primary nav-auth-btn" onClick={closeMenus}>
-                  Upgrade Account
+                  Upgrade
                 </Link>
                 <button
                   type="button"
                   className="btn btn-secondary nav-auth-btn"
                   onClick={handleExitGuest}
                 >
-                  Exit Guest
+                  Exit
                 </button>
               </div>
             ) : (

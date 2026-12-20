@@ -6,6 +6,60 @@ import { endGuestSession, getGuestSession } from '../services/api.js';
 import '../components/ui/BeginnerUI.css';
 import './Dashboard.css';
 
+const GUEST_MODULES = [
+  {
+    to: '/skin',
+    icon: 'scan',
+    title: 'Skin Care Overview',
+    desc: 'Learn skin fundamentals, daily habits, and how educational skin screening works.',
+    cta: 'Explore Skin Care',
+  },
+  {
+    to: '/haircare/overview',
+    icon: 'leaf',
+    title: 'Hair Care Overview',
+    desc: 'Understand hair types, porosity, scalp comfort, and try the preview guide.',
+    cta: 'Explore Hair Care',
+  },
+  {
+    to: '/products',
+    icon: 'bottle',
+    title: 'Product Explorer',
+    desc: 'Search 132 validated non-branded skincare formulation references.',
+    cta: 'Browse Products',
+  },
+  {
+    to: '/ingredients',
+    icon: 'shield',
+    title: 'Ingredient Intelligence',
+    desc: 'Look up 52+ cosmetic ingredients, functions, and formulation notes.',
+    cta: 'Search Ingredients',
+  },
+  {
+    to: '/learn',
+    icon: 'bulb',
+    title: 'Learning Hub',
+    desc: 'Read structured beginner academies for skincare, haircare, and labels.',
+    cta: 'Start Learning',
+  },
+  {
+    to: '/assistant',
+    icon: 'sparkle',
+    title: 'Guest AI Preview',
+    desc: 'Ask general non-medical beauty questions (chat history is not saved).',
+    cta: 'Try AI Preview',
+  },
+];
+
+const VERIFIED_FEATURES = [
+  'AI-assisted skin screening & private history',
+  'Saved Skincare & Haircare Plans',
+  'Routine Studio, completion calendar & in-app reminders',
+  'My Shelf, expiry tracking & patch-test records',
+  'Beauty Journal, daily check-ins & personal goals',
+  'Saved Learning Hub progress & server-graded quizzes',
+];
+
 function readStoredGuest() {
   try {
     const raw = localStorage.getItem('guestSession');
@@ -59,7 +113,7 @@ function GuestDashboard() {
   if (checking && !guest) {
     return (
       <div className="dashboard-page">
-        <div className="dashboard-container">
+        <div className="dashboard-container" style={{ maxWidth: '1120px', marginInline: 'auto', padding: '2.5rem 1.25rem' }}>
           <p>Checking your guest session…</p>
         </div>
       </div>
@@ -68,76 +122,186 @@ function GuestDashboard() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-container">
-        <header className="dashboard-header">
-          <div>
-            <span className="eyebrow">
-              <BrandSparkle size={13} /> Temporary Guest Session
+      <div
+        className="dashboard-container"
+        style={{
+          maxWidth: '1120px',
+          marginInline: 'auto',
+          padding: 'clamp(1.5rem, 3vw, 2.25rem) clamp(1rem, 3vw, 1.5rem) 3.5rem',
+          display: 'grid',
+          gap: '1.5rem',
+        }}
+      >
+        {/* Polished Hero Header */}
+        <header
+          className="card"
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '1.25rem',
+            padding: 'clamp(1.4rem, 3vw, 2rem)',
+            background:
+              'linear-gradient(135deg, rgba(244, 238, 255, 0.92) 0%, rgba(255, 240, 246, 0.88) 100%)',
+            border: '1px solid rgba(107, 70, 193, 0.14)',
+          }}
+        >
+          <div style={{ maxWidth: '620px' }}>
+            <span className="eyebrow" style={{ marginBottom: '0.6rem', display: 'inline-flex' }}>
+              <BrandSparkle size={13} /> Glow with AI · Temporary Guest Session
             </span>
-            <h1>Welcome, {guest?.username || 'Guest'}</h1>
-            <p>
-              Explore public skincare, haircare, products, ingredients, and beginner learning
-              guides. Upgrade anytime to unlock saved personal workspaces.
+            <h1 style={{ margin: '0 0 0.4rem', fontSize: 'clamp(1.6rem, 3vw, 2.15rem)' }}>
+              Welcome, {guest?.username || 'Guest'}
+            </h1>
+            <p style={{ margin: 0, color: 'var(--color-body)', lineHeight: 1.6 }}>
+              Explore public skincare, haircare, product references, ingredients, and structured learning guides.
+              No personal records are saved in guest mode.
             </p>
           </div>
-          <div className="dashboard-header-actions">
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: '0.75rem',
+            }}
+          >
             <Link to="/register" className="btn btn-primary">
-              Upgrade Account
+              Create Free Account
             </Link>
             <button type="button" className="btn btn-secondary" onClick={handleEndSession}>
-              End Guest Session
+              End Session
             </button>
           </div>
         </header>
 
-        <section className="card" style={{ marginBottom: '1.5rem' }} aria-labelledby="guest-explore-title">
-          <h2 id="guest-explore-title" className="card-title">
-            Available to Guests
-          </h2>
-          <p className="card-subtitle">
-            Browse freely — no account required.
-          </p>
-          <div className="quick-start-grid">
-            <Link to="/products" className="quick-start-card">
-              <strong><Icon name="bottle" size={16} /> Product Explorer</strong>
-              <span>Browse 132 validated non-branded formulation references.</span>
-            </Link>
-            <Link to="/intelligence" className="quick-start-card">
-              <strong><Icon name="shield" size={16} /> Ingredient Intelligence</strong>
-              <span>Look up 52+ ingredients and check compatibility rules.</span>
-            </Link>
-            <Link to="/haircare" className="quick-start-card">
-              <strong><Icon name="leaf" size={16} /> Hair Care Education</strong>
-              <span>Learn about hair types, porosity, scalp care, and try the preview quiz.</span>
-            </Link>
-            <Link to="/discover" className="quick-start-card">
-              <strong><Icon name="bulb" size={16} /> Learn &amp; Discover</strong>
-              <span>Read beginner skincare and haircare guides and daily tips.</span>
-            </Link>
-            <Link to="/assistant" className="quick-start-card">
-              <strong><Icon name="sparkle" size={16} /> Guest AI Preview</strong>
-              <span>Ask general educational questions (history is not saved).</span>
-            </Link>
+        {/* Balanced 3x2 Guest Modules Grid */}
+        <section className="card" style={{ padding: 'clamp(1.25rem, 2.5vw, 1.75rem)' }} aria-labelledby="guest-explore-title">
+          <div style={{ marginBottom: '1.1rem' }}>
+            <h2 id="guest-explore-title" className="card-title" style={{ marginBottom: '0.25rem' }}>
+              Available to Guests
+            </h2>
+            <p className="card-subtitle" style={{ margin: 0 }}>
+              Browse freely — no email or account required.
+            </p>
+          </div>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))',
+              gap: '1rem',
+            }}
+          >
+            {GUEST_MODULES.map((mod) => (
+              <Link
+                key={mod.to}
+                to={mod.to}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.6rem',
+                  padding: '1.15rem',
+                  borderRadius: '14px',
+                  border: '1px solid rgba(107, 70, 193, 0.14)',
+                  background: 'var(--surface-card, #ffffff)',
+                  textDecoration: 'none',
+                  color: 'inherit',
+                  transition: 'transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      display: 'inline-grid',
+                      placeItems: 'center',
+                      width: '34px',
+                      height: '34px',
+                      borderRadius: '10px',
+                      background: 'var(--color-primary-soft, #f3e8ff)',
+                      color: 'var(--color-primary, #6b46c1)',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Icon name={mod.icon} size={17} />
+                  </span>
+                  <strong style={{ fontSize: '0.98rem', color: 'var(--color-heading)' }}>{mod.title}</strong>
+                </div>
+                <span style={{ fontSize: '0.88rem', lineHeight: 1.55, color: 'var(--color-body)', flexGrow: 1 }}>
+                  {mod.desc}
+                </span>
+                <span
+                  style={{
+                    fontSize: '0.84rem',
+                    fontWeight: 600,
+                    color: 'var(--color-primary, #6b46c1)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                  }}
+                >
+                  {mod.cta} <Icon name="arrowRight" size={14} />
+                </span>
+              </Link>
+            ))}
           </div>
         </section>
 
-        <section className="card" aria-labelledby="guest-locked-title">
-          <h2 id="guest-locked-title" className="card-title">
-            Requires a Verified Account
-          </h2>
-          <p className="card-subtitle">
-            Personal data stays private and isolated — never stored in temporary guest sessions.
-          </p>
-          <ul style={{ margin: '0.75rem 0 1.25rem', paddingLeft: '1.25rem', lineHeight: 1.8 }}>
-            <li>AI-Assisted Skin Analysis &amp; private screening history</li>
-            <li>Saved Skincare &amp; Haircare Plans</li>
-            <li>Routine Studio, completion calendar &amp; reminders</li>
-            <li>My Shelf, expiry tracking &amp; patch-test records</li>
-            <li>Beauty Journal, check-ins, goals &amp; data export/deletion</li>
+        {/* Clean Upgrade Callout */}
+        <section
+          className="card"
+          style={{
+            padding: 'clamp(1.25rem, 2.5vw, 1.75rem)',
+            display: 'grid',
+            gap: '1rem',
+          }}
+          aria-labelledby="guest-locked-title"
+        >
+          <div>
+            <h2 id="guest-locked-title" className="card-title" style={{ marginBottom: '0.25rem' }}>
+              Unlock Personal Workspaces
+            </h2>
+            <p className="card-subtitle" style={{ margin: 0 }}>
+              Upgrade to a verified account anytime. Personal records stay private and isolated from guest sessions.
+            </p>
+          </div>
+          <ul
+            style={{
+              listStyle: 'none',
+              margin: 0,
+              padding: 0,
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+              gap: '0.6rem 1.25rem',
+            }}
+          >
+            {VERIFIED_FEATURES.map((feat) => (
+              <li
+                key={feat}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  fontSize: '0.9rem',
+                  color: 'var(--color-body)',
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  style={{ color: 'var(--color-primary, #6b46c1)', display: 'inline-flex', flexShrink: 0 }}
+                >
+                  <Icon name="checkCircle" size={16} />
+                </span>
+                <span>{feat}</span>
+              </li>
+            ))}
           </ul>
-          <Link to="/register" className="btn btn-primary btn-sm">
-            Create Free Verified Account
-          </Link>
+          <div>
+            <Link to="/register" className="btn btn-primary btn-sm">
+              Create Free Verified Account <Icon name="arrowRight" size={14} />
+            </Link>
+          </div>
         </section>
       </div>
     </div>
