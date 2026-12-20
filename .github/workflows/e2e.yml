@@ -1,0 +1,89 @@
+name: Playwright E2E Release Gate
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_ci_password
+          POSTGRES_DB: radiantskincare_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres_ci_password@127.0.0.1:5432/radiantskincare_test
+      DATABASE_URL_UNPOOLED: postgresql://postgres:postgres_ci_password@127.0.0.1:5432/radiantskincare_test
+      JWT_SECRET: ci-only-ephemeral-jwt-secret-not-for-production-use
+      NODE_ENV: test
+      FRONTEND_URL: http://127.0.0.1:4173
+      PORT: 5000
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Backend dependencies
+        working-directory: Backend
+        run: npm ci
+
+      - name: Install Frontend dependencies
+        working-directory: Frontend
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: Frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Run PostgreSQL migrations and deterministic seeds
+        working-directory: Backend
+        run: |
+          node scripts/migratePostgres.js
+          node scripts/seedReferenceData.js
+          node scripts/seedRoutineTemplates.js
+          node scripts/seedLearningHub.js
+
+      - name: Start Backend and Frontend preview
+        run: |
+          (cd Backend && node server.js) > backend.log 2>&1 &
+          (cd Frontend && VITE_API_URL=http://127.0.0.1:5000 npm run build && npx vite preview --host 127.0.0.1 --port 4173) > frontend.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:5000/health > /dev/null && curl -sf http://127.0.0.1:4173 > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat backend.log
+          cat frontend.log
+          exit 1
+
+      - name: Run Playwright E2E suite
+        working-directory: Frontend
+        run: npx playwright test
+
+      - name: Upload Playwright report and traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            Frontend/playwright-report/
+            Frontend/test-results/
+          retention-days: 14
