@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import { getPIMetadata, getSavedProducts } from '../services/api.js';
@@ -21,8 +22,27 @@ function readAuthFlag() {
   return localStorage.getItem('isLoggedIn') === 'true' && Boolean(localStorage.getItem('token'));
 }
 
-function ProductIntelligence() {
-  const [activeTab, setActiveTab] = useState('explorer');
+const VALID_TAB_IDS = new Set(TABS.map((t) => t.id));
+
+function ProductIntelligence({ defaultTab = 'explorer' }) {
+  const [searchParams] = useSearchParams();
+  const initialParam = searchParams.get('tab');
+  const resolvedInitialTab =
+    initialParam && VALID_TAB_IDS.has(initialParam)
+      ? initialParam
+      : VALID_TAB_IDS.has(defaultTab)
+        ? defaultTab
+        : 'explorer';
+  const [activeTab, setActiveTab] = useState(resolvedInitialTab);
+
+  useEffect(() => {
+    const param = searchParams.get('tab');
+    if (param && VALID_TAB_IDS.has(param)) {
+      setActiveTab(param);
+    } else if (VALID_TAB_IDS.has(defaultTab)) {
+      setActiveTab(defaultTab);
+    }
+  }, [defaultTab, searchParams]);
   const [metadata, setMetadata] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(readAuthFlag);
   const [compareIds, setCompareIds] = useState([]);

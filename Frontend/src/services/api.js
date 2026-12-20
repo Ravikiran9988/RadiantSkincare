@@ -219,6 +219,8 @@ export const getRoutineCalendar = (params) => api.get('/routine-hub/calendar', {
 export const logRoutineStep = (payload) => api.post('/routine-hub/logs', payload);
 export const undoRoutineStepLog = (params) => api.delete('/routine-hub/logs', { params });
 export const getRoutineHistory = () => api.get('/routine-hub/history');
+export const getRoutineTemplates = (domain) =>
+  api.get('/routine-templates', { params: domain ? { domain } : undefined });
 export const listShelfProducts = (status) =>
   api.get('/routine-hub/shelf', { params: status ? { status } : undefined });
 export const getShelfExpiryOverview = () => api.get('/routine-hub/shelf/expiry-overview');

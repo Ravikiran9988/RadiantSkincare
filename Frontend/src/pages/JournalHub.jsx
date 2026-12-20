@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import {
   BarElement,
@@ -51,8 +52,27 @@ const ENTRY_TYPE_LABELS = {
   general_note: 'General note',
 };
 
-function JournalHub() {
-  const [activeTab, setActiveTab] = useState('journal');
+const VALID_JOURNAL_TABS = new Set(TABS.map((t) => t.id));
+
+function JournalHub({ defaultTab = 'journal' }) {
+  const [searchParams] = useSearchParams();
+  const paramTab = searchParams.get('tab');
+  const initialTab =
+    paramTab && VALID_JOURNAL_TABS.has(paramTab)
+      ? paramTab
+      : VALID_JOURNAL_TABS.has(defaultTab)
+        ? defaultTab
+        : 'journal';
+  const [activeTab, setActiveTab] = useState(initialTab);
+
+  useEffect(() => {
+    const p = searchParams.get('tab');
+    if (p && VALID_JOURNAL_TABS.has(p)) {
+      setActiveTab(p);
+    } else if (VALID_JOURNAL_TABS.has(defaultTab)) {
+      setActiveTab(defaultTab);
+    }
+  }, [defaultTab, searchParams]);
 
   // Journal state
   const [entries, setEntries] = useState([]);
