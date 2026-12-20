@@ -131,3 +131,27 @@
   --z-modal: 1200;
   --z-toast: 1300;
 }
+
+/* Impeccable craft-floor: palette-themed browser surfaces */
+::selection {
+  background: rgba(107, 70, 193, 0.18);
+  color: var(--color-heading);
+}
+
+input,
+textarea {
+  caret-color: var(--color-primary);
+}
+
+a {
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

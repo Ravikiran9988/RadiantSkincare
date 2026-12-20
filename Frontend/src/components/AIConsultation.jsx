@@ -178,12 +178,12 @@ function AIConsultation() {
       <div className="page-shell">
         <header className="page-hero">
           <span className="eyebrow">
-            <BrandSparkle size={13} /> AI consultation
+            <BrandSparkle size={13} /> Glow with AI · Skin Analysis
           </span>
-          <h1>Start Your AI Consultation</h1>
+          <h1>AI-Assisted Skin Analysis</h1>
           <p>
-            Upload a clear photo and optionally describe what your skin is experiencing for AI-assisted
-            screening and personalized product matching.
+            Upload a clear photo and optionally describe what your skin is experiencing for
+            educational, non-diagnostic screening and personalized product matching.
           </p>
         </header>
 

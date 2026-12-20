@@ -8,19 +8,19 @@ const values = [
     icon: 'target',
     tone: 'purple',
     title: 'Personal, not generic',
-    text: 'Guidance is shaped around your skin type, concerns and daily climate — not one-size-fits-all advice.',
+    text: 'Guidance is shaped around your skin and hair profiles, preferences, and local climate — never one-size-fits-all advice.',
   },
   {
     icon: 'bulb',
     tone: 'pink',
     title: 'Clarity over complexity',
-    text: 'We turn skin data into calm, readable insights so you always know what to focus on next.',
+    text: 'We turn ingredient labels and routines into calm, plain-language steps so beginners always know what to do next.',
   },
   {
     icon: 'lock',
     tone: 'green',
-    title: 'Care with privacy',
-    text: 'Your photos and personal details are treated with respect and used only to support your skin journey.',
+    title: 'Privacy & honest limits',
+    text: 'Explicit photo consent, data export/deletion, no sponsored store, and clear non-diagnostic disclaimers.',
   },
 ];
 
@@ -28,20 +28,20 @@ const highlights = [
   {
     icon: 'scan',
     tone: 'purple',
-    label: 'AI skin analysis',
-    detail: 'Understand likely concerns from a photo and description.',
+    label: 'AI-Assisted Skin Analysis',
+    detail: 'Educational skin screening with consent, clear limitations, and private history.',
   },
   {
     icon: 'leaf',
     tone: 'pink',
-    label: 'Smart product picks',
-    detail: 'Match products to your skin type and needs.',
+    label: 'Haircare & Skincare Plans',
+    detail: 'Flexible AM/PM skincare suggestions and weekly hair wash-day outlines.',
   },
   {
-    icon: 'cloudSun',
+    icon: 'shield',
     tone: 'green',
-    label: 'Weather-aware routines',
-    detail: 'Daily tips and a simple checklist that adapt to your local climate.',
+    label: 'Ingredients & Routine Tools',
+    detail: 'Ingredient lookup, compatibility checks, product shelf expiry, and beauty journal.',
   },
 ];
 
@@ -51,12 +51,12 @@ function About() {
       <div className="page-shell">
         <header className="page-hero">
           <span className="eyebrow">
-            <BrandSparkle size={13} /> About Radiant Skincare
+            <BrandSparkle size={13} /> Glow with AI
           </span>
-          <h1>Skincare that understands you</h1>
+          <h1>Your personal skincare &amp; haircare companion</h1>
           <p>
-            Radiant Skincare is dedicated to helping you understand your skin through AI insights.
-            Our goal is to make skincare smart, personal and easy.
+            RadiantSkincare brings together beginner-friendly education, ingredient intelligence,
+            flexible routines, and AI-assisted guidance — care made simple.
           </p>
         </header>
 
@@ -92,10 +92,13 @@ function About() {
             </p>
             <div className="about-story-actions">
               <Link to="/ai-consultation" className="btn btn-primary">
-                Start an AI consultation <Icon name="arrowRight" size={17} />
+                Try Skin Analysis <Icon name="arrowRight" size={17} />
               </Link>
-              <Link to="/products" className="btn btn-secondary">
-                Explore products
+              <Link to="/haircare" className="btn btn-secondary">
+                Explore Haircare
+              </Link>
+              <Link to="/intelligence" className="btn btn-secondary">
+                Ingredients Guide
               </Link>
             </div>
           </div>
