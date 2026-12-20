@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend tests
+    name: Backend tests & PostgreSQL 16 integration
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -25,41 +25,9 @@ jobs:
     env:
       NODE_ENV: test
       JWT_SECRET: radiant_skincare_ci_only_secret_for_tests_32_chars
-      MONGO_URI: mongodb://127.0.0.1:27017/radiant_skincare_test
-      RUN_MONGO_INTEGRATION: "1"
-    services:
-      mongodb:
-        image: mongo:7
-        ports:
-          - 27017:27017
-        options: >-
-          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 10
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: Backend/package-lock.json
-      - name: Install backend dependencies
-        run: npm ci
-      - name: Run backend unit and regression suite
-        run: npm test
-
-  postgres-migrations:
-    name: PostgreSQL 16 migration check
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: Backend
-    env:
       DATABASE_URL: postgresql://postgres:ci_only_password@127.0.0.1:5432/radiant_skincare_test?sslmode=disable
       DATABASE_URL_UNPOOLED: postgresql://postgres:ci_only_password@127.0.0.1:5432/radiant_skincare_test?sslmode=disable
+      RUN_POSTGRES_INTEGRATION: "1"
     services:
       postgres:
         image: postgres:16
@@ -91,10 +59,8 @@ jobs:
         run: npm run db:seed
       - name: Verify schema, pool & rollback smoke test
         run: npm run db:verify
-      - name: Run PostgreSQL 16 repository integration suite
-        env:
-          RUN_POSTGRES_INTEGRATION: "1"
-        run: node --test tests/postgres.integration.test.js
+      - name: Run backend unit, regression & PostgreSQL integration suite
+        run: npm test
 
   frontend:
     name: Frontend lint, catalog validation, and production build

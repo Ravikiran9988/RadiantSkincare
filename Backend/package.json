@@ -8,8 +8,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migratePostgres.js",
     "db:seed": "node scripts/seedReferenceData.js",
-    "db:verify": "node scripts/verifyNeon.js",
-    "db:migrate-mongo": "node scripts/migrateMongoToPostgres.js"
+    "db:verify": "node scripts/verifyNeon.js"
   },
   "keywords": [],
   "author": "",
