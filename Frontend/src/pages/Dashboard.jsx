@@ -17,6 +17,9 @@ import {
   addAnalysisHistory,
   addChecklistItem,
   analyzeSkin,
+  clearAnalysisHistory,
+  deleteHistoryItem,
+  exportAnalysisHistory,
   fetchDashboardData,
   fetchWeatherByCity,
   fetchWeatherByCoords,
@@ -375,6 +378,47 @@ function Dashboard() {
   };
 
   // Screening History filtering & chart
+  const handleExportHistory = async (format) => {
+    try {
+      const response = await exportAnalysisHistory(format);
+      const mime = format === 'csv' ? 'text/csv;charset=utf-8' : 'application/json';
+      const blob = new Blob([response.data], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `radiant-skincare-screening-history.${format}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success(`Screening history exported (${format.toUpperCase()}).`);
+    } catch {
+      toast.error('Could not export screening history.');
+    }
+  };
+
+  const handleDeleteHistoryItem = async (id) => {
+    if (!id) return;
+    try {
+      const { data } = await deleteHistoryItem(id);
+      setAnalysisHistory(Array.isArray(data.analysisHistory) ? data.analysisHistory : []);
+      toast.success('Screening record removed.');
+    } catch {
+      toast.error('Could not remove screening record.');
+    }
+  };
+
+  const handleClearHistory = async () => {
+    if (!window.confirm('Clear all screening history records? This cannot be undone.')) return;
+    try {
+      await clearAnalysisHistory();
+      setAnalysisHistory([]);
+      toast.success('Screening history cleared.');
+    } catch {
+      toast.error('Could not clear screening history.');
+    }
+  };
+
   const filteredHistory = useMemo(() => {
     if (historyFilter === 'ALL') return analysisHistory;
     return analysisHistory.filter(
@@ -850,20 +894,47 @@ function Dashboard() {
                 Your persisted skin screening records. Model confidence indicates algorithmic certainty, not medical improvement.
               </p>
             </div>
-            <select
-              className="form-select"
-              style={{ width: 'auto' }}
-              value={historyFilter}
-              onChange={(e) => setHistoryFilter(e.target.value)}
-              aria-label="Filter screening history by skin type"
-            >
-              <option value="ALL">All Skin Types</option>
-              {SKIN_TYPES.filter((s) => s !== 'Not Sure').map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+              <select
+                className="form-select"
+                style={{ width: 'auto' }}
+                value={historyFilter}
+                onChange={(e) => setHistoryFilter(e.target.value)}
+                aria-label="Filter screening history by skin type"
+              >
+                <option value="ALL">All Skin Types</option>
+                {SKIN_TYPES.filter((s) => s !== 'Not Sure').map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+              {analysisHistory.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => handleExportHistory('csv')}
+                  >
+                    Export CSV
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => handleExportHistory('json')}
+                  >
+                    Export JSON
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-sm"
+                    onClick={handleClearHistory}
+                  >
+                    Clear All
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
           {confidenceChartData && (
@@ -895,6 +966,16 @@ function Dashboard() {
                       {typeof item.confidence === 'number' && ` · Model Confidence: ${item.confidence}%`}
                     </div>
                   </div>
+                  {item._id && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => handleDeleteHistoryItem(item._id)}
+                      aria-label={`Delete screening record from ${item.date ? new Date(item.date).toLocaleDateString() : 'history'}`}
+                    >
+                      Delete
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

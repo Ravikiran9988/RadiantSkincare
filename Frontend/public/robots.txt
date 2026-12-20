@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /profile
+Disallow: /onboarding
+Disallow: /routines
+Disallow: /journal
+Disallow: /skincare-plan
+Disallow: /haircare-plan
+Disallow: /ai-consultation
+Disallow: /verify-otp
+Disallow: /admin
+Disallow: /super-admin

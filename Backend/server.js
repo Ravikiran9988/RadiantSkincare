@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -42,6 +43,17 @@ function createApp() {
   }
 
   app.use(helmet());
+  // Correlation ID middleware for safe request tracing (no PII logged)
+  app.use((req, res, next) => {
+    const inbound = req.get('x-request-id');
+    const requestId =
+      typeof inbound === 'string' && /^[A-Za-z0-9._:-]{8,80}$/.test(inbound.trim())
+        ? inbound.trim()
+        : crypto.randomUUID();
+    req.requestId = requestId;
+    res.setHeader('X-Request-Id', requestId);
+    next();
+  });
   app.use(
     cors({
       origin(origin, callback) {
@@ -106,6 +118,7 @@ function createApp() {
   app.use('/api/user/change-password', authLimiter);
   app.use('/api/user/request-email-change', authLimiter);
   app.use('/api/user/verify-email-change', authLimiter);
+  app.use('/api/user/account', authLimiter);
 
   // API Routes
   app.use('/api', authRoutes);
@@ -132,7 +145,7 @@ function createApp() {
   });
 
   // Global error handler (never leaks stack traces or sensitive values)
-  app.use((err, _req, res, _next) => {
+  app.use((err, req, res, _next) => {
     if (err.type === 'entity.parse.failed' && err instanceof SyntaxError) {
       return res.status(400).json({ message: 'Invalid JSON request payload' });
     }
@@ -143,6 +156,7 @@ function createApp() {
       return res.status(400).json({ message: err.message });
     }
     logger.error('Unhandled server error', {
+      requestId: req?.requestId || null,
       status: err.status || 500,
       message: err.message,
     });
@@ -151,6 +165,7 @@ function createApp() {
         process.env.NODE_ENV === 'development'
           ? err.message
           : 'Internal server error',
+      requestId: req?.requestId || null,
     });
   });
 

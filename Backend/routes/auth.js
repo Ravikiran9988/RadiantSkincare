@@ -15,6 +15,7 @@ const sendEmail = require('../utils/sendEmail');
 const logger = require('../utils/logger');
 const { getEnv } = require('../config/env');
 const auth = require('../middleware/auth');
+const { deleteStoredImage } = require('../services/skin/imageStorageService');
 
 const router = express.Router();
 
@@ -933,6 +934,196 @@ router.put('/user/change-password', auth, async (req, res) => {
   } catch (err) {
     logger.error('Change password error', { message: err.message });
     return res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// Lazy-require user-owned models for privacy export & account deletion (avoids circular loads)
+function getUserOwnedModels() {
+  return [
+    ['skinProfile', require('../models/SkinProfile')],
+    ['skinAssessments', require('../models/SkinAssessment')],
+    ['skincarePlans', require('../models/SkincarePlan')],
+    ['hairProfiles', require('../models/HairProfile')],
+    ['haircarePlans', require('../models/HaircarePlan')],
+    ['trackedRoutines', require('../models/TrackedRoutine')],
+    ['routineLogs', require('../models/RoutineLog')],
+    ['shelfProducts', require('../models/ShelfProduct')],
+    ['patchTests', require('../models/PatchTestRecord')],
+    ['reminderPreferences', require('../models/ReminderPreference')],
+    ['notifications', require('../models/InAppNotification')],
+    ['savedProducts', require('../models/SavedProductItem')],
+    ['savedIngredientAnalyses', require('../models/SavedIngredientAnalysis')],
+    ['savedProductComparisons', require('../models/SavedProductComparison')],
+    ['journalEntries', require('../models/BeautyJournalEntry')],
+    ['dailyCheckIns', require('../models/DailyCheckIn')],
+    ['personalGoals', require('../models/PersonalGoal')],
+    ['productExperiences', require('../models/ProductExperience')],
+    ['contentPreferences', require('../models/UserContentPreference')],
+    ['savedContent', require('../models/SavedContentItem')],
+    ['challengeParticipations', require('../models/UserChallengeParticipation')],
+    ['achievements', require('../models/UserAchievement')],
+    ['assistantConversations', require('../models/AssistantConversation')],
+    ['assistantFeedback', require('../models/AssistantFeedback')],
+    ['legacyRoutines', require('../models/Routine')],
+    ['legacySubmissions', require('../models/submission')],
+  ];
+}
+
+function redactExportDoc(doc) {
+  const plain = doc && typeof doc.toObject === 'function' ? doc.toObject() : { ...(doc || {}) };
+  delete plain.password;
+  delete plain.tokenVersion;
+  delete plain.__v;
+  if (plain.image && typeof plain.image === 'object') {
+    delete plain.image.storageKey;
+  }
+  return plain;
+}
+
+// 7. Export authenticated user's personal data (redacted JSON, RS-114 / RS-142)
+router.get('/user/export', auth, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select('-password -tokenVersion -__v');
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const exportPayload = {
+      exportedAt: new Date().toISOString(),
+      schemaVersion: 'radiant-skincare-export-v1',
+      account: serializeUser(user),
+      routineChecklist: Array.isArray(user.routineChecklist) ? user.routineChecklist : [],
+      analysisHistory: Array.isArray(user.analysisHistory) ? user.analysisHistory : [],
+      records: {},
+    };
+
+    const models = getUserOwnedModels();
+    await Promise.all(
+      models.map(async ([key, Model]) => {
+        try {
+          if (Model && typeof Model.find === 'function') {
+            const query = Model.find({ userId: req.user.id });
+            const docs = typeof query.lean === 'function' ? await query.lean() : await query;
+            exportPayload.records[key] = Array.isArray(docs) ? docs.map(redactExportDoc) : [];
+          } else {
+            exportPayload.records[key] = [];
+          }
+        } catch (modelErr) {
+          logger.error('User export collection read failed', {
+            collection: key,
+            message: modelErr.message,
+          });
+          exportPayload.records[key] = [];
+        }
+      })
+    );
+
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename="radiant-skincare-data-export.json"'
+    );
+    return res.status(200).json(exportPayload);
+  } catch (err) {
+    logger.error('User data export error', { message: err.message });
+    return res.status(500).json({ message: 'Failed to export account data' });
+  }
+});
+
+// 8. Permanently delete authenticated user's account and associated data (RS-142)
+router.delete('/user/account', auth, async (req, res) => {
+  const { currentPassword } = req.body || {};
+  if (typeof currentPassword !== 'string' || !currentPassword) {
+    return res.status(400).json({
+      message: 'Your current password is required to permanently delete your account',
+    });
+  }
+
+  try {
+    const user = await User.findById(req.user.id).select('+password');
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const isMatch = await bcrypt.compare(currentPassword, user.password);
+    if (!isMatch) {
+      return res.status(401).json({ message: 'Current password is incorrect' });
+    }
+
+    // Prevent deleting the last active super_admin account
+    if (user.role === 'super_admin' && typeof User.countDocuments === 'function') {
+      const otherSuperAdmins = await User.countDocuments({
+        _id: { $ne: user._id },
+        role: 'super_admin',
+        suspendedAt: null,
+      });
+      if (otherSuperAdmins === 0) {
+        return res.status(409).json({
+          message: 'Cannot delete the last active super-admin account.',
+        });
+      }
+    }
+
+    // Remove any retained private skin-assessment images belonging to this user
+    let deletedImages = 0;
+    try {
+      const SkinAssessment = require('../models/SkinAssessment');
+      if (SkinAssessment && typeof SkinAssessment.find === 'function') {
+        const assessments = await SkinAssessment.find({
+          userId: req.user.id,
+          'image.retained': true,
+        }).select('+image.storageKey');
+        for (const rec of assessments || []) {
+          if (rec?.image?.storageKey) {
+            await deleteStoredImage({
+              userId: req.user.id,
+              storageKey: rec.image.storageKey,
+            }).catch((imgErr) => {
+              logger.error('Account deletion image cleanup failed', { message: imgErr.message });
+            });
+            deletedImages += 1;
+          }
+        }
+      }
+    } catch (imgErr) {
+      logger.error('Account deletion image lookup failed', { message: imgErr.message });
+    }
+
+    // Cascade delete all user-owned collection records
+    const deletedCollections = {};
+    const models = getUserOwnedModels();
+    await Promise.all(
+      models.map(async ([key, Model]) => {
+        try {
+          if (Model && typeof Model.deleteMany === 'function') {
+            const result = await Model.deleteMany({ userId: req.user.id });
+            deletedCollections[key] = result?.deletedCount ?? 0;
+          }
+        } catch (delErr) {
+          logger.error('Account deletion cascade failed', {
+            collection: key,
+            message: delErr.message,
+          });
+        }
+      })
+    );
+
+    // Delete any pending OTP documents for the user's email
+    if (Otp && typeof Otp.deleteMany === 'function' && user.email) {
+      await Otp.deleteMany({ email: user.email }).catch(() => {});
+    }
+
+    await User.deleteOne({ _id: user._id });
+
+    return res.json({
+      success: true,
+      message: 'Your account and associated personal data have been permanently deleted.',
+      deletedImages,
+      deletedCollections,
+    });
+  } catch (err) {
+    logger.error('Account deletion error', { message: err.message });
+    return res.status(500).json({ message: 'Failed to delete account' });
   }
 });
 
