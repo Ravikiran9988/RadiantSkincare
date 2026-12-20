@@ -155,3 +155,42 @@ a {
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- Dark Theme (opt-in via [data-theme="dark"]) ---------- */
+[data-theme='dark'] {
+  --color-lavender: #25203a;
+  --color-canvas: #13111c;
+  --color-soft-pink: #2b1d28;
+  --color-blush-pink: #352130;
+  --color-primary: #a78bfa;
+  --color-primary-hover: #c4b5fd;
+  --color-primary-soft: #26203d;
+  --color-pink: #f472b6;
+  --color-pink-secondary: #ec4899;
+  --color-pink-hover: #f9a8d4;
+  --color-pink-soft: #311d2b;
+  --color-pink-ink: #f9a8d4;
+  --color-heading: #f5f3ff;
+  --color-body: #d4d0e0;
+  --color-muted: #9e97b3;
+  --color-surface: #1b1828;
+  --color-surface-subtle: #221e33;
+  --color-border: #322c4a;
+  --color-border-strong: #463e66;
+  --color-overlay: rgba(8, 6, 14, 0.72);
+  --gradient-hero: linear-gradient(155deg, #24192a 0%, #1e1830 50%, #161322 100%);
+  --gradient-canvas: linear-gradient(135deg, #13111c 0%, #1e1a2e 100%);
+  --gradient-footer: linear-gradient(180deg, #181424 0%, #120f1c 100%);
+  --gradient-spotlight: linear-gradient(145deg, #241f38 0%, #2c1c2b 100%);
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

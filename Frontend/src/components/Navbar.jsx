@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { BrandSparkle, Icon } from './GlowIcon.jsx';
+import ThemeToggle from './ui/ThemeToggle.jsx';
 import { clearAuthSession, getCurrentUser, logout as logoutApi } from '../services/api.js';
 import {
   getCachedNavUser,
@@ -18,6 +19,15 @@ const Navbar = () => {
   const [signingOut, setSigningOut] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState('');
   const [user, setUser] = useState(() => getCachedNavUser(localStorage));
+  const [guestName, setGuestName] = useState(() => {
+    try {
+      const hasGuest = Boolean(localStorage.getItem('guestToken'));
+      const raw = hasGuest ? localStorage.getItem('guestSession') : null;
+      return raw ? JSON.parse(raw)?.username || 'Guest' : '';
+    } catch {
+      return '';
+    }
+  });
 
   const headerRef = useRef(null);
   const menuToggleRef = useRef(null);
@@ -61,12 +71,20 @@ const Navbar = () => {
       const hadStaleSession =
         Boolean(token) || localStorage.getItem('isLoggedIn') === 'true';
       setUser(null);
+      try {
+        const hasGuest = Boolean(localStorage.getItem('guestToken'));
+        const raw = hasGuest ? localStorage.getItem('guestSession') : null;
+        setGuestName(raw ? JSON.parse(raw)?.username || 'Guest' : '');
+      } catch {
+        setGuestName('');
+      }
       if (hadStaleSession) {
         clearAuthSession({ expired: Boolean(token && isTokenExpired(token)) });
       }
       return;
     }
 
+    setGuestName('');
     setUser((previous) => {
       const cached = getCachedNavUser(localStorage);
       if (!cached) return null;
@@ -317,33 +335,68 @@ const Navbar = () => {
 
         <div id="primary-navigation" className={`nav-links${isOpen ? ' open' : ''}`}>
           <div className="nav-main-links">
-            <NavLink to="/" end className={navLinkClass} onClick={closeMenus}>
-              Home
-            </NavLink>
-            <NavLink to="/ai-consultation" className={navLinkClass} onClick={closeMenus}>
-              Skin Analysis
-            </NavLink>
-            <NavLink to="/products" className={navLinkClass} onClick={closeMenus}>
-              Products
-            </NavLink>
-            <NavLink to="/haircare" className={navLinkClass} onClick={closeMenus}>
-              Haircare
-            </NavLink>
-            <NavLink to="/discover" className={navLinkClass} onClick={closeMenus}>
-              Learn
-            </NavLink>
             {user ? (
-              <NavLink to="/routines" className={navLinkClass} onClick={closeMenus}>
-                My Routine
-              </NavLink>
+              <>
+                <NavLink to="/skin/dashboard" className={navLinkClass} onClick={closeMenus}>
+                  Skin Care
+                </NavLink>
+                <NavLink to="/haircare/dashboard" className={navLinkClass} onClick={closeMenus}>
+                  Hair Care
+                </NavLink>
+                <NavLink to="/products" className={navLinkClass} onClick={closeMenus}>
+                  Products
+                </NavLink>
+                <NavLink to="/routines" className={navLinkClass} onClick={closeMenus}>
+                  My Routine
+                </NavLink>
+                <NavLink to="/discover" className={navLinkClass} onClick={closeMenus}>
+                  Learn
+                </NavLink>
+              </>
+            ) : guestName ? (
+              <>
+                <NavLink to="/guest/dashboard" className={navLinkClass} onClick={closeMenus}>
+                  Guest Hub
+                </NavLink>
+                <NavLink to="/skin" className={navLinkClass} onClick={closeMenus}>
+                  Skin Care
+                </NavLink>
+                <NavLink to="/haircare/overview" className={navLinkClass} onClick={closeMenus}>
+                  Hair Care
+                </NavLink>
+                <NavLink to="/products" className={navLinkClass} onClick={closeMenus}>
+                  Products
+                </NavLink>
+                <NavLink to="/discover" className={navLinkClass} onClick={closeMenus}>
+                  Learn
+                </NavLink>
+              </>
             ) : (
-              <NavLink to="/about" className={navLinkClass} onClick={closeMenus}>
-                About
-              </NavLink>
+              <>
+                <NavLink to="/skin" className={navLinkClass} onClick={closeMenus}>
+                  Skin Care
+                </NavLink>
+                <NavLink to="/haircare/overview" className={navLinkClass} onClick={closeMenus}>
+                  Hair Care
+                </NavLink>
+                <NavLink to="/products" className={navLinkClass} onClick={closeMenus}>
+                  Products
+                </NavLink>
+                <NavLink to="/intelligence" className={navLinkClass} onClick={closeMenus}>
+                  Ingredients
+                </NavLink>
+                <NavLink to="/discover" className={navLinkClass} onClick={closeMenus}>
+                  Learn
+                </NavLink>
+                <NavLink to="/about" className={navLinkClass} onClick={closeMenus}>
+                  About
+                </NavLink>
+              </>
             )}
           </div>
 
           <div className="nav-actions">
+            <ThemeToggle />
             {user ? (
               <>
                 <NavLink to="/dashboard" className={dashboardLinkClass} onClick={closeMenus}>
@@ -407,6 +460,15 @@ const Navbar = () => {
                       >
                         <Icon name="clipboard" size={16} />
                         <span>Skincare Plan</span>
+                      </NavLink>
+                      <NavLink
+                        to="/haircare-plan"
+                        role="menuitem"
+                        className={menuLinkClass}
+                        onClick={closeMenus}
+                      >
+                        <Icon name="leaf" size={16} />
+                        <span>Haircare Plan</span>
                       </NavLink>
                       <NavLink
                         to="/intelligence"
@@ -480,13 +542,22 @@ const Navbar = () => {
                   )}
                 </div>
               </>
+            ) : guestName ? (
+              <div className="nav-guest-actions">
+                <Link to="/guest/dashboard" className="btn btn-secondary nav-auth-btn" onClick={closeMenus}>
+                  Guest: {guestName.slice(0, 12)}
+                </Link>
+                <Link to="/register" className="btn btn-primary nav-auth-btn" onClick={closeMenus}>
+                  Upgrade
+                </Link>
+              </div>
             ) : (
               <div className="nav-guest-actions">
                 <Link to="/login" className="btn btn-secondary nav-auth-btn" onClick={closeMenus}>
                   Sign in
                 </Link>
                 <Link to="/register" className="btn btn-primary nav-auth-btn" onClick={closeMenus}>
-                  Sign up
+                  Get Started
                 </Link>
               </div>
             )}
