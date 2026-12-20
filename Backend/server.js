@@ -27,6 +27,7 @@ const engagementRoutes = require('./routes/engagement');
 const adminRoutes = require('./routes/admin');
 const adminCmsRoutes = require('./routes/adminCms');
 const assistantRoutes = require('./routes/assistant');
+const guestRoutes = require('./routes/guest');
 
 function buildAllowedOrigins() {
   return parseOrigins(process.env.FRONTEND_URL);
@@ -119,6 +120,7 @@ function createApp() {
   app.use('/api/user/request-email-change', authLimiter);
   app.use('/api/user/verify-email-change', authLimiter);
   app.use('/api/user/account', authLimiter);
+  app.use('/api/guest', authLimiter);
 
   // API Routes
   app.use('/api', authRoutes);
@@ -138,6 +140,7 @@ function createApp() {
   app.use('/api/admin/cms', adminCmsRoutes);
   app.use('/api/admin', adminRoutes);
   app.use('/api/assistant', assistantRoutes);
+  app.use('/api/guest', guestRoutes);
 
   // 404 Handler
   app.use((_req, res) => {

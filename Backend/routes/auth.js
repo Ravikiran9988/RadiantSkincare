@@ -80,7 +80,16 @@ function serializeUser(user) {
     name: user.username,
     email: user.email,
     role: user.role || 'user',
+    accountStatus: user.isSuspended
+      ? 'suspended'
+      : user.isVerified
+        ? 'active'
+        : 'pending_verification',
     isVerified: Boolean(user.isVerified),
+    verification: {
+      emailVerified: Boolean(user.isVerified),
+      verifiedMethod: user.isVerified ? 'email_otp' : null,
+    },
     onboarding: {
       completed: Boolean(user.onboarding?.completed),
       skipped: Boolean(user.onboarding?.skipped),

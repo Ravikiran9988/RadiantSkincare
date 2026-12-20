@@ -71,6 +71,13 @@ export const exportMyData = () => api.get('/user/export', { responseType: 'blob'
 export const deleteMyAccount = (currentPassword) =>
   api.delete('/user/account', { data: { currentPassword } });
 
+// Guest Access (Temporary Server-Issued Sessions, Prompt 3)
+export const createGuestSession = (username) => api.post('/guest/session', { username });
+export const getGuestSession = (token) =>
+  api.get('/guest/session', token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
+export const endGuestSession = (token) =>
+  api.post('/guest/logout', null, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
+
 // Dashboard, Routines & Screening History
 export const fetchDashboardData = () => api.get('/dashboard/data');
 export const updateChecklist = (checklist) => api.post('/dashboard/update-checklist', { checklist });
