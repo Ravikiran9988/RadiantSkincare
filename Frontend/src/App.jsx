@@ -23,8 +23,10 @@ import Haircare from "./pages/Haircare.jsx";
 import HaircarePlan from "./pages/HaircarePlan.jsx";
 import SkinOverview from "./pages/SkinOverview.jsx";
 import SkinDashboard from "./pages/SkinDashboard.jsx";
+import SkinTypeAssessment from "./pages/SkinTypeAssessment.jsx";
 import HairOverview from "./pages/HairOverview.jsx";
 import HairDashboard from "./pages/HairDashboard.jsx";
+import HairTypeAssessment from "./pages/HairTypeAssessment.jsx";
 import RoutineHub from "./pages/RoutineHub.jsx";
 import JournalHub from "./pages/JournalHub.jsx";
 import DiscoverHub from "./pages/DiscoverHub.jsx";
@@ -82,7 +84,9 @@ function App() {
           <Route path="/intelligence" element={<ProductIntelligence />} />
           <Route path="/haircare" element={<Haircare />} />
           <Route path="/haircare/overview" element={<HairOverview />} />
+          <Route path="/haircare/assessment" element={<HairTypeAssessment />} />
           <Route path="/skin" element={<SkinOverview />} />
+          <Route path="/skin/assessment" element={<SkinTypeAssessment />} />
           <Route
             path="/skin/dashboard"
             element={

@@ -24,11 +24,11 @@ function HairOverview() {
             wash-day scheduling, and plain-language hair education.
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', justifyContent: 'center', marginTop: '1.25rem' }}>
-            <Link to={isLoggedIn ? '/haircare/dashboard' : '/haircare'} className="btn btn-primary btn-lg">
-              {isLoggedIn ? 'Open Hair Care Dashboard' : 'Explore Hair Assessment'}
+            <Link to="/haircare/assessment" className="btn btn-primary btn-lg">
+              Discover Your Hair Type
             </Link>
-            <Link to="/register" className="btn btn-secondary btn-lg">
-              Create Free Account
+            <Link to={isLoggedIn ? '/haircare/dashboard' : '/haircare'} className="btn btn-secondary btn-lg">
+              {isLoggedIn ? 'Open Hair Care Dashboard' : 'Hair Education & Quiz'}
             </Link>
           </div>
         </header>

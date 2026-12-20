@@ -24,11 +24,11 @@ function SkinOverview() {
             intelligence, and daily routine tracking — always beginner-friendly and non-diagnostic.
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', justifyContent: 'center', marginTop: '1.25rem' }}>
-            <Link to={isLoggedIn ? '/skin/dashboard' : '/register'} className="btn btn-primary btn-lg">
-              {isLoggedIn ? 'Open Skin Care Dashboard' : 'Get Started Free'}
+            <Link to="/skin/assessment" className="btn btn-primary btn-lg">
+              Discover Your Skin Type
             </Link>
-            <Link to="/products" className="btn btn-secondary btn-lg">
-              Explore Products
+            <Link to={isLoggedIn ? '/skin/dashboard' : '/products'} className="btn btn-secondary btn-lg">
+              {isLoggedIn ? 'Open Skin Care Dashboard' : 'Explore Products'}
             </Link>
           </div>
         </header>
