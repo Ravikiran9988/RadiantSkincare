@@ -807,6 +807,181 @@ const platformSettings = pgTable('platform_settings', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
+// ===========================================================================
+// K. PROMPT 2 DOMAIN EXTENSIONS (GUEST SESSIONS, LEARNING HUB, TEMPLATES, FLAGS, MIGRATION AUDIT)
+// ===========================================================================
+
+const guestSessions = pgTable(
+  'guest_sessions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    username: varchar('username', { length: 40 }).notNull(),
+    tokenJti: varchar('token_jti', { length: 120 }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    metadata: jsonb('metadata').notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex('guest_sessions_jti_unique_idx').on(t.tokenJti),
+    index('guest_sessions_expires_idx').on(t.expiresAt),
+  ]
+);
+
+const routineTemplates = pgTable(
+  'routine_templates',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    templateCode: varchar('template_code', { length: 80 }).notNull(),
+    title: varchar('title', { length: 160 }).notNull(),
+    domain: varchar('domain', { length: 24 }).notNull().default('skincare'),
+    timeOfDay: varchar('time_of_day', { length: 24 }),
+    description: text('description'),
+    steps: jsonb('steps').notNull().default([]),
+    status: varchar('status', { length: 24 }).notNull().default('published'),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex('routine_templates_code_unique_idx').on(t.templateCode),
+    index('routine_templates_domain_idx').on(t.domain, t.status),
+  ]
+);
+
+const learningCourses = pgTable(
+  'learning_courses',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    courseCode: varchar('course_code', { length: 80 }).notNull(),
+    academy: varchar('academy', { length: 40 }).notNull(),
+    title: varchar('title', { length: 200 }).notNull(),
+    summary: text('summary'),
+    difficulty: varchar('difficulty', { length: 24 }).notNull().default('beginner'),
+    status: varchar('status', { length: 24 }).notNull().default('draft'),
+    sortOrder: integer('sort_order').notNull().default(0),
+    metadata: jsonb('metadata').notNull().default({}),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex('learning_courses_code_unique_idx').on(t.courseCode),
+    index('learning_courses_academy_status_idx').on(t.academy, t.status),
+  ]
+);
+
+const learningChapters = pgTable(
+  'learning_chapters',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    courseId: uuid('course_id')
+      .notNull()
+      .references(() => learningCourses.id, { onDelete: 'cascade' }),
+    title: varchar('title', { length: 200 }).notNull(),
+    summary: text('summary'),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('learning_chapters_course_idx').on(t.courseId, t.sortOrder)]
+);
+
+const learningLessons = pgTable(
+  'learning_lessons',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    chapterId: uuid('chapter_id')
+      .notNull()
+      .references(() => learningChapters.id, { onDelete: 'cascade' }),
+    lessonCode: varchar('lesson_code', { length: 80 }).notNull(),
+    title: varchar('title', { length: 200 }).notNull(),
+    contentType: varchar('content_type', { length: 32 }).notNull().default('article'),
+    body: text('body'),
+    mediaMeta: jsonb('media_meta').notNull().default({}),
+    estimatedMinutes: integer('estimated_minutes'),
+    sortOrder: integer('sort_order').notNull().default(0),
+    status: varchar('status', { length: 24 }).notNull().default('draft'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex('learning_lessons_code_unique_idx').on(t.lessonCode),
+    index('learning_lessons_chapter_idx').on(t.chapterId, t.sortOrder),
+  ]
+);
+
+const learningQuizzes = pgTable(
+  'learning_quizzes',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    lessonId: uuid('lesson_id').references(() => learningLessons.id, { onDelete: 'cascade' }),
+    courseId: uuid('course_id').references(() => learningCourses.id, { onDelete: 'cascade' }),
+    title: varchar('title', { length: 200 }).notNull(),
+    questions: jsonb('questions').notNull().default([]),
+    passingScorePct: integer('passing_score_pct').notNull().default(70),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('learning_quizzes_course_idx').on(t.courseId)]
+);
+
+const learningQuizAttempts = pgTable(
+  'learning_quiz_attempts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    quizId: uuid('quiz_id')
+      .notNull()
+      .references(() => learningQuizzes.id, { onDelete: 'cascade' }),
+    scorePct: integer('score_pct').notNull(),
+    passed: boolean('passed').notNull().default(false),
+    answers: jsonb('answers').notNull().default([]),
+    attemptedAt: timestamp('attempted_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index('learning_quiz_attempts_user_idx').on(t.userId, t.quizId)]
+);
+
+const userLessonProgress = pgTable(
+  'user_lesson_progress',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    lessonId: uuid('lesson_id')
+      .notNull()
+      .references(() => learningLessons.id, { onDelete: 'cascade' }),
+    completed: boolean('completed').notNull().default(false),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    lastViewedAt: timestamp('last_viewed_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('user_lesson_progress_unique_idx').on(t.userId, t.lessonId)]
+);
+
+const featureFlags = pgTable('feature_flags', {
+  key: varchar('key', { length: 80 }).primaryKey(),
+  enabled: boolean('enabled').notNull().default(false),
+  description: text('description'),
+  updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+const migrationAuditRecords = pgTable(
+  'migration_audit_records',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    runId: varchar('run_id', { length: 80 }).notNull(),
+    sourceSystem: varchar('source_system', { length: 40 }).notNull().default('mongodb'),
+    mode: varchar('mode', { length: 24 }).notNull().default('dry_run'),
+    status: varchar('status', { length: 24 }).notNull().default('completed'),
+    summary: jsonb('summary').notNull().default({}),
+    startedAt: timestamp('started_at', { withTimezone: true }).defaultNow().notNull(),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+  },
+  (t) => [index('migration_audit_run_idx').on(t.runId)]
+);
+
 module.exports = {
   users,
   otpVerifications,
@@ -848,4 +1023,14 @@ module.exports = {
   reminderPreferences,
   adminAuditLogs,
   platformSettings,
+  guestSessions,
+  routineTemplates,
+  learningCourses,
+  learningChapters,
+  learningLessons,
+  learningQuizzes,
+  learningQuizAttempts,
+  userLessonProgress,
+  featureFlags,
+  migrationAuditRecords,
 };

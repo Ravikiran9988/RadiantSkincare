@@ -6,6 +6,8 @@ import Login from "./pages/Login.jsx";
 import RegisterWithOTP from "./pages/RegisterWithOTP.jsx";
 import VerifyOTP from "./pages/VerifyOTP.jsx";
 import ForgotPassword from "./pages/ForgotPassword.jsx";
+import GuestEntry from "./pages/GuestEntry.jsx";
+import GuestDashboard from "./pages/GuestDashboard.jsx";
 import Onboarding from "./pages/Onboarding.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import SkincarePlan from "./pages/SkincarePlan.jsx";
@@ -14,6 +16,10 @@ import Products from "./pages/Products.jsx";
 import ProductIntelligence from "./pages/ProductIntelligence.jsx";
 import Haircare from "./pages/Haircare.jsx";
 import HaircarePlan from "./pages/HaircarePlan.jsx";
+import SkinOverview from "./pages/SkinOverview.jsx";
+import SkinDashboard from "./pages/SkinDashboard.jsx";
+import HairOverview from "./pages/HairOverview.jsx";
+import HairDashboard from "./pages/HairDashboard.jsx";
 import RoutineHub from "./pages/RoutineHub.jsx";
 import JournalHub from "./pages/JournalHub.jsx";
 import DiscoverHub from "./pages/DiscoverHub.jsx";
@@ -43,12 +49,32 @@ function App() {
           <Route path="/register" element={<RegisterWithOTP />} />
           <Route path="/verify-otp" element={<VerifyOTP />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/guest" element={<GuestEntry />} />
+          <Route path="/guest/dashboard" element={<GuestDashboard />} />
           <Route path="/about" element={<About />} />
           <Route path="/products" element={<Products />} />
           <Route path="/discover" element={<DiscoverHub />} />
           <Route path="/assistant" element={<BeautyAssistant />} />
           <Route path="/intelligence" element={<ProductIntelligence />} />
           <Route path="/haircare" element={<Haircare />} />
+          <Route path="/haircare/overview" element={<HairOverview />} />
+          <Route path="/skin" element={<SkinOverview />} />
+          <Route
+            path="/skin/dashboard"
+            element={
+              <PrivateRoute>
+                <SkinDashboard />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/haircare/dashboard"
+            element={
+              <PrivateRoute>
+                <HairDashboard />
+              </PrivateRoute>
+            }
+          />
           <Route
             path="/onboarding"
             element={
