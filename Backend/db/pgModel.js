@@ -247,11 +247,17 @@ function applySelect(doc, selectSpec) {
         .map(([k, v]) => (v ? k : `-${k}`));
   if (!tokens.length) return doc;
 
-  const isExclusion = tokens.every((t) => t.startsWith('-'));
-  if (isExclusion) {
+  const isAdditiveOrExclusion = tokens.every((t) => t.startsWith('-') || t.startsWith('+'));
+  if (isAdditiveOrExclusion) {
     const copy = clone(doc);
     for (const t of tokens) {
-      deleteByPath(copy, t.slice(1));
+      if (t.startsWith('-')) {
+        deleteByPath(copy, t.slice(1));
+      } else if (t.startsWith('+')) {
+        const path = t.slice(1);
+        const val = getByPath(doc, path);
+        if (val !== undefined) setByPath(copy, path, clone(val));
+      }
     }
     return copy;
   }
