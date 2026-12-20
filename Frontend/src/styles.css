@@ -1552,6 +1552,40 @@ button {
   border-radius: var(--radius-md);
 }
 
+/* ---------- App-wide Dark Theme Surface Fixes ---------- */
+[data-theme='dark'] body {
+  background-color: var(--color-canvas);
+  color: var(--color-body);
+}
+
+[data-theme='dark'] .navbar {
+  background: rgba(19, 17, 28, 0.94);
+  border-bottom-color: rgba(167, 139, 250, 0.16);
+  box-shadow: 0 8px 24px -18px rgba(0, 0, 0, 0.65);
+}
+
+[data-theme='dark'] .custom-footer {
+  background: #171423;
+  border-top: 1px solid rgba(167, 139, 250, 0.14);
+}
+
+[data-theme='dark'] .card,
+[data-theme='dark'] .rh-card,
+[data-theme='dark'] .pi-card,
+[data-theme='dark'] .quick-start-card {
+  background: #1c1829;
+  border-color: rgba(167, 139, 250, 0.18);
+  color: var(--color-body);
+}
+
+[data-theme='dark'] .rh-hero,
+[data-theme='dark'] .pi-hero,
+[data-theme='dark'] .page-hero,
+[data-theme='dark'] .hero {
+  background: linear-gradient(135deg, #1f1933 0%, #261b2e 100%);
+  border-bottom-color: rgba(167, 139, 250, 0.16);
+}
+
 /* ---------- Responsive navigation ---------- */
 @media (max-width: 1120px) {
   .menu-toggle {
