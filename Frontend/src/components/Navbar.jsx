@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { BrandSparkle, Icon } from './GlowIcon.jsx';
 import ThemeToggle from './ui/ThemeToggle.jsx';
 import { clearAuthSession, getCurrentUser, logout as logoutApi } from '../services/api.js';
+import { clearGuestTrial } from '../utils/guestTrialStore.js';
 import {
   getCachedNavUser,
   getDisplayName,
@@ -306,6 +307,7 @@ const Navbar = () => {
     const guestToken = localStorage.getItem('guestToken');
     localStorage.removeItem('guestToken');
     localStorage.removeItem('guestSession');
+    clearGuestTrial();
     setGuestName('');
     closeMenus();
     navigate('/', { replace: true });
@@ -578,14 +580,14 @@ const Navbar = () => {
             ) : guestName ? (
               <div className="nav-guest-actions">
                 <Link to="/register" className="btn btn-primary nav-auth-btn" onClick={closeMenus}>
-                  Upgrade Account
+                  Upgrade
                 </Link>
                 <button
                   type="button"
                   className="btn btn-secondary nav-auth-btn"
                   onClick={handleExitGuest}
                 >
-                  Exit Guest
+                  Exit
                 </button>
               </div>
             ) : (
