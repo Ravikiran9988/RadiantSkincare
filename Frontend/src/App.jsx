@@ -26,6 +26,8 @@ import HairDashboard from "./pages/HairDashboard.jsx";
 import RoutineHub from "./pages/RoutineHub.jsx";
 import JournalHub from "./pages/JournalHub.jsx";
 import DiscoverHub from "./pages/DiscoverHub.jsx";
+import LearningHub from "./pages/LearningHub.jsx";
+import LearningCourseDetail from "./pages/LearningCourseDetail.jsx";
 import AdminConsole from "./pages/AdminConsole.jsx";
 import SuperAdminConsole from "./pages/SuperAdminConsole.jsx";
 import BeautyAssistant from "./pages/BeautyAssistant.jsx";
@@ -60,6 +62,9 @@ function App() {
           <Route path="/ingredients" element={<ProductIntelligence defaultTab="analyzer" />} />
           <Route path="/ingredients/:ingredientId" element={<IngredientDetail />} />
           <Route path="/discover" element={<DiscoverHub />} />
+          <Route path="/learn" element={<LearningHub />} />
+          <Route path="/learning/courses" element={<LearningHub />} />
+          <Route path="/learning/courses/:courseCode" element={<LearningCourseDetail />} />
           <Route path="/assistant" element={<BeautyAssistant />} />
           <Route path="/intelligence" element={<ProductIntelligence />} />
           <Route path="/haircare" element={<Haircare />} />

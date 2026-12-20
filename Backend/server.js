@@ -29,6 +29,7 @@ const adminCmsRoutes = require('./routes/adminCms');
 const assistantRoutes = require('./routes/assistant');
 const guestRoutes = require('./routes/guest');
 const routineTemplatesRoutes = require('./routes/routineTemplates');
+const learningRoutes = require('./routes/learning');
 
 function buildAllowedOrigins() {
   return parseOrigins(process.env.FRONTEND_URL);
@@ -143,6 +144,7 @@ function createApp() {
   app.use('/api/assistant', assistantRoutes);
   app.use('/api/guest', guestRoutes);
 app.use('/api/routine-templates', routineTemplatesRoutes);
+app.use('/api/learning', learningRoutes);
 
   // 404 Handler
   app.use((_req, res) => {

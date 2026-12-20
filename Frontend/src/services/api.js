@@ -221,6 +221,17 @@ export const undoRoutineStepLog = (params) => api.delete('/routine-hub/logs', { 
 export const getRoutineHistory = () => api.get('/routine-hub/history');
 export const getRoutineTemplates = (domain) =>
   api.get('/routine-templates', { params: domain ? { domain } : undefined });
+
+// Learning Hub API helpers (Prompt 8)
+export const getLearningCourses = (academy) =>
+  api.get('/learning/courses', { params: academy ? { academy } : undefined });
+export const getLearningCourseDetail = (courseCode) =>
+  api.get(`/learning/courses/${encodeURIComponent(courseCode)}`);
+export const getLearningProgress = () => api.get('/learning/progress');
+export const completeLearningLesson = (lessonId) =>
+  api.post(`/learning/lessons/${encodeURIComponent(lessonId)}/complete`);
+export const submitLearningQuiz = (quizId, answers) =>
+  api.post(`/learning/quizzes/${encodeURIComponent(quizId)}/attempt`, { answers });
 export const listShelfProducts = (status) =>
   api.get('/routine-hub/shelf', { params: status ? { status } : undefined });
 export const getShelfExpiryOverview = () => api.get('/routine-hub/shelf/expiry-overview');
