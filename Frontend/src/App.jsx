@@ -1,5 +1,5 @@
 import React from "react";
-import { BrowserRouter as Router, Navigate, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar.jsx";
 import HeroSection from "./components/Herosection.jsx";
 import Login from "./pages/Login.jsx";
@@ -38,6 +38,7 @@ import PrivateRoute from "./Routes/PrivateRoute.jsx";
 import Footer from "./components/Footer.jsx";
 import ScrollManager from "./components/ScrollManager.jsx";
 import RouteErrorBoundary from "./components/RouteErrorBoundary.jsx";
+import NotFound from "./pages/NotFound.jsx";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
@@ -199,8 +200,8 @@ function App() {
             }
           />
 
-          {/* Unknown or removed routes return to the homepage */}
-          <Route path="*" element={<Navigate to="/" replace />} />
+          {/* Genuinely unknown URLs render a friendly 404 page */}
+          <Route path="*" element={<NotFound />} />
         </Routes>
         </RouteErrorBoundary>
       </main>
