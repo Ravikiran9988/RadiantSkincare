@@ -7,7 +7,7 @@ import '../styles.css';
 
 const FOCUS_OPTIONS = [
   { id: 'skincare', label: 'Skincare' },
-  { id: 'haircare', label: 'Haircare (coming soon)' },
+  { id: 'haircare', label: 'Haircare' },
   { id: 'ingredients', label: 'Ingredient clarity' },
   { id: 'routines', label: 'Daily routines' },
 ];

@@ -13,6 +13,8 @@ import {
 import { Line } from 'react-chartjs-2';
 import Modal from '../components/Modal.jsx';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import HelpTooltip from '../components/ui/HelpTooltip.jsx';
+import '../components/ui/BeginnerUI.css';
 import {
   addAnalysisHistory,
   addChecklistItem,
@@ -473,6 +475,78 @@ function Dashboard() {
             </Link>
           </div>
         </header>
+
+        {/* Beginner Quick-Start & Explore Hub */}
+        <section className="card" style={{ marginBottom: '1.5rem' }} aria-labelledby="quick-start-title">
+          <div className="card-header" style={{ marginBottom: '0.25rem' }}>
+            <div>
+              <h2 id="quick-start-title" className="card-title">
+                Quick Start &amp; Explore
+              </h2>
+              <p className="card-subtitle">
+                New here? Pick any starting point below — you can go at your own pace.
+              </p>
+            </div>
+          </div>
+
+          <div className="quick-start-grid">
+            <Link to="/ai-consultation" className="quick-start-card">
+              <strong>
+                <Icon name="scan" size={16} /> Skin Analysis
+              </strong>
+              <span>Upload a photo with consent for educational skin observations.</span>
+            </Link>
+            <Link to="/skincare-plan" className="quick-start-card">
+              <strong>
+                <Icon name="clipboard" size={16} /> My Skincare Plan
+              </strong>
+              <span>Simple morning &amp; evening suggestions tailored to your profile.</span>
+            </Link>
+            <Link to="/haircare" className="quick-start-card">
+              <strong>
+                <Icon name="leaf" size={16} /> Haircare &amp; Wash Days
+              </strong>
+              <span>Build your hair profile and plan flexible weekly care.</span>
+            </Link>
+            <Link to="/intelligence" className="quick-start-card">
+              <strong>
+                <Icon name="shield" size={16} /> Ingredients Guide
+              </strong>
+              <span>Understand labels, compare formulas, and check compatibility.</span>
+            </Link>
+            <Link to="/routines" className="quick-start-card">
+              <strong>
+                <Icon name="history" size={16} /> My Routine &amp; Shelf
+              </strong>
+              <span>Track daily steps, open dates, expiry, and patch tests.</span>
+            </Link>
+            <Link to="/assistant" className="quick-start-card">
+              <strong>
+                <Icon name="sparkle" size={16} /> AI Beauty Assistant
+              </strong>
+              <span>Ask beginner skincare &amp; haircare questions anytime.</span>
+            </Link>
+          </div>
+
+          <div className="glossary-strip" aria-label="Common beauty terms explained">
+            <strong>Quick terms:</strong>
+            <span className="glossary-item">
+              Skin barrier <HelpTooltip termKey="skin-barrier" />
+            </span>
+            <span className="glossary-item">
+              Sebum <HelpTooltip termKey="sebum" />
+            </span>
+            <span className="glossary-item">
+              Hair porosity <HelpTooltip termKey="hair-porosity" />
+            </span>
+            <span className="glossary-item">
+              INCI <HelpTooltip termKey="inci" />
+            </span>
+            <span className="glossary-item">
+              PAO <HelpTooltip termKey="pao" />
+            </span>
+          </div>
+        </section>
 
         <section
           className="card"

@@ -18,8 +18,8 @@ const Footer = () => {
               Radiant<span className="logo-accent">Skincare</span>
             </Link>
             <p className="footer-text">
-              Stay beautiful with smart skincare powered by AI. Personalized insights, gentle
-              product picks and routines that fit your day.
+              Your personal skincare, haircare, and beauty companion. Educational guidance, ingredient
+              clarity, flexible routines, and non-diagnostic AI support.
             </p>
           </div>
 
@@ -27,28 +27,40 @@ const Footer = () => {
             <h2 className="footer-title">Explore</h2>
             <ul className="footer-links">
               <li>
-                <Link to="/">Home</Link>
+                <Link to="/ai-consultation">Skin Analysis</Link>
               </li>
               <li>
-                <Link to="/ai-consultation">AI Consultation</Link>
+                <Link to="/products">Explore Products</Link>
               </li>
               <li>
-                <Link to="/products">Products</Link>
+                <Link to="/haircare">Haircare</Link>
               </li>
               <li>
-                <Link to="/about">About</Link>
+                <Link to="/intelligence">Ingredients Guide</Link>
+              </li>
+              <li>
+                <Link to="/discover">Learn</Link>
               </li>
             </ul>
           </div>
 
           <div>
-            <h2 className="footer-title">Support</h2>
+            <h2 className="footer-title">Your Companion</h2>
             <ul className="footer-links">
               <li>
-                <Link to="/dashboard">Your Dashboard</Link>
+                <Link to="/dashboard">Dashboard</Link>
               </li>
               <li>
-                <Link to="/profile">Profile &amp; Settings</Link>
+                <Link to="/routines">My Routine &amp; Shelf</Link>
+              </li>
+              <li>
+                <Link to="/journal">Beauty Journal</Link>
+              </li>
+              <li>
+                <Link to="/assistant">AI Beauty Assistant</Link>
+              </li>
+              <li>
+                <Link to="/profile">My Profile &amp; Privacy</Link>
               </li>
             </ul>
             <div className="footer-socials">
@@ -81,8 +93,8 @@ const Footer = () => {
         </div>
 
         <div className="footer-bottom">
-          <span>&copy; {year} Radiant Skincare. All rights reserved.</span>
-          <span>AI-powered skincare, made with care.</span>
+          <span>&copy; {year} RadiantSkincare. All rights reserved.</span>
+          <span>Educational skincare &amp; haircare guidance — not medical advice.</span>
         </div>
       </div>
     </footer>

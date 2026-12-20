@@ -1,0 +1,167 @@
+/* Reusable beginner-friendly UI helpers using V1 design tokens */
+
+.help-tooltip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-left: 0.35rem;
+}
+
+.help-tooltip-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: 0.72rem;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+}
+
+.help-tooltip-trigger:hover,
+.help-tooltip-trigger:focus-visible {
+  background: var(--color-lavender);
+  border-color: var(--color-primary);
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.help-tooltip-popover {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(260px, 80vw);
+  background: var(--color-surface);
+  color: var(--color-body);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  padding: 0.75rem 0.85rem;
+  font-size: var(--font-size-xs);
+  line-height: 1.45;
+  font-weight: var(--font-weight-regular);
+  text-align: left;
+  z-index: var(--z-dropdown);
+}
+
+.help-tooltip-popover strong {
+  display: block;
+  color: var(--color-heading);
+  margin-bottom: 0.25rem;
+  font-size: 0.8rem;
+}
+
+.ui-empty-state {
+  text-align: center;
+  padding: 2rem 1.25rem;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+}
+
+.ui-empty-state-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  margin-bottom: 0.75rem;
+}
+
+.ui-empty-state h3 {
+  margin: 0 0 0.35rem;
+  color: var(--color-heading);
+  font-size: var(--font-size-md);
+}
+
+.ui-empty-state p {
+  margin: 0 auto 1rem;
+  max-width: 440px;
+  color: var(--color-body);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-base);
+}
+
+.quick-start-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.9rem;
+  margin-top: 1rem;
+}
+
+.quick-start-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  text-decoration: none;
+  color: inherit;
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.quick-start-card:hover,
+.quick-start-card:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+  outline: none;
+}
+
+.quick-start-card strong {
+  color: var(--color-heading);
+  font-size: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.quick-start-card span {
+  color: var(--color-muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.glossary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-soft);
+  font-size: 0.82rem;
+  color: var(--color-body);
+}
+
+.glossary-item {
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .quick-start-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .help-tooltip-popover {
+    left: auto;
+    right: 0;
+    transform: none;
+  }
+}
