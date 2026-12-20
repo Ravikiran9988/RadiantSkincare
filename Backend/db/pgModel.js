@@ -14,9 +14,24 @@ function generateId() {
   return crypto.randomUUID();
 }
 
-function clone(value) {
-  if (value === undefined) return undefined;
-  return JSON.parse(JSON.stringify(value, (_k, v) => (v instanceof Date ? v.toISOString() : v)));
+function clone(value, seen = new WeakSet()) {
+  if (value === null || value === undefined || typeof value !== 'object') {
+    return value;
+  }
+  if (value instanceof Date) return value.toISOString();
+  if (value instanceof RegExp) return new RegExp(value.source, value.flags);
+  if (seen.has(value)) return undefined;
+  seen.add(value);
+  if (Array.isArray(value)) {
+    return value.map((item) => clone(item, seen));
+  }
+  const out = {};
+  for (const key of Object.keys(value)) {
+    const val = value[key];
+    if (typeof val === 'function') continue;
+    out[key] = clone(val, seen);
+  }
+  return out;
 }
 
 function getByPath(obj, path) {
@@ -349,6 +364,9 @@ function wrapDoc(Model, raw, { lean = false } = {}) {
   Object.defineProperty(doc, 'save', {
     enumerable: false,
     async value() {
+      if (Model.prototype && typeof Model.prototype.save === 'function' && Model.prototype.save !== Object.prototype.save) {
+        return Model.prototype.save.call(doc);
+      }
       const pool = getPostgresPool();
       doc.updatedAt = new Date().toISOString();
       const userId = doc.userId ? String(doc.userId) : null;

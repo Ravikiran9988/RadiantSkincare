@@ -195,11 +195,6 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
 
   t.after(() => {
-    if (origReadyDesc) {
-      Object.defineProperty(mongoose.connection, 'readyState', origReadyDesc);
-    } else {
-
-    }
     Object.assign(User, origUserMethods);
     Object.assign(Otp, origOtpMethods);
     server.close();

@@ -9,6 +9,7 @@ process.env.NODE_ENV = 'test';
 
 const { getEnv } = require('../config/env');
 const User = require('../models/User1');
+const { closePostgresPool } = require('../db/pool');
 const { createApp } = require('../server');
 
 function startTestServer() {
@@ -48,12 +49,9 @@ test('Backend API Security, RBAC, AI, Weather & Health Suite', async (t) => {
   
   User.findById = (id) => makeQuery(String(id) === fakeUserId ? userDoc : null);
 
-  t.after(() => {
-    if (originalReadyStateDesc) {
-      Object.defineProperty(mongoose.connection, 'readyState', originalReadyStateDesc);
-    } else {
-    }
+  t.after(async () => {
     User.findById = originalFindById;
+    await closePostgresPool().catch(() => {});
     server.close();
   });
 
