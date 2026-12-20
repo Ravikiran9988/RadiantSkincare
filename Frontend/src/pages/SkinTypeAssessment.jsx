@@ -2,9 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
-import GuestTrialBanner from '../components/ui/GuestTrialBanner.jsx';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
-import { loadGuestTrial, saveGuestTrial } from '../utils/guestTrialStore.js';
 import './RoutineHub.css';
 
 function computeManualSkinResult(answers) {
@@ -90,20 +88,10 @@ function SkinTypeAssessment() {
 
   const handleConfirmSave = () => {
     const confirmedType = overrideType || result?.skinType || 'Uncertain / Mixed';
-    const current = loadGuestTrial();
-    saveGuestTrial({
-      ...current,
-      skinProfile: {
-        ...current.skinProfile,
-        skinType: confirmedType,
-        sensitivityTendency: result?.sensitivityTendency || '',
-        method: 'manual_questionnaire',
-      },
-    });
     toast.success(
       isAuthenticated
         ? `Confirmed "${confirmedType}". You can refine saved preferences in Skincare Plan.`
-        : `Saved "${confirmedType}" for this temporary guest session.`
+        : `Suggested "${confirmedType}". Sign up to save your skin profile permanently.`
     );
   };
 
@@ -118,7 +106,7 @@ function SkinTypeAssessment() {
           ]}
         />
 
-        {!isAuthenticated && <GuestTrialBanner featureLabel="Skin Type Detection" />}
+
 
         <header className="rh-card">
           <div className="rh-eyebrow" style={{ marginBottom: '0.5rem' }}>
@@ -277,8 +265,8 @@ function SkinTypeAssessment() {
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => setMode('manual')}>
                 Edit Answers
               </button>
-              <Link to={isAuthenticated ? '/skincare-plan' : '/guest/trial/routines'} className="btn btn-secondary btn-sm">
-                Explore Routines
+              <Link to={isAuthenticated ? '/skincare-plan' : '/register'} className="btn btn-secondary btn-sm">
+                {isAuthenticated ? 'Explore Routines' : 'Sign Up to Save'}
               </Link>
               <Link to="/products" className="btn btn-secondary btn-sm">
                 Browse Products

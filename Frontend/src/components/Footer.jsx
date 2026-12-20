@@ -12,12 +12,6 @@ function detectFooterVariant(pathname) {
     const cached = getCachedNavUser(localStorage);
     if (cached) return 'user';
   }
-  try {
-    if (localStorage.getItem('guestToken')) return 'guest';
-  } catch {
-    // Ignore storage access errors
-  }
-  if (pathname.startsWith('/guest')) return 'guest';
   return 'public';
 }
 
@@ -94,45 +88,6 @@ const Footer = () => {
     );
   }
 
-  if (variant === 'guest') {
-    return (
-      <footer className="custom-footer" data-footer-variant="guest">
-        <div className="footer-inner" style={{ paddingBlock: '1.75rem' }}>
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: '1rem',
-              marginBottom: '1rem',
-            }}
-          >
-            <Link to="/guest/dashboard" className="logo" aria-label="Radiant Skincare — Guest Dashboard">
-              <span className="logo-mark" aria-hidden="true">
-                <BrandSparkle size={18} />
-              </span>
-              Radiant<span className="logo-accent">Skincare</span>
-            </Link>
-            <nav aria-label="Guest footer links" style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
-              <Link to="/skin">Skin Care</Link>
-              <Link to="/haircare/overview">Hair Care</Link>
-              <Link to="/products">Products</Link>
-              <Link to="/ingredients">Ingredients</Link>
-              <Link to="/learn">Learning Hub</Link>
-              <Link to="/about">Privacy &amp; Safety</Link>
-              <Link to="/register">Upgrade Account</Link>
-            </nav>
-          </div>
-          <div className="footer-bottom">
-            <span>&copy; {year} RadiantSkincare. Temporary guest session.</span>
-            <span>Educational guidance only — not medical advice.</span>
-          </div>
-        </div>
-      </footer>
-    );
-  }
-
   return (
     <footer className="custom-footer" data-footer-variant="public">
       <div className="footer-inner">
@@ -166,9 +121,8 @@ const Footer = () => {
           <div>
             <h2 className="footer-title">Account &amp; Info</h2>
             <ul className="footer-links">
-              <li><Link to="/get-started">Get Started</Link></li>
               <li><Link to="/login">Sign In</Link></li>
-              <li><Link to="/guest">Explore as Guest</Link></li>
+              <li><Link to="/register">Sign Up</Link></li>
               <li><Link to="/discover">Discover Guides</Link></li>
               <li><Link to="/about">About &amp; Safety</Link></li>
             </ul>

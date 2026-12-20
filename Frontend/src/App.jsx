@@ -6,10 +6,6 @@ import Login from "./pages/Login.jsx";
 import RegisterWithOTP from "./pages/RegisterWithOTP.jsx";
 import VerifyOTP from "./pages/VerifyOTP.jsx";
 import ForgotPassword from "./pages/ForgotPassword.jsx";
-import GuestEntry from "./pages/GuestEntry.jsx";
-import GuestDashboard from "./pages/GuestDashboard.jsx";
-import GuestTrialWorkspace from "./pages/GuestTrialWorkspace.jsx";
-import GetStarted from "./pages/GetStarted.jsx";
 import Onboarding from "./pages/Onboarding.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import SkincarePlan from "./pages/SkincarePlan.jsx";
@@ -63,14 +59,6 @@ function App() {
           <Route path="/register" element={<RegisterWithOTP />} />
           <Route path="/verify-otp" element={<VerifyOTP />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/guest" element={<GuestEntry />} />
-          <Route path="/guest/dashboard" element={<GuestDashboard />} />
-          <Route path="/guest/trial/skin" element={<GuestTrialWorkspace section="skin" />} />
-          <Route path="/guest/trial/hair" element={<GuestTrialWorkspace section="hair" />} />
-          <Route path="/guest/trial/routines" element={<GuestTrialWorkspace section="routines" />} />
-          <Route path="/guest/trial/shelf" element={<GuestTrialWorkspace section="shelf" />} />
-          <Route path="/guest/trial/journal" element={<GuestTrialWorkspace section="journal" />} />
-          <Route path="/get-started" element={<GetStarted />} />
           <Route path="/about" element={<About />} />
           <Route path="/products" element={<Products />} />
           <Route path="/products/:productId" element={<ProductDetail />} />

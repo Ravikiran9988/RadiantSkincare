@@ -3,7 +3,6 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { BrandSparkle, Icon } from './GlowIcon.jsx';
 import ThemeToggle from './ui/ThemeToggle.jsx';
 import { clearAuthSession, getCurrentUser, logout as logoutApi } from '../services/api.js';
-import { clearGuestTrial } from '../utils/guestTrialStore.js';
 import {
   getCachedNavUser,
   getDisplayName,
@@ -20,15 +19,6 @@ const Navbar = () => {
   const [signingOut, setSigningOut] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState('');
   const [user, setUser] = useState(() => getCachedNavUser(localStorage));
-  const [guestName, setGuestName] = useState(() => {
-    try {
-      const hasGuest = Boolean(localStorage.getItem('guestToken'));
-      const raw = hasGuest ? localStorage.getItem('guestSession') : null;
-      return raw ? JSON.parse(raw)?.username || 'Guest' : '';
-    } catch {
-      return '';
-    }
-  });
 
   const headerRef = useRef(null);
   const menuToggleRef = useRef(null);
@@ -72,20 +62,12 @@ const Navbar = () => {
       const hadStaleSession =
         Boolean(token) || localStorage.getItem('isLoggedIn') === 'true';
       setUser(null);
-      try {
-        const hasGuest = Boolean(localStorage.getItem('guestToken'));
-        const raw = hasGuest ? localStorage.getItem('guestSession') : null;
-        setGuestName(raw ? JSON.parse(raw)?.username || 'Guest' : '');
-      } catch {
-        setGuestName('');
-      }
       if (hadStaleSession) {
         clearAuthSession({ expired: Boolean(token && isTokenExpired(token)) });
       }
       return;
     }
 
-    setGuestName('');
     setUser((previous) => {
       const cached = getCachedNavUser(localStorage);
       if (!cached) return null;
@@ -303,33 +285,11 @@ const Navbar = () => {
   const menuLinkClass = ({ isActive }) =>
     `nav-menu-link${isActive ? ' active' : ''}`;
 
-  const handleExitGuest = async () => {
-    const guestToken = localStorage.getItem('guestToken');
-    localStorage.removeItem('guestToken');
-    localStorage.removeItem('guestSession');
-    clearGuestTrial();
-    setGuestName('');
-    closeMenus();
-    navigate('/', { replace: true });
-    if (guestToken) {
-      try {
-        await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}/api/guest/logout`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${guestToken}` },
-        });
-      } catch {
-        // Local guest state is already cleared.
-      }
-    }
-  };
-
   const logoHomePath = user
     ? user.role === 'admin' || user.role === 'super_admin'
       ? '/admin'
       : '/dashboard'
-    : guestName
-      ? '/guest/dashboard'
-      : '/';
+    : '/';
 
   const displayName = getDisplayName(user);
   const initials = getInitials(displayName);
@@ -379,27 +339,6 @@ const Navbar = () => {
                   My Routine
                 </NavLink>
                 <NavLink to="/discover" className={navLinkClass} onClick={closeMenus}>
-                  Learn
-                </NavLink>
-              </>
-            ) : guestName ? (
-              <>
-                <NavLink to="/guest/dashboard" className={navLinkClass} onClick={closeMenus}>
-                  Guest Hub
-                </NavLink>
-                <NavLink to="/skin" className={navLinkClass} onClick={closeMenus}>
-                  Skin Care
-                </NavLink>
-                <NavLink to="/haircare/overview" className={navLinkClass} onClick={closeMenus}>
-                  Hair Care
-                </NavLink>
-                <NavLink to="/products" className={navLinkClass} onClick={closeMenus}>
-                  Products
-                </NavLink>
-                <NavLink to="/ingredients" className={navLinkClass} onClick={closeMenus}>
-                  Ingredients
-                </NavLink>
-                <NavLink to="/learn" className={navLinkClass} onClick={closeMenus}>
                   Learn
                 </NavLink>
               </>
@@ -577,23 +516,13 @@ const Navbar = () => {
                   )}
                 </div>
               </>
-            ) : guestName ? (
-              <div className="nav-guest-actions">
-                <Link to="/register" className="btn btn-primary nav-auth-btn" onClick={closeMenus}>
-                  Upgrade
-                </Link>
-                <button
-                  type="button"
-                  className="btn btn-secondary nav-auth-btn"
-                  onClick={handleExitGuest}
-                >
-                  Exit
-                </button>
-              </div>
             ) : (
               <div className="nav-guest-actions">
-                <Link to="/get-started" className="btn btn-primary nav-auth-btn" onClick={closeMenus}>
-                  Get Started
+                <Link to="/login" className="btn btn-secondary nav-auth-btn" onClick={closeMenus}>
+                  Sign In
+                </Link>
+                <Link to="/register" className="btn btn-primary nav-auth-btn" onClick={closeMenus}>
+                  Sign Up
                 </Link>
               </div>
             )}
