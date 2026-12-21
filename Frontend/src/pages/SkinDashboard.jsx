@@ -81,7 +81,7 @@ function SkinDashboard() {
           ]}
         />
 
-        {/* Workspace Header */}
+        {/* 1. Welcome Hero */}
         <header
           className="card"
           style={{
@@ -108,11 +108,11 @@ function SkinDashboard() {
             </p>
           </div>
           <div className="dashboard-header-actions">
-            <Link to="/skin/assessment" className="btn btn-primary btn-sm">
-              Discover Skin Type
+            <Link to="/skincare-plan" className="btn btn-secondary btn-sm">
+              My Skincare Plan
             </Link>
-            <Link to="/ai-consultation" className="btn btn-secondary btn-sm">
-              AI Skin Screening
+            <Link to="/routines" className="btn btn-secondary btn-sm">
+              Routine Studio
             </Link>
           </div>
         </header>
@@ -123,27 +123,78 @@ function SkinDashboard() {
           </div>
         )}
 
-        {/* Real At-a-Glance Summary */}
+        {/* 2. Discover Your Skin Type — Immediately Below Welcome Hero */}
+        <section className="card" aria-labelledby="skin-detection-title">
+          <div style={{ marginBottom: '1rem' }}>
+            <h2 id="skin-detection-title" className="card-title" style={{ marginBottom: '0.25rem' }}>
+              Discover Your Skin Type
+            </h2>
+            <p className="card-subtitle" style={{ margin: 0 }}>
+              Choose how you&apos;d like to understand your skin. Sensitivity is tracked separately from skin type.
+            </p>
+          </div>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))',
+              gap: '1rem',
+            }}
+          >
+            <article className="quick-start-card" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                <strong style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <Icon name="scan" size={16} /> AI Skin Assessment
+                </strong>
+                <span className="rh-badge">Image-based</span>
+              </div>
+              <span style={{ flexGrow: 1 }}>
+                Upload a clear facial photograph with explicit consent to assess supported visible characteristics
+                (shine, texture, redness, pores, tone). Non-diagnostic educational screening.
+              </span>
+              <Link to="/skin/assessment/ai" className="btn btn-primary btn-sm" style={{ width: 'fit-content' }}>
+                Start AI Assessment →
+              </Link>
+            </article>
+
+            <article className="quick-start-card" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                <strong style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <Icon name="clipboard" size={16} /> Manual Skin Assessment
+                </strong>
+                <span className="rh-badge">No photo required</span>
+              </div>
+              <span style={{ flexGrow: 1 }}>
+                Follow the guided Wash-and-Wait test, facial-area observations, optional Blotting Paper check,
+                questionnaire, and separate sensitivity assessment.
+              </span>
+              <Link to="/skin/assessment/manual" className="btn btn-secondary btn-sm" style={{ width: 'fit-content' }}>
+                Start Manual Assessment →
+              </Link>
+            </article>
+          </div>
+        </section>
+
+        {/* 3. My Skin Profile & Status */}
         <section
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
             gap: '1rem',
           }}
-          aria-label="Skin care status"
+          aria-label="My Skin Profile and care status"
         >
           <div className="card" style={{ display: 'grid', gap: '0.4rem' }}>
-            <strong style={{ color: 'var(--color-heading)' }}>Latest Skin Screening</strong>
+            <strong style={{ color: 'var(--color-heading)' }}>My Skin Profile</strong>
             <span style={{ color: 'var(--color-body)', fontSize: '0.9rem' }}>
               {loading
                 ? 'Loading…'
                 : latest
-                  ? `${latest.result || 'Screening'}${latest.skinType ? ` · ${latest.skinType}` : ''}`
+                  ? `${latest.result || 'Confirmed'}${latest.skinType ? ` · ${latest.skinType}` : ''}`
                   : 'Not assessed yet.'}
             </span>
-            <span style={{ color: 'var(--color-muted)', fontSize: '0.82rem' }}>
-              {latest?.date ? new Date(latest.date).toLocaleDateString() : 'Run AI or manual assessment'}
-            </span>
+            <Link to="/skin/assessment/manual" style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+              Update Assessment →
+            </Link>
           </div>
 
           <div className="card" style={{ display: 'grid', gap: '0.4rem' }}>
@@ -161,7 +212,7 @@ function SkinDashboard() {
           </div>
 
           <div className="card" style={{ display: 'grid', gap: '0.4rem' }}>
-            <strong style={{ color: 'var(--color-heading)' }}>Today&apos;s Routine</strong>
+            <strong style={{ color: 'var(--color-heading)' }}>Today&apos;s Skincare</strong>
             <span style={{ color: 'var(--color-body)', fontSize: '0.9rem' }}>
               {loading
                 ? 'Loading…'
@@ -175,7 +226,7 @@ function SkinDashboard() {
           </div>
 
           <div className="card" style={{ display: 'grid', gap: '0.4rem' }}>
-            <strong style={{ color: 'var(--color-heading)' }}>Saved Skincare Plan</strong>
+            <strong style={{ color: 'var(--color-heading)' }}>AM/PM Skincare Plan</strong>
             <span style={{ color: 'var(--color-body)', fontSize: '0.9rem' }}>
               {loading ? 'Loading…' : plan ? 'Saved plan ready to review.' : 'No saved plan yet.'}
             </span>
@@ -185,55 +236,14 @@ function SkinDashboard() {
           </div>
         </section>
 
-        {/* Prominent Skin Type Detection Centre */}
-        <section className="card" aria-labelledby="skin-detection-title">
-          <div style={{ marginBottom: '1rem' }}>
-            <h2 id="skin-detection-title" className="card-title" style={{ marginBottom: '0.25rem' }}>
-              Discover Your Skin Type
-            </h2>
-            <p className="card-subtitle" style={{ margin: 0 }}>
-              Choose how you&apos;d like to understand your skin. Sensitivity is tracked separately from skin type.
-            </p>
-          </div>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))',
-              gap: '1rem',
-            }}
-          >
-            <article className="quick-start-card" style={{ display: 'grid', gap: '0.6rem' }}>
-              <strong><Icon name="scan" size={16} /> AI-Assisted Assessment</strong>
-              <span>
-                Upload a clear facial photo with consent to review visible characteristics (shine, texture, redness,
-                pores, tone). Non-diagnostic educational screening.
-              </span>
-              <Link to="/ai-consultation" className="btn btn-primary btn-sm" style={{ width: 'fit-content' }}>
-                Start AI Assessment
-              </Link>
-            </article>
-
-            <article className="quick-start-card" style={{ display: 'grid', gap: '0.6rem' }}>
-              <strong><Icon name="clipboard" size={16} /> Manual Skin Assessment</strong>
-              <span>
-                Follow a gentle post-cleansing observation guide and answer 6 plain-language questions to discover a
-                suggested skin type.
-              </span>
-              <Link to="/skin/assessment/manual" className="btn btn-secondary btn-sm" style={{ width: 'fit-content' }}>
-                Start Manual Test
-              </Link>
-            </article>
-          </div>
-        </section>
-
-        {/* Balanced 4x2 Skin Care Tools */}
+        {/* 4. Your Skin Care Tools (3x2) */}
         <section className="card" aria-labelledby="skin-tools-grid-title">
           <div style={{ marginBottom: '1rem' }}>
             <h2 id="skin-tools-grid-title" className="card-title" style={{ marginBottom: '0.25rem' }}>
               Your Skin Care Tools
             </h2>
             <p className="card-subtitle" style={{ margin: 0 }}>
-              Every skincare tool opens its dedicated workspace.
+              Explore plans, routines, products, ingredients, journal, and progress.
             </p>
           </div>
           <div
@@ -259,15 +269,15 @@ function SkinDashboard() {
           </div>
         </section>
 
-        {/* Assessment History */}
+        {/* 5. Screening History */}
         <section className="card" aria-labelledby="skin-history-title">
           <h2 id="skin-history-title" className="card-title" style={{ marginBottom: '0.5rem' }}>
             Your Screening History
           </h2>
           {history.length === 0 ? (
             <p className="card-subtitle" style={{ margin: 0 }}>
-              No past screenings yet. Start with <Link to="/skin/assessment">Manual Skin Assessment</Link> or{' '}
-              <Link to="/ai-consultation">AI Skin Screening</Link>.
+              No past assessments yet. Choose either <strong>AI Skin Assessment</strong> or{' '}
+              <strong>Manual Skin Assessment</strong> above to get started.
             </p>
           ) : (
             <ul style={{ margin: 0, paddingLeft: '1.15rem', lineHeight: 1.8 }}>

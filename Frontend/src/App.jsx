@@ -111,6 +111,14 @@ function App() {
               </PrivateRoute>
             }
           />
+          <Route
+            path="/skin/assessment/ai"
+            element={
+              <PrivateRoute>
+                <AIConsultation />
+              </PrivateRoute>
+            }
+          />
 
           {/* User Protected Routes */}
           <Route

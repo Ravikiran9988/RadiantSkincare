@@ -175,7 +175,7 @@ function Dashboard() {
               <Link to="/skin/dashboard" className="btn btn-primary btn-sm">
                 Open Skin Care →
               </Link>
-              <Link to="/ai-consultation" className="btn btn-secondary btn-sm">
+              <Link to="/skin/assessment/ai" className="btn btn-secondary btn-sm">
                 AI Detection
               </Link>
               <Link to="/skin/assessment/manual" className="btn btn-secondary btn-sm">
