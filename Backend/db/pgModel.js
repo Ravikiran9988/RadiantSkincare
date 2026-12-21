@@ -384,7 +384,7 @@ function wrapDoc(Model, raw, { lean = false } = {}) {
         `INSERT INTO app_records (model_name, record_id, user_id, data, expires_at, created_at, updated_at)
          VALUES ($1, $2, $3, $4::jsonb, $5, COALESCE($6::timestamptz, now()), now())
          ON CONFLICT (model_name, record_id)
-         DO UPDATE SET user_id = EXCLUDED.user_id, data = EXCLUDED.data, expires_at = EXCLUDED.expires_at, updated_at = now()`,
+         DO UPDATE SET user_id = EXCLUDED.user_id, data = app_records.data || EXCLUDED.data, expires_at = EXCLUDED.expires_at, updated_at = now()`,
         [Model.modelName, String(doc._id), userId, JSON.stringify(payload), expiresAt, doc.createdAt || null]
       );
       return doc;
