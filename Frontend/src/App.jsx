@@ -31,6 +31,7 @@ import SuperAdminConsole from "./pages/SuperAdminConsole.jsx";
 import BeautyAssistant from "./pages/BeautyAssistant.jsx";
 import AIConsultation from "./components/AIConsultation.jsx";
 import Profile from "./pages/Profile.jsx";
+import Notifications from "./pages/Notifications.jsx";
 import PrivateRoute from "./Routes/PrivateRoute.jsx";
 import Footer from "./components/Footer.jsx";
 import ScrollManager from "./components/ScrollManager.jsx";
@@ -193,6 +194,14 @@ function App() {
             element={
               <PrivateRoute>
                 <Profile />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/notifications"
+            element={
+              <PrivateRoute>
+                <Notifications />
               </PrivateRoute>
             }
           />
