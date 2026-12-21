@@ -6,21 +6,11 @@ import {
   getHaircarePlan,
   getHairProfile,
   getRoutineToday,
+  listJournalEntries,
   listPersonalGoals,
 } from '../services/api.js';
 import '../components/ui/BeginnerUI.css';
 import './Dashboard.css';
-
-const HAIR_WORKSPACES = [
-  { to: '/haircare/assessment', icon: 'leaf', title: 'Hair Profile & Detection', desc: 'Review or update all 6 independent hair characteristics.' },
-  { to: '/haircare', icon: 'bulb', title: 'Hair & Scalp Education', desc: 'Explore curl pattern, porosity, and scalp care guides.' },
-  { to: '/haircare-plan', icon: 'calendar', title: 'Wash-Day Planner', desc: 'Organize wash cadence, conditioning, and optional masks.' },
-  { to: '/routines', icon: 'checkCircle', title: 'Hair Routine Studio', desc: 'Track wash-day steps and recurring haircare schedules.' },
-  { to: '/products', icon: 'bottle', title: 'Hair Products', desc: 'Explore reference formulations (hair catalog expanding honestly).' },
-  { to: '/ingredients', icon: 'shield', title: 'Hair Ingredients', desc: 'Understand cosmetic functions, buildup notes, and cautions.' },
-  { to: '/journal?tab=goals', icon: 'target', title: 'Hair Goals', desc: 'Create and track personal wash-day and care goals.' },
-  { to: '/journal', icon: 'chart', title: 'Hair Journal & Progress', desc: 'Record scalp feel, dryness, and wash-day reflections.' },
-];
 
 function HairDashboard() {
   const [loading, setLoading] = useState(true);
@@ -29,6 +19,7 @@ function HairDashboard() {
   const [plan, setPlan] = useState(null);
   const [todayItems, setTodayItems] = useState([]);
   const [hairGoals, setHairGoals] = useState([]);
+  const [hairJournal, setHairJournal] = useState([]);
 
   useEffect(() => {
     let active = true;
@@ -38,8 +29,9 @@ function HairDashboard() {
       getHaircarePlan(),
       getRoutineToday(),
       listPersonalGoals(),
+      listJournalEntries({ limit: 10 }),
     ])
-      .then(([profRes, planRes, todayRes, goalsRes]) => {
+      .then(([profRes, planRes, todayRes, goalsRes, journalRes]) => {
         if (!active) return;
         if (profRes.status === 'fulfilled' && profRes.value?.data?.hasHairProfile) {
           setProfile(profRes.value.data.profile || null);
@@ -48,11 +40,20 @@ function HairDashboard() {
           setPlan(planRes.value.data.plan);
         }
         if (todayRes.status === 'fulfilled') {
-          setTodayItems(Array.isArray(todayRes.value?.data?.items) ? todayRes.value.data.items : []);
+          const allToday = Array.isArray(todayRes.value?.data?.items) ? todayRes.value.data.items : [];
+          setTodayItems(allToday.filter((i) => i?.routineType === 'haircare'));
         }
         if (goalsRes.status === 'fulfilled') {
           const allGoals = Array.isArray(goalsRes.value?.data?.items) ? goalsRes.value.data.items : [];
           setHairGoals(allGoals.filter((g) => g.category === 'haircare'));
+        }
+        if (journalRes.status === 'fulfilled') {
+          const allEntries = Array.isArray(journalRes.value?.data?.items) ? journalRes.value.data.items : [];
+          setHairJournal(
+            allEntries
+              .filter((e) => String(e.entryType || '').includes('hair') || e.category === 'hair')
+              .slice(0, 4)
+          );
         }
         if (profRes.status === 'rejected' && planRes.status === 'rejected') {
           setError('Could not load your Hair Care workspace right now.');
@@ -68,42 +69,6 @@ function HairDashboard() {
 
   const doneToday = todayItems.filter((item) => item?.completed).length;
 
-  const CHARACTERISTICS = [
-    {
-      label: 'Curl Pattern',
-      value: profile?.hairType?.value || 'Not assessed',
-      hint: 'Type 1 straight, Type 2 wavy, Type 3 curly, or Type 4 coily.',
-    },
-    {
-      label: 'Strand Thickness',
-      value: profile?.strandThickness?.value || profile?.texture?.value || 'Not assessed',
-      hint: 'Fine, medium, or coarse individual strand feel.',
-    },
-    {
-      label: 'Hair Density',
-      value: profile?.density?.value || 'Not assessed',
-      hint: 'Low, medium, or high scalp visibility (non-clinical).',
-    },
-    {
-      label: 'Hair Porosity',
-      value: profile?.porosity?.value || 'Not assessed',
-      hint: 'Moisture absorption & drying observations (not float test).',
-    },
-    {
-      label: 'Scalp Profile',
-      value: profile?.scalpType?.value || 'Not assessed',
-      hint: 'Normal, oily, dry, or sensitive tendency.',
-    },
-    {
-      label: 'Hair Condition',
-      value:
-        Array.isArray(profile?.concerns) && profile.concerns.length > 0
-          ? profile.concerns.slice(0, 2).join(', ')
-          : 'Not recorded',
-      hint: 'Frizz, dryness, breakage, or manageability observations.',
-    },
-  ];
-
   return (
     <div className="dashboard-page">
       <div className="dashboard-container" style={{ display: 'grid', gap: '1.5rem' }}>
@@ -114,7 +79,7 @@ function HairDashboard() {
           ]}
         />
 
-        {/* Workspace Header */}
+        {/* A. Compact Welcome & Hero */}
         <header
           className="card"
           style={{
@@ -123,30 +88,29 @@ function HairDashboard() {
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: '1.25rem',
-            padding: 'clamp(1.4rem, 3vw, 2rem)',
+            padding: 'clamp(1.35rem, 2.8vw, 1.85rem)',
             background:
               'linear-gradient(135deg, rgba(240, 249, 255, 0.92) 0%, rgba(244, 238, 255, 0.9) 100%)',
             border: '1px solid rgba(107, 70, 193, 0.14)',
           }}
         >
           <div style={{ maxWidth: '620px' }}>
-            <span className="eyebrow" style={{ marginBottom: '0.5rem', display: 'inline-flex' }}>
-              <BrandSparkle size={13} /> Hair Care Workspace · Glow with AI
+            <span className="eyebrow" style={{ marginBottom: '0.45rem', display: 'inline-flex' }}>
+              <BrandSparkle size={13} /> Hair Care Command Centre · Glow with AI
             </span>
             <h1 style={{ margin: '0 0 0.35rem', fontSize: 'clamp(1.65rem, 3vw, 2.2rem)' }}>
               Your Hair, Your Care
             </h1>
             <p style={{ margin: 0, color: 'var(--color-body)' }}>
-              Understand your hair characteristics, explore your scalp profile, and build a personalised haircare
-              routine — completely independent from your skin profile.
+              Understand your hair, care for your scalp, and build a routine that works with your hair&apos;s needs.
             </p>
           </div>
           <div className="dashboard-header-actions">
-            <Link to="/haircare/assessment" className="btn btn-primary btn-sm">
-              Discover Hair Type
+            <Link to="/haircare/assessment/manual" className="btn btn-primary btn-sm">
+              {profile ? 'Update Hair Profile' : 'Complete Hair Profile'}
             </Link>
-            <Link to="/haircare-plan" className="btn btn-secondary btn-sm">
-              Weekly Care Plan
+            <Link to="/learn" className="btn btn-secondary btn-sm">
+              Explore Haircare Guides
             </Link>
           </div>
         </header>
@@ -157,176 +121,226 @@ function HairDashboard() {
           </div>
         )}
 
-        {/* Top Live Status Row */}
-        <section
+        {/* B. My Hair Profile (Centrepiece — First-Time vs. Returning) */}
+        <section className="card" aria-labelledby="my-hair-profile-title">
+          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem' }}>
+            <div>
+              <h2 id="my-hair-profile-title" className="card-title" style={{ marginBottom: '0.2rem' }}>
+                My Hair Profile
+              </h2>
+              <p className="card-subtitle" style={{ margin: 0 }}>
+                {loading
+                  ? 'Loading your hair profile…'
+                  : profile
+                    ? `Last updated: ${profile.updatedAt ? new Date(profile.updatedAt).toLocaleDateString() : 'Saved'}`
+                    : 'Guided self-assessment across six independent characteristics — no AI model required.'}
+              </p>
+            </div>
+            {profile && (
+              <Link to="/haircare/assessment/manual" className="btn btn-secondary btn-sm">
+                Update Hair Profile
+              </Link>
+            )}
+          </div>
+
+          {!loading && !profile ? (
+            <div
+              style={{
+                padding: '1.25rem',
+                borderRadius: '14px',
+                border: '1px solid rgba(107, 70, 193, 0.16)',
+                background: 'var(--color-primary-soft, #f3e8ff)',
+                display: 'grid',
+                gap: '0.85rem',
+              }}
+            >
+              <p style={{ margin: 0, lineHeight: 1.6 }}>
+                Discover your <strong>Curl Pattern</strong>, <strong>Strand Thickness</strong>,{' '}
+                <strong>Hair Density</strong>, <strong>Hair Porosity</strong>, <strong>Scalp Profile</strong>, and{' '}
+                <strong>Hair Condition</strong> step by step through practical observation.
+              </p>
+              <div>
+                <Link to="/haircare/assessment/manual" className="btn btn-primary">
+                  <Icon name="leaf" size={16} /> Start Manual Hair Assessment
+                </Link>
+              </div>
+            </div>
+          ) : profile ? (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                gap: '0.85rem',
+              }}
+            >
+              {[
+                { label: 'Curl Pattern', val: profile.hairType?.value || 'Not specified' },
+                { label: 'Strand Thickness', val: profile.strandThickness?.value || 'Not specified' },
+                { label: 'Hair Density', val: profile.density?.value || 'Not specified' },
+                { label: 'Hair Porosity', val: profile.porosity?.value || 'Not specified' },
+                { label: 'Scalp Profile', val: profile.scalpType?.value || 'Not specified' },
+                {
+                  label: 'Hair Condition',
+                  val: Array.isArray(profile.concerns) && profile.concerns.length > 0 ? profile.concerns.join(', ') : 'None recorded',
+                },
+              ].map((attr) => (
+                <div
+                  key={attr.label}
+                  style={{
+                    padding: '0.85rem 1rem',
+                    borderRadius: '12px',
+                    border: '1px solid rgba(107, 70, 193, 0.14)',
+                  }}
+                >
+                  <div style={{ fontSize: '0.8rem', color: 'var(--color-muted)' }}>{attr.label}</div>
+                  <strong style={{ color: 'var(--color-heading)' }}>{attr.val}</strong>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </section>
+
+        {/* C & E. Today's Hair Care + Weekly Wash-Day Overview */}
+        <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-            gap: '1rem',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
+            gap: '1.15rem',
           }}
-          aria-label="Hair care status overview"
         >
-          <div className="card" style={{ display: 'grid', gap: '0.35rem' }}>
-            <strong style={{ color: 'var(--color-heading)' }}>Hair Type</strong>
-            <span style={{ color: 'var(--color-body)', fontSize: '0.92rem' }}>
-              {loading ? 'Loading…' : profile?.hairType?.value || 'Not assessed yet'}
-            </span>
-            <Link to="/haircare/assessment" style={{ fontSize: '0.84rem', fontWeight: 600 }}>
-              Update assessment →
-            </Link>
-          </div>
-
-          <div className="card" style={{ display: 'grid', gap: '0.35rem' }}>
-            <strong style={{ color: 'var(--color-heading)' }}>Scalp Profile</strong>
-            <span style={{ color: 'var(--color-body)', fontSize: '0.92rem' }}>
-              {loading ? 'Loading…' : profile?.scalpType?.value || 'Not assessed yet'}
-            </span>
-            <Link to="/haircare" style={{ fontSize: '0.84rem', fontWeight: 600 }}>
-              Scalp guidance →
-            </Link>
-          </div>
-
-          <div className="card" style={{ display: 'grid', gap: '0.35rem' }}>
-            <strong style={{ color: 'var(--color-heading)' }}>Hair Goals</strong>
-            <span style={{ color: 'var(--color-body)', fontSize: '0.92rem' }}>
-              {loading
-                ? 'Loading…'
-                : hairGoals.length > 0
-                  ? `${hairGoals.length} active hair goal(s).`
-                  : 'No hair goals saved yet.'}
-            </span>
-            <Link to="/journal?tab=goals" style={{ fontSize: '0.84rem', fontWeight: 600 }}>
-              Manage goals →
-            </Link>
-          </div>
-
-          <div className="card" style={{ display: 'grid', gap: '0.35rem' }}>
-            <strong style={{ color: 'var(--color-heading)' }}>Today&apos;s Routines</strong>
-            <span style={{ color: 'var(--color-body)', fontSize: '0.92rem' }}>
-              {loading
-                ? 'Loading…'
-                : todayItems.length > 0
-                  ? `${doneToday} of ${todayItems.length} scheduled step(s) done.`
-                  : plan
-                    ? 'Weekly plan saved — schedule in Routine Studio.'
-                    : 'No wash-day routines scheduled yet.'}
-            </span>
-            <Link to="/routines" style={{ fontSize: '0.84rem', fontWeight: 600 }}>
-              Open Routine Studio →
-            </Link>
-          </div>
-        </section>
-
-        {/* Prominent Hair Type Detection Centre */}
-        <section className="card" aria-labelledby="hair-detection-centre">
-          <div style={{ marginBottom: '1rem' }}>
-            <h2 id="hair-detection-centre" className="card-title" style={{ marginBottom: '0.25rem' }}>
-              Discover Your Hair Type
+          <section className="card" aria-labelledby="todays-haircare-title" style={{ display: 'grid', gap: '0.75rem' }}>
+            <h2 id="todays-haircare-title" className="card-title" style={{ margin: 0 }}>
+              Today&apos;s Hair Care
             </h2>
-            <p className="card-subtitle" style={{ margin: 0 }}>
-              Choose a guided manual check or review our honest AI visual assessment status.
-            </p>
-          </div>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))',
-              gap: '1rem',
-            }}
-          >
-            <article className="quick-start-card" style={{ display: 'grid', gap: '0.6rem' }}>
-              <strong><Icon name="leaf" size={16} /> Manual Hair Assessment</strong>
-              <span>
-                Guided 6-attribute check covering curl pattern, strand thickness, density, porosity, scalp feel, and
-                condition observations.
-              </span>
-              <Link to="/haircare/assessment" className="btn btn-primary btn-sm" style={{ width: 'fit-content' }}>
-                Start Manual Assessment
-              </Link>
-            </article>
+            {loading ? (
+              <p className="card-subtitle" style={{ margin: 0 }}>Loading today&apos;s routine…</p>
+            ) : todayItems.length > 0 ? (
+              <>
+                <p style={{ margin: 0, fontWeight: 600 }}>
+                  {doneToday} of {todayItems.length} scheduled haircare step(s) completed today.
+                </p>
+                <Link to="/routines" className="btn btn-secondary btn-sm" style={{ width: 'fit-content' }}>
+                  Open Routine Studio
+                </Link>
+              </>
+            ) : (
+              <>
+                <p className="card-subtitle" style={{ margin: 0 }}>
+                  You haven&apos;t created a haircare routine yet.
+                </p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+                  <Link to="/routines?tab=templates" className="btn btn-primary btn-sm">
+                    Create Hair Routine
+                  </Link>
+                  <Link to="/haircare-plan" className="btn btn-secondary btn-sm">
+                    Build Wash-Day Plan
+                  </Link>
+                </div>
+              </>
+            )}
+          </section>
 
-            <article className="quick-start-card" style={{ display: 'grid', gap: '0.6rem' }}>
-              <strong><Icon name="scan" size={16} /> AI Hair Assessment (Not Connected)</strong>
-              <span>
-                No validated hair-vision AI model is currently connected in this build. A photo alone cannot reliably
-                determine porosity, thickness, density, or scalp health.
-              </span>
-              <Link to="/haircare" className="btn btn-secondary btn-sm" style={{ width: 'fit-content' }}>
-                Open Hair Education Quiz
-              </Link>
-            </article>
-          </div>
-        </section>
-
-        {/* 6 Independent Hair Characteristics Grid (3x2) */}
-        <section className="card" aria-labelledby="hair-characteristics-title">
-          <div style={{ marginBottom: '1rem' }}>
-            <h2 id="hair-characteristics-title" className="card-title" style={{ marginBottom: '0.25rem' }}>
-              Your Hair Characteristics
+          <section className="card" aria-labelledby="weekly-washday-title" style={{ display: 'grid', gap: '0.75rem' }}>
+            <h2 id="weekly-washday-title" className="card-title" style={{ margin: 0 }}>
+              Wash-Day &amp; Weekly Plan
             </h2>
-            <p className="card-subtitle" style={{ margin: 0 }}>
-              Each attribute is tracked independently so you can update one characteristic anytime without restarting.
-            </p>
-          </div>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-              gap: '0.9rem',
-            }}
-          >
-            {CHARACTERISTICS.map((c) => (
-              <div
-                key={c.label}
-                style={{
-                  padding: '1rem',
-                  borderRadius: '14px',
-                  border: '1px solid rgba(107, 70, 193, 0.14)',
-                  background: 'var(--surface-card, #ffffff)',
-                  display: 'grid',
-                  gap: '0.3rem',
-                }}
-              >
-                <strong style={{ color: 'var(--color-heading)' }}>{c.label}</strong>
-                <span style={{ fontWeight: 600, color: 'var(--color-primary)', fontSize: '0.92rem' }}>
-                  {loading ? 'Loading…' : c.value}
-                </span>
-                <span style={{ color: 'var(--color-muted)', fontSize: '0.82rem' }}>{c.hint}</span>
-              </div>
-            ))}
-          </div>
-        </section>
+            {loading ? (
+              <p className="card-subtitle" style={{ margin: 0 }}>Loading weekly plan…</p>
+            ) : plan ? (
+              <>
+                <p style={{ margin: 0 }}>
+                  Your saved weekly haircare plan is ready to review and adjust.
+                </p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+                  <Link to="/haircare-plan" className="btn btn-secondary btn-sm">
+                    Open Wash-Day Plan
+                  </Link>
+                  <Link to="/planner" className="btn btn-secondary btn-sm">
+                    View Calendar
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="card-subtitle" style={{ margin: 0 }}>
+                  Organise your wash cadence, conditioning, and optional mask steps at your own pace.
+                </p>
+                <Link to="/haircare-plan" className="btn btn-secondary btn-sm" style={{ width: 'fit-content' }}>
+                  Build My Wash-Day Plan
+                </Link>
+              </>
+            )}
+          </section>
+        </div>
 
-        {/* Balanced 4x2 Hair Care Workspaces */}
-        <section className="card" aria-labelledby="hair-workspaces-grid-title">
-          <div style={{ marginBottom: '1rem' }}>
-            <h2 id="hair-workspaces-grid-title" className="card-title" style={{ marginBottom: '0.25rem' }}>
-              Hair Care Workspaces
+        {/* D & G. Hair Concerns & Goals + Hair Journal & Progress */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
+            gap: '1.15rem',
+          }}
+        >
+          <section className="card" aria-labelledby="hair-goals-title" style={{ display: 'grid', gap: '0.75rem' }}>
+            <h2 id="hair-goals-title" className="card-title" style={{ margin: 0 }}>
+              Hair Concerns &amp; Goals
             </h2>
-            <p className="card-subtitle" style={{ margin: 0 }}>
-              Every haircare workflow opens its own dedicated page.
-            </p>
-          </div>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
-              gap: '0.9rem',
-            }}
-          >
-            {HAIR_WORKSPACES.map((ws) => (
-              <Link
-                key={ws.to}
-                to={ws.to}
-                className="quick-start-card"
-                style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', textDecoration: 'none' }}
-              >
-                <strong style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                  <Icon name={ws.icon} size={16} /> {ws.title}
-                </strong>
-                <span style={{ fontSize: '0.86rem', flexGrow: 1 }}>{ws.desc}</span>
-              </Link>
-            ))}
+            {hairGoals.length > 0 ? (
+              <ul style={{ margin: 0, paddingLeft: '1.15rem', lineHeight: 1.75 }}>
+                {hairGoals.slice(0, 4).map((g) => (
+                  <li key={g._id || g.id}>
+                    <strong>{g.title}</strong> ({g.status || 'active'})
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="card-subtitle" style={{ margin: 0 }}>
+                Set practical haircare goals (routine consistency, wash-day rhythm, ingredient learning) without clinical
+                promises.
+              </p>
+            )}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+              <Link to="/journal?tab=goals" className="btn btn-secondary btn-sm">Add Goal</Link>
+              <Link to="/haircare/assessment/manual" className="btn btn-secondary btn-sm">Edit Observations</Link>
+            </div>
+          </section>
+
+          <section className="card" aria-labelledby="hair-journal-title" style={{ display: 'grid', gap: '0.75rem' }}>
+            <h2 id="hair-journal-title" className="card-title" style={{ margin: 0 }}>
+              Hair Journal &amp; Progress
+            </h2>
+            {hairJournal.length > 0 ? (
+              <ul style={{ margin: 0, paddingLeft: '1.15rem', lineHeight: 1.75 }}>
+                {hairJournal.map((e) => (
+                  <li key={e._id || e.id}>
+                    <strong>{e.title || 'Hair note'}</strong>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="card-subtitle" style={{ margin: 0 }}>
+                Record wash-day reflections, scalp comfort, and product notes privately in your journal.
+              </p>
+            )}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+              <Link to="/journal" className="btn btn-secondary btn-sm">Record Observation</Link>
+              <Link to="/progress" className="btn btn-secondary btn-sm">View Progress</Link>
+            </div>
+          </section>
+        </div>
+
+        {/* F. Compact Haircare Discovery & Quick Access */}
+        <section className="card" aria-labelledby="hair-discovery-title">
+          <h2 id="hair-discovery-title" className="card-title" style={{ marginBottom: '0.75rem' }}>
+            Explore &amp; Quick Access
+          </h2>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
+            <Link to="/products" className="btn btn-secondary btn-sm"><Icon name="bottle" size={14} /> Hair Products</Link>
+            <Link to="/ingredients" className="btn btn-secondary btn-sm"><Icon name="shield" size={14} /> Hair Ingredients</Link>
+            <Link to="/learn" className="btn btn-secondary btn-sm"><Icon name="bulb" size={14} /> Haircare Academy</Link>
+            <Link to="/shelf" className="btn btn-secondary btn-sm"><Icon name="checkCircle" size={14} /> My Shelf</Link>
+            <Link to="/routines" className="btn btn-secondary btn-sm"><Icon name="clipboard" size={14} /> Routine Studio</Link>
+            <Link to="/planner" className="btn btn-secondary btn-sm"><Icon name="calendar" size={14} /> Planner</Link>
           </div>
         </section>
       </div>

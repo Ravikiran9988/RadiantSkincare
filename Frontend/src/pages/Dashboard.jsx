@@ -214,7 +214,7 @@ function Dashboard() {
               <Link to="/haircare/dashboard" className="btn btn-primary btn-sm">
                 Open Hair Care →
               </Link>
-              <Link to="/haircare/assessment" className="btn btn-secondary btn-sm">
+              <Link to="/haircare/assessment/manual" className="btn btn-secondary btn-sm">
                 Manual Hair Test
               </Link>
             </div>

@@ -22,6 +22,7 @@ import SkinTypeAssessment from "./pages/SkinTypeAssessment.jsx";
 import ManualSkinAssessment from "./pages/ManualSkinAssessment.jsx";
 import HairDashboard from "./pages/HairDashboard.jsx";
 import HairTypeAssessment from "./pages/HairTypeAssessment.jsx";
+import ManualHairAssessment from "./pages/ManualHairAssessment.jsx";
 import RoutineHub from "./pages/RoutineHub.jsx";
 import JournalHub from "./pages/JournalHub.jsx";
 import DiscoverHub from "./pages/DiscoverHub.jsx";
@@ -74,6 +75,7 @@ function App() {
           <Route path="/haircare" element={<Haircare />} />
           <Route path="/haircare/overview" element={<Navigate to="/haircare/dashboard" replace />} />
           <Route path="/haircare/assessment" element={<HairTypeAssessment />} />
+          <Route path="/haircare/assessment/manual" element={<ManualHairAssessment />} />
           <Route path="/skin" element={<Navigate to="/skin/dashboard" replace />} />
           <Route path="/skin/assessment" element={<SkinTypeAssessment />} />
           <Route path="/skin/assessment/manual" element={<ManualSkinAssessment />} />
