@@ -66,6 +66,7 @@ function App() {
           <Route path="/ingredients/:ingredientId" element={<IngredientDetail />} />
           <Route path="/discover" element={<DiscoverHub />} />
           <Route path="/learn" element={<LearningHub />} />
+          <Route path="/learn/dashboard" element={<PrivateRoute><LearningHub /></PrivateRoute>} />
           <Route path="/learning/courses" element={<LearningHub />} />
           <Route path="/learning/courses/:courseCode" element={<LearningCourseDetail />} />
           <Route path="/assistant" element={<BeautyAssistant />} />

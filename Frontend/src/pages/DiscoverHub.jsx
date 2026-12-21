@@ -35,6 +35,13 @@ function readAuth() {
   return localStorage.getItem('isLoggedIn') === 'true' && Boolean(localStorage.getItem('token'));
 }
 
+function formatLabel(value) {
+  const s = String(value || '').replace(/_/g, ' ').trim();
+  if (!s) return '';
+  if (s.toLowerCase() === 'faq') return 'FAQ';
+  return s.replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
 function DiscoverHub() {
   const [activeTab, setActiveTab] = useState('for-you');
   const [isAuthenticated, setIsAuthenticated] = useState(readAuth);
@@ -285,9 +292,12 @@ function DiscoverHub() {
                 <div className="rh-grid">
                   {feedItems.map((item) => (
                     <article key={item.contentId} className="rh-card">
-                      <div className="rh-card-head">
-                        <span className="rh-badge rh-badge--info">{item.contentType.replace(/_/g, ' ')}</span>
-                        <span className="rh-badge rh-badge--muted">{item.domain}</span>
+                      <div
+                        className="rh-card-head"
+                        style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center', marginBottom: '0.35rem' }}
+                      >
+                        <span className="rh-badge rh-badge--info">{formatLabel(item.contentType)}</span>
+                        <span className="rh-badge rh-badge--muted">{formatLabel(item.domain)}</span>
                       </div>
                       <h3 style={{ margin: '0.2rem 0' }}>{item.title}</h3>
                       <p className="rh-muted" style={{ margin: 0 }}>{item.summary}</p>
@@ -551,7 +561,9 @@ function DiscoverHub() {
                         <div key={`${s.itemType}-${s.itemId}`} className="rh-step-row">
                           <div>
                             <strong>{s.title}</strong>
-                            <div className="rh-muted">{s.itemType.replace(/_/g, ' ')} · {s.category} · {s.domain}</div>
+                            <div className="rh-muted">
+                              {formatLabel(s.itemType)} · {formatLabel(s.category)} · {formatLabel(s.domain)}
+                            </div>
                           </div>
                           <button
                             type="button"
@@ -582,8 +594,8 @@ function DiscoverHub() {
         {selectedArticle && (
           <div>
             <div className="rh-days-row" style={{ marginBottom: '0.75rem' }}>
-              <span className="rh-badge rh-badge--purple">{selectedArticle.category}</span>
-              <span className="rh-badge rh-badge--info">{selectedArticle.evidenceLevel}</span>
+              <span className="rh-badge rh-badge--purple">{formatLabel(selectedArticle.category)}</span>
+              <span className="rh-badge rh-badge--info">{formatLabel(selectedArticle.evidenceLevel)}</span>
             </div>
             <p style={{ whiteSpace: 'pre-line', lineHeight: 1.65 }}>{selectedArticle.body}</p>
             <p className="rh-muted" style={{ marginTop: '1rem' }}>
