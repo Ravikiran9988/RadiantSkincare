@@ -9,106 +9,56 @@ import {
 } from '../services/api.js';
 import './Dashboard.css';
 
-const WORKSPACES = [
-  {
-    to: '/skin/dashboard',
-    icon: 'scan',
-    title: 'Skin Care',
-    desc: 'Skin profile, AI & manual type detection, AM/PM plans, and screening history.',
-  },
-  {
-    to: '/haircare/dashboard',
-    icon: 'leaf',
-    title: 'Hair Care',
-    desc: 'Hair profile, multi-attribute type detection, scalp notes, and wash-day plans.',
-  },
-  {
-    to: '/products',
-    icon: 'bottle',
-    title: 'Product Explorer',
-    desc: 'Search, filter, and compare 132 validated non-branded formulation references.',
-  },
-  {
-    to: '/ingredients',
-    icon: 'shield',
-    title: 'Ingredient Intelligence',
-    desc: 'Look up 52+ cosmetic ingredients, functions, and formulation notes.',
-  },
-  {
-    to: '/routines',
-    icon: 'clipboard',
-    title: 'Routine Studio',
-    desc: 'Build custom routines, copy educational templates, and check off daily steps.',
-  },
-  {
-    to: '/shelf',
-    icon: 'checkCircle',
-    title: 'My Shelf',
-    desc: 'Track products you own, opening dates, expiry reminders, and patch tests.',
-  },
-  {
-    to: '/planner',
-    icon: 'calendar',
-    title: 'Personal Care Planner',
-    desc: 'Unified skincare & haircare calendar with timezone-aware in-app reminders.',
-  },
-  {
-    to: '/journal',
-    icon: 'chart',
-    title: 'Journal & Progress',
-    desc: 'Record private check-ins, goals, observations, and descriptive summaries.',
-  },
-  {
-    to: '/learn',
-    icon: 'bulb',
-    title: 'Learning Hub',
-    desc: 'Structured skincare, haircare, ingredient, and product academies with quizzes.',
-  },
-  {
-    to: '/assistant',
-    icon: 'sparkle',
-    title: 'AI Assistant',
-    desc: 'Ask everyday skincare and haircare questions — always non-diagnostic.',
-  },
+const PLAN_MANAGE = [
+  { to: '/routines', icon: 'clipboard', title: 'Routine Studio', desc: 'Build and track routines' },
+  { to: '/shelf', icon: 'bottle', title: 'My Shelf', desc: 'Manage owned products' },
+  { to: '/planner', icon: 'calendar', title: 'Personal Care Planner', desc: 'Daily & weekly schedule' },
+  { to: '/journal', icon: 'chart', title: 'Journal & Progress', desc: 'Notes, goals & history' },
 ];
 
-const QUICK_ACTIONS = [
-  { to: '/ai-consultation', icon: 'scan', label: 'AI Skin Detection' },
-  { to: '/skin/assessment', icon: 'clipboard', label: 'Manual Skin Test' },
-  { to: '/haircare/assessment', icon: 'leaf', label: 'Hair Type Test' },
-  { to: '/routines?tab=builder', icon: 'checkCircle', label: 'Create Routine' },
-  { to: '/shelf', icon: 'bottle', label: 'Add Product' },
-  { to: '/journal', icon: 'chart', label: 'Journal Entry' },
+const EXPLORE_LEARN = [
+  { to: '/products', icon: 'search', title: 'Product Explorer', desc: 'Search & compare formulations' },
+  { to: '/ingredients', icon: 'shield', title: 'Ingredients', desc: 'Cosmetic functions & notes' },
+  { to: '/learn', icon: 'bulb', title: 'Learning Hub', desc: 'Courses, lessons & quizzes' },
+  { to: '/assistant', icon: 'sparkle', title: 'AI Assistant', desc: 'Non-medical guidance' },
 ];
 
 function Dashboard() {
   const [username, setUsername] = useState(() => localStorage.getItem('username') || 'there');
   const [loading, setLoading] = useState(true);
   const [skinData, setSkinData] = useState(null);
-  const [hairData, setHairData] = useState(null);
-  const [todayData, setTodayData] = useState(null);
+  const [hairProfile, setHairProfile] = useState(null);
+  const [todayItems, setTodayItems] = useState([]);
   const [learningData, setLearningData] = useState(null);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.all([
-      fetchDashboardData().catch(() => null),
-      getHairProfile().catch(() => null),
-      getRoutineToday().catch(() => null),
-      getLearningProgress().catch(() => null),
+    Promise.allSettled([
+      fetchDashboardData(),
+      getHairProfile(),
+      getRoutineToday(),
+      getLearningProgress(),
     ])
       .then(([dashRes, hairRes, todayRes, learnRes]) => {
         if (!active) return;
-        const d = dashRes?.data || null;
-        if (d?.username) {
-          setUsername(d.username);
-          localStorage.setItem('username', d.username);
+        if (dashRes.status === 'fulfilled' && dashRes.value?.data) {
+          const d = dashRes.value.data;
+          if (d.username) {
+            setUsername(d.username);
+            localStorage.setItem('username', d.username);
+          }
+          setSkinData(d);
         }
-        setSkinData(d);
-        setHairData(hairRes?.data?.profile || hairRes?.data || null);
-        setTodayData(todayRes?.data || null);
-        setLearningData(learnRes?.data || null);
+        if (hairRes.status === 'fulfilled' && hairRes.value?.data?.hasHairProfile) {
+          setHairProfile(hairRes.value.data.profile || null);
+        }
+        if (todayRes.status === 'fulfilled') {
+          setTodayItems(Array.isArray(todayRes.value?.data?.items) ? todayRes.value.data.items : []);
+        }
+        if (learnRes.status === 'fulfilled') {
+          setLearningData(learnRes.value?.data || null);
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -124,241 +74,308 @@ function Dashboard() {
     day: 'numeric',
   });
 
-  const historyItems = Array.isArray(skinData?.history) ? skinData.history.slice(0, 5) : [];
-  const routineItems = Array.isArray(todayData?.items) ? todayData.items : [];
-  const completedToday = routineItems.filter((item) => item?.completed).length;
+  const skinHistory = Array.isArray(skinData?.analysisHistory) ? skinData.analysisHistory : [];
+  const latestSkin = skinHistory[0] || null;
+  const skinToday = todayItems.filter((i) => i?.routineType === 'skincare');
+  const hairToday = todayItems.filter((i) => i?.routineType === 'haircare');
   const lessonsDone = Array.isArray(learningData?.completedLessonIds)
     ? learningData.completedLessonIds.length
     : 0;
-  const hasHairProfile = Boolean(hairData?.hairType?.value || hairData?.hairType || hairData?.curlPattern);
-  const hasSkinHistory = historyItems.length > 0;
+  const quizAttempts = Array.isArray(learningData?.attempts) ? learningData.attempts : [];
+
+  const activityItems = [
+    ...skinHistory.slice(0, 3).map((item, idx) => ({
+      id: `skin-${item._id || item.id || idx}`,
+      title: item.result || 'Skin screening recorded',
+      module: 'Skin Care',
+      to: '/skin/dashboard',
+      date: item.date || item.createdAt || null,
+    })),
+    ...quizAttempts.slice(0, 2).map((a) => ({
+      id: `quiz-${a.id}`,
+      title: `Quiz attempt (${a.scorePct}%${a.passed ? ' · Passed' : ''})`,
+      module: 'Learning Hub',
+      to: '/learn',
+      date: a.attemptedAt || null,
+    })),
+  ]
+    .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
+    .slice(0, 5);
 
   return (
     <div className="dashboard-page">
       <div className="dashboard-container" style={{ display: 'grid', gap: '1.5rem' }}>
-        {/* Header */}
+        {/* 1. Welcome Header */}
         <header
-          className="card"
           style={{
             display: 'flex',
             flexWrap: 'wrap',
-            alignItems: 'center',
+            alignItems: 'flex-end',
             justifyContent: 'space-between',
-            gap: '1.25rem',
-            padding: 'clamp(1.4rem, 3vw, 2rem)',
-            background:
-              'linear-gradient(135deg, rgba(244, 238, 255, 0.92) 0%, rgba(255, 240, 246, 0.88) 100%)',
-            border: '1px solid rgba(107, 70, 193, 0.14)',
+            gap: '1rem',
           }}
         >
           <div>
-            <span className="eyebrow" style={{ marginBottom: '0.5rem', display: 'inline-flex' }}>
-              <BrandSparkle size={13} /> RadiantSkincare · Glow with AI
+            <span className="eyebrow" style={{ marginBottom: '0.45rem', display: 'inline-flex' }}>
+              <BrandSparkle size={13} /> RadiantSkincare · Your Personal Space
             </span>
-            <h1 style={{ margin: '0 0 0.35rem', fontSize: 'clamp(1.65rem, 3vw, 2.2rem)' }}>
+            <h1 style={{ margin: '0 0 0.25rem', fontSize: 'clamp(1.75rem, 3.2vw, 2.3rem)' }}>
               Welcome back, {username}
             </h1>
-            <p style={{ margin: 0, color: 'var(--color-body)' }}>
-              Your personal care command centre · {todayLabel}
+            <p style={{ margin: 0, color: 'var(--color-muted)' }}>
+              Your personal-care journey, organised in one place · {todayLabel}
             </p>
           </div>
           <div className="dashboard-header-actions">
             <Link to="/planner" className="btn btn-secondary btn-sm">
               <Icon name="calendar" size={15} /> Planner
             </Link>
-            <Link to="/profile" className="btn btn-primary btn-sm">
+            <Link to="/profile" className="btn btn-secondary btn-sm">
               <Icon name="user" size={15} /> Profile
             </Link>
           </div>
         </header>
 
-        {/* Today's Overview */}
-        <section aria-labelledby="today-overview-heading">
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-              gap: '1rem',
-            }}
-          >
-            <div className="card" style={{ display: 'grid', gap: '0.5rem' }}>
-              <strong style={{ color: 'var(--color-heading)' }}>Skin Care</strong>
-              <span style={{ color: 'var(--color-body)', fontSize: '0.92rem' }}>
-                {loading
-                  ? 'Loading…'
-                  : hasSkinHistory
-                    ? `${historyItems.length} recent screening record(s) saved.`
-                    : 'No skin assessment recorded yet.'}
-              </span>
-              <Link to={hasSkinHistory ? '/skin/dashboard' : '/skin/assessment'} className="btn btn-secondary btn-sm" style={{ width: 'fit-content' }}>
-                {hasSkinHistory ? 'Open Skin Care' : 'Detect Skin Type'}
-              </Link>
-            </div>
-
-            <div className="card" style={{ display: 'grid', gap: '0.5rem' }}>
-              <strong style={{ color: 'var(--color-heading)' }}>Hair Care</strong>
-              <span style={{ color: 'var(--color-body)', fontSize: '0.92rem' }}>
-                {loading
-                  ? 'Loading…'
-                  : hasHairProfile
-                    ? 'Hair profile saved and ready.'
-                    : 'No hair profile saved yet.'}
-              </span>
-              <Link to={hasHairProfile ? '/haircare/dashboard' : '/haircare/assessment'} className="btn btn-secondary btn-sm" style={{ width: 'fit-content' }}>
-                {hasHairProfile ? 'Open Hair Care' : 'Detect Hair Type'}
-              </Link>
-            </div>
-
-            <div className="card" style={{ display: 'grid', gap: '0.5rem' }}>
-              <strong style={{ color: 'var(--color-heading)' }}>Today&apos;s Routines &amp; Planner</strong>
-              <span style={{ color: 'var(--color-body)', fontSize: '0.92rem' }}>
-                {loading
-                  ? 'Loading…'
-                  : routineItems.length > 0
-                    ? `${completedToday} of ${routineItems.length} scheduled step(s) completed today.`
-                    : 'No routines scheduled yet.'}
-              </span>
-              <Link to={routineItems.length > 0 ? '/routines' : '/routines?tab=templates'} className="btn btn-secondary btn-sm" style={{ width: 'fit-content' }}>
-                {routineItems.length > 0 ? 'Open Checklist' : 'Create First Routine'}
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* Quick Actions */}
-        <section className="card" aria-labelledby="quick-actions-heading">
-          <h2 id="quick-actions-heading" className="card-title" style={{ marginBottom: '0.75rem' }}>
-            Quick Actions
-          </h2>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
-            {QUICK_ACTIONS.map((action) => (
-              <Link key={action.to} to={action.to} className="btn btn-secondary btn-sm">
-                <Icon name={action.icon} size={15} /> {action.label}
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        {/* Priority Detection Cards */}
+        {/* 2. Two Primary Personal-Care Workspaces */}
         <section
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
-            gap: '1rem',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gap: '1.15rem',
           }}
-          aria-label="Skin and Hair type detection"
+          aria-label="Primary personal care workspaces"
         >
-          <article className="card" style={{ display: 'grid', gap: '0.65rem' }}>
-            <h2 className="card-title" style={{ margin: 0 }}>Skin Type Detection</h2>
-            <p className="card-subtitle" style={{ margin: 0 }}>
-              Choose consent-based AI visual screening or our guided manual questionnaire.
+          <article
+            className="card"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.85rem',
+              padding: 'clamp(1.35rem, 2.5vw, 1.75rem)',
+              background:
+                'linear-gradient(135deg, rgba(244, 238, 255, 0.9) 0%, rgba(255, 240, 246, 0.85) 100%)',
+              border: '1px solid rgba(107, 70, 193, 0.16)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+              <h2 style={{ margin: 0, fontSize: '1.35rem', color: 'var(--color-heading)' }}>Skin Care</h2>
+              <Icon name="scan" size={22} />
+            </div>
+            <p style={{ margin: 0, color: 'var(--color-body)', lineHeight: 1.55 }}>
+              Discover your skin type, manage your profile, explore assessments, and organise your skincare journey.
             </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
-              <Link to="/ai-consultation" className="btn btn-primary btn-sm">AI Assessment</Link>
-              <Link to="/skin/assessment" className="btn btn-secondary btn-sm">Manual Test</Link>
-              <Link to="/skin/dashboard" className="btn btn-secondary btn-sm">Skin Dashboard</Link>
+            <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--color-muted)' }}>
+              {loading
+                ? 'Loading status…'
+                : latestSkin
+                  ? `Latest: ${latestSkin.result || 'Screening'}${latestSkin.skinType ? ` · ${latestSkin.skinType}` : ''}`
+                  : 'Status: No assessment recorded yet'}
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem', marginTop: 'auto' }}>
+              <Link to="/skin/dashboard" className="btn btn-primary btn-sm">
+                Open Skin Care →
+              </Link>
+              <Link to="/ai-consultation" className="btn btn-secondary btn-sm">
+                AI Detection
+              </Link>
+              <Link to="/skin/assessment" className="btn btn-secondary btn-sm">
+                Manual Test
+              </Link>
             </div>
           </article>
 
-          <article className="card" style={{ display: 'grid', gap: '0.65rem' }}>
-            <h2 className="card-title" style={{ margin: 0 }}>Hair Type Detection</h2>
-            <p className="card-subtitle" style={{ margin: 0 }}>
-              Guided multi-attribute check: curl pattern, thickness, density, porosity, scalp &amp; condition.
+          <article
+            className="card"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.85rem',
+              padding: 'clamp(1.35rem, 2.5vw, 1.75rem)',
+              background:
+                'linear-gradient(135deg, rgba(240, 249, 255, 0.92) 0%, rgba(244, 238, 255, 0.88) 100%)',
+              border: '1px solid rgba(107, 70, 193, 0.16)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+              <h2 style={{ margin: 0, fontSize: '1.35rem', color: 'var(--color-heading)' }}>Hair Care</h2>
+              <Icon name="leaf" size={22} />
+            </div>
+            <p style={{ margin: 0, color: 'var(--color-body)', lineHeight: 1.55 }}>
+              Discover your hair characteristics, understand your scalp profile, and organise your haircare journey.
             </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
-              <Link to="/haircare/assessment" className="btn btn-primary btn-sm">Manual Hair Test</Link>
-              <Link to="/haircare/dashboard" className="btn btn-secondary btn-sm">Hair Dashboard</Link>
+            <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--color-muted)' }}>
+              {loading
+                ? 'Loading status…'
+                : hairProfile?.hairType?.value
+                  ? `Profile: ${hairProfile.hairType.value}`
+                  : 'Status: No hair profile saved yet'}
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem', marginTop: 'auto' }}>
+              <Link to="/haircare/dashboard" className="btn btn-primary btn-sm">
+                Open Hair Care →
+              </Link>
+              <Link to="/haircare/assessment" className="btn btn-secondary btn-sm">
+                Manual Hair Test
+              </Link>
             </div>
           </article>
         </section>
 
-        {/* All 10 Workspaces */}
-        <section className="card" aria-labelledby="workspaces-heading">
-          <div style={{ marginBottom: '1rem' }}>
-            <h2 id="workspaces-heading" className="card-title" style={{ marginBottom: '0.25rem' }}>
-              Your Personal Care Workspaces
+        {/* 3. Your Day */}
+        <section className="card" aria-labelledby="your-day-heading" style={{ display: 'grid', gap: '0.9rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+            <h2 id="your-day-heading" className="card-title" style={{ margin: 0 }}>
+              Your Day
             </h2>
-            <p className="card-subtitle" style={{ margin: 0 }}>
-              All ten RadiantSkincare modules, organized cleanly in one place.
-            </p>
+            <Link to="/planner" style={{ fontSize: '0.86rem', fontWeight: 600 }}>
+              Open Planner →
+            </Link>
           </div>
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: '0.9rem',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+              gap: '0.85rem',
             }}
           >
-            {WORKSPACES.map((ws) => (
-              <Link
-                key={ws.to}
-                to={ws.to}
-                className="quick-start-card"
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.5rem',
-                  textDecoration: 'none',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Icon name={ws.icon} size={17} />
-                  <strong>{ws.title}</strong>
-                </div>
-                <span style={{ flexGrow: 1, fontSize: '0.86rem' }}>{ws.desc}</span>
-                <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--color-primary)' }}>
-                  Open workspace →
-                </span>
-              </Link>
-            ))}
+            <div style={{ padding: '0.85rem', borderRadius: '12px', border: '1px solid rgba(107, 70, 193, 0.12)' }}>
+              <strong style={{ display: 'block', marginBottom: '0.2rem' }}>Skin Routine</strong>
+              <span style={{ fontSize: '0.88rem', color: 'var(--color-muted)' }}>
+                {loading
+                  ? 'Loading…'
+                  : skinToday.length > 0
+                    ? `${skinToday.filter((i) => i.completed).length} of ${skinToday.length} done`
+                    : 'No schedule'}
+              </span>
+            </div>
+            <div style={{ padding: '0.85rem', borderRadius: '12px', border: '1px solid rgba(107, 70, 193, 0.12)' }}>
+              <strong style={{ display: 'block', marginBottom: '0.2rem' }}>Hair Routine</strong>
+              <span style={{ fontSize: '0.88rem', color: 'var(--color-muted)' }}>
+                {loading
+                  ? 'Loading…'
+                  : hairToday.length > 0
+                    ? `${hairToday.filter((i) => i.completed).length} of ${hairToday.length} done`
+                    : 'No schedule'}
+              </span>
+            </div>
+            <div style={{ padding: '0.85rem', borderRadius: '12px', border: '1px solid rgba(107, 70, 193, 0.12)' }}>
+              <strong style={{ display: 'block', marginBottom: '0.2rem' }}>Learning Progress</strong>
+              <span style={{ fontSize: '0.88rem', color: 'var(--color-muted)' }}>
+                {loading
+                  ? 'Loading…'
+                  : lessonsDone > 0
+                    ? `${lessonsDone} lesson(s) completed`
+                    : 'Start a beginner academy'}
+              </span>
+            </div>
           </div>
+          {!loading && todayItems.length === 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.75rem' }}>
+              <span style={{ fontSize: '0.9rem', color: 'var(--color-muted)' }}>No routines scheduled yet.</span>
+              <Link to="/routines?tab=templates" className="btn btn-primary btn-sm">
+                Create First Routine →
+              </Link>
+            </div>
+          )}
         </section>
 
-        {/* Recent Activity & Learning Summary */}
+        {/* 4. Plan & Manage + Explore & Learn */}
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
-            gap: '1rem',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gap: '1.15rem',
           }}
         >
-          <section className="card" aria-labelledby="recent-activity-heading">
-            <h2 id="recent-activity-heading" className="card-title" style={{ marginBottom: '0.5rem' }}>
-              Recent Screening Activity
+          <section className="card" aria-labelledby="plan-manage-heading">
+            <h2 id="plan-manage-heading" className="card-title" style={{ marginBottom: '0.85rem' }}>
+              Plan &amp; Manage
             </h2>
-            {historyItems.length === 0 ? (
-              <p className="card-subtitle" style={{ margin: 0 }}>
-                No assessments yet. Start with <Link to="/skin/assessment">Skin Type Detection</Link> or{' '}
-                <Link to="/ai-consultation">AI Skin Screening</Link>.
-              </p>
-            ) : (
-              <ul style={{ margin: 0, paddingLeft: '1.1rem', lineHeight: 1.75 }}>
-                {historyItems.map((h, i) => (
-                  <li key={h._id || h.id || i}>
-                    {h.condition || h.prediction || h.label || 'Skin screening'}{' '}
-                    {h.date || h.createdAt ? `· ${new Date(h.date || h.createdAt).toLocaleDateString()}` : ''}
-                  </li>
-                ))}
-              </ul>
-            )}
+            <div style={{ display: 'grid', gap: '0.6rem' }}>
+              {PLAN_MANAGE.map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className="quick-start-card"
+                  style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.85rem 1rem', textDecoration: 'none' }}
+                >
+                  <Icon name={item.icon} size={18} />
+                  <div style={{ flexGrow: 1 }}>
+                    <strong style={{ display: 'block', fontSize: '0.94rem' }}>{item.title}</strong>
+                    <span style={{ fontSize: '0.82rem', color: 'var(--color-muted)' }}>{item.desc}</span>
+                  </div>
+                  <Icon name="arrowRight" size={14} />
+                </Link>
+              ))}
+            </div>
           </section>
 
-          <section className="card" aria-labelledby="learning-summary-heading">
-            <h2 id="learning-summary-heading" className="card-title" style={{ marginBottom: '0.5rem' }}>
-              Learning Hub Summary
+          <section className="card" aria-labelledby="explore-learn-heading">
+            <h2 id="explore-learn-heading" className="card-title" style={{ marginBottom: '0.85rem' }}>
+              Explore &amp; Learn
             </h2>
-            <p className="card-subtitle" style={{ margin: '0 0 0.75rem' }}>
-              {loading
-                ? 'Loading…'
-                : lessonsDone > 0
-                  ? `You have completed ${lessonsDone} lesson(s) across our academies.`
-                  : 'Explore 4 beginner academies covering skincare, haircare, ingredients, and product labels.'}
-            </p>
-            <Link to="/learn" className="btn btn-secondary btn-sm">
-              {lessonsDone > 0 ? 'Continue Learning' : 'Browse Learning Hub'}
-            </Link>
+            <div style={{ display: 'grid', gap: '0.6rem' }}>
+              {EXPLORE_LEARN.map((item) => (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className="quick-start-card"
+                  style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.85rem 1rem', textDecoration: 'none' }}
+                >
+                  <Icon name={item.icon} size={18} />
+                  <div style={{ flexGrow: 1 }}>
+                    <strong style={{ display: 'block', fontSize: '0.94rem' }}>{item.title}</strong>
+                    <span style={{ fontSize: '0.82rem', color: 'var(--color-muted)' }}>{item.desc}</span>
+                  </div>
+                  <Icon name="arrowRight" size={14} />
+                </Link>
+              ))}
+            </div>
           </section>
         </div>
+
+        {/* 5. Unified Recent Activity */}
+        <section className="card" aria-labelledby="recent-activity-heading">
+          <h2 id="recent-activity-heading" className="card-title" style={{ marginBottom: '0.65rem' }}>
+            Your Recent Activity
+          </h2>
+          {loading ? (
+            <p className="card-subtitle" style={{ margin: 0 }}>Loading recent activity…</p>
+          ) : activityItems.length === 0 ? (
+            <p className="card-subtitle" style={{ margin: 0 }}>
+              Recent assessments, routine updates, journal entries, and learning activity will appear here as you use
+              RadiantSkincare.
+            </p>
+          ) : (
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '0.55rem' }}>
+              {activityItems.map((act) => (
+                <li key={act.id}>
+                  <Link
+                    to={act.to}
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      justifyContent: 'space-between',
+                      gap: '0.5rem',
+                      padding: '0.65rem 0.85rem',
+                      borderRadius: '10px',
+                      border: '1px solid rgba(107, 70, 193, 0.12)',
+                      textDecoration: 'none',
+                      color: 'inherit',
+                    }}
+                  >
+                    <span>
+                      <strong>{act.title}</strong> · <span style={{ color: 'var(--color-muted)' }}>{act.module}</span>
+                    </span>
+                    <span style={{ fontSize: '0.84rem', color: 'var(--color-muted)' }}>
+                      {act.date ? new Date(act.date).toLocaleDateString() : ''}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </div>
   );
