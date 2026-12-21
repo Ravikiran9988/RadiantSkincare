@@ -219,7 +219,7 @@ function SkinDashboard() {
                 Follow a gentle post-cleansing observation guide and answer 6 plain-language questions to discover a
                 suggested skin type.
               </span>
-              <Link to="/skin/assessment" className="btn btn-secondary btn-sm" style={{ width: 'fit-content' }}>
+              <Link to="/skin/assessment/manual" className="btn btn-secondary btn-sm" style={{ width: 'fit-content' }}>
                 Start Manual Test
               </Link>
             </article>

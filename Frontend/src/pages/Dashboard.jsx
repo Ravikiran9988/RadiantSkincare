@@ -178,7 +178,7 @@ function Dashboard() {
               <Link to="/ai-consultation" className="btn btn-secondary btn-sm">
                 AI Detection
               </Link>
-              <Link to="/skin/assessment" className="btn btn-secondary btn-sm">
+              <Link to="/skin/assessment/manual" className="btn btn-secondary btn-sm">
                 Manual Test
               </Link>
             </div>
