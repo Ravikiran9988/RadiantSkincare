@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { BrandSparkle, Icon } from './GlowIcon.jsx';
 import ThemeToggle from './ui/ThemeToggle.jsx';
-import { clearAuthSession, getCurrentUser, logout as logoutApi } from '../services/api.js';
+import { clearAuthSession, getCurrentUser, listNotifications, logout as logoutApi } from '../services/api.js';
 import {
   getCachedNavUser,
   getDisplayName,
@@ -17,6 +17,7 @@ const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [myCareOpen, setMyCareOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [signingOut, setSigningOut] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState('');
   const [user, setUser] = useState(() => getCachedNavUser(localStorage));
@@ -93,6 +94,32 @@ const Navbar = () => {
       window.removeEventListener('auth:expired', handleAuthChange);
     };
   }, [syncAuthState]);
+
+  // Load real unread notification count for authenticated users only.
+  useEffect(() => {
+    if (!user) {
+      setUnreadCount(0);
+      return undefined;
+    }
+    let active = true;
+    listNotifications()
+      .then(({ data }) => {
+        if (!active) return;
+        const list = Array.isArray(data?.items)
+          ? data.items
+          : Array.isArray(data?.notifications)
+            ? data.notifications
+            : [];
+        const count = list.filter((n) => n && n.status !== 'read' && n.status !== 'dismissed').length;
+        setUnreadCount(count);
+      })
+      .catch(() => {
+        if (active) setUnreadCount(0);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user, location.pathname]);
 
   // Clear an authenticated navbar as soon as the current token expires.
   useEffect(() => {
@@ -433,12 +460,39 @@ const Navbar = () => {
                 <NavLink
                   to="/notifications"
                   className={navLinkClass}
-                  aria-label="Notifications"
-                  title="Notifications"
+                  aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
+                  title={unreadCount > 0 ? `${unreadCount} unread notification(s)` : 'Notifications'}
                   onClick={closeMenus}
-                  style={{ padding: '0.45rem' }}
+                  style={{ position: 'relative', padding: '0.45rem' }}
                 >
-                  <Icon name="clock" size={18} />
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                  </svg>
+                  {unreadCount > 0 && (
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        top: '4px',
+                        right: '4px',
+                        width: '8px',
+                        height: '8px',
+                        borderRadius: '999px',
+                        background: 'var(--color-pink, #EC4899)',
+                      }}
+                    />
+                  )}
                 </NavLink>
                 <div
                   className="nav-account"

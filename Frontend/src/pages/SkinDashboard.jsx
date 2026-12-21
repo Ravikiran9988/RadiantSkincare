@@ -12,8 +12,6 @@ import '../components/ui/BeginnerUI.css';
 import './Dashboard.css';
 
 const SKIN_TOOLS = [
-  { to: '/skin/assessment', icon: 'clipboard', title: 'Skin Profile & Test', desc: 'Guided manual skin type & sensitivity check.' },
-  { to: '/ai-consultation', icon: 'scan', title: 'AI Skin Screening', desc: 'Consent-based photo signals (non-diagnostic).' },
   { to: '/skincare-plan', icon: 'sparkle', title: 'AM/PM Skincare Plan', desc: 'Review morning and evening care suggestions.' },
   { to: '/routines', icon: 'checkCircle', title: 'Routine Studio', desc: 'Build tracked routines and daily checklists.' },
   { to: '/products', icon: 'bottle', title: 'Product Explorer', desc: 'Browse 132 validated formulation references.' },

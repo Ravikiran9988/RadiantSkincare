@@ -934,10 +934,10 @@ button {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
-  padding: 0.45rem 0.58rem;
+  padding: 0.42rem 0.5rem;
   border-radius: var(--radius-full);
   color: var(--color-body);
-  font-size: 0.885rem;
+  font-size: 0.855rem;
   font-weight: var(--font-weight-medium);
   line-height: 1.25;
   text-decoration: none;
