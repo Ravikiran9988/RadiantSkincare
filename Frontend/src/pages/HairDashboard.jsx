@@ -110,8 +110,7 @@ function HairDashboard() {
         <Breadcrumbs
           items={[
             { label: 'Dashboard', to: '/dashboard' },
-            { label: 'Hair Care', to: '/haircare/overview' },
-            { label: 'Workspace' },
+            { label: 'Hair Care Dashboard' },
           ]}
         />
 

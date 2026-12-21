@@ -53,7 +53,7 @@ function HairTypeAssessment() {
         <Breadcrumbs
           items={[
             { label: 'Home', to: '/' },
-            { label: 'Hair Care', to: isAuthenticated ? '/haircare/dashboard' : '/haircare/overview' },
+            { label: 'Hair Care', to: '/haircare/dashboard' },
             { label: 'Hair Type Detection' },
           ]}
         />

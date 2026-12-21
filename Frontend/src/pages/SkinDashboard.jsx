@@ -79,8 +79,7 @@ function SkinDashboard() {
         <Breadcrumbs
           items={[
             { label: 'Dashboard', to: '/dashboard' },
-            { label: 'Skin Care', to: '/skin' },
-            { label: 'Workspace' },
+            { label: 'Skin Care Dashboard' },
           ]}
         />
 

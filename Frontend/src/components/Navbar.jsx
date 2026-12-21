@@ -347,10 +347,10 @@ const Navbar = () => {
                 <NavLink to="/" end className={navLinkClass} onClick={closeMenus}>
                   Home
                 </NavLink>
-                <NavLink to="/skin" className={navLinkClass} onClick={closeMenus}>
+                <NavLink to="/skin/dashboard" className={navLinkClass} onClick={closeMenus}>
                   Skin Care
                 </NavLink>
-                <NavLink to="/haircare/overview" className={navLinkClass} onClick={closeMenus}>
+                <NavLink to="/haircare/dashboard" className={navLinkClass} onClick={closeMenus}>
                   Hair Care
                 </NavLink>
                 <NavLink to="/products" className={navLinkClass} onClick={closeMenus}>

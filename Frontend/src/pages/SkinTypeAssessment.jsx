@@ -101,7 +101,7 @@ function SkinTypeAssessment() {
         <Breadcrumbs
           items={[
             { label: 'Home', to: '/' },
-            { label: 'Skin Care', to: isAuthenticated ? '/skin/dashboard' : '/skin' },
+            { label: 'Skin Care', to: '/skin/dashboard' },
             { label: 'Skin Type Detection' },
           ]}
         />
