@@ -12,6 +12,13 @@ import {
 import '../components/ui/BeginnerUI.css';
 import './Dashboard.css';
 
+const DISCOVERY_CARDS = [
+  { to: '/products', icon: 'bottle', title: 'Hair Products', desc: 'Browse and compare reference formulations.' },
+  { to: '/ingredients', icon: 'shield', title: 'Hair Ingredients', desc: 'Understand cosmetic functions and cautions.' },
+  { to: '/learn', icon: 'bulb', title: 'Haircare Academy', desc: 'Structured lessons and knowledge checks.' },
+  { to: '/shelf', icon: 'checkCircle', title: 'My Shelf', desc: 'Track products you own and opening dates.' },
+];
+
 function HairDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -29,7 +36,7 @@ function HairDashboard() {
       getHaircarePlan(),
       getRoutineToday(),
       listPersonalGoals(),
-      listJournalEntries({ limit: 10 }),
+      listJournalEntries({ limit: 12 }),
     ])
       .then(([profRes, planRes, todayRes, goalsRes, journalRes]) => {
         if (!active) return;
@@ -68,6 +75,14 @@ function HairDashboard() {
   }, []);
 
   const doneToday = todayItems.filter((item) => item?.completed).length;
+  const savedConcerns = Array.isArray(profile?.concerns) ? profile.concerns : [];
+  const assessmentHistory = Array.isArray(profile?.history)
+    ? profile.history
+    : Array.isArray(profile?.assessmentHistory)
+      ? profile.assessmentHistory
+      : [];
+  const planSteps = Array.isArray(plan?.steps) ? plan.steps : [];
+  const washSchedule = plan?.washSchedule || plan?.weeklySchedule || null;
 
   return (
     <div className="dashboard-page">
@@ -121,7 +136,7 @@ function HairDashboard() {
           </div>
         )}
 
-        {/* B. My Hair Profile (Centrepiece — First-Time vs. Returning) */}
+        {/* B. My Hair Profile */}
         <section className="card" aria-labelledby="my-hair-profile-title">
           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem' }}>
             <div>
@@ -132,7 +147,9 @@ function HairDashboard() {
                 {loading
                   ? 'Loading your hair profile…'
                   : profile
-                    ? `Last updated: ${profile.updatedAt ? new Date(profile.updatedAt).toLocaleDateString() : 'Saved'}`
+                    ? `User-confirmed attributes · Last updated ${
+                        profile.updatedAt ? new Date(profile.updatedAt).toLocaleDateString() : 'recently'
+                      }`
                     : 'Guided self-assessment across six independent characteristics — no AI model required.'}
               </p>
             </div>
@@ -181,7 +198,7 @@ function HairDashboard() {
                 { label: 'Scalp Profile', val: profile.scalpType?.value || 'Not specified' },
                 {
                   label: 'Hair Condition',
-                  val: Array.isArray(profile.concerns) && profile.concerns.length > 0 ? profile.concerns.join(', ') : 'None recorded',
+                  val: savedConcerns.length > 0 ? savedConcerns.join(', ') : 'None recorded',
                 },
               ].map((attr) => (
                 <div
@@ -200,7 +217,7 @@ function HairDashboard() {
           ) : null}
         </section>
 
-        {/* C & E. Today's Hair Care + Weekly Wash-Day Overview */}
+        {/* C & E. Today's Hair Care + Wash-Day Weekly Plan */}
         <div
           style={{
             display: 'grid',
@@ -217,8 +234,27 @@ function HairDashboard() {
             ) : todayItems.length > 0 ? (
               <>
                 <p style={{ margin: 0, fontWeight: 600 }}>
-                  {doneToday} of {todayItems.length} scheduled haircare step(s) completed today.
+                  {doneToday} of {todayItems.length} scheduled step(s) completed today
                 </p>
+                <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '0.4rem' }}>
+                  {todayItems.slice(0, 5).map((item, idx) => (
+                    <li
+                      key={item.stepId || idx}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        gap: '0.5rem',
+                        fontSize: '0.88rem',
+                        padding: '0.45rem 0.65rem',
+                        borderRadius: '8px',
+                        border: '1px solid rgba(107, 70, 193, 0.12)',
+                      }}
+                    >
+                      <span>{item.stepTitle || item.routineTitle || 'Haircare step'}</span>
+                      <span className="rh-badge">{item.completed ? 'Done' : 'Pending'}</span>
+                    </li>
+                  ))}
+                </ul>
                 <Link to="/routines" className="btn btn-secondary btn-sm" style={{ width: 'fit-content' }}>
                   Open Routine Studio
                 </Link>
@@ -248,12 +284,25 @@ function HairDashboard() {
               <p className="card-subtitle" style={{ margin: 0 }}>Loading weekly plan…</p>
             ) : plan ? (
               <>
-                <p style={{ margin: 0 }}>
-                  Your saved weekly haircare plan is ready to review and adjust.
-                </p>
+                {washSchedule?.frequency && (
+                  <p style={{ margin: 0, fontWeight: 600 }}>
+                    Wash frequency: {washSchedule.frequency}
+                  </p>
+                )}
+                {planSteps.length > 0 ? (
+                  <ul style={{ margin: 0, paddingLeft: '1.15rem', lineHeight: 1.7, fontSize: '0.9rem' }}>
+                    {planSteps.slice(0, 4).map((s, idx) => (
+                      <li key={s.id || idx}>{s.title || s.name || s.category || 'Care step'}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="card-subtitle" style={{ margin: 0 }}>
+                    Weekly care preferences saved — add or review steps in Wash-Day Plan.
+                  </p>
+                )}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
                   <Link to="/haircare-plan" className="btn btn-secondary btn-sm">
-                    Open Wash-Day Plan
+                    Edit Wash-Day Plan
                   </Link>
                   <Link to="/planner" className="btn btn-secondary btn-sm">
                     View Calendar
@@ -285,6 +334,13 @@ function HairDashboard() {
             <h2 id="hair-goals-title" className="card-title" style={{ margin: 0 }}>
               Hair Concerns &amp; Goals
             </h2>
+            {savedConcerns.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                {savedConcerns.map((c) => (
+                  <span key={c} className="rh-badge">{c}</span>
+                ))}
+              </div>
+            )}
             {hairGoals.length > 0 ? (
               <ul style={{ margin: 0, paddingLeft: '1.15rem', lineHeight: 1.75 }}>
                 {hairGoals.slice(0, 4).map((g) => (
@@ -295,13 +351,12 @@ function HairDashboard() {
               </ul>
             ) : (
               <p className="card-subtitle" style={{ margin: 0 }}>
-                Set practical haircare goals (routine consistency, wash-day rhythm, ingredient learning) without clinical
-                promises.
+                No personal hair goals saved yet. Set practical goals without clinical promises.
               </p>
             )}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
               <Link to="/journal?tab=goals" className="btn btn-secondary btn-sm">Add Goal</Link>
-              <Link to="/haircare/assessment/manual" className="btn btn-secondary btn-sm">Edit Observations</Link>
+              <Link to="/haircare/assessment/manual" className="btn btn-secondary btn-sm">Edit Concerns</Link>
             </div>
           </section>
 
@@ -313,7 +368,8 @@ function HairDashboard() {
               <ul style={{ margin: 0, paddingLeft: '1.15rem', lineHeight: 1.75 }}>
                 {hairJournal.map((e) => (
                   <li key={e._id || e.id}>
-                    <strong>{e.title || 'Hair note'}</strong>
+                    <strong>{e.title || 'Hair observation'}</strong>
+                    {e.createdAt ? ` · ${new Date(e.createdAt).toLocaleDateString()}` : ''}
                   </li>
                 ))}
               </ul>
@@ -329,18 +385,56 @@ function HairDashboard() {
           </section>
         </div>
 
-        {/* F. Compact Haircare Discovery & Quick Access */}
+        {/* Assessment History */}
+        <section className="card" aria-labelledby="hair-history-title">
+          <h2 id="hair-history-title" className="card-title" style={{ marginBottom: '0.45rem' }}>
+            Hair Assessment History
+          </h2>
+          {assessmentHistory.length === 0 ? (
+            <p className="card-subtitle" style={{ margin: 0 }}>
+              Previous manual hair assessments and profile updates will appear here once recorded.
+            </p>
+          ) : (
+            <ul style={{ margin: 0, paddingLeft: '1.15rem', lineHeight: 1.75 }}>
+              {assessmentHistory.slice(0, 5).map((item, idx) => (
+                <li key={item.id || idx}>
+                  <strong>{item.hairType || 'Profile update'}</strong>
+                  {item.changeSource ? ` · ${item.changeSource.replace(/_/g, ' ')}` : ''}
+                  {item.changedAt ? ` · ${new Date(item.changedAt).toLocaleDateString()}` : ''}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {/* F. Visual Discovery Cards */}
         <section className="card" aria-labelledby="hair-discovery-title">
-          <h2 id="hair-discovery-title" className="card-title" style={{ marginBottom: '0.75rem' }}>
+          <h2 id="hair-discovery-title" className="card-title" style={{ marginBottom: '0.85rem' }}>
             Explore &amp; Quick Access
           </h2>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
-            <Link to="/products" className="btn btn-secondary btn-sm"><Icon name="bottle" size={14} /> Hair Products</Link>
-            <Link to="/ingredients" className="btn btn-secondary btn-sm"><Icon name="shield" size={14} /> Hair Ingredients</Link>
-            <Link to="/learn" className="btn btn-secondary btn-sm"><Icon name="bulb" size={14} /> Haircare Academy</Link>
-            <Link to="/shelf" className="btn btn-secondary btn-sm"><Icon name="checkCircle" size={14} /> My Shelf</Link>
-            <Link to="/routines" className="btn btn-secondary btn-sm"><Icon name="clipboard" size={14} /> Routine Studio</Link>
-            <Link to="/planner" className="btn btn-secondary btn-sm"><Icon name="calendar" size={14} /> Planner</Link>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: '0.9rem',
+            }}
+          >
+            {DISCOVERY_CARDS.map((card) => (
+              <Link
+                key={card.to}
+                to={card.to}
+                className="quick-start-card"
+                style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', textDecoration: 'none' }}
+              >
+                <strong style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <Icon name={card.icon} size={16} /> {card.title}
+                </strong>
+                <span style={{ fontSize: '0.86rem', flexGrow: 1 }}>{card.desc}</span>
+                <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--color-primary)' }}>
+                  Open →
+                </span>
+              </Link>
+            ))}
           </div>
         </section>
       </div>
