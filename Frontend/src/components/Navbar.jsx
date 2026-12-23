@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { BrandSparkle, Icon } from './GlowIcon.jsx';
 import ThemeToggle from './ui/ThemeToggle.jsx';
-import { clearAuthSession, getCurrentUser, logout as logoutApi } from '../services/api.js';
+import { clearAuthSession, getCurrentUser, listNotifications, logout as logoutApi } from '../services/api.js';
 import {
   getCachedNavUser,
   getDisplayName,
@@ -16,11 +16,14 @@ import {
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [myCareOpen, setMyCareOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [signingOut, setSigningOut] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState('');
   const [user, setUser] = useState(() => getCachedNavUser(localStorage));
 
   const headerRef = useRef(null);
+  const myCareRef = useRef(null);
   const menuToggleRef = useRef(null);
   const accountRef = useRef(null);
   const accountTriggerRef = useRef(null);
@@ -92,6 +95,32 @@ const Navbar = () => {
     };
   }, [syncAuthState]);
 
+  // Load real unread notification count for authenticated users only.
+  useEffect(() => {
+    if (!user) {
+      setUnreadCount(0);
+      return undefined;
+    }
+    let active = true;
+    listNotifications()
+      .then(({ data }) => {
+        if (!active) return;
+        const list = Array.isArray(data?.items)
+          ? data.items
+          : Array.isArray(data?.notifications)
+            ? data.notifications
+            : [];
+        const count = list.filter((n) => n && n.status !== 'read' && n.status !== 'dismissed').length;
+        setUnreadCount(count);
+      })
+      .catch(() => {
+        if (active) setUnreadCount(0);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user, location.pathname]);
+
   // Clear an authenticated navbar as soon as the current token expires.
   useEffect(() => {
     if (!user) return undefined;
@@ -116,12 +145,14 @@ const Navbar = () => {
   useEffect(() => {
     setIsOpen(false);
     setAccountOpen(false);
+    setMyCareOpen(false);
     focusOnOpenRef.current = null;
   }, [location.pathname]);
 
   const closeMenus = () => {
     setIsOpen(false);
     setAccountOpen(false);
+    setMyCareOpen(false);
     focusOnOpenRef.current = null;
   };
 
@@ -239,8 +270,11 @@ const Navbar = () => {
 
   // Close dropdowns when clicking outside them.
   useEffect(() => {
-    if (!isOpen && !accountOpen) return undefined;
+    if (!isOpen && !accountOpen && !myCareOpen) return undefined;
     const handlePointerDown = (event) => {
+      if (myCareOpen && myCareRef.current && !myCareRef.current.contains(event.target)) {
+        setMyCareOpen(false);
+      }
       if (
         accountOpen &&
         accountRef.current &&
@@ -254,7 +288,7 @@ const Navbar = () => {
     };
     document.addEventListener('pointerdown', handlePointerDown);
     return () => document.removeEventListener('pointerdown', handlePointerDown);
-  }, [isOpen, accountOpen]);
+  }, [isOpen, accountOpen, myCareOpen]);
 
   const handleLogout = async () => {
     if (signingOut) return;
@@ -280,8 +314,6 @@ const Navbar = () => {
   };
 
   const navLinkClass = ({ isActive }) => `nav-link${isActive ? ' active' : ''}`;
-  const dashboardLinkClass = ({ isActive }) =>
-    `btn btn-primary nav-dashboard-btn${isActive ? ' active' : ''}`;
   const menuLinkClass = ({ isActive }) =>
     `nav-menu-link${isActive ? ' active' : ''}`;
 
@@ -326,6 +358,9 @@ const Navbar = () => {
           <div className="nav-main-links">
             {user ? (
               <>
+                <NavLink to="/dashboard" className={navLinkClass} onClick={closeMenus}>
+                  Home
+                </NavLink>
                 <NavLink to="/skin/dashboard" className={navLinkClass} onClick={closeMenus}>
                   Skin Care
                 </NavLink>
@@ -335,11 +370,60 @@ const Navbar = () => {
                 <NavLink to="/products" className={navLinkClass} onClick={closeMenus}>
                   Products
                 </NavLink>
-                <NavLink to="/routines" className={navLinkClass} onClick={closeMenus}>
-                  My Routine
+                <NavLink to="/ingredients" className={navLinkClass} onClick={closeMenus}>
+                  Ingredients
                 </NavLink>
-                <NavLink to="/discover" className={navLinkClass} onClick={closeMenus}>
+                <div className="nav-account" ref={myCareRef} style={{ position: 'relative' }}>
+                  <button
+                    type="button"
+                    className={`nav-link${
+                      ['/routines', '/shelf', '/planner', '/journal', '/progress'].some((p) =>
+                        location.pathname.startsWith(p)
+                      )
+                        ? ' active'
+                        : ''
+                    }`}
+                    aria-haspopup="menu"
+                    aria-expanded={myCareOpen}
+                    onClick={() => setMyCareOpen((prev) => !prev)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') setMyCareOpen(false);
+                    }}
+                    style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}
+                  >
+                    My Care ▾
+                  </button>
+                  {myCareOpen && (
+                    <div
+                      className="nav-account-menu"
+                      role="menu"
+                      aria-label="My Care"
+                      style={{ left: 0, right: 'auto', minWidth: '200px' }}
+                    >
+                      <NavLink to="/routines" role="menuitem" className={menuLinkClass} onClick={closeMenus}>
+                        <Icon name="clipboard" size={16} />
+                        <span>Routine Studio</span>
+                      </NavLink>
+                      <NavLink to="/shelf" role="menuitem" className={menuLinkClass} onClick={closeMenus}>
+                        <Icon name="bottle" size={16} />
+                        <span>My Shelf</span>
+                      </NavLink>
+                      <NavLink to="/planner" role="menuitem" className={menuLinkClass} onClick={closeMenus}>
+                        <Icon name="calendar" size={16} />
+                        <span>Planner</span>
+                      </NavLink>
+                      <NavLink to="/journal" role="menuitem" className={menuLinkClass} onClick={closeMenus}>
+                        <Icon name="chart" size={16} />
+                        <span>Journal &amp; Progress</span>
+                      </NavLink>
+                    </div>
+                  )}
+                </div>
+                <NavLink to="/learn" className={navLinkClass} onClick={closeMenus}>
                   Learn
+                </NavLink>
+                <NavLink to="/assistant" className={navLinkClass} onClick={closeMenus}>
+                  AI Assistant
                 </NavLink>
               </>
             ) : (
@@ -347,10 +431,10 @@ const Navbar = () => {
                 <NavLink to="/" end className={navLinkClass} onClick={closeMenus}>
                   Home
                 </NavLink>
-                <NavLink to="/skin" className={navLinkClass} onClick={closeMenus}>
+                <NavLink to="/skin/dashboard" className={navLinkClass} onClick={closeMenus}>
                   Skin Care
                 </NavLink>
-                <NavLink to="/haircare/overview" className={navLinkClass} onClick={closeMenus}>
+                <NavLink to="/haircare/dashboard" className={navLinkClass} onClick={closeMenus}>
                   Hair Care
                 </NavLink>
                 <NavLink to="/products" className={navLinkClass} onClick={closeMenus}>
@@ -373,8 +457,42 @@ const Navbar = () => {
             <ThemeToggle />
             {user ? (
               <>
-                <NavLink to="/dashboard" className={dashboardLinkClass} onClick={closeMenus}>
-                  Dashboard
+                <NavLink
+                  to="/notifications"
+                  className={navLinkClass}
+                  aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
+                  title={unreadCount > 0 ? `${unreadCount} unread notification(s)` : 'Notifications'}
+                  onClick={closeMenus}
+                  style={{ position: 'relative', padding: '0.45rem' }}
+                >
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                  </svg>
+                  {unreadCount > 0 && (
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        top: '4px',
+                        right: '4px',
+                        width: '8px',
+                        height: '8px',
+                        borderRadius: '999px',
+                        background: 'var(--color-pink, #EC4899)',
+                      }}
+                    />
+                  )}
                 </NavLink>
                 <div
                   className="nav-account"

@@ -2,33 +2,62 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
-import EmptyState from '../components/ui/EmptyState.jsx';
-import { fetchDashboardData, getSkincarePlan } from '../services/api.js';
+import {
+  fetchDashboardData,
+  getRoutineToday,
+  getSkincarePlan,
+  listPersonalGoals,
+} from '../services/api.js';
 import '../components/ui/BeginnerUI.css';
 import './Dashboard.css';
+
+const SKIN_TOOLS = [
+  { to: '/skincare-plan', icon: 'sparkle', title: 'AM/PM Skincare Plan', desc: 'Review morning and evening care suggestions.' },
+  { to: '/routines', icon: 'checkCircle', title: 'Routine Studio', desc: 'Build tracked routines and daily checklists.' },
+  { to: '/products', icon: 'bottle', title: 'Product Explorer', desc: 'Browse 132 validated formulation references.' },
+  { to: '/ingredients', icon: 'shield', title: 'Ingredients Guide', desc: 'Check cosmetic functions and cautions.' },
+  { to: '/journal', icon: 'chart', title: 'Skin Journal', desc: 'Log private observations and check-ins.' },
+  { to: '/progress', icon: 'calendar', title: 'Skin Progress', desc: 'Review recorded history and goals.' },
+];
 
 function SkinDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [history, setHistory] = useState([]);
-  const [checklist, setChecklist] = useState([]);
+  const [todayItems, setTodayItems] = useState([]);
   const [plan, setPlan] = useState(null);
+  const [skinGoals, setSkinGoals] = useState([]);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.allSettled([fetchDashboardData(), getSkincarePlan()])
-      .then(([dashRes, planRes]) => {
+    Promise.allSettled([
+      fetchDashboardData(),
+      getSkincarePlan(),
+      getRoutineToday(),
+      listPersonalGoals(),
+    ])
+      .then(([dashRes, planRes, todayRes, goalsRes]) => {
         if (!active) return;
         if (dashRes.status === 'fulfilled') {
-          setHistory(Array.isArray(dashRes.value?.data?.analysisHistory) ? dashRes.value.data.analysisHistory : []);
-          setChecklist(Array.isArray(dashRes.value?.data?.routineChecklist) ? dashRes.value.data.routineChecklist : []);
+          setHistory(
+            Array.isArray(dashRes.value?.data?.analysisHistory)
+              ? dashRes.value.data.analysisHistory
+              : []
+          );
         }
         if (planRes.status === 'fulfilled' && planRes.value?.data?.plan) {
           setPlan(planRes.value.data.plan);
         }
+        if (todayRes.status === 'fulfilled') {
+          setTodayItems(Array.isArray(todayRes.value?.data?.items) ? todayRes.value.data.items : []);
+        }
+        if (goalsRes.status === 'fulfilled') {
+          const allGoals = Array.isArray(goalsRes.value?.data?.items) ? goalsRes.value.data.items : [];
+          setSkinGoals(allGoals.filter((g) => !g.category || g.category === 'skincare'));
+        }
         if (dashRes.status === 'rejected' && planRes.status === 'rejected') {
-          setError('Could not load your Skin Care dashboard right now.');
+          setError('Could not load your Skin Care workspace right now.');
         }
       })
       .finally(() => {
@@ -39,139 +68,229 @@ function SkinDashboard() {
     };
   }, []);
 
-  const doneCount = checklist.filter((i) => i.done).length;
   const latest = history[0] || null;
+  const doneToday = todayItems.filter((item) => item?.completed).length;
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-container">
+      <div className="dashboard-container" style={{ display: 'grid', gap: '1.5rem' }}>
         <Breadcrumbs
           items={[
             { label: 'Dashboard', to: '/dashboard' },
-            { label: 'Skin Care', to: '/skin' },
-            { label: 'Skin Dashboard' },
+            { label: 'Skin Care Dashboard' },
           ]}
         />
 
-        <header className="dashboard-header">
-          <div>
-            <span className="eyebrow">
-              <BrandSparkle size={13} /> Skin Care Workspace
+        {/* 1. Welcome Hero */}
+        <header
+          className="card"
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '1.25rem',
+            padding: 'clamp(1.4rem, 3vw, 2rem)',
+            background:
+              'linear-gradient(135deg, rgba(244, 238, 255, 0.92) 0%, rgba(255, 240, 246, 0.88) 100%)',
+            border: '1px solid rgba(107, 70, 193, 0.14)',
+          }}
+        >
+          <div style={{ maxWidth: '620px' }}>
+            <span className="eyebrow" style={{ marginBottom: '0.5rem', display: 'inline-flex' }}>
+              <BrandSparkle size={13} /> Skin Care Workspace · Glow with AI
             </span>
-            <h1>Skin Care Dashboard</h1>
-            <p>Your skin profile, latest screening observations, AM/PM plan, and quick actions.</p>
+            <h1 style={{ margin: '0 0 0.35rem', fontSize: 'clamp(1.65rem, 3vw, 2.2rem)' }}>
+              Your Skin, Your Care
+            </h1>
+            <p style={{ margin: 0, color: 'var(--color-body)' }}>
+              Understand your skin, explore your skin type, and build a calm care routine that fits your preferences.
+            </p>
           </div>
           <div className="dashboard-header-actions">
-            <Link to="/ai-consultation" className="btn btn-primary">
-              Start Skin Analysis
-            </Link>
-            <Link to="/skincare-plan" className="btn btn-secondary">
+            <Link to="/skincare-plan" className="btn btn-secondary btn-sm">
               My Skincare Plan
+            </Link>
+            <Link to="/routines" className="btn btn-secondary btn-sm">
+              Routine Studio
             </Link>
           </div>
         </header>
 
         {error && (
-          <div className="alert alert-error" role="alert" style={{ marginBottom: '1rem' }}>
+          <div className="alert alert-error" role="alert">
             <span>{error}</span>
           </div>
         )}
 
-        <div className="quick-start-grid" style={{ marginBottom: '1.5rem' }}>
-          <section className="card">
-            <h2 className="card-title">Latest Screening</h2>
-            {loading ? (
-              <p className="card-subtitle">Loading screening records…</p>
-            ) : latest ? (
-              <>
-                <p style={{ fontWeight: 600, margin: '0.5rem 0 0.25rem' }}>{latest.result || 'Skin Screening'}</p>
-                <p className="card-subtitle">
-                  {latest.date ? new Date(latest.date).toLocaleDateString() : 'Recent'}
-                  {latest.skinType ? ` · ${latest.skinType}` : ''}
-                  {typeof latest.confidence === 'number' ? ` · Confidence: ${latest.confidence}%` : ''}
-                </p>
-                <Link to="/dashboard" className="btn btn-secondary btn-sm">
-                  View History
-                </Link>
-              </>
-            ) : (
-              <EmptyState
-                icon="scan"
-                title="No screening yet"
-                description="Run an optional AI-assisted skin analysis when you are ready."
-                actionLabel="Start Skin Analysis"
-                actionTo="/ai-consultation"
-              />
-            )}
-          </section>
+        {/* 2. Discover Your Skin Type — Immediately Below Welcome Hero */}
+        <section className="card" aria-labelledby="skin-detection-title">
+          <div style={{ marginBottom: '1rem' }}>
+            <h2 id="skin-detection-title" className="card-title" style={{ marginBottom: '0.25rem' }}>
+              Discover Your Skin Type
+            </h2>
+            <p className="card-subtitle" style={{ margin: 0 }}>
+              Choose how you&apos;d like to understand your skin. Sensitivity is tracked separately from skin type.
+            </p>
+          </div>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))',
+              gap: '1rem',
+            }}
+          >
+            <article className="quick-start-card" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                <strong style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <Icon name="scan" size={16} /> AI Skin Assessment
+                </strong>
+                <span className="rh-badge">Image-based</span>
+              </div>
+              <span style={{ flexGrow: 1 }}>
+                Upload a clear facial photograph with explicit consent to assess supported visible characteristics
+                (shine, texture, redness, pores, tone). Non-diagnostic educational screening.
+              </span>
+              <Link to="/skin/assessment/ai" className="btn btn-primary btn-sm" style={{ width: 'fit-content' }}>
+                Start AI Assessment →
+              </Link>
+            </article>
 
-          <section className="card">
-            <h2 className="card-title">Routine Progress</h2>
-            {loading ? (
-              <p className="card-subtitle">Loading routine steps…</p>
-            ) : checklist.length > 0 ? (
-              <>
-                <p style={{ fontWeight: 600, margin: '0.5rem 0 0.25rem' }} className="tabular-nums">
-                  {doneCount} of {checklist.length} steps checked today
-                </p>
-                <p className="card-subtitle">Track detailed schedules and history in Routine Studio.</p>
-                <Link to="/routines" className="btn btn-secondary btn-sm">
-                  Open Routine Studio
-                </Link>
-              </>
-            ) : (
-              <EmptyState
-                icon="clipboard"
-                title="No routine yet"
-                description="Build a calm morning and evening routine that fits your day."
-                actionLabel="Create Routine"
-                actionTo="/routines"
-              />
-            )}
-          </section>
+            <article className="quick-start-card" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                <strong style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <Icon name="clipboard" size={16} /> Manual Skin Assessment
+                </strong>
+                <span className="rh-badge">No photo required</span>
+              </div>
+              <span style={{ flexGrow: 1 }}>
+                Follow the guided Wash-and-Wait test, facial-area observations, optional Blotting Paper check,
+                questionnaire, and separate sensitivity assessment.
+              </span>
+              <Link to="/skin/assessment/manual" className="btn btn-secondary btn-sm" style={{ width: 'fit-content' }}>
+                Start Manual Assessment →
+              </Link>
+            </article>
+          </div>
+        </section>
 
-          <section className="card">
-            <h2 className="card-title">Saved Skincare Plan</h2>
-            {loading ? (
-              <p className="card-subtitle">Loading skincare plan…</p>
-            ) : plan ? (
-              <>
-                <p style={{ fontWeight: 600, margin: '0.5rem 0 0.25rem' }}>
-                  Plan v{plan.version || 1} active
-                </p>
-                <p className="card-subtitle">Review AM/PM suggestions, precautions, and product categories.</p>
-                <Link to="/skincare-plan" className="btn btn-secondary btn-sm">
-                  Open Plan
-                </Link>
-              </>
-            ) : (
-              <EmptyState
-                icon="sparkle"
-                title="No saved plan yet"
-                description="Generate a personalized AM/PM skincare plan from your preferences."
-                actionLabel="Build Skincare Plan"
-                actionTo="/skincare-plan"
-              />
-            )}
-          </section>
-        </div>
-
-        <section className="card">
-          <h2 className="card-title">Skin Care Shortcuts</h2>
-          <div className="quick-start-grid">
-            <Link to="/products" className="quick-start-card">
-              <strong><Icon name="bottle" size={16} /> Explore Products</strong>
-              <span>Browse 132 validated formulation references.</span>
-            </Link>
-            <Link to="/intelligence" className="quick-start-card">
-              <strong><Icon name="shield" size={16} /> Ingredients Guide</strong>
-              <span>Check ingredient functions &amp; active compatibility.</span>
-            </Link>
-            <Link to="/journal" className="quick-start-card">
-              <strong><Icon name="chart" size={16} /> Skin Journal</strong>
-              <span>Record observations and review progress summaries.</span>
+        {/* 3. My Skin Profile & Status */}
+        <section
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+            gap: '1rem',
+          }}
+          aria-label="My Skin Profile and care status"
+        >
+          <div className="card" style={{ display: 'grid', gap: '0.4rem' }}>
+            <strong style={{ color: 'var(--color-heading)' }}>My Skin Profile</strong>
+            <span style={{ color: 'var(--color-body)', fontSize: '0.9rem' }}>
+              {loading
+                ? 'Loading…'
+                : latest
+                  ? `${latest.result || 'Confirmed'}${latest.skinType ? ` · ${latest.skinType}` : ''}`
+                  : 'Not assessed yet.'}
+            </span>
+            <Link to="/skin/assessment/manual" style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+              Update Assessment →
             </Link>
           </div>
+
+          <div className="card" style={{ display: 'grid', gap: '0.4rem' }}>
+            <strong style={{ color: 'var(--color-heading)' }}>Skin Goals</strong>
+            <span style={{ color: 'var(--color-body)', fontSize: '0.9rem' }}>
+              {loading
+                ? 'Loading…'
+                : skinGoals.length > 0
+                  ? `${skinGoals.length} active skin goal(s).`
+                  : 'No skin goals added yet.'}
+            </span>
+            <Link to="/journal?tab=goals" style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+              Manage goals →
+            </Link>
+          </div>
+
+          <div className="card" style={{ display: 'grid', gap: '0.4rem' }}>
+            <strong style={{ color: 'var(--color-heading)' }}>Today&apos;s Skincare</strong>
+            <span style={{ color: 'var(--color-body)', fontSize: '0.9rem' }}>
+              {loading
+                ? 'Loading…'
+                : todayItems.length > 0
+                  ? `${doneToday} of ${todayItems.length} scheduled step(s) done.`
+                  : 'No routines scheduled yet.'}
+            </span>
+            <Link to="/routines" style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+              Open Routine Studio →
+            </Link>
+          </div>
+
+          <div className="card" style={{ display: 'grid', gap: '0.4rem' }}>
+            <strong style={{ color: 'var(--color-heading)' }}>AM/PM Skincare Plan</strong>
+            <span style={{ color: 'var(--color-body)', fontSize: '0.9rem' }}>
+              {loading ? 'Loading…' : plan ? 'Saved plan ready to review.' : 'No saved plan yet.'}
+            </span>
+            <Link to="/skincare-plan" style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+              {plan ? 'Open Skincare Plan →' : 'Create plan →'}
+            </Link>
+          </div>
+        </section>
+
+        {/* 4. Your Skin Care Tools (3x2) */}
+        <section className="card" aria-labelledby="skin-tools-grid-title">
+          <div style={{ marginBottom: '1rem' }}>
+            <h2 id="skin-tools-grid-title" className="card-title" style={{ marginBottom: '0.25rem' }}>
+              Your Skin Care Tools
+            </h2>
+            <p className="card-subtitle" style={{ margin: 0 }}>
+              Explore plans, routines, products, ingredients, journal, and progress.
+            </p>
+          </div>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+              gap: '0.9rem',
+            }}
+          >
+            {SKIN_TOOLS.map((tool) => (
+              <Link
+                key={tool.to}
+                to={tool.to}
+                className="quick-start-card"
+                style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', textDecoration: 'none' }}
+              >
+                <strong style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <Icon name={tool.icon} size={16} /> {tool.title}
+                </strong>
+                <span style={{ fontSize: '0.86rem', flexGrow: 1 }}>{tool.desc}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* 5. Screening History */}
+        <section className="card" aria-labelledby="skin-history-title">
+          <h2 id="skin-history-title" className="card-title" style={{ marginBottom: '0.5rem' }}>
+            Your Screening History
+          </h2>
+          {history.length === 0 ? (
+            <p className="card-subtitle" style={{ margin: 0 }}>
+              No past assessments yet. Choose either <strong>AI Skin Assessment</strong> or{' '}
+              <strong>Manual Skin Assessment</strong> above to get started.
+            </p>
+          ) : (
+            <ul style={{ margin: 0, paddingLeft: '1.15rem', lineHeight: 1.8 }}>
+              {history.slice(0, 6).map((item, idx) => (
+                <li key={item._id || item.id || idx}>
+                  <strong>{item.result || 'Skin Screening'}</strong>
+                  {item.skinType ? ` · ${item.skinType}` : ''}
+                  {typeof item.confidence === 'number' ? ` · Confidence: ${item.confidence}%` : ''}
+                  {item.date ? ` · ${new Date(item.date).toLocaleDateString()}` : ''}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       </div>
     </div>

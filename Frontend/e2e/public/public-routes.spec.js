@@ -32,10 +32,17 @@ test.describe('Public routes, two-role navbar (Sign In / Sign Up), footer & 404'
   });
 
   test('public module and assessment pages survive direct navigation and refresh', async ({ page }) => {
-    for (const path of ['/skin', '/skin/assessment', '/haircare/overview', '/haircare/assessment', '/products', '/ingredients', '/learn', '/about', '/login', '/register']) {
+    for (const path of ['/skin/assessment', '/haircare/assessment', '/products', '/ingredients', '/learn', '/about', '/login', '/register']) {
       await page.goto(path);
       await page.reload();
       await expect(page.locator('#main-content')).toBeVisible();
     }
+  });
+
+  test('legacy overview URLs redirect via dashboards to Sign In when unauthenticated', async ({ page }) => {
+    await page.goto('/skin');
+    await expect(page).toHaveURL(/\/login/);
+    await page.goto('/haircare/overview');
+    await expect(page).toHaveURL(/\/login/);
   });
 });

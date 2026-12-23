@@ -2,22 +2,43 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
-import EmptyState from '../components/ui/EmptyState.jsx';
-import { getHaircarePlan, getHairProfile } from '../services/api.js';
+import {
+  getHaircarePlan,
+  getHairProfile,
+  getRoutineToday,
+  listJournalEntries,
+  listPersonalGoals,
+} from '../services/api.js';
 import '../components/ui/BeginnerUI.css';
 import './Dashboard.css';
+
+const DISCOVERY_CARDS = [
+  { to: '/products', icon: 'bottle', title: 'Hair Products', desc: 'Browse and compare reference formulations.' },
+  { to: '/ingredients', icon: 'shield', title: 'Hair Ingredients', desc: 'Understand cosmetic functions and cautions.' },
+  { to: '/learn', icon: 'bulb', title: 'Haircare Academy', desc: 'Structured lessons and knowledge checks.' },
+  { to: '/shelf', icon: 'checkCircle', title: 'My Shelf', desc: 'Track products you own and opening dates.' },
+];
 
 function HairDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [profile, setProfile] = useState(null);
   const [plan, setPlan] = useState(null);
+  const [todayItems, setTodayItems] = useState([]);
+  const [hairGoals, setHairGoals] = useState([]);
+  const [hairJournal, setHairJournal] = useState([]);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.allSettled([getHairProfile(), getHaircarePlan()])
-      .then(([profRes, planRes]) => {
+    Promise.allSettled([
+      getHairProfile(),
+      getHaircarePlan(),
+      getRoutineToday(),
+      listPersonalGoals(),
+      listJournalEntries({ limit: 12 }),
+    ])
+      .then(([profRes, planRes, todayRes, goalsRes, journalRes]) => {
         if (!active) return;
         if (profRes.status === 'fulfilled' && profRes.value?.data?.hasHairProfile) {
           setProfile(profRes.value.data.profile || null);
@@ -25,8 +46,24 @@ function HairDashboard() {
         if (planRes.status === 'fulfilled' && planRes.value?.data?.plan) {
           setPlan(planRes.value.data.plan);
         }
+        if (todayRes.status === 'fulfilled') {
+          const allToday = Array.isArray(todayRes.value?.data?.items) ? todayRes.value.data.items : [];
+          setTodayItems(allToday.filter((i) => i?.routineType === 'haircare'));
+        }
+        if (goalsRes.status === 'fulfilled') {
+          const allGoals = Array.isArray(goalsRes.value?.data?.items) ? goalsRes.value.data.items : [];
+          setHairGoals(allGoals.filter((g) => g.category === 'haircare'));
+        }
+        if (journalRes.status === 'fulfilled') {
+          const allEntries = Array.isArray(journalRes.value?.data?.items) ? journalRes.value.data.items : [];
+          setHairJournal(
+            allEntries
+              .filter((e) => String(e.entryType || '').includes('hair') || e.category === 'hair')
+              .slice(0, 4)
+          );
+        }
         if (profRes.status === 'rejected' && planRes.status === 'rejected') {
-          setError('Could not load your Hair Care dashboard right now.');
+          setError('Could not load your Hair Care workspace right now.');
         }
       })
       .finally(() => {
@@ -37,112 +74,367 @@ function HairDashboard() {
     };
   }, []);
 
+  const doneToday = todayItems.filter((item) => item?.completed).length;
+  const savedConcerns = Array.isArray(profile?.concerns) ? profile.concerns : [];
+  const assessmentHistory = Array.isArray(profile?.history)
+    ? profile.history
+    : Array.isArray(profile?.assessmentHistory)
+      ? profile.assessmentHistory
+      : [];
+  const planSteps = Array.isArray(plan?.steps) ? plan.steps : [];
+  const washSchedule = plan?.washSchedule || plan?.weeklySchedule || null;
+
   return (
     <div className="dashboard-page">
-      <div className="dashboard-container">
+      <div className="dashboard-container" style={{ display: 'grid', gap: '1.5rem' }}>
         <Breadcrumbs
           items={[
             { label: 'Dashboard', to: '/dashboard' },
-            { label: 'Hair Care', to: '/haircare/overview' },
-            { label: 'Hair Dashboard' },
+            { label: 'Hair Care Dashboard' },
           ]}
         />
 
-        <header className="dashboard-header">
-          <div>
-            <span className="eyebrow">
-              <BrandSparkle size={13} /> Hair Care Workspace
+        {/* A. Compact Welcome & Hero */}
+        <header
+          className="card"
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '1.25rem',
+            padding: 'clamp(1.35rem, 2.8vw, 1.85rem)',
+            background:
+              'linear-gradient(135deg, rgba(240, 249, 255, 0.92) 0%, rgba(244, 238, 255, 0.9) 100%)',
+            border: '1px solid rgba(107, 70, 193, 0.14)',
+          }}
+        >
+          <div style={{ maxWidth: '620px' }}>
+            <span className="eyebrow" style={{ marginBottom: '0.45rem', display: 'inline-flex' }}>
+              <BrandSparkle size={13} /> Hair Care Command Centre · Glow with AI
             </span>
-            <h1>Hair Care Dashboard</h1>
-            <p>Your hair profile, porosity &amp; scalp notes, wash-day plan, and learning links.</p>
+            <h1 style={{ margin: '0 0 0.35rem', fontSize: 'clamp(1.65rem, 3vw, 2.2rem)' }}>
+              Your Hair, Your Care
+            </h1>
+            <p style={{ margin: 0, color: 'var(--color-body)' }}>
+              Understand your hair, care for your scalp, and build a routine that works with your hair&apos;s needs.
+            </p>
           </div>
           <div className="dashboard-header-actions">
-            <Link to="/haircare" className="btn btn-primary">
-              Hair Profile &amp; Quiz
+            <Link to="/haircare/assessment/manual" className="btn btn-primary btn-sm">
+              {profile ? 'Update Hair Profile' : 'Complete Hair Profile'}
             </Link>
-            <Link to="/haircare-plan" className="btn btn-secondary">
-              Weekly Care Plan
+            <Link to="/learn" className="btn btn-secondary btn-sm">
+              Explore Haircare Guides
             </Link>
           </div>
         </header>
 
         {error && (
-          <div className="alert alert-error" role="alert" style={{ marginBottom: '1rem' }}>
+          <div className="alert alert-error" role="alert">
             <span>{error}</span>
           </div>
         )}
 
-        <div className="quick-start-grid" style={{ marginBottom: '1.5rem' }}>
-          <section className="card">
-            <h2 className="card-title">Hair Profile</h2>
+        {/* B. My Hair Profile */}
+        <section className="card" aria-labelledby="my-hair-profile-title">
+          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem' }}>
+            <div>
+              <h2 id="my-hair-profile-title" className="card-title" style={{ marginBottom: '0.2rem' }}>
+                My Hair Profile
+              </h2>
+              <p className="card-subtitle" style={{ margin: 0 }}>
+                {loading
+                  ? 'Loading your hair profile…'
+                  : profile
+                    ? `User-confirmed attributes · Last updated ${
+                        profile.updatedAt ? new Date(profile.updatedAt).toLocaleDateString() : 'recently'
+                      }`
+                    : 'Guided self-assessment across six independent characteristics — no AI model required.'}
+              </p>
+            </div>
+            {profile && (
+              <Link to="/haircare/assessment/manual" className="btn btn-secondary btn-sm">
+                Update Hair Profile
+              </Link>
+            )}
+          </div>
+
+          {!loading && !profile ? (
+            <div
+              style={{
+                padding: '1.25rem',
+                borderRadius: '14px',
+                border: '1px solid rgba(107, 70, 193, 0.16)',
+                background: 'var(--color-primary-soft, #f3e8ff)',
+                display: 'grid',
+                gap: '0.85rem',
+              }}
+            >
+              <p style={{ margin: 0, lineHeight: 1.6 }}>
+                Discover your <strong>Curl Pattern</strong>, <strong>Strand Thickness</strong>,{' '}
+                <strong>Hair Density</strong>, <strong>Hair Porosity</strong>, <strong>Scalp Profile</strong>, and{' '}
+                <strong>Hair Condition</strong> step by step through practical observation.
+              </p>
+              <div>
+                <Link to="/haircare/assessment/manual" className="btn btn-primary">
+                  <Icon name="leaf" size={16} /> Start Manual Hair Assessment
+                </Link>
+              </div>
+            </div>
+          ) : profile ? (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                gap: '0.85rem',
+              }}
+            >
+              {[
+                { label: 'Curl Pattern', val: profile.hairType?.value || 'Not specified' },
+                { label: 'Strand Thickness', val: profile.strandThickness?.value || 'Not specified' },
+                { label: 'Hair Density', val: profile.density?.value || 'Not specified' },
+                { label: 'Hair Porosity', val: profile.porosity?.value || 'Not specified' },
+                { label: 'Scalp Profile', val: profile.scalpType?.value || 'Not specified' },
+                {
+                  label: 'Hair Condition',
+                  val: savedConcerns.length > 0 ? savedConcerns.join(', ') : 'None recorded',
+                },
+              ].map((attr) => (
+                <div
+                  key={attr.label}
+                  style={{
+                    padding: '0.85rem 1rem',
+                    borderRadius: '12px',
+                    border: '1px solid rgba(107, 70, 193, 0.14)',
+                  }}
+                >
+                  <div style={{ fontSize: '0.8rem', color: 'var(--color-muted)' }}>{attr.label}</div>
+                  <strong style={{ color: 'var(--color-heading)' }}>{attr.val}</strong>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </section>
+
+        {/* C & E. Today's Hair Care + Wash-Day Weekly Plan */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
+            gap: '1.15rem',
+          }}
+        >
+          <section className="card" aria-labelledby="todays-haircare-title" style={{ display: 'grid', gap: '0.75rem' }}>
+            <h2 id="todays-haircare-title" className="card-title" style={{ margin: 0 }}>
+              Today&apos;s Hair Care
+            </h2>
             {loading ? (
-              <p className="card-subtitle">Loading hair profile…</p>
-            ) : profile ? (
+              <p className="card-subtitle" style={{ margin: 0 }}>Loading today&apos;s routine…</p>
+            ) : todayItems.length > 0 ? (
               <>
-                <p style={{ margin: '0.5rem 0 0.25rem' }}>
-                  <strong>Type:</strong> {profile.hairType?.value || 'Not specified'}
-                  {profile.hairType?.subcategory ? ` (${profile.hairType.subcategory})` : ''}
+                <p style={{ margin: 0, fontWeight: 600 }}>
+                  {doneToday} of {todayItems.length} scheduled step(s) completed today
                 </p>
-                <p className="card-subtitle">
-                  Porosity: {profile.porosity?.value || 'Not specified'} · Scalp:{' '}
-                  {profile.scalpType?.value || 'Not specified'}
-                </p>
-                <Link to="/haircare" className="btn btn-secondary btn-sm">
-                  Update Profile
+                <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '0.4rem' }}>
+                  {todayItems.slice(0, 5).map((item, idx) => (
+                    <li
+                      key={item.stepId || idx}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        gap: '0.5rem',
+                        fontSize: '0.88rem',
+                        padding: '0.45rem 0.65rem',
+                        borderRadius: '8px',
+                        border: '1px solid rgba(107, 70, 193, 0.12)',
+                      }}
+                    >
+                      <span>{item.stepTitle || item.routineTitle || 'Haircare step'}</span>
+                      <span className="rh-badge">{item.completed ? 'Done' : 'Pending'}</span>
+                    </li>
+                  ))}
+                </ul>
+                <Link to="/routines" className="btn btn-secondary btn-sm" style={{ width: 'fit-content' }}>
+                  Open Routine Studio
                 </Link>
               </>
             ) : (
-              <EmptyState
-                icon="leaf"
-                title="No hair profile yet"
-                description="Complete the short guided questionnaire to save your hair preferences."
-                actionLabel="Start Hair Questionnaire"
-                actionTo="/haircare"
-              />
+              <>
+                <p className="card-subtitle" style={{ margin: 0 }}>
+                  You haven&apos;t created a haircare routine yet.
+                </p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+                  <Link to="/routines?tab=templates" className="btn btn-primary btn-sm">
+                    Create Hair Routine
+                  </Link>
+                  <Link to="/haircare-plan" className="btn btn-secondary btn-sm">
+                    Build Wash-Day Plan
+                  </Link>
+                </div>
+              </>
             )}
           </section>
 
-          <section className="card">
-            <h2 className="card-title">Weekly Haircare Plan</h2>
+          <section className="card" aria-labelledby="weekly-washday-title" style={{ display: 'grid', gap: '0.75rem' }}>
+            <h2 id="weekly-washday-title" className="card-title" style={{ margin: 0 }}>
+              Wash-Day &amp; Weekly Plan
+            </h2>
             {loading ? (
-              <p className="card-subtitle">Loading haircare plan…</p>
+              <p className="card-subtitle" style={{ margin: 0 }}>Loading weekly plan…</p>
             ) : plan ? (
               <>
-                <p style={{ fontWeight: 600, margin: '0.5rem 0 0.25rem' }}>
-                  Plan v{plan.version || 1} saved
-                </p>
-                <p className="card-subtitle">Adjust your wash-day cadence and optional care steps anytime.</p>
-                <Link to="/haircare-plan" className="btn btn-secondary btn-sm">
-                  Open Weekly Plan
-                </Link>
+                {washSchedule?.frequency && (
+                  <p style={{ margin: 0, fontWeight: 600 }}>
+                    Wash frequency: {washSchedule.frequency}
+                  </p>
+                )}
+                {planSteps.length > 0 ? (
+                  <ul style={{ margin: 0, paddingLeft: '1.15rem', lineHeight: 1.7, fontSize: '0.9rem' }}>
+                    {planSteps.slice(0, 4).map((s, idx) => (
+                      <li key={s.id || idx}>{s.title || s.name || s.category || 'Care step'}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="card-subtitle" style={{ margin: 0 }}>
+                    Weekly care preferences saved — add or review steps in Wash-Day Plan.
+                  </p>
+                )}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+                  <Link to="/haircare-plan" className="btn btn-secondary btn-sm">
+                    Edit Wash-Day Plan
+                  </Link>
+                  <Link to="/planner" className="btn btn-secondary btn-sm">
+                    View Calendar
+                  </Link>
+                </div>
               </>
             ) : (
-              <EmptyState
-                icon="clipboard"
-                title="No haircare plan yet"
-                description="Create a flexible wash-day and conditioning outline based on your profile."
-                actionLabel="Build Haircare Plan"
-                actionTo="/haircare-plan"
-              />
+              <>
+                <p className="card-subtitle" style={{ margin: 0 }}>
+                  Organise your wash cadence, conditioning, and optional mask steps at your own pace.
+                </p>
+                <Link to="/haircare-plan" className="btn btn-secondary btn-sm" style={{ width: 'fit-content' }}>
+                  Build My Wash-Day Plan
+                </Link>
+              </>
             )}
           </section>
         </div>
 
-        <section className="card">
-          <h2 className="card-title">Hair Care Shortcuts</h2>
-          <div className="quick-start-grid">
-            <Link to="/routines" className="quick-start-card">
-              <strong><Icon name="history" size={16} /> Routine Studio</strong>
-              <span>Track wash days, masks, and shelf expiry.</span>
-            </Link>
-            <Link to="/intelligence" className="quick-start-card">
-              <strong><Icon name="shield" size={16} /> Ingredients Guide</strong>
-              <span>Read plain-language ingredient functions &amp; cautions.</span>
-            </Link>
-            <Link to="/journal" className="quick-start-card">
-              <strong><Icon name="chart" size={16} /> Hair Journal</strong>
-              <span>Record wash-day reflections and scalp comfort notes.</span>
-            </Link>
+        {/* D & G. Hair Concerns & Goals + Hair Journal & Progress */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
+            gap: '1.15rem',
+          }}
+        >
+          <section className="card" aria-labelledby="hair-goals-title" style={{ display: 'grid', gap: '0.75rem' }}>
+            <h2 id="hair-goals-title" className="card-title" style={{ margin: 0 }}>
+              Hair Concerns &amp; Goals
+            </h2>
+            {savedConcerns.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                {savedConcerns.map((c) => (
+                  <span key={c} className="rh-badge">{c}</span>
+                ))}
+              </div>
+            )}
+            {hairGoals.length > 0 ? (
+              <ul style={{ margin: 0, paddingLeft: '1.15rem', lineHeight: 1.75 }}>
+                {hairGoals.slice(0, 4).map((g) => (
+                  <li key={g._id || g.id}>
+                    <strong>{g.title}</strong> ({g.status || 'active'})
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="card-subtitle" style={{ margin: 0 }}>
+                No personal hair goals saved yet. Set practical goals without clinical promises.
+              </p>
+            )}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+              <Link to="/journal?tab=goals" className="btn btn-secondary btn-sm">Add Goal</Link>
+              <Link to="/haircare/assessment/manual" className="btn btn-secondary btn-sm">Edit Concerns</Link>
+            </div>
+          </section>
+
+          <section className="card" aria-labelledby="hair-journal-title" style={{ display: 'grid', gap: '0.75rem' }}>
+            <h2 id="hair-journal-title" className="card-title" style={{ margin: 0 }}>
+              Hair Journal &amp; Progress
+            </h2>
+            {hairJournal.length > 0 ? (
+              <ul style={{ margin: 0, paddingLeft: '1.15rem', lineHeight: 1.75 }}>
+                {hairJournal.map((e) => (
+                  <li key={e._id || e.id}>
+                    <strong>{e.title || 'Hair observation'}</strong>
+                    {e.createdAt ? ` · ${new Date(e.createdAt).toLocaleDateString()}` : ''}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="card-subtitle" style={{ margin: 0 }}>
+                Record wash-day reflections, scalp comfort, and product notes privately in your journal.
+              </p>
+            )}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+              <Link to="/journal" className="btn btn-secondary btn-sm">Record Observation</Link>
+              <Link to="/progress" className="btn btn-secondary btn-sm">View Progress</Link>
+            </div>
+          </section>
+        </div>
+
+        {/* Assessment History */}
+        <section className="card" aria-labelledby="hair-history-title">
+          <h2 id="hair-history-title" className="card-title" style={{ marginBottom: '0.45rem' }}>
+            Hair Assessment History
+          </h2>
+          {assessmentHistory.length === 0 ? (
+            <p className="card-subtitle" style={{ margin: 0 }}>
+              Previous manual hair assessments and profile updates will appear here once recorded.
+            </p>
+          ) : (
+            <ul style={{ margin: 0, paddingLeft: '1.15rem', lineHeight: 1.75 }}>
+              {assessmentHistory.slice(0, 5).map((item, idx) => (
+                <li key={item.id || idx}>
+                  <strong>{item.hairType || 'Profile update'}</strong>
+                  {item.changeSource ? ` · ${item.changeSource.replace(/_/g, ' ')}` : ''}
+                  {item.changedAt ? ` · ${new Date(item.changedAt).toLocaleDateString()}` : ''}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {/* F. Visual Discovery Cards */}
+        <section className="card" aria-labelledby="hair-discovery-title">
+          <h2 id="hair-discovery-title" className="card-title" style={{ marginBottom: '0.85rem' }}>
+            Explore &amp; Quick Access
+          </h2>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: '0.9rem',
+            }}
+          >
+            {DISCOVERY_CARDS.map((card) => (
+              <Link
+                key={card.to}
+                to={card.to}
+                className="quick-start-card"
+                style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', textDecoration: 'none' }}
+              >
+                <strong style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <Icon name={card.icon} size={16} /> {card.title}
+                </strong>
+                <span style={{ fontSize: '0.86rem', flexGrow: 1 }}>{card.desc}</span>
+                <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--color-primary)' }}>
+                  Open →
+                </span>
+              </Link>
+            ))}
           </div>
         </section>
       </div>

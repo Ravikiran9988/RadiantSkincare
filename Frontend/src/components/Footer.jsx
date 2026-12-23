@@ -109,8 +109,8 @@ const Footer = () => {
             <h2 className="footer-title">Platform</h2>
             <ul className="footer-links">
               <li><Link to="/">Home</Link></li>
-              <li><Link to="/skin">Skin Care</Link></li>
-              <li><Link to="/haircare/overview">Hair Care</Link></li>
+              <li><Link to="/skin/dashboard">Skin Care</Link></li>
+              <li><Link to="/haircare/dashboard">Hair Care</Link></li>
               <li><Link to="/products">Products</Link></li>
               <li><Link to="/ingredients">Ingredients</Link></li>
               <li><Link to="/routines">Routine Studio</Link></li>

@@ -71,10 +71,6 @@ const auth = async (req, res, next) => {
       return res.status(403).json({ message: 'Account is suspended' });
     }
 
-    if (!user.isVerified) {
-      return res.status(403).json({ message: 'Email verification required' });
-    }
-
     const tokenVer = typeof decoded.tokenVersion === 'number' ? decoded.tokenVersion : 0;
     const currentVer = typeof user.tokenVersion === 'number' ? user.tokenVersion : 0;
     if (tokenVer !== currentVer) {

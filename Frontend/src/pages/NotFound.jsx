@@ -23,8 +23,8 @@ function NotFound() {
             <Link to="/" className="btn btn-primary btn-sm">
               <Icon name="arrowRight" size={14} /> Return Home
             </Link>
-            <Link to="/skin" className="btn btn-secondary btn-sm">Skin Care</Link>
-            <Link to="/haircare/overview" className="btn btn-secondary btn-sm">Hair Care</Link>
+            <Link to="/skin/dashboard" className="btn btn-secondary btn-sm">Skin Care</Link>
+            <Link to="/haircare/dashboard" className="btn btn-secondary btn-sm">Hair Care</Link>
             <Link to="/products" className="btn btn-secondary btn-sm">Products</Link>
             <Link to="/ingredients" className="btn btn-secondary btn-sm">Ingredients</Link>
             <Link to="/learn" className="btn btn-secondary btn-sm">Learning Hub</Link>

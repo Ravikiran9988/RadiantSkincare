@@ -1,5 +1,5 @@
 import React from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Navigate, Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar.jsx";
 import HeroSection from "./components/Herosection.jsx";
 import Login from "./pages/Login.jsx";
@@ -17,12 +17,12 @@ import ProductIntelligence from "./pages/ProductIntelligence.jsx";
 import PersonalCarePlanner from "./pages/PersonalCarePlanner.jsx";
 import Haircare from "./pages/Haircare.jsx";
 import HaircarePlan from "./pages/HaircarePlan.jsx";
-import SkinOverview from "./pages/SkinOverview.jsx";
 import SkinDashboard from "./pages/SkinDashboard.jsx";
 import SkinTypeAssessment from "./pages/SkinTypeAssessment.jsx";
-import HairOverview from "./pages/HairOverview.jsx";
+import ManualSkinAssessment from "./pages/ManualSkinAssessment.jsx";
 import HairDashboard from "./pages/HairDashboard.jsx";
 import HairTypeAssessment from "./pages/HairTypeAssessment.jsx";
+import ManualHairAssessment from "./pages/ManualHairAssessment.jsx";
 import RoutineHub from "./pages/RoutineHub.jsx";
 import JournalHub from "./pages/JournalHub.jsx";
 import DiscoverHub from "./pages/DiscoverHub.jsx";
@@ -33,6 +33,7 @@ import SuperAdminConsole from "./pages/SuperAdminConsole.jsx";
 import BeautyAssistant from "./pages/BeautyAssistant.jsx";
 import AIConsultation from "./components/AIConsultation.jsx";
 import Profile from "./pages/Profile.jsx";
+import Notifications from "./pages/Notifications.jsx";
 import PrivateRoute from "./Routes/PrivateRoute.jsx";
 import Footer from "./components/Footer.jsx";
 import ScrollManager from "./components/ScrollManager.jsx";
@@ -66,15 +67,18 @@ function App() {
           <Route path="/ingredients/:ingredientId" element={<IngredientDetail />} />
           <Route path="/discover" element={<DiscoverHub />} />
           <Route path="/learn" element={<LearningHub />} />
+          <Route path="/learn/dashboard" element={<PrivateRoute><LearningHub /></PrivateRoute>} />
           <Route path="/learning/courses" element={<LearningHub />} />
           <Route path="/learning/courses/:courseCode" element={<LearningCourseDetail />} />
           <Route path="/assistant" element={<BeautyAssistant />} />
           <Route path="/intelligence" element={<ProductIntelligence />} />
           <Route path="/haircare" element={<Haircare />} />
-          <Route path="/haircare/overview" element={<HairOverview />} />
+          <Route path="/haircare/overview" element={<Navigate to="/haircare/dashboard" replace />} />
           <Route path="/haircare/assessment" element={<HairTypeAssessment />} />
-          <Route path="/skin" element={<SkinOverview />} />
+          <Route path="/haircare/assessment/manual" element={<ManualHairAssessment />} />
+          <Route path="/skin" element={<Navigate to="/skin/dashboard" replace />} />
           <Route path="/skin/assessment" element={<SkinTypeAssessment />} />
+          <Route path="/skin/assessment/manual" element={<ManualSkinAssessment />} />
           <Route
             path="/skin/dashboard"
             element={
@@ -101,6 +105,14 @@ function App() {
           />
           <Route
             path="/ai-consultation"
+            element={
+              <PrivateRoute>
+                <AIConsultation />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/skin/assessment/ai"
             element={
               <PrivateRoute>
                 <AIConsultation />
@@ -194,6 +206,14 @@ function App() {
             element={
               <PrivateRoute>
                 <Profile />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/notifications"
+            element={
+              <PrivateRoute>
+                <Notifications />
               </PrivateRoute>
             }
           />

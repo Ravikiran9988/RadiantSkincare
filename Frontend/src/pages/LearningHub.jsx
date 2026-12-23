@@ -80,9 +80,20 @@ function LearningHub() {
           </div>
           <h1>Skincare, Haircare, Ingredient &amp; Product Academies</h1>
           <p>
-            Structured, beginner-friendly educational courses backed by PostgreSQL. Read lessons freely as a guest or
-            sign in with a verified account to save lesson progress and take server-graded knowledge checks.
+            Learn. Explore. Understand. Build your personal-care knowledge with structured courses, practical lessons,
+            and server-graded knowledge checks across skincare, haircare, ingredients, and product labels.
           </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', marginTop: '0.85rem' }}>
+            <Link to="/discover" className="btn btn-secondary btn-sm">
+              Daily Tips &amp; Discover Feed →
+            </Link>
+            <Link to="/skin/assessment" className="btn btn-secondary btn-sm">
+              Skin Type Detection
+            </Link>
+            <Link to="/haircare/assessment" className="btn btn-secondary btn-sm">
+              Hair Type Detection
+            </Link>
+          </div>
           {isAuthenticated && completedCount !== null && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', marginTop: '0.75rem' }}>
               <span className="rh-badge">Lessons completed: {completedCount}</span>
@@ -91,7 +102,7 @@ function LearningHub() {
           )}
           {!isAuthenticated && (
             <p className="rh-muted" style={{ marginTop: '0.6rem', fontSize: '0.9rem' }}>
-              Guests can read all public lessons. <Link to="/login">Sign in</Link> to save progress and quiz results.
+              All public lessons are open to read. <Link to="/login">Sign in</Link> or <Link to="/register">Sign up</Link> to save lesson progress and quiz results.
             </p>
           )}
         </div>
