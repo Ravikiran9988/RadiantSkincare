@@ -19,20 +19,29 @@ import INGREDIENT_GUIDE, {
 } from '../data/ingredientIntelligence.js';
 import { addChecklistItem, explainProductRecommendation } from '../services/api.js';
 import RecommendationCard from '../components/RecommendationCard.jsx';
+import '../components/ui/BeginnerUI.css';
+import './Dashboard.css';
 import './ContentPages.css';
 
 const TYPE_TO_GLYPH = {
   Cleanser: { variant: 'cleanser', tone: 'purple' },
-  Moisturizer: { variant: 'moisturizer', tone: 'pink' },
+  Moisturizer: { variant: 'cream', tone: 'pink' },
   Sunscreen: { variant: 'sunscreen', tone: 'green' },
   Essence: { variant: 'mist', tone: 'purple' },
   Serum: { variant: 'daily', tone: 'pink' },
   Treatment: { variant: 'mattifying', tone: 'purple' },
-  'Eye Care': { variant: 'cream', tone: 'pink' },
+  'Eye Care': { variant: 'lipbalm', tone: 'pink' },
   'Body Care': { variant: 'cream', tone: 'green' },
-  'Complete Routine': { variant: 'daily', tone: 'purple' },
+  'Complete Routine': { variant: 'sunscreen', tone: 'purple' },
   'Lip Care': { variant: 'lipbalm', tone: 'green' },
 };
+
+const PRODUCT_TOOLS = [
+  { to: '/intelligence', icon: 'search', title: 'Product Intelligence', desc: 'Advanced filtering, side-by-side compare & saved items.' },
+  { to: '/ingredients', icon: 'leaf', title: 'Ingredient Analyzer', desc: 'Paste any INCI list to decode cosmetic functions.' },
+  { to: '/intelligence?tab=compatibility', icon: 'shield', title: 'Compatibility Checker', desc: 'Check active pairings before layering in one routine.' },
+  { to: '/shelf', icon: 'bottle', title: 'My Product Shelf', desc: 'Track products you own, opening dates & expiry.' },
+];
 
 function getGlyph(productType) {
   return TYPE_TO_GLYPH[productType] || { variant: 'daily', tone: 'purple' };
@@ -41,6 +50,8 @@ function getGlyph(productType) {
 function Products() {
   const location = useLocation();
   const navigate = useNavigate();
+  const isAuthenticated =
+    localStorage.getItem('isLoggedIn') === 'true' && Boolean(localStorage.getItem('token'));
 
   const [activeSkinType, setActiveSkinType] = useState('All');
   const [activeConcern, setActiveConcern] = useState('All');
@@ -55,7 +66,6 @@ function Products() {
   const [explanationLoading, setExplanationLoading] = useState(false);
   const [explanationError, setExplanationError] = useState('');
 
-  // Honor pre-selected skinType/concern passed from AI Consultation
   useEffect(() => {
     const state = location.state;
     if (!state) return;
@@ -78,9 +88,13 @@ function Products() {
     return getRecommendations(concernArg, skinArg, activeCategory, 6);
   }, [hasMatcherInput, activeSkinType, activeConcern, activeCategory]);
 
+  const recommendedIdSet = useMemo(
+    () => new Set(recommendedMatches.map((entry) => entry.product.product_id)),
+    [recommendedMatches]
+  );
+
   const routineTips = useMemo(() => {
-    if (!hasMatcherInput) return [];
-    if (activeSkinType === 'All') return [];
+    if (!hasMatcherInput || activeSkinType === 'All') return [];
     const concernArg = activeConcern === 'All' ? '' : activeConcern;
     return getSkincareTips(activeSkinType, concernArg);
   }, [hasMatcherInput, activeSkinType, activeConcern]);
@@ -108,6 +122,12 @@ function Products() {
       return matchesSkin && matchesConcern && matchesCategory && matchesSearch;
     });
   }, [isBeginnerMode, activeSkinType, activeConcern, activeCategory, searchQuery]);
+
+  // Exclude featured top matches from the Browse grid so users never see 6 identical cards twice
+  const browseCatalog = useMemo(() => {
+    if (recommendedIdSet.size === 0) return filteredCatalog;
+    return filteredCatalog.filter((product) => !recommendedIdSet.has(product.product_id));
+  }, [filteredCatalog, recommendedIdSet]);
 
   useEffect(() => {
     setVisibleCount(24);
@@ -212,61 +232,79 @@ function Products() {
     [selectedProduct]
   );
 
-  const renderProductCard = (product, scoreMeta = null, score = null) => {
+  const renderProductCard = (product, scoreMeta = null, score = null, isFeaturedMatch = false) => {
     const glyph = getGlyph(product.product_type);
+    const keyIngs = product.key_ingredients || [];
+    const matchedConcern =
+      activeConcern !== 'All' && (product.concerns || []).includes(activeConcern)
+        ? activeConcern
+        : product.concerns?.[0] || '';
+
     return (
-      <article key={product.product_id} className="card card-hover catalog-card">
-        <div className={`catalog-thumb catalog-thumb--${glyph.tone}`} aria-hidden="true">
-          <ProductGlyph variant={glyph.variant} tone={glyph.tone} />
-        </div>
-        <div className="catalog-body">
-          <div className="catalog-heading">
-            <div>
-              <h2 className="catalog-name">{product.product_name}</h2>
-              <p className="catalog-brand">
-                {product.product_type} · {product.routine || 'AM | PM'}
-              </p>
+      <article key={product.product_id} className="card-hover catalog-card">
+        <div className="catalog-card-top">
+          <div className={`catalog-glyph-box catalog-glyph-box--${glyph.tone}`} aria-hidden="true">
+            <ProductGlyph variant={glyph.variant} tone={glyph.tone} />
+          </div>
+          <div className="catalog-heading-meta">
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.25rem' }}>
+              <span className="badge badge-neutral">{product.product_type}</span>
+              <span className="badge badge-pink">{product.routine || 'AM | PM'}</span>
+              {scoreMeta && (
+                <span className="badge badge-purple" title={`Suitability score: ${score}/100`}>
+                  {isFeaturedMatch && matchedConcern ? `${scoreMeta.label} · ${matchedConcern}` : scoreMeta.label}
+                </span>
+              )}
             </div>
-            {scoreMeta && (
-              <span className="badge badge-purple" title={`Match score: ${score}/100`}>
-                {scoreMeta.label} ({score}%)
-              </span>
-            )}
+            <h2 className="catalog-name">{product.product_name}</h2>
           </div>
+        </div>
+
+        <div className="catalog-body">
           <p className="catalog-description">{product.description}</p>
-          <div className="catalog-tags" aria-label="Key ingredients">
-            {(product.key_ingredients || []).slice(0, 3).map((ing) => (
-              <span key={ing} className="badge badge-purple">
-                {ing}
-              </span>
-            ))}
-          </div>
+
+          {keyIngs.length > 0 && (
+            <div className="catalog-tags" aria-label="Key ingredients">
+              {keyIngs.slice(0, 3).map((ing) => (
+                <span key={ing} className="badge badge-purple">
+                  {ing}
+                </span>
+              ))}
+              {keyIngs.length > 3 && (
+                <span className="badge badge-neutral">+{keyIngs.length - 3}</span>
+              )}
+            </div>
+          )}
+
           <div className="catalog-skin">
-            <span className="catalog-skin-label">Skin types</span>
+            <span className="catalog-skin-label">Suitable skin types</span>
             <span>{(product.skin_types || []).join(' · ')}</span>
           </div>
-          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
+
+          <div className="catalog-card-actions">
             <button
               type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => handleOpenProductModal(product)}
-            >
-              Quick View
-            </button>
-            <Link
-              to={`/products/${encodeURIComponent(product.product_id)}`}
-              className="btn btn-secondary btn-sm"
-            >
-              Full Page
-            </Link>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
+              className="btn btn-primary btn-sm btn-block"
               disabled={addingId === product.product_id}
               onClick={() => handleAddToRoutine(product)}
             >
               {addingId === product.product_id ? 'Adding…' : '+ Add to Routine'}
             </button>
+            <div className="catalog-card-secondary">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => handleOpenProductModal(product)}
+              >
+                Quick View
+              </button>
+              <Link
+                to={`/products/${encodeURIComponent(product.product_id)}`}
+                className="btn btn-secondary btn-sm"
+              >
+                Full Details
+              </Link>
+            </div>
           </div>
         </div>
       </article>
@@ -274,44 +312,118 @@ function Products() {
   };
 
   return (
-    <div className="content-page">
-      <div className="page-shell">
-        <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Products' }]} />
-        <header className="page-hero">
-          <span className="eyebrow">
-            <BrandSparkle size={13} /> Product discovery · {catalogProducts.length} formulations
-          </span>
-          <h1>Non-Branded Skincare Catalog &amp; Matcher</h1>
-          <p>
-            Explore {catalogProducts.length} science-informed, non-branded skincare formulations. Match by skin type,
-            concern, category, or key active ingredient and add steps directly to your routine.
-          </p>
-          <div style={{ marginTop: '0.85rem' }}>
-            <Link to="/intelligence" className="btn btn-secondary btn-sm">
-              <Icon name="leaf" size={15} /> Open Product Intelligence (Analyzer, Compatibility &amp; Compare)
+    <div className="dashboard-page">
+      <div className="dashboard-container" style={{ display: 'grid', gap: '1.5rem' }}>
+        <Breadcrumbs
+          items={[
+            { label: 'Home', to: isAuthenticated ? '/dashboard' : '/' },
+            { label: 'Products' },
+          ]}
+        />
+
+        {/* 1. Workspace Hero Header (consistent with Skin & Hair Dashboards) */}
+        <header className="workspace-hero-card workspace-hero-card--skin">
+          <div style={{ maxWidth: '640px' }}>
+            <span className="eyebrow" style={{ marginBottom: '0.45rem', display: 'inline-flex' }}>
+              <BrandSparkle size={13} /> Product Explorer · {catalogProducts.length} formulations
+            </span>
+            <h1 style={{ margin: '0 0 0.35rem', fontSize: 'clamp(1.65rem, 3vw, 2.2rem)' }}>
+              Your Products, Your Routine
+            </h1>
+            <p style={{ margin: 0, color: 'var(--color-body)' }}>
+              Browse non-branded formulations matched to your skin type, concern, and active ingredients — educational only, never a store.
+            </p>
+          </div>
+          <div className="dashboard-header-actions">
+            <Link to="/intelligence" className="btn btn-primary btn-sm">
+              Product Intelligence
+            </Link>
+            <Link to="/ingredients" className="btn btn-secondary btn-sm">
+              Ingredient Analyzer
+            </Link>
+            <Link to="/intelligence?tab=compare" className="btn btn-secondary btn-sm">
+              Compare Formulations
             </Link>
           </div>
         </header>
 
-        <section className="card products-filters" aria-label="Filter and match products">
-          <div className="form-field" style={{ marginBottom: '1rem' }}>
-            <label className="form-label" htmlFor="product-search">
-              Search by product, concern, or ingredient
-            </label>
-            <input
-              id="product-search"
-              type="search"
-              className="form-input"
-              placeholder="e.g., Niacinamide, Salicylic Acid, Ceramides, Cleanser…"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
+        {/* 2. Compact Matcher & Filter Card */}
+        <section className="card products-toolbar" aria-label="Filter and match products">
+          <div className="products-toolbar-top">
+            <div>
+              <h2 className="card-title" style={{ marginBottom: '0.15rem' }}>
+                Filter &amp; Match Formulations
+              </h2>
+              <p className="card-subtitle" style={{ margin: 0 }} aria-live="polite">
+                Showing <strong>{filteredCatalog.length}</strong>{' '}
+                {filteredCatalog.length === 1 ? 'formulation' : 'formulations'}
+                {hasActiveFilters ? ' matching your selection' : ` across ${catalogProducts.length} reference entries`}
+              </p>
+            </div>
+            {hasActiveFilters && (
+              <button type="button" className="btn btn-secondary btn-sm" onClick={clearFilters}>
+                Clear all filters
+              </button>
+            )}
+          </div>
+
+          <div className="products-filter-row">
+            <div className="form-field">
+              <label className="form-label" htmlFor="product-search">
+                Search products or actives
+              </label>
+              <input
+                id="product-search"
+                type="search"
+                className="form-input"
+                placeholder="Search products or actives…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+
+            <div className="form-field">
+              <label className="form-label" htmlFor="concern-filter-select">
+                Skin concern
+              </label>
+              <select
+                id="concern-filter-select"
+                className="form-select"
+                value={activeConcern}
+                onChange={(e) => setActiveConcern(e.target.value)}
+              >
+                <option value="All">All concerns</option>
+                {SKIN_CONCERNS.map((concern) => (
+                  <option key={concern} value={concern}>
+                    {concern}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="form-field">
+              <label className="form-label" htmlFor="category-filter-select">
+                Product category
+              </label>
+              <select
+                id="category-filter-select"
+                className="form-select"
+                value={activeCategory}
+                onChange={(e) => setActiveCategory(e.target.value)}
+              >
+                {PRODUCT_TYPES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div className="filter-group" role="group" aria-labelledby="skin-type-filter-label">
-            <h2 id="skin-type-filter-label" className="filter-label">
+            <span id="skin-type-filter-label" className="filter-label">
               Skin type
-            </h2>
+            </span>
             <div className="filter-chips">
               {['All', ...SKIN_TYPES].map((type) => (
                 <button
@@ -326,55 +438,18 @@ function Products() {
               ))}
             </div>
           </div>
-
-          <div className="filter-group" role="group" aria-labelledby="concern-filter-label">
-            <h2 id="concern-filter-label" className="filter-label">
-              Skin concern
-            </h2>
-            <div className="filter-chips">
-              {['All', ...SKIN_CONCERNS].map((concern) => (
-                <button
-                  key={concern}
-                  type="button"
-                  className="chip"
-                  aria-pressed={activeConcern === concern}
-                  onClick={() => setActiveConcern(concern)}
-                >
-                  {concern}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="filter-group" role="group" aria-labelledby="category-filter-label">
-            <h2 id="category-filter-label" className="filter-label">
-              Product category
-            </h2>
-            <div className="filter-chips">
-              {PRODUCT_TYPES.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  className="chip"
-                  aria-pressed={activeCategory === cat}
-                  onClick={() => setActiveCategory(cat)}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-          </div>
         </section>
 
+        {/* 3. Beginner Mode Notice */}
         {isBeginnerMode && (
-          <section className="card" style={{ marginBottom: '1.5rem' }} aria-labelledby="beginner-essentials-title">
+          <section className="card" aria-labelledby="beginner-essentials-title">
             <h2 id="beginner-essentials-title" className="card-title">
               Not Sure Where to Start? Everyday Essentials
             </h2>
             <p className="card-subtitle" style={{ marginBottom: '0.75rem' }}>
               Showing {everydayEssentials.length} foundational beginner-friendly essentials while you learn your skin profile.
             </p>
-            <ul style={{ margin: '0 0 0 1.2rem' }}>
+            <ul style={{ margin: '0 0 0 1.2rem', lineHeight: 1.7 }}>
               {beginnerTips.slice(0, 4).map((t) => (
                 <li key={t.title}>
                   <strong>{t.title}:</strong> {t.tip}
@@ -384,24 +459,44 @@ function Products() {
           </section>
         )}
 
+        {/* 4. Top Recommended Matches (De-duplicated from browseCatalog below) */}
         {recommendedMatches.length > 0 && (
-          <section style={{ marginBottom: '2rem' }} aria-labelledby="smart-matches-title">
-            <div className="results-bar">
-              <h2 id="smart-matches-title" style={{ margin: 0, fontSize: '1.25rem' }}>
-                Top Recommended Matches ({recommendedMatches.length})
-              </h2>
+          <section className="card" style={{ display: 'grid', gap: '1rem' }} aria-labelledby="smart-matches-title">
+            <div className="products-results-bar">
+              <div>
+                <h2 id="smart-matches-title" className="card-title" style={{ marginBottom: '0.15rem' }}>
+                  Top Recommended Matches ({recommendedMatches.length})
+                </h2>
+                <p className="card-subtitle" style={{ margin: 0 }}>
+                  Highest deterministic rule matches for{' '}
+                  {activeSkinType !== 'All' ? `${activeSkinType} skin` : 'your selected filters'}
+                  {activeConcern !== 'All' ? ` targeting ${activeConcern}` : ''}.
+                </p>
+              </div>
+              <Link to="/skincare-plan" className="btn btn-secondary btn-sm">
+                Build Skincare Plan →
+              </Link>
             </div>
+
             <div className="catalog-grid">
               {recommendedMatches.map((entry) =>
-                renderProductCard(entry.product, entry.scoreMeta, entry.score)
+                renderProductCard(entry.product, entry.scoreMeta, entry.score, true)
               )}
             </div>
+
             {routineTips.length > 0 && (
-              <div className="card" style={{ marginTop: '1rem' }}>
-                <h3 className="card-title" style={{ fontSize: '1rem' }}>
-                  Profile Guidance Tips
-                </h3>
-                <ul style={{ margin: '0.5rem 0 0 1.2rem' }}>
+              <div
+                style={{
+                  padding: '0.9rem 1rem',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--color-primary-soft)',
+                  border: '1px solid rgba(107, 70, 193, 0.14)',
+                }}
+              >
+                <strong style={{ display: 'block', marginBottom: '0.35rem', color: 'var(--color-heading)' }}>
+                  Routine guidance for {activeSkinType} skin
+                </strong>
+                <ul style={{ margin: '0 0 0 1.15rem', lineHeight: 1.65, fontSize: '0.9rem' }}>
                   {routineTips.map((tip, i) => (
                     <li key={i}>{tip}</li>
                   ))}
@@ -411,64 +506,94 @@ function Products() {
           </section>
         )}
 
-        <div className="results-bar">
-          <p aria-live="polite">
-            Showing <strong>{filteredCatalog.length}</strong>{' '}
-            {filteredCatalog.length === 1 ? 'formulation' : 'formulations'}
-            {hasActiveFilters ? ' matching your filters' : ` across ${catalogProducts.length} catalog items`}
-          </p>
-          {hasActiveFilters && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={clearFilters}>
-              Clear filters
-            </button>
-          )}
-        </div>
-
-        {filteredCatalog.length === 0 ? (
-          <div className="empty-state catalog-empty">
-            <span className="empty-state-icon" aria-hidden="true">
-              <Icon name="search" size={20} />
-            </span>
-            <span>
-              <strong>No formulations match those filters.</strong> Try broadening your search or clearing filters.
-            </span>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={clearFilters}>
-              Clear filters
-            </button>
-          </div>
-        ) : (
-          <>
-            <div className="catalog-grid">
-              {filteredCatalog.slice(0, visibleCount).map((product) => renderProductCard(product))}
+        {/* 5. Browse Formulations Grid (De-duplicated when top matches exist) */}
+        <section style={{ display: 'grid', gap: '1rem' }} aria-labelledby="catalog-browse-heading">
+          {recommendedMatches.length > 0 && browseCatalog.length > 0 && (
+            <div className="products-results-bar">
+              <h2 id="catalog-browse-heading" className="card-title" style={{ margin: 0 }}>
+                More Matching Formulations ({browseCatalog.length})
+              </h2>
             </div>
-            {filteredCatalog.length > visibleCount && (
-              <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1.25rem' }}>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => setVisibleCount((prev) => prev + 24)}
-                >
-                  Show More ({filteredCatalog.length - visibleCount} remaining)
-                </button>
-              </div>
-            )}
-          </>
-        )}
+          )}
 
-        {/* Ingredient Intelligence Section (Phase E) */}
-        <section className="card" style={{ marginTop: '2.5rem' }} aria-labelledby="ingredient-intel-title">
+          {filteredCatalog.length === 0 ? (
+            <div className="empty-state catalog-empty card">
+              <span className="empty-state-icon" aria-hidden="true">
+                <Icon name="search" size={20} />
+              </span>
+              <span>
+                <strong>No formulations match those filters.</strong> Try broadening your search or clearing filters.
+              </span>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={clearFilters}>
+                Clear all filters
+              </button>
+            </div>
+          ) : browseCatalog.length > 0 ? (
+            <>
+              {recommendedMatches.length === 0 && (
+                <h2 id="catalog-browse-heading" className="sr-only">
+                  Browse formulations
+                </h2>
+              )}
+              <div className="catalog-grid">
+                {browseCatalog.slice(0, visibleCount).map((product) => renderProductCard(product))}
+              </div>
+              {browseCatalog.length > visibleCount && (
+                <div style={{ display: 'flex', justifyContent: 'center', marginTop: '0.5rem' }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setVisibleCount((prev) => prev + 24)}
+                  >
+                    Show More ({browseCatalog.length - visibleCount} remaining)
+                  </button>
+                </div>
+              )}
+            </>
+          ) : null}
+        </section>
+
+        {/* 6. Connected Product & Ingredient Tools (matches Skin & Hair Dashboards) */}
+        <section className="card" aria-labelledby="product-tools-title">
+          <div style={{ marginBottom: '0.85rem' }}>
+            <h2 id="product-tools-title" className="card-title" style={{ marginBottom: '0.2rem' }}>
+              Your Product &amp; Ingredient Tools
+            </h2>
+            <p className="card-subtitle" style={{ margin: 0 }}>
+              Inspect ingredient labels, check compatibility rules, compare formulas side by side, or track products you own.
+            </p>
+          </div>
+          <div className="quick-start-grid">
+            {PRODUCT_TOOLS.map((tool) => (
+              <Link
+                key={tool.to}
+                to={tool.to}
+                className="quick-start-card"
+                style={{ textDecoration: 'none' }}
+              >
+                <strong>
+                  <Icon name={tool.icon} size={16} /> {tool.title}
+                </strong>
+                <span>{tool.desc}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* 7. Ingredient Intelligence Quick Spotlight */}
+        <section className="card" aria-labelledby="ingredient-intel-title">
           <div className="card-header">
             <div>
               <h2 id="ingredient-intel-title" className="card-title">
-                Ingredient Intelligence
+                Quick Ingredient Spotlights
               </h2>
               <p className="card-subtitle">
-                Understand how key active ingredients work, how to layer them safely, and which catalog formulations feature them.
+                Pick a popular active below to see how it works, layering cautions, and matching reference formulations.
               </p>
             </div>
-            <span className="card-icon" aria-hidden="true">
-              <Icon name="bulb" size={20} />
-            </span>
+            <Link to="/ingredients" className="btn btn-secondary btn-sm">
+              Open Full Analyzer →
+            </Link>
           </div>
 
           <div className="filter-chips" style={{ marginBottom: '1rem' }}>
@@ -493,9 +618,10 @@ function Products() {
                 </h3>
                 <p style={{ margin: 0 }}>{selectedIngredient.summary}</p>
               </div>
-              <div className="catalog-tags">
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem' }}>
+                <span className="catalog-skin-label" style={{ marginRight: '0.25rem' }}>Targets:</span>
                 {selectedIngredient.concerns.map((c) => (
-                  <span key={c} className="badge badge-purple">
+                  <span key={c} className="badge badge-neutral">
                     {c}
                   </span>
                 ))}
@@ -533,27 +659,7 @@ function Products() {
           )}
         </section>
 
-        <section className="page-cta" aria-labelledby="products-cta-title">
-          <span className="page-cta-ornament" aria-hidden="true">
-            <BrandSparkle size={52} />
-          </span>
-          <div className="page-cta-copy">
-            <h2 id="products-cta-title">Ready to track your daily routine?</h2>
-            <p>
-              Open your dashboard to check off AM and PM steps, monitor screening trends, and get climate-aware skincare guidance.
-            </p>
-          </div>
-          <div className="page-cta-actions">
-            <Link to="/dashboard" className="btn btn-light">
-              Open Dashboard <Icon name="arrowRight" size={17} />
-            </Link>
-            <Link to="/ai-consultation" className="btn btn-on-brand">
-              Try AI Screening
-            </Link>
-          </div>
-        </section>
-
-        <p className="content-disclaimer">
+        <p className="content-disclaimer" style={{ marginTop: 0 }}>
           <Icon name="bulb" size={15} />
           <span>
             Product guidance is for general skincare education only and is not medical advice. Always patch test new formulations.
@@ -561,14 +667,14 @@ function Products() {
         </p>
       </div>
 
-      {/* Product Detail Modal */}
+      {/* Product Quick View Modal */}
       <Modal
         isOpen={Boolean(selectedProduct)}
         onClose={handleCloseProductModal}
         title={selectedProduct?.product_name || 'Product Details'}
       >
         {selectedProduct && (
-          <div style={{ display: 'grid', gap: '0.75rem' }}>
+          <div style={{ display: 'grid', gap: '0.6rem' }}>
             <p style={{ margin: 0 }}>
               <strong>Category:</strong> {selectedProduct.product_type} · <strong>Routine:</strong> {selectedProduct.routine}
             </p>
@@ -622,7 +728,7 @@ function Products() {
                 <RecommendationCard evaluation={productExplanation} />
               )}
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
+            <div className="catalog-modal-footer">
               <button type="button" className="btn btn-secondary" onClick={handleCloseProductModal}>
                 Close
               </button>
@@ -645,7 +751,7 @@ function Products() {
         )}
       </Modal>
 
-      {/* Auth Prompt Modal for Guests */}
+      {/* Sign In Prompt Modal */}
       <Modal
         isOpen={showAuthModal}
         onClose={() => setShowAuthModal(false)}
@@ -653,14 +759,14 @@ function Products() {
       >
         <div style={{ display: 'grid', gap: '0.75rem' }}>
           <p style={{ margin: 0 }}>
-            Log in or create a free Radiant Skincare account to save products to your morning and evening routines.
+            Sign in or create a free Radiant Skincare account to save products to your morning and evening routines.
           </p>
           <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
             <button type="button" className="btn btn-secondary" onClick={() => setShowAuthModal(false)}>
               Cancel
             </button>
             <button type="button" className="btn btn-primary" onClick={() => navigate('/login')}>
-              Log In
+              Sign In
             </button>
           </div>
         </div>
