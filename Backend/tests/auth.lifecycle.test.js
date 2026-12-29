@@ -346,7 +346,7 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: 'Alice2', email: 'alice@example.com', password: 'password123' }),
     });
-    assert.equal(dupVerified.status, 400);
+    assert.equal(dupVerified.status, 409);
   });
 
   await t.test('login, onboarding, profile update (no privilege escalation), privacy, RBAC & cross-user isolation', async () => {
