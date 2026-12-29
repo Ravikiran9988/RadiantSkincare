@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import { flattenTodayRoutines } from '../utils/routineSchedule.js';
 import {
   fetchDashboardData,
   getHairProfile,
@@ -54,7 +55,7 @@ function Dashboard() {
           setHairProfile(hairRes.value.data.profile || null);
         }
         if (todayRes.status === 'fulfilled') {
-          setTodayItems(Array.isArray(todayRes.value?.data?.items) ? todayRes.value.data.items : []);
+          setTodayItems(flattenTodayRoutines(todayRes.value?.data));
         }
         if (learnRes.status === 'fulfilled') {
           setLearningData(learnRes.value?.data || null);
@@ -145,21 +146,12 @@ function Dashboard() {
           }}
           aria-label="Primary personal care workspaces"
         >
-          <article
-            className="card"
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.85rem',
-              padding: 'clamp(1.35rem, 2.5vw, 1.75rem)',
-              background:
-                'linear-gradient(135deg, rgba(244, 238, 255, 0.9) 0%, rgba(255, 240, 246, 0.85) 100%)',
-              border: '1px solid rgba(107, 70, 193, 0.16)',
-            }}
-          >
+          <article className="card dashboard-workspace-card workspace-hero-card--skin">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
               <h2 style={{ margin: 0, fontSize: '1.35rem', color: 'var(--color-heading)' }}>Skin Care</h2>
-              <Icon name="scan" size={22} />
+              <span className="card-icon" aria-hidden="true">
+                <Icon name="scan" size={20} />
+              </span>
             </div>
             <p style={{ margin: 0, color: 'var(--color-body)', lineHeight: 1.55 }}>
               Discover your skin type, manage your profile, explore assessments, and organise your skincare journey.
@@ -184,21 +176,12 @@ function Dashboard() {
             </div>
           </article>
 
-          <article
-            className="card"
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.85rem',
-              padding: 'clamp(1.35rem, 2.5vw, 1.75rem)',
-              background:
-                'linear-gradient(135deg, rgba(240, 249, 255, 0.92) 0%, rgba(244, 238, 255, 0.88) 100%)',
-              border: '1px solid rgba(107, 70, 193, 0.16)',
-            }}
-          >
+          <article className="card dashboard-workspace-card workspace-hero-card--hair">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
               <h2 style={{ margin: 0, fontSize: '1.35rem', color: 'var(--color-heading)' }}>Hair Care</h2>
-              <Icon name="leaf" size={22} />
+              <span className="card-icon card-icon--green" aria-hidden="true">
+                <Icon name="leaf" size={20} />
+              </span>
             </div>
             <p style={{ margin: 0, color: 'var(--color-body)', lineHeight: 1.55 }}>
               Discover your hair characteristics, understand your scalp profile, and organise your haircare journey.
@@ -238,8 +221,8 @@ function Dashboard() {
               gap: '0.85rem',
             }}
           >
-            <div style={{ padding: '0.85rem', borderRadius: '12px', border: '1px solid rgba(107, 70, 193, 0.12)' }}>
-              <strong style={{ display: 'block', marginBottom: '0.2rem' }}>Skin Routine</strong>
+            <div className="dashboard-status-pill">
+              <strong style={{ display: 'block', marginBottom: '0.2rem', color: 'var(--color-heading)' }}>Skin Routine</strong>
               <span style={{ fontSize: '0.88rem', color: 'var(--color-muted)' }}>
                 {loading
                   ? 'Loading…'
@@ -248,8 +231,8 @@ function Dashboard() {
                     : 'No schedule'}
               </span>
             </div>
-            <div style={{ padding: '0.85rem', borderRadius: '12px', border: '1px solid rgba(107, 70, 193, 0.12)' }}>
-              <strong style={{ display: 'block', marginBottom: '0.2rem' }}>Hair Routine</strong>
+            <div className="dashboard-status-pill">
+              <strong style={{ display: 'block', marginBottom: '0.2rem', color: 'var(--color-heading)' }}>Hair Routine</strong>
               <span style={{ fontSize: '0.88rem', color: 'var(--color-muted)' }}>
                 {loading
                   ? 'Loading…'
@@ -258,8 +241,8 @@ function Dashboard() {
                     : 'No schedule'}
               </span>
             </div>
-            <div style={{ padding: '0.85rem', borderRadius: '12px', border: '1px solid rgba(107, 70, 193, 0.12)' }}>
-              <strong style={{ display: 'block', marginBottom: '0.2rem' }}>Learning Progress</strong>
+            <div className="dashboard-status-pill">
+              <strong style={{ display: 'block', marginBottom: '0.2rem', color: 'var(--color-heading)' }}>Learning Progress</strong>
               <span style={{ fontSize: '0.88rem', color: 'var(--color-muted)' }}>
                 {loading
                   ? 'Loading…'
@@ -291,20 +274,19 @@ function Dashboard() {
             <h2 id="plan-manage-heading" className="card-title" style={{ marginBottom: '0.85rem' }}>
               Plan &amp; Manage
             </h2>
-            <div style={{ display: 'grid', gap: '0.6rem' }}>
+            <div style={{ display: 'grid', gap: '0.65rem' }}>
               {PLAN_MANAGE.map((item) => (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className="quick-start-card"
-                  style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.85rem 1rem', textDecoration: 'none' }}
-                >
-                  <Icon name={item.icon} size={18} />
-                  <div style={{ flexGrow: 1 }}>
-                    <strong style={{ display: 'block', fontSize: '0.94rem' }}>{item.title}</strong>
-                    <span style={{ fontSize: '0.82rem', color: 'var(--color-muted)' }}>{item.desc}</span>
+                <Link key={item.to} to={item.to} className="dashboard-link-row">
+                  <span className="dashboard-link-row-icon" aria-hidden="true">
+                    <Icon name={item.icon} size={18} />
+                  </span>
+                  <div className="dashboard-link-row-body">
+                    <strong className="dashboard-link-row-title">{item.title}</strong>
+                    <span className="dashboard-link-row-desc">{item.desc}</span>
                   </div>
-                  <Icon name="arrowRight" size={14} />
+                  <span className="dashboard-link-row-arrow" aria-hidden="true">
+                    <Icon name="arrowRight" size={14} />
+                  </span>
                 </Link>
               ))}
             </div>
@@ -314,20 +296,19 @@ function Dashboard() {
             <h2 id="explore-learn-heading" className="card-title" style={{ marginBottom: '0.85rem' }}>
               Explore &amp; Learn
             </h2>
-            <div style={{ display: 'grid', gap: '0.6rem' }}>
+            <div style={{ display: 'grid', gap: '0.65rem' }}>
               {EXPLORE_LEARN.map((item) => (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className="quick-start-card"
-                  style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.85rem 1rem', textDecoration: 'none' }}
-                >
-                  <Icon name={item.icon} size={18} />
-                  <div style={{ flexGrow: 1 }}>
-                    <strong style={{ display: 'block', fontSize: '0.94rem' }}>{item.title}</strong>
-                    <span style={{ fontSize: '0.82rem', color: 'var(--color-muted)' }}>{item.desc}</span>
+                <Link key={item.to} to={item.to} className="dashboard-link-row">
+                  <span className="dashboard-link-row-icon" aria-hidden="true">
+                    <Icon name={item.icon} size={18} />
+                  </span>
+                  <div className="dashboard-link-row-body">
+                    <strong className="dashboard-link-row-title">{item.title}</strong>
+                    <span className="dashboard-link-row-desc">{item.desc}</span>
                   </div>
-                  <Icon name="arrowRight" size={14} />
+                  <span className="dashboard-link-row-arrow" aria-hidden="true">
+                    <Icon name={item.icon === 'sparkle' ? 'arrowRight' : 'arrowRight'} size={14} />
+                  </span>
                 </Link>
               ))}
             </div>
@@ -350,20 +331,7 @@ function Dashboard() {
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '0.55rem' }}>
               {activityItems.map((act) => (
                 <li key={act.id}>
-                  <Link
-                    to={act.to}
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      justifyContent: 'space-between',
-                      gap: '0.5rem',
-                      padding: '0.65rem 0.85rem',
-                      borderRadius: '10px',
-                      border: '1px solid rgba(107, 70, 193, 0.12)',
-                      textDecoration: 'none',
-                      color: 'inherit',
-                    }}
-                  >
+                  <Link to={act.to} className="dashboard-activity-link">
                     <span>
                       <strong>{act.title}</strong> · <span style={{ color: 'var(--color-muted)' }}>{act.module}</span>
                     </span>

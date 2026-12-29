@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
 import Modal from '../components/Modal.jsx';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import {
@@ -188,7 +189,13 @@ function DiscoverHub() {
     <div className="rh-page">
       <header className="rh-hero">
         <div className="rh-hero-inner">
-          <div className="rh-eyebrow">
+          <Breadcrumbs
+            items={[
+              { label: 'Home', to: isAuthenticated ? '/dashboard' : '/' },
+              { label: 'Discover & Guides' },
+            ]}
+          />
+          <div className="rh-eyebrow" style={{ marginTop: '0.5rem' }}>
             <BrandSparkle size={14} />
             Discover &amp; Education
           </div>
@@ -263,15 +270,13 @@ function DiscoverHub() {
                 <div className="rh-actions">
                   <input
                     type="search"
-                    className="form-input"
-                    style={{ width: '190px' }}
+                    className="form-input rh-filter-input"
                     placeholder="Search guides & tips..."
                     value={feedQuery}
                     onChange={(e) => setFeedQuery(e.target.value)}
                   />
                   <select
-                    className="form-select"
-                    style={{ width: '150px' }}
+                    className="form-select rh-filter-select"
                     value={feedDomain}
                     onChange={(e) => setFeedDomain(e.target.value)}
                   >
@@ -349,8 +354,7 @@ function DiscoverHub() {
               </div>
               <input
                 type="search"
-                className="form-input"
-                style={{ width: '210px' }}
+                className="form-input rh-filter-input"
                 placeholder="Search spotlight ingredient..."
                 value={spotQuery}
                 onChange={(e) => setSpotQuery(e.target.value)}

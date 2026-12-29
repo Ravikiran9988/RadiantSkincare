@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import Modal from '../components/Modal.jsx';
+import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
 import { BrandSparkle, Icon, ProductGlyph } from '../components/GlowIcon.jsx';
 import catalogProducts, {
   PRODUCT_TYPES,
@@ -250,8 +251,14 @@ function Products() {
               className="btn btn-secondary btn-sm"
               onClick={() => handleOpenProductModal(product)}
             >
-              View Details
+              Quick View
             </button>
+            <Link
+              to={`/products/${encodeURIComponent(product.product_id)}`}
+              className="btn btn-secondary btn-sm"
+            >
+              Full Page
+            </Link>
             <button
               type="button"
               className="btn btn-primary btn-sm"
@@ -269,6 +276,7 @@ function Products() {
   return (
     <div className="content-page">
       <div className="page-shell">
+        <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'Products' }]} />
         <header className="page-hero">
           <span className="eyebrow">
             <BrandSparkle size={13} /> Product discovery · {catalogProducts.length} formulations
@@ -614,10 +622,16 @@ function Products() {
                 <RecommendationCard evaluation={productExplanation} />
               )}
             </div>
-            <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
               <button type="button" className="btn btn-secondary" onClick={handleCloseProductModal}>
                 Close
               </button>
+              <Link
+                to={`/products/${encodeURIComponent(selectedProduct.product_id)}`}
+                className="btn btn-secondary"
+              >
+                Full Details
+              </Link>
               <button
                 type="button"
                 className="btn btn-primary"

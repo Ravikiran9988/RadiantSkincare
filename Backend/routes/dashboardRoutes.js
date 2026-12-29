@@ -96,25 +96,29 @@ router.post('/checklist/item', auth, async (req, res) => {
     const user = await User.findById(req.user.id);
     if (!user) return res.status(404).json({ message: 'User not found' });
 
+    const existingList = Array.isArray(user.routineChecklist) ? user.routineChecklist : [];
     const cleanStep = step.trim().slice(0, 140);
-    const exists = user.routineChecklist.some(
+    const exists = existingList.some(
       (item) => item.step.toLowerCase() === cleanStep.toLowerCase() && item.timeOfDay === validTime
     );
     if (exists) {
       return res.json({
         success: true,
         alreadyExists: true,
-        routineChecklist: user.routineChecklist,
+        routineChecklist: existingList,
       });
     }
 
-    user.routineChecklist.push({
-      step: cleanStep,
-      done: false,
-      timeOfDay: validTime,
-      productId: typeof productId === 'string' ? productId.trim().slice(0, 40) : null,
-      productName: typeof productName === 'string' ? productName.trim().slice(0, 100) : null,
-    });
+    user.routineChecklist = [
+      ...existingList,
+      {
+        step: cleanStep,
+        done: false,
+        timeOfDay: validTime,
+        productId: typeof productId === 'string' ? productId.trim().slice(0, 40) : null,
+        productName: typeof productName === 'string' ? productName.trim().slice(0, 100) : null,
+      },
+    ];
     await user.save();
 
     return res.status(201).json({
@@ -153,17 +157,19 @@ router.post('/add-history', auth, async (req, res) => {
     const user = await User.findById(req.user.id);
     if (!user) return res.status(404).json({ message: 'User not found' });
 
-    user.analysisHistory.unshift({
-      skinType,
-      skinIssues,
-      result,
-      confidence,
-      source,
-      date: new Date(),
-    });
-    if (user.analysisHistory.length > 50) {
-      user.analysisHistory = user.analysisHistory.slice(0, 50);
-    }
+    const currentHistory = Array.isArray(user.analysisHistory) ? user.analysisHistory : [];
+    const nextHistory = [
+      {
+        skinType,
+        skinIssues,
+        result,
+        confidence,
+        source,
+        date: new Date(),
+      },
+      ...currentHistory,
+    ];
+    user.analysisHistory = nextHistory.length > 50 ? nextHistory.slice(0, 50) : nextHistory;
 
     await user.save();
 

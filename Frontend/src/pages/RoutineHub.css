@@ -321,10 +321,97 @@
   background: var(--color-surface-subtle);
 }
 
+/* Unified form controls inside .rh-page panels */
+.rh-field input:not([type='checkbox']):not([type='radio']):not([type='file']),
+.rh-field select,
+.rh-field textarea,
+.rh-panel input.form-input,
+.rh-panel select.form-select,
+.rh-panel textarea.form-textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 0.65rem 0.85rem;
+  color: var(--color-heading);
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.rh-field textarea,
+.rh-panel textarea.form-textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+
+.rh-field input:focus,
+.rh-field select:focus,
+.rh-field textarea:focus,
+.rh-panel input.form-input:focus,
+.rh-panel select.form-select:focus,
+.rh-panel textarea.form-textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-focus);
+}
+
+.rh-filter-input {
+  flex: 1 1 180px;
+  min-width: 150px;
+  max-width: 260px;
+}
+
+.rh-filter-select {
+  flex: 0 1 170px;
+  min-width: 130px;
+  max-width: 220px;
+}
+
+/* Responsive AI Beauty Assistant two-column shell */
+.assistant-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.assistant-layout--with-sidebar {
+  grid-template-columns: minmax(230px, 280px) minmax(0, 1fr);
+}
+
+.assistant-sidebar-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+  color: var(--color-heading);
+  cursor: pointer;
+}
+
+.assistant-sidebar-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 820px) {
+  .assistant-layout--with-sidebar {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 768px) {
   .rh-hero { padding: var(--space-7) var(--space-4) var(--space-5); }
   .rh-shell { padding: var(--space-4) var(--space-4) 0; }
   .rh-panel { padding: var(--space-4); }
   .rh-tabs { overflow-x: auto; flex-wrap: nowrap; }
   .rh-tab-btn { white-space: nowrap; }
+  .rh-filter-input,
+  .rh-filter-select { max-width: 100%; }
 }

@@ -10,6 +10,7 @@ import {
   Tooltip,
 } from 'chart.js';
 import { Bar } from 'react-chartjs-2';
+import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import {
   createJournalEntry,
@@ -251,7 +252,13 @@ function JournalHub({ defaultTab = 'journal' }) {
     <div className="rh-page">
       <header className="rh-hero">
         <div className="rh-hero-inner">
-          <div className="rh-eyebrow">
+          <Breadcrumbs
+            items={[
+              { label: 'Dashboard', to: '/dashboard' },
+              { label: 'Journal & Progress' },
+            ]}
+          />
+          <div className="rh-eyebrow" style={{ marginTop: '0.5rem' }}>
             <BrandSparkle size={14} />
             Personalization &amp; Reflection
           </div>
@@ -350,15 +357,13 @@ function JournalHub({ defaultTab = 'journal' }) {
                 <div className="rh-actions">
                   <input
                     type="search"
-                    className="form-input"
-                    style={{ width: '190px' }}
+                    className="form-input rh-filter-input"
                     placeholder="Search entries..."
                     value={jSearch}
                     onChange={(e) => setJSearch(e.target.value)}
                   />
                   <select
-                    className="form-select"
-                    style={{ width: '180px' }}
+                    className="form-select rh-filter-select"
                     value={jType}
                     onChange={(e) => setJType(e.target.value)}
                   >
@@ -714,8 +719,7 @@ function JournalHub({ defaultTab = 'journal' }) {
                 <p className="rh-muted">{insights?.boundariesNotice || 'Descriptive summaries built from your actual saved records.'}</p>
               </div>
               <select
-                className="form-select"
-                style={{ width: '140px' }}
+                className="form-select rh-filter-select"
                 value={insightsDays}
                 onChange={(e) => setInsightsDays(Number(e.target.value))}
                 aria-label="Date range"

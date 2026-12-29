@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import HairProfileForm from '../components/haircare/HairProfileForm.jsx';
 import HairManualAssessment from '../components/haircare/HairManualAssessment.jsx';
@@ -107,6 +108,13 @@ function Haircare() {
   return (
     <div className="hair-page">
       <div className="hair-shell">
+        <Breadcrumbs
+          items={[
+            { label: 'Home', to: isAuthenticated ? '/dashboard' : '/' },
+            { label: 'Hair Care', to: '/haircare/dashboard' },
+            { label: 'Hair Intelligence' },
+          ]}
+        />
         <header className="hair-hero">
           <div>
             <span className="eyebrow">
@@ -140,7 +148,7 @@ function Haircare() {
         <nav className="hair-tabs" aria-label="Haircare sections">
           {[
             { id: 'education', label: 'Education Hub' },
-            { id: 'assessment', label: isAuthenticated ? 'Guided Assessment' : 'Try Self-Check (Guest)' },
+            { id: 'assessment', label: isAuthenticated ? 'Guided Assessment' : 'Try Self-Check Preview' },
             { id: 'profile', label: 'Hair Profile' },
             { id: 'recommendations', label: 'Recommendations' },
           ].map((tab) => (
@@ -217,12 +225,12 @@ function Haircare() {
                 <div className="hair-card">
                   <h2 className="hair-card-title">Sign in to save your Hair Profile</h2>
                   <p className="hair-body">
-                    Guests can explore all haircare education guides and run a stateless self-check trial. Create a free account to save your personal hair profile, preferences, and assessment history.
+                    Visitors can explore haircare education guides and preview the guided self-check. Create a free account to save your personal hair profile, preferences, and assessment history.
                   </p>
                   <div className="hair-chip-row">
-                    <Link to="/login" className="btn btn-primary">Log In</Link>
+                    <Link to="/login" className="btn btn-primary">Sign In</Link>
                     <button type="button" className="btn btn-secondary" onClick={() => setActiveTab('assessment')}>
-                      Try Guest Self-Check
+                      Preview Self-Check
                     </button>
                   </div>
                 </div>
@@ -259,13 +267,13 @@ function Haircare() {
                 <div className="hair-card">
                   <h2 className="hair-card-title">Personalized Recommendations Require an Account</h2>
                   <p className="hair-body">
-                    Run the guest self-check to preview instant category-level guidance, or sign in to save your hair profile and revisit recommendations anytime.
+                    Run the self-check preview for instant educational category guidance, or sign in to save your hair profile and revisit recommendations anytime.
                   </p>
                   <div className="hair-chip-row">
                     <button type="button" className="btn btn-secondary" onClick={() => setActiveTab('assessment')}>
-                      Try Guest Self-Check
+                      Try Self-Check Preview
                     </button>
-                    <Link to="/login" className="btn btn-primary">Log In</Link>
+                    <Link to="/login" className="btn btn-primary">Sign In</Link>
                   </div>
                 </div>
               )

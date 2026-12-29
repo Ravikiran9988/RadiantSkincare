@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
+import { flattenTodayRoutines } from '../utils/routineSchedule.js';
 import {
   fetchDashboardData,
   getRoutineToday,
@@ -50,7 +51,11 @@ function SkinDashboard() {
           setPlan(planRes.value.data.plan);
         }
         if (todayRes.status === 'fulfilled') {
-          setTodayItems(Array.isArray(todayRes.value?.data?.items) ? todayRes.value.data.items : []);
+          setTodayItems(
+            flattenTodayRoutines(todayRes.value?.data).filter(
+              (i) => i.routineType === 'skincare' || i.routineType === 'custom'
+            )
+          );
         }
         if (goalsRes.status === 'fulfilled') {
           const allGoals = Array.isArray(goalsRes.value?.data?.items) ? goalsRes.value.data.items : [];
@@ -82,20 +87,7 @@ function SkinDashboard() {
         />
 
         {/* 1. Welcome Hero */}
-        <header
-          className="card"
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '1.25rem',
-            padding: 'clamp(1.4rem, 3vw, 2rem)',
-            background:
-              'linear-gradient(135deg, rgba(244, 238, 255, 0.92) 0%, rgba(255, 240, 246, 0.88) 100%)',
-            border: '1px solid rgba(107, 70, 193, 0.14)',
-          }}
-        >
+        <header className="workspace-hero-card workspace-hero-card--skin">
           <div style={{ maxWidth: '620px' }}>
             <span className="eyebrow" style={{ marginBottom: '0.5rem', display: 'inline-flex' }}>
               <BrandSparkle size={13} /> Skin Care Workspace · Glow with AI

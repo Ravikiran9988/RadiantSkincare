@@ -59,7 +59,7 @@ const platformModules = [
     tone: "pink",
     title: "Ingredient Intelligence",
     text: "Look up 52+ cosmetic ingredients, compare formulations side by side, and check routine compatibility in plain language.",
-    link: "/intelligence",
+    link: "/ingredients",
     linkLabel: "Ingredients Guide",
   },
   {

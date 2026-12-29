@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import { addAnalysisHistory } from '../services/api.js';
 import './RoutineHub.css';
 
 function computeManualSkinResult(answers) {
@@ -77,22 +78,40 @@ function SkinTypeAssessment() {
   });
   const [overrideType, setOverrideType] = useState('');
   const [result, setResult] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [savedOk, setSavedOk] = useState(false);
 
   const handleCalculate = (e) => {
     e.preventDefault();
     const computed = computeManualSkinResult(answers);
     setResult(computed);
     setOverrideType(computed.skinType);
+    setSavedOk(false);
     setMode('result');
   };
 
-  const handleConfirmSave = () => {
-    const confirmedType = overrideType || result?.skinType || 'Uncertain / Mixed';
-    toast.success(
-      isAuthenticated
-        ? `Confirmed "${confirmedType}". You can refine saved preferences in Skincare Plan.`
-        : `Suggested "${confirmedType}". Sign up to save your skin profile permanently.`
-    );
+  const handleConfirmSave = async () => {
+    const confirmedType = overrideType || result?.skinType || 'Uncertain';
+    if (!isAuthenticated) {
+      toast.info(`Suggested "${confirmedType}". Sign up or sign in to save your skin profile permanently.`);
+      return;
+    }
+    setSaving(true);
+    try {
+      await addAnalysisHistory({
+        result: `Manual Skin Assessment: ${confirmedType}`,
+        skinType: confirmedType,
+        skinIssues: result?.sensitivityTendency || '',
+        confidence: null,
+        source: 'manual',
+      });
+      setSavedOk(true);
+      toast.success(`Saved "${confirmedType}" to your Skin Profile & screening history.`);
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Unable to save assessment right now.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -147,8 +166,8 @@ function SkinTypeAssessment() {
               </Link>
               {!isAuthenticated && (
                 <p className="rh-muted" style={{ margin: 0, fontSize: '0.84rem' }}>
-                  Note: Persistent photo analysis requires a verified account. Guests can use the Manual Assessment
-                  above immediately.
+                  Note: Persistent AI screening history requires an account. Visitors can try the Manual Assessment
+                  immediately.
                 </p>
               )}
             </article>
@@ -259,8 +278,8 @@ function SkinTypeAssessment() {
             </label>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
-              <button type="button" className="btn btn-primary btn-sm" onClick={handleConfirmSave}>
-                Confirm Result
+              <button type="button" className="btn btn-primary btn-sm" disabled={saving} onClick={handleConfirmSave}>
+                {saving ? 'Saving…' : savedOk ? 'Saved to History' : 'Confirm & Save Result'}
               </button>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => setMode('manual')}>
                 Edit Answers

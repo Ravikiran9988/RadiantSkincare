@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import { getPIMetadata, getSavedProducts } from '../services/api.js';
 import ProductExplorerTab from '../components/productIntelligence/ProductExplorerTab.jsx';
@@ -130,7 +131,13 @@ function ProductIntelligence({ defaultTab = 'explorer' }) {
     <div className="pi-page">
       <header className="pi-hero">
         <div className="pi-hero-inner">
-          <div className="pi-eyebrow">
+          <Breadcrumbs
+            items={[
+              { label: 'Home', to: isAuthenticated ? '/dashboard' : '/' },
+              { label: defaultTab === 'analyzer' ? 'Ingredients' : 'Product Intelligence' },
+            ]}
+          />
+          <div className="pi-eyebrow" style={{ marginTop: '0.5rem' }}>
             <BrandSparkle size={14} />
             Product Intelligence
           </div>

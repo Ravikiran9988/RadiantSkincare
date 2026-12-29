@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import ActionDialogModal from '../components/ui/ActionDialogModal.jsx';
 import CmsManagementPanel from '../components/admin/CmsManagementPanel.jsx';
 import {
   getAdminDashboard,
@@ -31,6 +32,8 @@ function AdminConsole() {
   const [users, setUsers] = useState([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [actionDialog, setActionDialog] = useState(null);
+  const [actionBusy, setActionBusy] = useState(false);
 
   const loadIdentity = useCallback(async () => {
     try {
@@ -71,28 +74,24 @@ function AdminConsole() {
     if (activeTab === 'users') loadUsers();
   }, [activeTab, authError, account, loadDashboard, loadUsers]);
 
-  const handleSuspend = async (userId) => {
-    const reason = window.prompt('Enter a required reason for suspending this user account:');
-    if (!reason || !reason.trim()) return;
+  const executeUserAction = async (reasonInput) => {
+    if (!actionDialog) return;
+    setActionBusy(true);
     try {
-      await suspendOrdinaryUser(userId, reason.trim());
-      toast.info('User suspended and active sessions revoked.');
+      if (actionDialog.type === 'suspend') {
+        await suspendOrdinaryUser(actionDialog.user.id, reasonInput);
+        toast.info('User suspended and active sessions revoked.');
+      } else if (actionDialog.type === 'reactivate') {
+        await reactivateOrdinaryUser(actionDialog.user.id, 'Reactivated via Admin console');
+        toast.success('User reactivated.');
+      }
+      setActionDialog(null);
       loadUsers();
       loadDashboard();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to suspend user.');
-    }
-  };
-
-  const handleReactivate = async (userId) => {
-    if (!window.confirm('Reactivate this user account?')) return;
-    try {
-      await reactivateOrdinaryUser(userId, 'Reactivated via Admin console');
-      toast.success('User reactivated.');
-      loadUsers();
-      loadDashboard();
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to reactivate user.');
+      toast.error(err.response?.data?.message || 'Action could not be completed.');
+    } finally {
+      setActionBusy(false);
     }
   };
 
@@ -186,15 +185,13 @@ function AdminConsole() {
               <div className="rh-actions">
                 <input
                   type="search"
-                  className="form-input"
-                  style={{ width: '210px' }}
+                  className="form-input rh-filter-input"
                   placeholder="Search name or email..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
                 <select
-                  className="form-select"
-                  style={{ width: '140px' }}
+                  className="form-select rh-filter-select"
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
                 >
@@ -223,11 +220,19 @@ function AdminConsole() {
                         {u.isSuspended ? 'Suspended' : 'Active'}
                       </span>
                       {u.isSuspended ? (
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleReactivate(u.id)}>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => setActionDialog({ type: 'reactivate', user: u })}
+                        >
                           Reactivate
                         </button>
                       ) : (
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleSuspend(u.id)}>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => setActionDialog({ type: 'suspend', user: u })}
+                        >
                           Suspend
                         </button>
                       )}
@@ -258,6 +263,26 @@ function AdminConsole() {
           </section>
         )}
       </div>
+
+      <ActionDialogModal
+        isOpen={Boolean(actionDialog)}
+        onClose={() => setActionDialog(null)}
+        onConfirm={executeUserAction}
+        mode={actionDialog?.type === 'suspend' ? 'prompt' : 'confirm'}
+        title={actionDialog?.type === 'suspend' ? 'Suspend user account' : 'Reactivate user account'}
+        message={
+          actionDialog?.type === 'suspend'
+            ? `Suspending ${actionDialog?.user?.displayName || actionDialog?.user?.username || 'this user'} revokes their active sessions.`
+            : `Restore active access for ${actionDialog?.user?.displayName || actionDialog?.user?.username || 'this user'}?`
+        }
+        inputLabel="Required suspension reason"
+        inputPlaceholder="Provide a clear operational reason..."
+        required={actionDialog?.type === 'suspend'}
+        requiredMessage="A suspension reason is required for audit logging."
+        confirmLabel={actionDialog?.type === 'suspend' ? 'Suspend User' : 'Reactivate User'}
+        variant={actionDialog?.type === 'suspend' ? 'danger' : 'primary'}
+        busy={actionBusy}
+      />
     </div>
   );
 }

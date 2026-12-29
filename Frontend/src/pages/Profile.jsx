@@ -766,11 +766,11 @@ function Profile() {
                     marginTop: '1rem',
                     padding: '1rem',
                     borderRadius: '10px',
-                    border: '1px solid #fecdd3',
-                    background: '#fff1f2',
+                    border: '1px solid var(--color-error-border)',
+                    background: 'var(--color-error-bg)',
                   }}
                 >
-                  <p style={{ marginTop: 0, fontSize: '0.9rem', color: '#881337' }}>
+                  <p style={{ marginTop: 0, fontSize: '0.9rem', color: 'var(--color-error)' }}>
                     <strong>Permanent action:</strong> Deleting your account removes your profile,
                     screening history, plans, routines, shelf items, journal entries, and assistant
                     conversations. Export your data first if you want a copy.

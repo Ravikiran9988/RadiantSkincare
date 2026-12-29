@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
+import ActionDialogModal from '../ui/ActionDialogModal.jsx';
 import {
   addShelfProduct,
   deleteShelfProduct,
@@ -35,6 +36,8 @@ function ProductShelfTab() {
   const [overview, setOverview] = useState(null);
   const [form, setForm] = useState(EMPTY_SHELF_FORM);
   const [saving, setSaving] = useState(false);
+  const [confirmRemoveItem, setConfirmRemoveItem] = useState(null);
+  const [removing, setRemoving] = useState(false);
 
   const loadAll = useCallback(async () => {
     try {
@@ -80,13 +83,18 @@ function ProductShelfTab() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Remove this product from your shelf?')) return;
+  const handleDelete = async () => {
+    if (!confirmRemoveItem) return;
+    setRemoving(true);
     try {
-      await deleteShelfProduct(id);
+      await deleteShelfProduct(confirmRemoveItem.id);
+      toast.info('Product removed from your shelf.');
+      setConfirmRemoveItem(null);
       await loadAll();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not remove product.');
+    } finally {
+      setRemoving(false);
     }
   };
 
@@ -265,7 +273,7 @@ function ProductShelfTab() {
                       <option value="finished">Finished</option>
                       <option value="archived">Archived</option>
                     </select>
-                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleDelete(item.id)}>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setConfirmRemoveItem(item)}>
                       Remove
                     </button>
                   </div>
@@ -275,6 +283,21 @@ function ProductShelfTab() {
           </div>
         )}
       </section>
+
+      <ActionDialogModal
+        isOpen={Boolean(confirmRemoveItem)}
+        onClose={() => setConfirmRemoveItem(null)}
+        onConfirm={handleDelete}
+        title="Remove product from shelf"
+        message={
+          confirmRemoveItem
+            ? `Remove "${confirmRemoveItem.name}" from your personal shelf?`
+            : ''
+        }
+        confirmLabel="Remove Product"
+        variant="danger"
+        busy={removing}
+      />
     </div>
   );
 }

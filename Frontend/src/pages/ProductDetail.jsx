@@ -7,6 +7,7 @@ import {
   addShelfProduct,
   getPIProductAlternatives,
   getPIProductDetail,
+  getSavedProducts,
   removeSavedProduct,
   saveProduct,
 } from '../services/api.js';
@@ -39,11 +40,16 @@ function ProductDetail() {
     Promise.all([
       getPIProductDetail(productId),
       getPIProductAlternatives(productId).catch(() => ({ data: { items: [] } })),
+      isAuthenticated ? getSavedProducts().catch(() => ({ data: { items: [] } })) : Promise.resolve(null),
     ])
-      .then(([detailRes, altRes]) => {
+      .then(([detailRes, altRes, savedRes]) => {
         if (!active) return;
         setData(detailRes.data || null);
         setAlternatives(altRes?.data?.items || altRes?.data?.alternatives || []);
+        if (savedRes?.data?.items) {
+          const targetId = String(detailRes.data?.product?.productId || productId).toUpperCase();
+          setSaved(savedRes.data.items.some((item) => String(item.productId || '').toUpperCase() === targetId));
+        }
       })
       .catch((err) => {
         if (!active) return;
@@ -55,7 +61,7 @@ function ProductDetail() {
     return () => {
       active = false;
     };
-  }, [productId]);
+  }, [productId, isAuthenticated]);
 
   const product = data?.product || null;
 
@@ -71,7 +77,7 @@ function ProductDetail() {
         setSaved(false);
         toast.success('Removed from saved products.');
       } else {
-        await saveProduct({ productId: product.productId });
+        await saveProduct(product.productId);
         setSaved(true);
         toast.success('Saved to your personal product list.');
       }
@@ -96,7 +102,7 @@ function ProductDetail() {
         brand: product.brand || '',
         domain: product.domain || 'skincare',
         category: product.category || 'Other',
-        status: 'active',
+        status: 'using',
       });
       toast.success('Added to My Shelf.');
     } catch (err) {
@@ -112,7 +118,7 @@ function ProductDetail() {
         <Breadcrumbs
           items={[
             { label: 'Home', to: '/' },
-            { label: 'Products', to: '/intelligence' },
+            { label: 'Products', to: '/products' },
             { label: product?.name || productId },
           ]}
         />
@@ -194,8 +200,8 @@ function ProductDetail() {
               </div>
               {!isAuthenticated && (
                 <p className="pi-muted" style={{ marginTop: '0.75rem', fontSize: '0.875rem' }}>
-                  Guests can browse public reference details.{' '}
-                  <Link to="/login">Sign in</Link> with a verified account to save products or add them to My Shelf.
+                  Visitors can browse public reference details.{' '}
+                  <Link to="/login">Sign in</Link> with an account to save products or add them to My Shelf.
                 </p>
               )}
             </section>

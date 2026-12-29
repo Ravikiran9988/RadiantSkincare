@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import SkincareStepCard from '../components/SkincareStepCard.jsx';
 import SeasonalGuidancePanel from '../components/SeasonalGuidancePanel.jsx';
@@ -375,6 +376,13 @@ function SkincarePlan() {
   return (
     <div className="plan-page">
       <div className="plan-shell">
+        <Breadcrumbs
+          items={[
+            { label: 'Dashboard', to: '/dashboard' },
+            { label: 'Skin Care', to: '/skin/dashboard' },
+            { label: 'Skincare Plan' },
+          ]}
+        />
         <header className="plan-hero">
           <div>
             <span className="eyebrow">
@@ -807,13 +815,16 @@ function SkincarePlan() {
               )}
 
               <div className="plan-chip-row">
+                <Link to="/routines?tab=builder" className="btn btn-primary btn-sm">
+                  Convert to Tracked Routine →
+                </Link>
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
                   disabled={draftLoading || !hasSavedPlan}
                   onClick={handlePreviewRoutineDraft}
                 >
-                  {draftLoading ? 'Loading contract…' : 'Preview Task 06 Routine Handoff'}
+                  {draftLoading ? 'Loading contract…' : 'Preview Routine Handoff'}
                 </button>
                 <Link to="/dashboard" className="btn btn-ghost btn-sm">
                   Back to Dashboard

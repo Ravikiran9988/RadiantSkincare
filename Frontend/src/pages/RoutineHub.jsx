@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
+import { flattenTodayRoutines } from '../utils/routineSchedule.js';
 import TodayTab from '../components/routineHub/TodayTab.jsx';
 import RoutineBuilderTab from '../components/routineHub/RoutineBuilderTab.jsx';
 import RoutineTemplatesTab from '../components/routineHub/RoutineTemplatesTab.jsx';
@@ -60,13 +61,16 @@ function RoutineHub({ defaultTab = 'today' }) {
         const routines = rRes.status === 'fulfilled' && Array.isArray(rRes.value?.data?.items)
           ? rRes.value.data.items
           : [];
-        const todayItems = tRes.status === 'fulfilled' && Array.isArray(tRes.value?.data?.items)
-          ? tRes.value.data.items
-          : [];
+        const todayItems =
+          tRes.status === 'fulfilled' ? flattenTodayRoutines(tRes.value?.data) : [];
         setSummary({
           total: routines.filter((r) => r.status !== 'archived').length,
-          skin: routines.filter((r) => r.routineType === 'skincare' && r.status !== 'archived').length,
-          hair: routines.filter((r) => r.routineType === 'haircare' && r.status !== 'archived').length,
+          skin: routines.filter(
+            (r) => (r.type || r.routineType) === 'skincare' && r.status !== 'archived'
+          ).length,
+          hair: routines.filter(
+            (r) => (r.type || r.routineType) === 'haircare' && r.status !== 'archived'
+          ).length,
           todayTotal: todayItems.length,
           todayDone: todayItems.filter((i) => i?.completed).length,
           loaded: true,
