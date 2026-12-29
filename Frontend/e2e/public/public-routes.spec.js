@@ -5,8 +5,14 @@ test.describe('Public routes, two-role navbar (Sign In / Sign Up), footer & 404'
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/Care made simple/i);
     await expect(page.getByText(/Glow with AI/i).first()).toBeVisible();
-    await expect(page.locator('header.navbar').getByRole('link', { name: 'Sign In' })).toBeVisible();
-    await expect(page.locator('header.navbar').getByRole('link', { name: 'Sign Up' })).toBeVisible();
+    const navbar = page.locator('header.navbar');
+    const mobileMenuToggle = navbar.getByRole('button', { name: 'Open navigation menu' });
+    if (await mobileMenuToggle.isVisible()) {
+      await mobileMenuToggle.click();
+      await expect(navbar.getByRole('button', { name: 'Close navigation menu' })).toHaveAttribute('aria-expanded', 'true');
+    }
+    await expect(navbar.getByRole('link', { name: 'Sign In' })).toBeVisible();
+    await expect(navbar.getByRole('link', { name: 'Sign Up' })).toBeVisible();
     await expect(page.locator('footer[data-footer-variant="public"]')).toBeVisible();
   });
 
