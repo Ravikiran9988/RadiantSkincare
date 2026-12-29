@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
 import ActionDialogModal from '../components/ui/ActionDialogModal.jsx';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import {
@@ -205,28 +205,19 @@ function BeautyAssistant() {
   const messages = isAuthenticated ? activeConv?.messages || [] : guestMessages;
 
   return (
-    <div className="rh-page">
-      <header className="rh-hero">
-        <div className="rh-hero-inner">
-          <Breadcrumbs
-            items={[
-              { label: 'Home', to: isAuthenticated ? '/dashboard' : '/' },
-              { label: 'AI Assistant' },
-            ]}
-          />
-          <div className="rh-eyebrow" style={{ marginTop: '0.5rem' }}>
-            <BrandSparkle size={14} />
-            AI Beauty Assistant
-          </div>
-          <h1>Your Personal Skincare &amp; Haircare Companion</h1>
-          <p>
-            Ask about skin and hair profiles, cosmetic ingredients, compatibility rules, routines, or product references—
-            grounded in curated RadiantSkincare knowledge. Not a medical or diagnostic service.
-          </p>
-        </div>
-      </header>
+    <div className="dashboard-page rh-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant="lavender"
+          breadcrumbs={[
+            { label: 'Home', to: isAuthenticated ? '/dashboard' : '/' },
+            { label: 'AI Assistant' },
+          ]}
+          eyebrow="AI Beauty Assistant"
+          title="Your Personal Skincare & Haircare Companion"
+          subtitle="Ask about skin and hair profiles, cosmetic ingredients, compatibility rules, routines, or product references — grounded in curated RadiantSkincare knowledge."
+        />
 
-      <div className="rh-shell">
         {!isAuthenticated && (
           <div className="rh-notice">
             <Icon name="info" size={18} />

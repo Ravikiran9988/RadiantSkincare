@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
-import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import { Icon } from '../components/GlowIcon.jsx';
 import SkincareStepCard from '../components/SkincareStepCard.jsx';
 import SeasonalGuidancePanel from '../components/SeasonalGuidancePanel.jsx';
 import BeginnerEducationAccordion from '../components/BeginnerEducationAccordion.jsx';
@@ -374,47 +374,42 @@ function SkincarePlan() {
   };
 
   return (
-    <div className="plan-page">
-      <div className="plan-shell">
-        <Breadcrumbs
-          items={[
+    <div className="dashboard-page plan-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant="skin"
+          breadcrumbs={[
             { label: 'Dashboard', to: '/dashboard' },
             { label: 'Skin Care', to: '/skin/dashboard' },
             { label: 'Skincare Plan' },
           ]}
+          eyebrow="Personalized guidance · Suggested plan (not a tracker)"
+          title="Your Skincare Plan"
+          subtitle="Understand simple morning and evening steps tailored to your skin profile, learn how to use products responsibly, and adapt to changing weather."
+          actions={
+            <>
+              <Link to="/skin/assessment" className="btn btn-secondary">
+                Skin Assessment
+              </Link>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={loading || regenerating}
+                onClick={() => handleRegenerate({ save: false })}
+              >
+                {regenerating ? 'Regenerating…' : 'Regenerate Suggestions'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={loading || saving || !plan}
+                onClick={handleSavePlan}
+              >
+                {saving ? 'Saving…' : hasSavedPlan ? (hasUnsavedChanges ? 'Save Changes' : 'Save New Version') : 'Save Plan'}
+              </button>
+            </>
+          }
         />
-        <header className="plan-hero">
-          <div>
-            <span className="eyebrow">
-              <BrandSparkle size={13} /> Personalized guidance · Suggested plan (not a tracker)
-            </span>
-            <h1>Your Skincare Plan</h1>
-            <p className="plan-hero-copy">
-              Understand simple morning and evening steps tailored to your available skin profile, learn how to use products responsibly, and adapt to changing weather—without medical claims or invented scores.
-            </p>
-          </div>
-          <div className="plan-hero-actions">
-            <Link to="/ai-consultation" className="btn btn-secondary">
-              Skin Assessment
-            </Link>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={loading || regenerating}
-              onClick={() => handleRegenerate({ save: false })}
-            >
-              {regenerating ? 'Regenerating…' : 'Regenerate Suggestions'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={loading || saving || !plan}
-              onClick={handleSavePlan}
-            >
-              {saving ? 'Saving…' : hasSavedPlan ? (hasUnsavedChanges ? 'Save Changes' : 'Save New Version') : 'Save Plan'}
-            </button>
-          </div>
-        </header>
 
         {loading ? (
           <div className="card loading-state" role="status">

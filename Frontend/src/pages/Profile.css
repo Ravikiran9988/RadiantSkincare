@@ -110,3 +110,30 @@
     width: 100%;
   }
 }
+
+
+/* Unified Reference Visual System Overrides (Profile) */
+.profile-page {
+  min-height: calc(100vh - var(--navbar-height));
+  padding: clamp(1.25rem, 3vw, 2.25rem) var(--space-5) var(--space-16);
+  background: var(--gradient-canvas);
+}
+
+.profile-container {
+  max-width: var(--container-xl);
+  margin: 0 auto;
+  display: grid;
+  gap: 1.5rem;
+}
+
+.profile-card {
+  border-radius: var(--radius-xl);
+  border: 1px solid rgba(107, 70, 193, 0.14);
+  box-shadow: var(--shadow-card);
+}
+
+@media (max-width: 640px) {
+  .profile-page {
+    padding: var(--space-4) var(--space-4) var(--space-12);
+  }
+}

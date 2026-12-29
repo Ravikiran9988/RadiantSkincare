@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import { Icon } from '../components/GlowIcon.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
 import {
   changePassword as changePasswordApi,
   clearAuthSession,
@@ -283,18 +284,23 @@ function Profile() {
   };
 
   return (
-    <div className="profile-page">
-      <div className="profile-container">
-        <header className="profile-header">
-          <Link to="/dashboard" className="back-link">
-            <Icon name="arrowLeft" size={16} /> Back to Dashboard
-          </Link>
-          <span className="eyebrow">
-            <BrandSparkle size={13} /> Account
-          </span>
-          <h1>My Profile</h1>
-          <p>Update your personal details, beauty preferences, privacy settings, and password.</p>
-        </header>
+    <div className="dashboard-page profile-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant="lavender"
+          breadcrumbs={[
+            { label: 'Dashboard', to: '/dashboard' },
+            { label: 'My Profile' },
+          ]}
+          eyebrow="Account & Preferences"
+          title="My Profile"
+          subtitle="Update your personal details, beauty preferences, privacy settings, and password."
+          actions={
+            <Link to="/dashboard" className="btn btn-secondary btn-sm">
+              <Icon name="arrowLeft" size={15} /> Back to Dashboard
+            </Link>
+          }
+        />
 
         {loadingProfile ? (
           <div className="card profile-card loading-state" role="status">

@@ -456,3 +456,30 @@
     justify-content: center;
   }
 }
+
+
+/* Unified Reference Visual System Overrides (Plans) */
+.plan-page {
+  min-height: calc(100vh - var(--navbar-height));
+  padding: clamp(1.25rem, 3vw, 2.25rem) var(--space-5) var(--space-16);
+  background: var(--gradient-canvas);
+}
+
+.plan-shell {
+  max-width: var(--container-xl);
+  margin: 0 auto;
+  display: grid;
+  gap: 1.5rem;
+}
+
+.plan-stat-card,
+.plan-card,
+.plan-banner {
+  border-radius: var(--radius-lg);
+}
+
+@media (max-width: 640px) {
+  .plan-page {
+    padding: var(--space-4) var(--space-4) var(--space-12);
+  }
+}

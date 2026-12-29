@@ -10,8 +10,8 @@ import {
   Tooltip,
 } from 'chart.js';
 import { Bar } from 'react-chartjs-2';
-import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
-import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import { Icon } from '../components/GlowIcon.jsx';
 import {
   createJournalEntry,
   createPersonalGoal,
@@ -249,28 +249,19 @@ function JournalHub({ defaultTab = 'journal' }) {
       : null;
 
   return (
-    <div className="rh-page">
-      <header className="rh-hero">
-        <div className="rh-hero-inner">
-          <Breadcrumbs
-            items={[
-              { label: 'Dashboard', to: '/dashboard' },
-              { label: 'Journal & Progress' },
-            ]}
-          />
-          <div className="rh-eyebrow" style={{ marginTop: '0.5rem' }}>
-            <BrandSparkle size={14} />
-            Personalization &amp; Reflection
-          </div>
-          <h1>My Beauty Journal, Check-ins &amp; Progress Insights</h1>
-          <p>
-            Record private skincare and haircare observations, reflect on routines and products, set flexible goals,
-            and review honest summaries built solely from your saved records.
-          </p>
-        </div>
-      </header>
+    <div className="dashboard-page rh-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant="lavender"
+          breadcrumbs={[
+            { label: 'Dashboard', to: '/dashboard' },
+            { label: 'Journal & Progress' },
+          ]}
+          eyebrow="Personalization & Reflection"
+          title="My Beauty Journal, Check-ins & Progress Insights"
+          subtitle="Record private skincare and haircare observations, reflect on routines and products, set flexible goals, and review honest summaries built from your saved records."
+        />
 
-      <div className="rh-shell">
         <div className="rh-tabs" role="tablist" aria-label="Beauty journal sections">
           {TABS.map((t) => (
             <button

@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { BrandSparkle, Icon } from './GlowIcon.jsx';
+import WorkspaceHeader from './ui/WorkspaceHeader.jsx';
+import { Icon } from './GlowIcon.jsx';
 import { addAnalysisHistory, analyzeSkin, explainResults } from '../services/api.js';
 import { getRecommendations, normalizeConcern, normalizeSkinType } from '../data/skincareRecommender.js';
 import { getSkincareTips } from '../data/skincareTips.js';
@@ -174,18 +175,24 @@ function AIConsultation() {
     '';
 
   return (
-    <section id="aiConsultation" className="consultation-page">
-      <div className="page-shell">
-        <header className="page-hero">
-          <span className="eyebrow">
-            <BrandSparkle size={13} /> Glow with AI · Skin Analysis
-          </span>
-          <h1>AI-Assisted Skin Analysis</h1>
-          <p>
-            Upload a clear photo and optionally describe what your skin is experiencing for
-            educational, non-diagnostic screening and personalized product matching.
-          </p>
-        </header>
+    <section id="aiConsultation" className="dashboard-page consultation-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant="skin"
+          breadcrumbs={[
+            { label: 'Dashboard', to: isLoggedIn ? '/dashboard' : '/' },
+            { label: 'Skin Care', to: '/skin/dashboard' },
+            { label: 'AI Skin Assessment' },
+          ]}
+          eyebrow="Glow with AI · Skin Analysis"
+          title="AI-Assisted Skin Analysis"
+          subtitle="Upload a clear photo and optionally describe what your skin is experiencing for educational, non-diagnostic screening and personalized product matching."
+          actions={
+            <Link to="/skin/assessment" className="btn btn-secondary btn-sm">
+              Try Manual Assessment
+            </Link>
+          }
+        />
 
         <div className="consultation-layout">
           <div className="card consultant-card">

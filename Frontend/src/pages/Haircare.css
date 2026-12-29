@@ -276,3 +276,42 @@
     justify-content: center;
   }
 }
+
+
+/* Unified Reference Visual System Overrides (Haircare Education & Assessment) */
+.hair-page {
+  min-height: calc(100vh - var(--navbar-height));
+  padding: clamp(1.25rem, 3vw, 2.25rem) var(--space-5) var(--space-16);
+  background: var(--gradient-canvas);
+}
+
+.hair-shell {
+  max-width: var(--container-xl);
+  margin: 0 auto;
+  display: grid;
+  gap: 1.5rem;
+}
+
+.hair-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid rgba(107, 70, 193, 0.14);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+.card .hair-tabs {
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+@media (max-width: 640px) {
+  .hair-page {
+    padding: var(--space-4) var(--space-4) var(--space-12);
+  }
+}

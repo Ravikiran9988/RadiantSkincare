@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import './ContentPages.css';
 
@@ -48,19 +48,21 @@ const highlights = [
 
 function About() {
   return (
-    <div className="content-page">
-      <div className="page-shell">
-        <Breadcrumbs items={[{ label: 'Home', to: '/' }, { label: 'About' }]} />
-        <header className="page-hero">
-          <span className="eyebrow">
-            <BrandSparkle size={13} /> Glow with AI
-          </span>
-          <h1>Your personal skincare &amp; haircare companion</h1>
-          <p>
-            RadiantSkincare brings together beginner-friendly education, ingredient intelligence,
-            flexible routines, and AI-assisted guidance — care made simple.
-          </p>
-        </header>
+    <div className="dashboard-page content-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant="lavender"
+          breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'About' }]}
+          eyebrow="Glow with AI"
+          title="Your personal skincare & haircare companion"
+          subtitle="RadiantSkincare brings together beginner-friendly education, ingredient intelligence, flexible routines, and AI-assisted guidance — care made simple."
+          actions={
+            <>
+              <Link to="/products" className="btn btn-primary btn-sm">Explore Products</Link>
+              <Link to="/learn" className="btn btn-secondary btn-sm">Learning Hub</Link>
+            </>
+          }
+        />
 
         <section className="about-highlights" aria-label="What Radiant Skincare offers">
           {highlights.map((item) => (

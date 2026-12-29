@@ -760,3 +760,14 @@
   border-color: rgba(107, 70, 193, 0.34);
   background: var(--color-primary-soft);
 }
+
+
+/* Unified Hero Variants for Admin & General Workspaces */
+.workspace-hero-card--lavender {
+  background: linear-gradient(135deg, rgba(244, 238, 255, 0.94) 0%, rgba(255, 240, 246, 0.9) 100%);
+}
+
+.workspace-hero-card--admin {
+  background: linear-gradient(135deg, rgba(241, 245, 249, 0.96) 0%, rgba(244, 238, 255, 0.92) 100%);
+  border-color: rgba(100, 116, 139, 0.22);
+}

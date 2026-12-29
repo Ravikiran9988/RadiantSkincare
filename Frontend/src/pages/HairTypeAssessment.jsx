@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
-import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import { Icon } from '../components/GlowIcon.jsx';
 import { saveHairProfile } from '../services/api.js';
 import './RoutineHub.css';
 
@@ -67,30 +67,19 @@ function HairTypeAssessment() {
   };
 
   return (
-    <div className="rh-page">
-      <div className="rh-shell" style={{ paddingTop: '1.5rem', paddingBottom: '3.5rem', display: 'grid', gap: '1.25rem' }}>
-        <Breadcrumbs
-          items={[
+    <div className="dashboard-page rh-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant="hair"
+          breadcrumbs={[
             { label: 'Home', to: '/' },
             { label: 'Hair Care', to: '/haircare/dashboard' },
             { label: 'Hair Type Detection' },
           ]}
+          eyebrow="Hair Type Assessment Centre"
+          title="Discover Your Hair Characteristics"
+          subtitle="Hair care is assessed independently from skin across 6 separate attributes so you can update any characteristic without restarting."
         />
-
-
-
-        <header className="rh-card">
-          <div className="rh-eyebrow" style={{ marginBottom: '0.5rem' }}>
-            <BrandSparkle size={14} /> Hair Type Assessment Centre
-          </div>
-          <h1 style={{ margin: '0 0 0.4rem', fontSize: 'clamp(1.6rem, 3vw, 2.1rem)' }}>
-            Discover Your Hair Characteristics
-          </h1>
-          <p className="rh-muted" style={{ margin: 0 }}>
-            Hair care is assessed independently from your skin type across 6 separate attributes so you can update any
-            characteristic without restarting. Non-clinical educational observations only.
-          </p>
-        </header>
 
         <div
           className="rh-card"

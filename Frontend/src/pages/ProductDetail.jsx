@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
-import { Icon } from '../components/GlowIcon.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import { Icon, ProductGlyph } from '../components/GlowIcon.jsx';
 import {
   addShelfProduct,
   getPIProductAlternatives,
@@ -116,39 +116,72 @@ function ProductDetail() {
   const productTitle = product?.productName || product?.name || productId;
 
   return (
-    <div className="pi-page">
-      <div className="pi-shell" style={{ paddingTop: '1.5rem', paddingBottom: '3rem' }}>
-        <Breadcrumbs
-          items={[
-            { label: 'Home', to: '/' },
+    <div className="dashboard-page pi-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant={product?.domain === 'haircare' ? 'hair' : 'skin'}
+          breadcrumbs={[
+            { label: 'Home', to: isAuthenticated ? '/dashboard' : '/' },
             { label: 'Products', to: '/products' },
             { label: productTitle },
           ]}
+          eyebrow={product ? `${product.domain || 'skincare'} · ${product.category || 'Reference'}` : 'Product Reference'}
+          title={productTitle}
+          subtitle={product?.description || 'Non-branded formulation reference details, key ingredients, and suitability guidance.'}
+          actions={
+            <Link to="/products" className="btn btn-secondary btn-sm">
+              <Icon name="arrowLeft" size={15} /> Back to Products
+            </Link>
+          }
         />
 
-        {loading && <div className="pi-card" style={{ marginTop: '1rem' }}>Loading product details…</div>}
+        {loading && (
+          <div className="card loading-state" role="status">
+            <span className="spinner" aria-hidden="true" /> Loading product details…
+          </div>
+        )}
         {error && (
-          <div className="pi-card" role="alert" style={{ marginTop: '1rem' }}>
+          <div className="card" role="alert">
             <h2>Product unavailable</h2>
-            <p>{error}</p>
-            <Link to="/intelligence" className="btn btn-primary btn-sm">Back to Product Explorer</Link>
+            <p className="pi-muted">{error}</p>
+            <div>
+              <Link to="/products" className="btn btn-primary btn-sm">Back to Product Explorer</Link>
+            </div>
           </div>
         )}
 
         {!loading && !error && product && (
-          <div style={{ display: 'grid', gap: '1.25rem', marginTop: '1rem' }}>
-            <section className="pi-card">
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
-                <span className="pi-badge pi-badge--purple">{product.domain || 'skincare'}</span>
-                <span className="pi-badge pi-badge--info">{product.category}</span>
-                <span className="pi-badge pi-badge--muted">
-                  {product.verificationStatus === 'formulation_reference'
-                    ? 'Non-branded formulation reference'
-                    : product.verificationStatus || 'Reference'}
-                </span>
+          <div style={{ display: 'grid', gap: '1.25rem' }}>
+            <section className="card">
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.25rem', alignItems: 'center', marginBottom: '1rem' }}>
+                <div
+                  style={{
+                    width: '86px',
+                    height: '86px',
+                    borderRadius: '18px',
+                    background: 'var(--color-primary-soft)',
+                    color: 'var(--color-primary)',
+                    display: 'grid',
+                    placeItems: 'center',
+                    flexShrink: 0,
+                  }}
+                  aria-hidden="true"
+                >
+                  <ProductGlyph category={product.category} size={62} />
+                </div>
+                <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                    <span className="badge badge-purple">{product.domain || 'skincare'}</span>
+                    <span className="badge">{product.category}</span>
+                    <span className="badge">
+                      {product.verificationStatus === 'formulation_reference'
+                        ? 'Non-branded formulation reference'
+                        : product.verificationStatus || 'Reference'}
+                    </span>
+                  </div>
+                  <p className="ui-prose" style={{ margin: 0 }}>{product.description}</p>
+                </div>
               </div>
-              <h1 style={{ margin: '0 0 0.5rem' }}>{productTitle}</h1>
-              <p style={{ marginBottom: '1rem' }}>{product.description}</p>
 
               <div
                 style={{
@@ -181,9 +214,15 @@ function ProductDetail() {
               </div>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+                <Link
+                  to={`/routines?tab=builder&product=${encodeURIComponent(productTitle)}`}
+                  className="btn btn-primary btn-sm"
+                >
+                  <Icon name="calendar" size={16} /> + Add to Routine
+                </Link>
                 <button
                   type="button"
-                  className="btn btn-primary btn-sm"
+                  className="btn btn-secondary btn-sm"
                   disabled={busy}
                   onClick={handleAddToShelf}
                 >

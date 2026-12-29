@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
-import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import { Icon } from '../components/GlowIcon.jsx';
 import { addAnalysisHistory } from '../services/api.js';
 import './RoutineHub.css';
 
@@ -115,30 +115,19 @@ function SkinTypeAssessment() {
   };
 
   return (
-    <div className="rh-page">
-      <div className="rh-shell" style={{ paddingTop: '1.5rem', paddingBottom: '3.5rem', display: 'grid', gap: '1.25rem' }}>
-        <Breadcrumbs
-          items={[
+    <div className="dashboard-page rh-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant="skin"
+          breadcrumbs={[
             { label: 'Home', to: '/' },
             { label: 'Skin Care', to: '/skin/dashboard' },
             { label: 'Skin Type Detection' },
           ]}
+          eyebrow="Skin Type Assessment Centre"
+          title="Discover Your Skin Type"
+          subtitle="Choose AI-assisted visible characteristic screening or our guided manual questionnaire. Sensitivity is tracked separately from skin type."
         />
-
-
-
-        <header className="rh-card">
-          <div className="rh-eyebrow" style={{ marginBottom: '0.5rem' }}>
-            <BrandSparkle size={14} /> Skin Type Assessment Centre
-          </div>
-          <h1 style={{ margin: '0 0 0.4rem', fontSize: 'clamp(1.6rem, 3vw, 2.1rem)' }}>
-            Discover Your Skin Type
-          </h1>
-          <p className="rh-muted" style={{ margin: 0 }}>
-            Choose AI-assisted visible characteristic screening or our guided manual questionnaire. Sensitivity is
-            tracked separately from skin type. Educational only — never a medical diagnosis.
-          </p>
-        </header>
 
         {mode === 'choose' && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>

@@ -596,3 +596,24 @@
     height: 150px;
   }
 }
+
+
+/* Unified Reference Visual System Overrides (About & Content Pages) */
+.content-page {
+  min-height: calc(100vh - var(--navbar-height));
+  padding: clamp(1.25rem, 3vw, 2.25rem) var(--space-5) var(--space-16);
+  background: var(--gradient-canvas);
+}
+
+.content-page .page-shell {
+  max-width: var(--container-xl);
+  margin: 0 auto;
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (max-width: 640px) {
+  .content-page {
+    padding: var(--space-4) var(--space-4) var(--space-12);
+  }
+}

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
 import { Icon } from '../components/GlowIcon.jsx';
 import {
   completeLearningLesson,
@@ -110,41 +110,44 @@ function LearningCourseDetail() {
   };
 
   return (
-    <div className="rh-page">
-      <div className="rh-shell" style={{ paddingTop: '1.5rem', paddingBottom: '3rem' }}>
-        <Breadcrumbs
-          items={[
+    <div className="dashboard-page rh-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant={course?.academy === 'haircare' ? 'hair' : 'lavender'}
+          breadcrumbs={[
             { label: 'Home', to: '/' },
             { label: 'Learning Hub', to: '/learn' },
             { label: course?.title || courseCode },
           ]}
+          eyebrow={course ? `${course.academy} · ${course.difficulty}` : 'Course Detail'}
+          title={course?.title || 'Learning Course'}
+          subtitle={course?.summary || 'Educational personal-care course content and interactive knowledge checks.'}
+          actions={
+            <Link to="/learn" className="btn btn-secondary btn-sm">
+              <Icon name="arrowLeft" size={14} /> All Courses
+            </Link>
+          }
         />
 
-        {loading && <div className="rh-card" style={{ marginTop: '1rem' }}>Loading course…</div>}
+        {loading && (
+          <div className="card loading-state" role="status">
+            <span className="spinner" aria-hidden="true" /> Loading course…
+          </div>
+        )}
         {error && (
-          <div className="rh-card" role="alert" style={{ marginTop: '1rem' }}>
+          <div className="card" role="alert">
             <h2>Course unavailable</h2>
-            <p>{error}</p>
-            <Link to="/learn" className="btn btn-primary btn-sm">Back to Learning Hub</Link>
+            <p className="rh-muted">{error}</p>
+            <div>
+              <Link to="/learn" className="btn btn-primary btn-sm">Back to Learning Hub</Link>
+            </div>
           </div>
         )}
 
         {!loading && !error && course && (
-          <div style={{ display: 'grid', gap: '1.25rem', marginTop: '1rem' }}>
-            <section className="rh-card">
-              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.5rem' }}>
-                <span className="rh-badge">{course.academy}</span>
-                <span className="rh-badge">{course.difficulty}</span>
-              </div>
-              <h1 style={{ margin: '0 0 0.5rem' }}>{course.title}</h1>
-              <p className="rh-muted" style={{ margin: 0 }}>{course.summary}</p>
-              <p className="rh-muted" style={{ marginTop: '0.6rem', fontSize: '0.85rem' }}>
-                Educational personal-care content only — not medical advice or clinical certification.
-              </p>
-            </section>
-
+          <div style={{ display: 'grid', gap: '1.25rem' }}>
             {chapters.map((chapter) => (
-              <section key={chapter.id} className="rh-card" style={{ display: 'grid', gap: '1rem' }}>
+              <section key={chapter.id} className="card" style={{ display: 'grid', gap: '1.15rem' }}>
                 <div>
                   <h2 style={{ margin: 0 }}>{chapter.title}</h2>
                   {chapter.summary && <p className="rh-muted" style={{ margin: '0.25rem 0 0' }}>{chapter.summary}</p>}
@@ -156,19 +159,19 @@ function LearningCourseDetail() {
                     <article
                       key={lesson.id}
                       style={{
-                        borderTop: '1px solid var(--border-subtle, #e8dff2)',
+                        borderTop: '1px solid var(--color-border)',
                         paddingTop: '1rem',
                         display: 'grid',
-                        gap: '0.5rem',
+                        gap: '0.65rem',
                       }}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
                         <h3 style={{ margin: 0 }}>{lesson.title}</h3>
-                        <span className="rh-badge">
+                        <span className="badge badge-purple">
                           {lesson.estimatedMinutes ? `${lesson.estimatedMinutes} min read` : 'Lesson'}
                         </span>
                       </div>
-                      <div style={{ whiteSpace: 'pre-line', lineHeight: 1.65 }}>{lesson.body}</div>
+                      <div className="ui-prose" style={{ whiteSpace: 'pre-line' }}>{lesson.body}</div>
                       <div>
                         <button
                           type="button"
@@ -188,7 +191,7 @@ function LearningCourseDetail() {
             {quizzes.map((quiz) => {
               const result = quizResult?.quizId === quiz.id ? quizResult : null;
               return (
-                <section key={quiz.id} className="rh-card" style={{ display: 'grid', gap: '1rem' }}>
+                <section key={quiz.id} className="card" style={{ display: 'grid', gap: '1rem' }}>
                   <div>
                     <h2 style={{ margin: 0 }}>{quiz.title}</h2>
                     <p className="rh-muted" style={{ margin: '0.25rem 0 0' }}>

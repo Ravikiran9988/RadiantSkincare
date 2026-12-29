@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import { Icon } from '../components/GlowIcon.jsx';
 import { getPIIngredientDetail } from '../services/api.js';
 import './ProductIntelligence.css';
 
@@ -37,51 +38,65 @@ function IngredientDetail() {
   }, [ingredientId]);
 
   return (
-    <div className="pi-page">
-      <div className="pi-shell" style={{ paddingTop: '1.5rem', paddingBottom: '3rem' }}>
-        <Breadcrumbs
-          items={[
+    <div className="dashboard-page pi-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant={ingredient?.domain === 'haircare' ? 'hair' : 'lavender'}
+          breadcrumbs={[
             { label: 'Home', to: '/' },
             { label: 'Ingredients', to: '/ingredients' },
             { label: ingredient?.name || ingredientId },
           ]}
+          eyebrow={ingredient?.category || 'Ingredient Intelligence'}
+          title={ingredient?.name || ingredientId}
+          subtitle={ingredient?.description || ingredient?.summary || 'Educational cosmetic ingredient reference record.'}
+          actions={
+            <Link to="/ingredients" className="btn btn-secondary btn-sm">
+              <Icon name="arrowLeft" size={15} /> Back to Ingredients
+            </Link>
+          }
         />
 
-        {loading && <div className="pi-card" style={{ marginTop: '1rem' }}>Loading ingredient information…</div>}
+        {loading && (
+          <div className="card loading-state" role="status">
+            <span className="spinner" aria-hidden="true" /> Loading ingredient information…
+          </div>
+        )}
         {error && (
-          <div className="pi-card" role="alert" style={{ marginTop: '1rem' }}>
+          <div className="card" role="alert">
             <h2>Ingredient record not found</h2>
-            <p>{error}</p>
-            <Link to="/ingredients" className="btn btn-primary btn-sm">
-              Open Ingredient Analyzer
-            </Link>
+            <p className="pi-muted">{error}</p>
+            <div>
+              <Link to="/ingredients" className="btn btn-primary btn-sm">
+                Open Ingredient Analyzer
+              </Link>
+            </div>
           </div>
         )}
 
         {!loading && !error && ingredient && (
-          <div style={{ display: 'grid', gap: '1.25rem', marginTop: '1rem' }}>
-            <section className="pi-card">
+          <div style={{ display: 'grid', gap: '1.25rem' }}>
+            <section className="card">
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
-                <span className="pi-badge pi-badge--purple">{ingredient.category || 'Cosmetic ingredient'}</span>
-                {ingredient.domain && <span className="pi-badge pi-badge--info">{ingredient.domain}</span>}
+                <span className="badge badge-purple">{ingredient.category || 'Cosmetic ingredient'}</span>
+                {ingredient.domain && <span className="badge">{ingredient.domain}</span>}
                 {ingredient.evidenceLevel && (
-                  <span className="pi-badge pi-badge--muted">Evidence: {ingredient.evidenceLevel}</span>
+                  <span className="badge">Evidence: {ingredient.evidenceLevel}</span>
                 )}
               </div>
-              <h1 style={{ margin: '0 0 0.5rem' }}>{ingredient.name}</h1>
               {Array.isArray(ingredient.aliases) && ingredient.aliases.length > 0 && (
                 <p className="pi-muted" style={{ marginBottom: '0.75rem' }}>
                   Also known as: {ingredient.aliases.join(', ')}
                 </p>
               )}
-              <p>{ingredient.description || ingredient.summary || 'Educational reference record.'}</p>
+              <p className="ui-prose">{ingredient.description || ingredient.summary || 'Educational reference record.'}</p>
 
               <p className="pi-muted" style={{ marginTop: '1rem', fontSize: '0.875rem' }}>
                 Educational cosmetic information only — not medical advice. Individual skin or scalp tolerance varies.
               </p>
             </section>
 
-            <section className="pi-card">
+            <section className="card">
               <h2>Functions &amp; Typical Usage</h2>
               {Array.isArray(ingredient.functions) && ingredient.functions.length > 0 ? (
                 <div className="pi-tags" style={{ marginTop: '0.5rem' }}>

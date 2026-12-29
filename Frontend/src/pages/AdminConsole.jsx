@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import { Icon } from '../components/GlowIcon.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
 import ActionDialogModal from '../components/ui/ActionDialogModal.jsx';
 import CmsManagementPanel from '../components/admin/CmsManagementPanel.jsx';
 import {
@@ -97,14 +98,16 @@ function AdminConsole() {
 
   if (authError) {
     return (
-      <div className="rh-page">
-        <div className="rh-shell">
-          <section className="rh-panel">
+      <div className="dashboard-page rh-page">
+        <div className="dashboard-container">
+          <section className="card">
             <div className="rh-notice rh-notice--error" role="alert">
               <Icon name="lock" size={20} />
               <span>{authError}</span>
             </div>
-            <Link to="/dashboard" className="btn btn-secondary btn-sm">Return to Dashboard</Link>
+            <div>
+              <Link to="/dashboard" className="btn btn-secondary btn-sm">Return to Dashboard</Link>
+            </div>
           </section>
         </div>
       </div>
@@ -112,22 +115,19 @@ function AdminConsole() {
   }
 
   return (
-    <div className="rh-page">
-      <header className="rh-hero">
-        <div className="rh-hero-inner">
-          <div className="rh-eyebrow">
-            <BrandSparkle size={14} />
-            Admin Workspace
-          </div>
-          <h1>Operational Admin Console</h1>
-          <p>
-            Manage ordinary user accounts strictly within your delegated permissions. Private journals, check-ins,
-            photos, and privileged Super-admin controls are never accessible here.
-          </p>
-        </div>
-      </header>
+    <div className="dashboard-page rh-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant="admin"
+          breadcrumbs={[
+            { label: 'Home', to: '/dashboard' },
+            { label: 'Admin Console' },
+          ]}
+          eyebrow="Admin Workspace"
+          title="Operational Admin Console"
+          subtitle="Manage ordinary user accounts, curated catalog items, and educational content strictly within your delegated permissions."
+        />
 
-      <div className="rh-shell">
         <div className="rh-tabs" role="tablist" aria-label="Admin sections">
           {TABS.filter((t) => !t.perm || permissions.includes(t.perm)).map((t) => (
             <button

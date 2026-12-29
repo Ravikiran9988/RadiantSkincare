@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
 import Modal from '../components/Modal.jsx';
-import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import { Icon } from '../components/GlowIcon.jsx';
 import {
   getAchievements,
   getDailyTip,
@@ -186,28 +186,24 @@ function DiscoverHub() {
   };
 
   return (
-    <div className="rh-page">
-      <header className="rh-hero">
-        <div className="rh-hero-inner">
-          <Breadcrumbs
-            items={[
-              { label: 'Home', to: isAuthenticated ? '/dashboard' : '/' },
-              { label: 'Discover & Guides' },
-            ]}
-          />
-          <div className="rh-eyebrow" style={{ marginTop: '0.5rem' }}>
-            <BrandSparkle size={14} />
-            Discover &amp; Education
-          </div>
-          <h1>Daily Tips, Personalized Feed, Challenges &amp; Milestones</h1>
-          <p>
-            Trustworthy skincare, haircare, and ingredient education ranked transparently—zero social feeds,
-            zero leaderboards, and zero fabricated medical claims.
-          </p>
-        </div>
-      </header>
+    <div className="dashboard-page rh-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant="lavender"
+          breadcrumbs={[
+            { label: 'Home', to: isAuthenticated ? '/dashboard' : '/' },
+            { label: 'Discover & Guides' },
+          ]}
+          eyebrow="Discover & Education"
+          title="Daily Tips, Personalized Feed, Challenges & Milestones"
+          subtitle="Trustworthy skincare, haircare, and ingredient education ranked transparently — zero social noise or fabricated medical claims."
+          actions={
+            <Link to="/learn" className="btn btn-secondary btn-sm">
+              Structured Courses →
+            </Link>
+          }
+        />
 
-      <div className="rh-shell">
         <div className="rh-tabs" role="tablist" aria-label="Discover sections">
           {TABS.map((t) => (
             <button

@@ -375,14 +375,8 @@ button {
 
 .form-select,
 .form-field > select {
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
-  padding-right: 2.6rem;
+  padding-right: 0.9rem;
   background-color: var(--color-surface);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%236B46C1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 1rem center;
   cursor: pointer;
 }
 
@@ -1748,5 +1742,205 @@ button {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* ============================================================
+   Shared Workspace Header, Container, Prose & Tab Primitives
+   Unifies all application workspaces with V1 reference dashboards.
+   ============================================================ */
+.workspace-page {
+  min-height: calc(100vh - var(--navbar-height));
+  padding: clamp(1.25rem, 3vw, 2.25rem) var(--space-5) var(--space-16);
+  background: var(--gradient-canvas);
+}
+
+.workspace-container {
+  max-width: var(--container-xl);
+  margin: 0 auto;
+  display: grid;
+  gap: 1.5rem;
+}
+
+.workspace-hero-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: clamp(1.35rem, 3vw, 2rem);
+  border-radius: var(--radius-xl);
+  border: 1px solid rgba(107, 70, 193, 0.15);
+  background: linear-gradient(135deg, rgba(244, 238, 255, 0.94) 0%, rgba(255, 240, 246, 0.9) 100%);
+  box-shadow: var(--shadow-card);
+}
+
+.workspace-hero-card--lavender,
+.workspace-hero-card--skin {
+  background: linear-gradient(135deg, rgba(244, 238, 255, 0.94) 0%, rgba(255, 240, 246, 0.9) 100%);
+}
+
+.workspace-hero-card--hair {
+  background: linear-gradient(135deg, rgba(240, 249, 255, 0.94) 0%, rgba(244, 238, 255, 0.9) 100%);
+}
+
+.workspace-hero-card--admin {
+  background: linear-gradient(135deg, rgba(241, 245, 249, 0.96) 0%, rgba(244, 238, 255, 0.92) 100%);
+  border-color: rgba(100, 116, 139, 0.22);
+}
+
+.workspace-hero-body {
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.workspace-hero-title {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-tight);
+  line-height: var(--line-height-tight);
+  color: var(--color-heading);
+}
+
+.workspace-hero-subtitle {
+  margin: 0;
+  max-width: 65ch;
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-relaxed);
+  color: var(--color-muted);
+}
+
+.workspace-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.workspace-hero-card .dashboard-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ui-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid rgba(107, 70, 193, 0.14);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+.ui-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 40px;
+  padding: 0.5rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-muted);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.ui-tab-btn:hover {
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.ui-tab-btn.is-active,
+.ui-tab-btn[aria-selected='true'] {
+  color: #ffffff;
+  background: var(--gradient-brand);
+  box-shadow: var(--shadow-xs);
+}
+
+.ui-prose {
+  max-width: 70ch;
+  font-size: var(--font-size-base);
+  line-height: 1.72;
+  color: var(--color-body);
+}
+
+.ui-prose p {
+  margin: 0 0 var(--space-4);
+}
+
+.ui-prose p:last-child {
+  margin-bottom: 0;
+}
+
+.ui-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.ui-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+.ui-table th,
+.ui-table td {
+  padding: 0.75rem 0.9rem;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.ui-table th {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-muted);
+  background: var(--color-surface-subtle);
+  white-space: nowrap;
+}
+
+.ui-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.ui-table tbody tr:hover td {
+  background: rgba(244, 238, 255, 0.35);
+}
+
+@media (max-width: 640px) {
+  .workspace-page {
+    padding: var(--space-4) var(--space-4) var(--space-12);
+  }
+
+  .workspace-hero-card {
+    padding: var(--space-5);
+  }
+
+  .workspace-hero-card .dashboard-header-actions {
+    width: 100%;
+  }
+
+  .workspace-hero-card .dashboard-header-actions > .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .ui-tab-btn {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 }

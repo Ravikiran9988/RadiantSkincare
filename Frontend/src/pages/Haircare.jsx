@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
-import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import { Icon } from '../components/GlowIcon.jsx';
 import HairProfileForm from '../components/haircare/HairProfileForm.jsx';
 import HairManualAssessment from '../components/haircare/HairManualAssessment.jsx';
 import HairRecommendationCard from '../components/haircare/HairRecommendationCard.jsx';
@@ -106,36 +106,29 @@ function Haircare() {
   };
 
   return (
-    <div className="hair-page">
-      <div className="hair-shell">
-        <Breadcrumbs
-          items={[
+    <div className="dashboard-page hair-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant="hair"
+          breadcrumbs={[
             { label: 'Home', to: isAuthenticated ? '/dashboard' : '/' },
             { label: 'Hair Care', to: '/haircare/dashboard' },
             { label: 'Hair Intelligence' },
           ]}
-        />
-        <header className="hair-hero">
-          <div>
-            <span className="eyebrow">
-              <BrandSparkle size={13} /> Hair Intelligence · Separate from skin profile
-            </span>
-            <h1>Understand Your Hair &amp; Scalp</h1>
-            <p className="hair-hero-copy">
-              Learn about hair types, porosity, and scalp comfort, try a guided self-check, and receive explainable category-level haircare guidance with zero medical claims or invented products.
-            </p>
-          </div>
-          {isAuthenticated ? (
-            <div className="hair-chip-row">
+          eyebrow="Hair Intelligence · Separate from skin profile"
+          title="Understand Your Hair & Scalp"
+          subtitle="Learn about hair types, porosity, and scalp comfort, try a guided self-check, and receive explainable category-level haircare guidance."
+          actions={
+            isAuthenticated ? (
               <Link to="/haircare-plan" className="btn btn-primary">Open My Haircare Plan</Link>
-            </div>
-          ) : (
-            <div className="hair-chip-row">
-              <Link to="/login" className="btn btn-secondary">Log In</Link>
-              <Link to="/register" className="btn btn-primary">Create Account</Link>
-            </div>
-          )}
-        </header>
+            ) : (
+              <>
+                <Link to="/login" className="btn btn-secondary">Log In</Link>
+                <Link to="/register" className="btn btn-primary">Create Account</Link>
+              </>
+            )
+          }
+        />
 
         {catalogStatus && !catalogStatus.productCatalogAvailable && (
           <div className="hair-banner hair-banner--warn" role="status">
