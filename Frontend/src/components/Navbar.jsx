@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { BrandSparkle, Icon } from './GlowIcon.jsx';
-import ThemeToggle from './ui/ThemeToggle.jsx';
 import { clearAuthSession, getCurrentUser, listNotifications, logout as logoutApi } from '../services/api.js';
 import {
   getCachedNavUser,
@@ -454,7 +453,6 @@ const Navbar = () => {
           </div>
 
           <div className="nav-actions">
-            <ThemeToggle />
             {user ? (
               <>
                 <NavLink

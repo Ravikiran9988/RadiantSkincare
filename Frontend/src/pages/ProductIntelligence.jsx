@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import { Icon } from '../components/GlowIcon.jsx';
 import { getPIMetadata, getSavedProducts } from '../services/api.js';
 import ProductExplorerTab from '../components/productIntelligence/ProductExplorerTab.jsx';
 import IngredientAnalyzerTab from '../components/productIntelligence/IngredientAnalyzerTab.jsx';
@@ -127,40 +128,39 @@ function ProductIntelligence({ defaultTab = 'explorer' }) {
   };
 
   return (
-    <div className="pi-page">
-      <header className="pi-hero">
-        <div className="pi-hero-inner">
-          <div className="pi-eyebrow">
-            <BrandSparkle size={14} />
-            Product Intelligence
-          </div>
-          <h1>Smart Catalogue, Ingredient Analyzer &amp; Compatibility Tools</h1>
-          <p className="pi-hero-subtitle">
-            Explore non-branded formulation references, analyze ingredient lists transparently, check pairing rules,
-            and compare products side-by-side—always educational, never e-commerce or medical advice.
-          </p>
-          <div className="pi-meta-strip" aria-label="Catalog summary">
-            <span className="pi-meta-pill">
-              <Icon name="bottle" size={14} />
-              {metadata?.catalogSummary?.totalProducts ?? '—'} Reference Entries
-            </span>
-            <span className="pi-meta-pill">
-              <Icon name="leaf" size={14} />
-              {metadata?.ingredientCount ?? '—'} Curated Ingredients
-            </span>
-            <span className="pi-meta-pill">
-              <Icon name="shield" size={14} />
-              {metadata?.compatibilityRuleCount ?? '—'} Compatibility Rules
-            </span>
-            <span className="pi-meta-pill">
-              <Icon name="info" size={14} />
-              No Fake Prices · No Safety Scores
-            </span>
-          </div>
-        </div>
-      </header>
+    <div className="dashboard-page pi-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant="lavender"
+          breadcrumbs={[
+            { label: 'Home', to: isAuthenticated ? '/dashboard' : '/' },
+            { label: defaultTab === 'analyzer' ? 'Ingredients' : 'Product Intelligence' },
+          ]}
+          eyebrow="Product Intelligence"
+          title="Smart Catalogue, Ingredient Analyzer & Compatibility Tools"
+          subtitle="Explore non-branded formulation references, analyze ingredient lists transparently, check pairing rules, and compare products side-by-side — educational only."
+          meta={
+            <>
+              <span className="pi-meta-pill">
+                <Icon name="bottle" size={14} />
+                {metadata?.catalogSummary?.totalProducts ?? '—'} Reference Entries
+              </span>
+              <span className="pi-meta-pill">
+                <Icon name="leaf" size={14} />
+                {metadata?.ingredientCount ?? '—'} Curated Ingredients
+              </span>
+              <span className="pi-meta-pill">
+                <Icon name="shield" size={14} />
+                {metadata?.compatibilityRuleCount ?? '—'} Compatibility Rules
+              </span>
+              <span className="pi-meta-pill">
+                <Icon name="info" size={14} />
+                No Fake Prices · No Safety Scores
+              </span>
+            </>
+          }
+        />
 
-      <div className="pi-shell">
         <div className="pi-tabs" role="tablist" aria-label="Product intelligence tools">
           {TABS.map((tab) => (
             <button

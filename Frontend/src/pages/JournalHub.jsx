@@ -10,7 +10,8 @@ import {
   Tooltip,
 } from 'chart.js';
 import { Bar } from 'react-chartjs-2';
-import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import { Icon } from '../components/GlowIcon.jsx';
 import {
   createJournalEntry,
   createPersonalGoal,
@@ -248,22 +249,19 @@ function JournalHub({ defaultTab = 'journal' }) {
       : null;
 
   return (
-    <div className="rh-page">
-      <header className="rh-hero">
-        <div className="rh-hero-inner">
-          <div className="rh-eyebrow">
-            <BrandSparkle size={14} />
-            Personalization &amp; Reflection
-          </div>
-          <h1>My Beauty Journal, Check-ins &amp; Progress Insights</h1>
-          <p>
-            Record private skincare and haircare observations, reflect on routines and products, set flexible goals,
-            and review honest summaries built solely from your saved records.
-          </p>
-        </div>
-      </header>
+    <div className="dashboard-page rh-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant="lavender"
+          breadcrumbs={[
+            { label: 'Dashboard', to: '/dashboard' },
+            { label: 'Journal & Progress' },
+          ]}
+          eyebrow="Personalization & Reflection"
+          title="My Beauty Journal, Check-ins & Progress Insights"
+          subtitle="Record private skincare and haircare observations, reflect on routines and products, set flexible goals, and review honest summaries built from your saved records."
+        />
 
-      <div className="rh-shell">
         <div className="rh-tabs" role="tablist" aria-label="Beauty journal sections">
           {TABS.map((t) => (
             <button
@@ -350,15 +348,13 @@ function JournalHub({ defaultTab = 'journal' }) {
                 <div className="rh-actions">
                   <input
                     type="search"
-                    className="form-input"
-                    style={{ width: '190px' }}
+                    className="form-input rh-filter-input"
                     placeholder="Search entries..."
                     value={jSearch}
                     onChange={(e) => setJSearch(e.target.value)}
                   />
                   <select
-                    className="form-select"
-                    style={{ width: '180px' }}
+                    className="form-select rh-filter-select"
                     value={jType}
                     onChange={(e) => setJType(e.target.value)}
                   >
@@ -714,8 +710,7 @@ function JournalHub({ defaultTab = 'journal' }) {
                 <p className="rh-muted">{insights?.boundariesNotice || 'Descriptive summaries built from your actual saved records.'}</p>
               </div>
               <select
-                className="form-select"
-                style={{ width: '140px' }}
+                className="form-select rh-filter-select"
                 value={insightsDays}
                 onChange={(e) => setInsightsDays(Number(e.target.value))}
                 aria-label="Date range"

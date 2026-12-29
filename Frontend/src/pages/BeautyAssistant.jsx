@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import ActionDialogModal from '../components/ui/ActionDialogModal.jsx';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import {
   clearAssistantConversation,
@@ -30,6 +32,41 @@ function readAuth() {
   return localStorage.getItem('isLoggedIn') === 'true' && Boolean(localStorage.getItem('token'));
 }
 
+function renderFormattedInline(text, keyPrefix = 'seg') {
+  const parts = String(text || '').split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={`${keyPrefix}-b-${idx}`}>{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+      return <em key={`${keyPrefix}-i-${idx}`}>{part.slice(1, -1)}</em>;
+    }
+    return <React.Fragment key={`${keyPrefix}-t-${idx}`}>{part}</React.Fragment>;
+  });
+}
+
+function FormattedAssistantMessage({ content }) {
+  const lines = String(content || '').split(/\r?\n/);
+  return (
+    <div style={{ display: 'grid', gap: '0.35rem', lineHeight: 1.6 }}>
+      {lines.map((line, i) => {
+        const trimmed = line.trim();
+        if (!trimmed) return <div key={`sp-${i}`} style={{ height: '0.25rem' }} aria-hidden="true" />;
+        const bulletMatch = trimmed.match(/^[-*]\s+(.+)$/);
+        if (bulletMatch) {
+          return (
+            <div key={`li-${i}`} style={{ display: 'flex', gap: '0.45rem', paddingLeft: '0.35rem' }}>
+              <span aria-hidden="true">•</span>
+              <span>{renderFormattedInline(bulletMatch[1], `li-${i}`)}</span>
+            </div>
+          );
+        }
+        return <div key={`p-${i}`}>{renderFormattedInline(line, `p-${i}`)}</div>;
+      })}
+    </div>
+  );
+}
+
 function BeautyAssistant() {
   const [isAuthenticated, setIsAuthenticated] = useState(readAuth);
   const [statusInfo, setStatusInfo] = useState(null);
@@ -40,6 +77,8 @@ function BeautyAssistant() {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [lastFailedPrompt, setLastFailedPrompt] = useState('');
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [renaming, setRenaming] = useState(false);
 
   useEffect(() => {
     const sync = () => setIsAuthenticated(readAuth());
@@ -166,22 +205,33 @@ function BeautyAssistant() {
   const messages = isAuthenticated ? activeConv?.messages || [] : guestMessages;
 
   return (
-    <div className="rh-page">
-      <header className="rh-hero">
-        <div className="rh-hero-inner">
-          <div className="rh-eyebrow">
-            <BrandSparkle size={14} />
-            AI Beauty Assistant
-          </div>
-          <h1>Your Personal Skincare &amp; Haircare Companion</h1>
-          <p>
-            Ask about skin and hair profiles, cosmetic ingredients, compatibility rules, routines, or product references—
-            grounded in curated RadiantSkincare knowledge. Not a medical or diagnostic service.
-          </p>
-        </div>
-      </header>
+    <div className="dashboard-page rh-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant="lavender"
+          breadcrumbs={[
+            { label: 'Home', to: isAuthenticated ? '/dashboard' : '/' },
+            { label: 'AI Assistant' },
+          ]}
+          eyebrow="AI Beauty Assistant"
+          title="Your Personal Skincare & Haircare Companion"
+          subtitle="Ask about skin and hair profiles, cosmetic ingredients, compatibility rules, routines, or product references — grounded in curated RadiantSkincare knowledge."
+        />
 
-      <div className="rh-shell">
+        {!isAuthenticated && (
+          <div className="rh-notice">
+            <Icon name="info" size={18} />
+            <div style={{ flex: 1 }}>
+              <strong>Public Preview Mode</strong>
+              <div className="rh-muted">
+                You can try educational questions right away.{' '}
+                <Link to="/login">Sign in</Link> or <Link to="/register">Sign up</Link> to save conversation history
+                and receive profile-aware suggestions.
+              </div>
+            </div>
+          </div>
+        )}
+
         {statusInfo && (
           <div className="rh-notice">
             <Icon name="shield" size={18} />
@@ -192,7 +242,7 @@ function BeautyAssistant() {
           </div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: isAuthenticated ? 'minmax(220px, 270px) 1fr' : '1fr', gap: '1.25rem' }}>
+        <div className={`assistant-layout${isAuthenticated ? ' assistant-layout--with-sidebar' : ''}`}>
           {isAuthenticated && (
             <aside className="rh-panel" aria-label="Conversation history">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
@@ -209,10 +259,11 @@ function BeautyAssistant() {
                     <div key={c.id} className="rh-step-row" style={{ padding: '0.55rem 0.7rem', cursor: 'pointer', borderColor: c.id === activeId ? 'var(--color-primary)' : undefined }}>
                       <button
                         type="button"
-                        style={{ background: 'none', border: 'none', padding: 0, textAlign: 'left', flex: 1, cursor: 'pointer', fontWeight: c.id === activeId ? 600 : 400 }}
+                        className="assistant-sidebar-btn"
+                        style={{ fontWeight: c.id === activeId ? 600 : 400 }}
                         onClick={() => openConversation(c.id)}
                       >
-                        {c.title}
+                        <span className="assistant-sidebar-title">{c.title}</span>
                         <div className="rh-muted">{c.messageCount} msg</div>
                       </button>
                       <button
@@ -243,13 +294,7 @@ function BeautyAssistant() {
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
-                    onClick={async () => {
-                      const next = window.prompt('Rename conversation:', activeConv.title);
-                      if (!next?.trim()) return;
-                      await renameAssistantConversation(activeId, next.trim());
-                      await openConversation(activeId);
-                      loadConversations();
-                    }}
+                    onClick={() => setRenameOpen(true)}
                   >
                     Rename
                   </button>
@@ -298,7 +343,7 @@ function BeautyAssistant() {
                       {m.safetyFlag && <span className="rh-badge rh-badge--warning">Safety guidance</span>}
                       {m.personalized && <span className="rh-badge rh-badge--purple">Profile-aware</span>}
                     </div>
-                    <div style={{ whiteSpace: 'pre-line', lineHeight: 1.6 }}>{m.content}</div>
+                    <FormattedAssistantMessage content={m.content} />
 
                     {m.role === 'assistant' && m.sources?.length > 0 && (
                       <div className="rh-days-row" aria-label="Sources">
@@ -381,6 +426,33 @@ function BeautyAssistant() {
           </section>
         </div>
       </div>
+
+      <ActionDialogModal
+        isOpen={renameOpen}
+        onClose={() => setRenameOpen(false)}
+        mode="prompt"
+        title="Rename conversation"
+        inputLabel="Conversation title"
+        inputPlaceholder="e.g., Hydration routine questions"
+        initialValue={activeConv?.title || ''}
+        required
+        requiredMessage="Please enter a conversation title."
+        confirmLabel="Save Title"
+        busy={renaming}
+        onConfirm={async (nextTitle) => {
+          setRenaming(true);
+          try {
+            await renameAssistantConversation(activeId, nextTitle);
+            setRenameOpen(false);
+            await openConversation(activeId);
+            loadConversations();
+          } catch {
+            toast.error('Could not rename conversation.');
+          } finally {
+            setRenaming(false);
+          }
+        }}
+      />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import './ContentPages.css';
 
@@ -47,18 +48,21 @@ const highlights = [
 
 function About() {
   return (
-    <div className="content-page">
-      <div className="page-shell">
-        <header className="page-hero">
-          <span className="eyebrow">
-            <BrandSparkle size={13} /> Glow with AI
-          </span>
-          <h1>Your personal skincare &amp; haircare companion</h1>
-          <p>
-            RadiantSkincare brings together beginner-friendly education, ingredient intelligence,
-            flexible routines, and AI-assisted guidance — care made simple.
-          </p>
-        </header>
+    <div className="dashboard-page content-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant="lavender"
+          breadcrumbs={[{ label: 'Home', to: '/' }, { label: 'About' }]}
+          eyebrow="Glow with AI"
+          title="Your personal skincare & haircare companion"
+          subtitle="RadiantSkincare brings together beginner-friendly education, ingredient intelligence, flexible routines, and AI-assisted guidance — care made simple."
+          actions={
+            <>
+              <Link to="/products" className="btn btn-primary btn-sm">Explore Products</Link>
+              <Link to="/learn" className="btn btn-secondary btn-sm">Learning Hub</Link>
+            </>
+          }
+        />
 
         <section className="about-highlights" aria-label="What Radiant Skincare offers">
           {highlights.map((item) => (
@@ -91,13 +95,13 @@ function About() {
               little brighter, we are here to guide you — one simple step at a time.
             </p>
             <div className="about-story-actions">
-              <Link to="/ai-consultation" className="btn btn-primary">
-                Try Skin Analysis <Icon name="arrowRight" size={17} />
+              <Link to="/skin/dashboard" className="btn btn-primary">
+                Explore Skin Care <Icon name="arrowRight" size={17} />
               </Link>
-              <Link to="/haircare" className="btn btn-secondary">
-                Explore Haircare
+              <Link to="/haircare/dashboard" className="btn btn-secondary">
+                Explore Hair Care
               </Link>
-              <Link to="/intelligence" className="btn btn-secondary">
+              <Link to="/ingredients" className="btn btn-secondary">
                 Ingredients Guide
               </Link>
             </div>

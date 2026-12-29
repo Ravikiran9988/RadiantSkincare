@@ -37,29 +37,30 @@ function RoutineTemplatesTab({ onTemplateCopied }) {
     setCopyingCode(tpl.templateCode);
     try {
       const timeSlotMap = {
-        morning: 'morning',
-        evening: 'evening',
+        morning: 'AM',
+        evening: 'PM',
         wash_day: 'wash_day',
         weekly: 'weekly',
       };
-      const timeSlot = timeSlotMap[tpl.timeOfDay] || 'flexible';
+      const timeOfDay = timeSlotMap[tpl.timeOfDay] || 'custom';
       const steps = Array.isArray(tpl.steps)
         ? tpl.steps.map((s, idx) => ({
             title: s.title || `Step ${idx + 1}`,
             category: s.category || 'Care',
-            notes: s.notes || '',
+            timeOfDay,
+            instructions: s.notes || '',
             order: typeof s.order === 'number' ? s.order : idx + 1,
           }))
         : [];
       await createTrackedRoutine({
-        title: tpl.title,
+        name: tpl.title,
         description: tpl.description || '',
-        routineType: tpl.domain === 'haircare' ? 'haircare' : 'skincare',
-        timeSlot,
+        type: tpl.domain === 'haircare' ? 'haircare' : 'skincare',
+        timeOfDay,
         scheduledDays:
-          timeSlot === 'weekly' || timeSlot === 'wash_day'
-            ? ['sunday']
-            : ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
+          timeOfDay === 'weekly' || timeOfDay === 'wash_day'
+            ? ['Sun']
+            : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
         steps,
         status: 'active',
       });
@@ -137,6 +138,7 @@ function RoutineTemplatesTab({ onTemplateCopied }) {
               <button
                 type="button"
                 className="btn btn-primary btn-sm"
+                style={{ marginTop: 'auto', alignSelf: 'flex-start' }}
                 disabled={copyingCode === tpl.templateCode}
                 onClick={() => handleCopy(tpl)}
               >

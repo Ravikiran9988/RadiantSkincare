@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import { Icon } from '../components/GlowIcon.jsx';
 import HairProfileForm from '../components/haircare/HairProfileForm.jsx';
 import HairManualAssessment from '../components/haircare/HairManualAssessment.jsx';
 import HairRecommendationCard from '../components/haircare/HairRecommendationCard.jsx';
@@ -105,29 +106,29 @@ function Haircare() {
   };
 
   return (
-    <div className="hair-page">
-      <div className="hair-shell">
-        <header className="hair-hero">
-          <div>
-            <span className="eyebrow">
-              <BrandSparkle size={13} /> Hair Intelligence · Separate from skin profile
-            </span>
-            <h1>Understand Your Hair &amp; Scalp</h1>
-            <p className="hair-hero-copy">
-              Learn about hair types, porosity, and scalp comfort, try a guided self-check, and receive explainable category-level haircare guidance with zero medical claims or invented products.
-            </p>
-          </div>
-          {isAuthenticated ? (
-            <div className="hair-chip-row">
+    <div className="dashboard-page hair-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant="hair"
+          breadcrumbs={[
+            { label: 'Home', to: isAuthenticated ? '/dashboard' : '/' },
+            { label: 'Hair Care', to: '/haircare/dashboard' },
+            { label: 'Hair Intelligence' },
+          ]}
+          eyebrow="Hair Intelligence · Separate from skin profile"
+          title="Understand Your Hair & Scalp"
+          subtitle="Learn about hair types, porosity, and scalp comfort, try a guided self-check, and receive explainable category-level haircare guidance."
+          actions={
+            isAuthenticated ? (
               <Link to="/haircare-plan" className="btn btn-primary">Open My Haircare Plan</Link>
-            </div>
-          ) : (
-            <div className="hair-chip-row">
-              <Link to="/login" className="btn btn-secondary">Log In</Link>
-              <Link to="/register" className="btn btn-primary">Create Account</Link>
-            </div>
-          )}
-        </header>
+            ) : (
+              <>
+                <Link to="/login" className="btn btn-secondary">Log In</Link>
+                <Link to="/register" className="btn btn-primary">Create Account</Link>
+              </>
+            )
+          }
+        />
 
         {catalogStatus && !catalogStatus.productCatalogAvailable && (
           <div className="hair-banner hair-banner--warn" role="status">
@@ -140,7 +141,7 @@ function Haircare() {
         <nav className="hair-tabs" aria-label="Haircare sections">
           {[
             { id: 'education', label: 'Education Hub' },
-            { id: 'assessment', label: isAuthenticated ? 'Guided Assessment' : 'Try Self-Check (Guest)' },
+            { id: 'assessment', label: isAuthenticated ? 'Guided Assessment' : 'Try Self-Check Preview' },
             { id: 'profile', label: 'Hair Profile' },
             { id: 'recommendations', label: 'Recommendations' },
           ].map((tab) => (
@@ -217,12 +218,12 @@ function Haircare() {
                 <div className="hair-card">
                   <h2 className="hair-card-title">Sign in to save your Hair Profile</h2>
                   <p className="hair-body">
-                    Guests can explore all haircare education guides and run a stateless self-check trial. Create a free account to save your personal hair profile, preferences, and assessment history.
+                    Visitors can explore haircare education guides and preview the guided self-check. Create a free account to save your personal hair profile, preferences, and assessment history.
                   </p>
                   <div className="hair-chip-row">
-                    <Link to="/login" className="btn btn-primary">Log In</Link>
+                    <Link to="/login" className="btn btn-primary">Sign In</Link>
                     <button type="button" className="btn btn-secondary" onClick={() => setActiveTab('assessment')}>
-                      Try Guest Self-Check
+                      Preview Self-Check
                     </button>
                   </div>
                 </div>
@@ -259,13 +260,13 @@ function Haircare() {
                 <div className="hair-card">
                   <h2 className="hair-card-title">Personalized Recommendations Require an Account</h2>
                   <p className="hair-body">
-                    Run the guest self-check to preview instant category-level guidance, or sign in to save your hair profile and revisit recommendations anytime.
+                    Run the self-check preview for instant educational category guidance, or sign in to save your hair profile and revisit recommendations anytime.
                   </p>
                   <div className="hair-chip-row">
                     <button type="button" className="btn btn-secondary" onClick={() => setActiveTab('assessment')}>
-                      Try Guest Self-Check
+                      Try Self-Check Preview
                     </button>
-                    <Link to="/login" className="btn btn-primary">Log In</Link>
+                    <Link to="/login" className="btn btn-primary">Sign In</Link>
                   </div>
                 </div>
               )

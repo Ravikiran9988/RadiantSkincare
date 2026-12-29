@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
-import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import { Icon } from '../components/GlowIcon.jsx';
+import { flattenTodayRoutines } from '../utils/routineSchedule.js';
 import TodayTab from '../components/routineHub/TodayTab.jsx';
 import RoutineBuilderTab from '../components/routineHub/RoutineBuilderTab.jsx';
 import RoutineTemplatesTab from '../components/routineHub/RoutineTemplatesTab.jsx';
@@ -60,13 +61,16 @@ function RoutineHub({ defaultTab = 'today' }) {
         const routines = rRes.status === 'fulfilled' && Array.isArray(rRes.value?.data?.items)
           ? rRes.value.data.items
           : [];
-        const todayItems = tRes.status === 'fulfilled' && Array.isArray(tRes.value?.data?.items)
-          ? tRes.value.data.items
-          : [];
+        const todayItems =
+          tRes.status === 'fulfilled' ? flattenTodayRoutines(tRes.value?.data) : [];
         setSummary({
           total: routines.filter((r) => r.status !== 'archived').length,
-          skin: routines.filter((r) => r.routineType === 'skincare' && r.status !== 'archived').length,
-          hair: routines.filter((r) => r.routineType === 'haircare' && r.status !== 'archived').length,
+          skin: routines.filter(
+            (r) => (r.type || r.routineType) === 'skincare' && r.status !== 'archived'
+          ).length,
+          hair: routines.filter(
+            (r) => (r.type || r.routineType) === 'haircare' && r.status !== 'archived'
+          ).length,
           todayTotal: todayItems.length,
           todayDone: todayItems.filter((i) => i?.completed).length,
           loaded: true,
@@ -81,64 +85,54 @@ function RoutineHub({ defaultTab = 'today' }) {
   const isCalendarMode = activeTab === 'calendar';
 
   return (
-    <div className="rh-page">
-      <header className="rh-hero">
-        <div className="rh-hero-inner">
-          <Breadcrumbs
-            items={[
-              { label: 'Dashboard', to: '/dashboard' },
-              { label: isShelfMode ? 'My Shelf' : 'Routine Studio' },
-            ]}
-          />
-          <div className="rh-eyebrow" style={{ marginTop: '0.65rem' }}>
-            <BrandSparkle size={14} />
-            {isShelfMode ? 'Personal Product Shelf' : 'Routine Studio'}
-          </div>
-          <h1>{isShelfMode ? 'My Product Shelf' : 'Your Routine Studio'}</h1>
-          <p>
-            {isShelfMode
+    <div className="dashboard-page rh-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant="lavender"
+          breadcrumbs={[
+            { label: 'Dashboard', to: '/dashboard' },
+            { label: isShelfMode ? 'My Shelf' : 'Routine Studio' },
+          ]}
+          eyebrow={isShelfMode ? 'Personal Product Shelf' : 'Routine Studio'}
+          title={isShelfMode ? 'My Product Shelf' : 'Your Routine Studio'}
+          subtitle={
+            isShelfMode
               ? 'Manage products you own, track opening & expiry dates, and record personal patch-test observations.'
-              : 'Build, organise, schedule, and track your skincare and haircare routines in one calm workspace.'}
-          </p>
+              : 'Build, organise, schedule, and track your skincare and haircare routines in one calm workspace.'
+          }
+          actions={
+            <>
+              <Link to="/routines" className="btn btn-secondary btn-sm">Routine Studio</Link>
+              <Link to="/shelf" className="btn btn-secondary btn-sm">My Shelf</Link>
+              <Link to="/shelf?tab=patch" className="btn btn-secondary btn-sm">Patch Tests</Link>
+              <Link to="/planner" className="btn btn-secondary btn-sm">Planner</Link>
+              <Link to="/progress" className="btn btn-secondary btn-sm">Progress</Link>
+            </>
+          }
+        />
 
-          {/* Connected Workspace Shortcuts */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.85rem' }}>
-            <Link to="/routines" className="btn btn-secondary btn-sm">Routine Studio</Link>
-            <Link to="/shelf" className="btn btn-secondary btn-sm">My Shelf</Link>
-            <Link to="/shelf?tab=patch" className="btn btn-secondary btn-sm">Patch Tests</Link>
-            <Link to="/planner" className="btn btn-secondary btn-sm">Personal Care Planner</Link>
-            <Link to="/progress" className="btn btn-secondary btn-sm">Progress Centre</Link>
-          </div>
-        </div>
-      </header>
-
-      <div className="rh-shell">
         {/* Live Routine Studio Summary Strip (shown in Studio mode only) */}
         {!isShelfMode && !isCalendarMode && (
           <section
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
-              gap: '0.85rem',
-              marginBottom: '1.15rem',
-            }}
+            className="rh-stats"
+            style={{ marginBottom: 0 }}
             aria-label="Routine Studio summary"
           >
-            <div className="rh-card" style={{ padding: '0.9rem 1.05rem' }}>
+            <div className="card" style={{ padding: '1rem 1.15rem' }}>
               <div className="rh-muted" style={{ fontSize: '0.82rem' }}>Active Routines</div>
-              <strong style={{ fontSize: '1.35rem' }}>{summary.loaded ? summary.total : '—'}</strong>
+              <strong style={{ fontSize: '1.35rem', color: 'var(--color-heading)' }}>{summary.loaded ? summary.total : '—'}</strong>
             </div>
-            <div className="rh-card" style={{ padding: '0.9rem 1.05rem' }}>
+            <div className="card" style={{ padding: '1rem 1.15rem' }}>
               <div className="rh-muted" style={{ fontSize: '0.82rem' }}>Skin Care</div>
-              <strong style={{ fontSize: '1.35rem' }}>{summary.loaded ? summary.skin : '—'}</strong>
+              <strong style={{ fontSize: '1.35rem', color: 'var(--color-heading)' }}>{summary.loaded ? summary.skin : '—'}</strong>
             </div>
-            <div className="rh-card" style={{ padding: '0.9rem 1.05rem' }}>
+            <div className="card" style={{ padding: '1rem 1.15rem' }}>
               <div className="rh-muted" style={{ fontSize: '0.82rem' }}>Hair Care</div>
-              <strong style={{ fontSize: '1.35rem' }}>{summary.loaded ? summary.hair : '—'}</strong>
+              <strong style={{ fontSize: '1.35rem', color: 'var(--color-heading)' }}>{summary.loaded ? summary.hair : '—'}</strong>
             </div>
-            <div className="rh-card" style={{ padding: '0.9rem 1.05rem' }}>
+            <div className="card" style={{ padding: '1rem 1.15rem' }}>
               <div className="rh-muted" style={{ fontSize: '0.82rem' }}>Today&apos;s Progress</div>
-              <strong style={{ fontSize: '1.35rem' }}>
+              <strong style={{ fontSize: '1.35rem', color: 'var(--color-heading)' }}>
                 {summary.loaded
                   ? summary.todayTotal > 0
                     ? `${summary.todayDone}/${summary.todayTotal}`

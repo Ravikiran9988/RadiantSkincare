@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Icon } from '../GlowIcon.jsx';
+import ActionDialogModal from '../ui/ActionDialogModal.jsx';
 import {
   createTrackedRoutine,
   deleteTrackedRoutine,
@@ -38,6 +39,8 @@ function RoutineBuilderTab() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [intelligence, setIntelligence] = useState(null);
+  const [confirmDeleteRoutine, setConfirmDeleteRoutine] = useState(null);
+  const [deletingRoutine, setDeletingRoutine] = useState(false);
 
   const loadRoutines = useCallback(async () => {
     setLoading(true);
@@ -174,14 +177,18 @@ function RoutineBuilderTab() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this routine and its completion logs?')) return;
+  const handleDelete = async () => {
+    if (!confirmDeleteRoutine) return;
+    setDeletingRoutine(true);
     try {
-      await deleteTrackedRoutine(id);
+      await deleteTrackedRoutine(confirmDeleteRoutine.id);
       toast.info('Routine deleted.');
+      setConfirmDeleteRoutine(null);
       await loadRoutines();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not delete routine.');
+    } finally {
+      setDeletingRoutine(false);
     }
   };
 
@@ -435,13 +442,28 @@ function RoutineBuilderTab() {
                   {r.status !== 'archived' && (
                     <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleStatus(r.id, 'archived')}>Archive</button>
                   )}
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleDelete(r.id)}>Delete</button>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setConfirmDeleteRoutine(r)}>Delete</button>
                 </div>
               </article>
             ))}
           </div>
         )}
       </section>
+
+      <ActionDialogModal
+        isOpen={Boolean(confirmDeleteRoutine)}
+        onClose={() => setConfirmDeleteRoutine(null)}
+        onConfirm={handleDelete}
+        title="Delete tracked routine"
+        message={
+          confirmDeleteRoutine
+            ? `Delete "${confirmDeleteRoutine.name}" and all of its completion logs?`
+            : ''
+        }
+        confirmLabel="Delete Routine"
+        variant="danger"
+        busy={deletingRoutine}
+      />
     </div>
   );
 }

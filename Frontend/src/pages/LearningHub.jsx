@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
-import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import { Icon } from '../components/GlowIcon.jsx';
 import { getLearningCourses, getLearningProgress } from '../services/api.js';
 import './RoutineHub.css';
 
@@ -65,50 +65,44 @@ function LearningHub() {
   }, [isAuthenticated]);
 
   return (
-    <div className="rh-page">
-      <header className="rh-hero">
-        <div className="rh-hero-inner">
-          <Breadcrumbs
-            items={[
-              { label: 'Home', to: '/' },
-              { label: 'Learning Hub' },
-            ]}
-          />
-          <div className="rh-eyebrow" style={{ marginTop: '0.75rem' }}>
-            <BrandSparkle size={14} />
-            Learning Hub
-          </div>
-          <h1>Skincare, Haircare, Ingredient &amp; Product Academies</h1>
-          <p>
-            Learn. Explore. Understand. Build your personal-care knowledge with structured courses, practical lessons,
-            and server-graded knowledge checks across skincare, haircare, ingredients, and product labels.
-          </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', marginTop: '0.85rem' }}>
-            <Link to="/discover" className="btn btn-secondary btn-sm">
-              Daily Tips &amp; Discover Feed →
-            </Link>
-            <Link to="/skin/assessment" className="btn btn-secondary btn-sm">
-              Skin Type Detection
-            </Link>
-            <Link to="/haircare/assessment" className="btn btn-secondary btn-sm">
-              Hair Type Detection
-            </Link>
-          </div>
-          {isAuthenticated && completedCount !== null && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', marginTop: '0.75rem' }}>
-              <span className="rh-badge">Lessons completed: {completedCount}</span>
-              <span className="rh-badge">Quiz attempts: {attemptCount ?? 0}</span>
-            </div>
-          )}
-          {!isAuthenticated && (
-            <p className="rh-muted" style={{ marginTop: '0.6rem', fontSize: '0.9rem' }}>
-              All public lessons are open to read. <Link to="/login">Sign in</Link> or <Link to="/register">Sign up</Link> to save lesson progress and quiz results.
-            </p>
-          )}
-        </div>
-      </header>
+    <div className="dashboard-page rh-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant="lavender"
+          breadcrumbs={[
+            { label: 'Home', to: '/' },
+            { label: 'Learning Hub' },
+          ]}
+          eyebrow="Learning Hub"
+          title="Skincare, Haircare, Ingredient & Product Academies"
+          subtitle="Build your personal-care knowledge with structured courses, practical lessons, and server-graded knowledge checks."
+          actions={
+            <>
+              <Link to="/discover" className="btn btn-secondary btn-sm">
+                Daily Tips &amp; Discover →
+              </Link>
+              <Link to="/skin/assessment" className="btn btn-secondary btn-sm">
+                Skin Detection
+              </Link>
+              <Link to="/haircare/assessment" className="btn btn-secondary btn-sm">
+                Hair Detection
+              </Link>
+            </>
+          }
+          meta={
+            isAuthenticated && completedCount !== null ? (
+              <>
+                <span className="rh-badge rh-badge--purple">Lessons completed: {completedCount}</span>
+                <span className="rh-badge">Quiz attempts: {attemptCount ?? 0}</span>
+              </>
+            ) : !isAuthenticated ? (
+              <span className="rh-muted" style={{ fontSize: '0.88rem' }}>
+                All public lessons are open to read. <Link to="/login">Sign in</Link> or <Link to="/register">Sign up</Link> to save progress.
+              </span>
+            ) : null
+          }
+        />
 
-      <div className="rh-shell">
         <div className="rh-tabs" role="tablist" aria-label="Filter courses by academy">
           {ACADEMIES.map((a) => (
             <button

@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import { Icon } from '../components/GlowIcon.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import ActionDialogModal from '../components/ui/ActionDialogModal.jsx';
 import CmsManagementPanel from '../components/admin/CmsManagementPanel.jsx';
 import {
   getMyAdminPermissions,
@@ -40,6 +42,8 @@ function SuperAdminConsole() {
   const [auditLogs, setAuditLogs] = useState([]);
   const [newAdmin, setNewAdmin] = useState({ username: '', email: '' });
   const [creating, setCreating] = useState(false);
+  const [suspendTarget, setSuspendTarget] = useState(null);
+  const [suspending, setSuspending] = useState(false);
 
   const loadIdentity = useCallback(async () => {
     try {
@@ -124,14 +128,16 @@ function SuperAdminConsole() {
 
   if (authError) {
     return (
-      <div className="rh-page">
-        <div className="rh-shell">
-          <section className="rh-panel">
+      <div className="dashboard-page rh-page">
+        <div className="dashboard-container">
+          <section className="card">
             <div className="rh-notice rh-notice--error" role="alert">
               <Icon name="lock" size={20} />
               <span>{authError}</span>
             </div>
-            <Link to="/dashboard" className="btn btn-secondary btn-sm">Return to Dashboard</Link>
+            <div>
+              <Link to="/dashboard" className="btn btn-secondary btn-sm">Return to Dashboard</Link>
+            </div>
           </section>
         </div>
       </div>
@@ -139,21 +145,19 @@ function SuperAdminConsole() {
   }
 
   return (
-    <div className="rh-page">
-      <header className="rh-hero">
-        <div className="rh-hero-inner">
-          <div className="rh-eyebrow">
-            <BrandSparkle size={14} />
-            Super-admin Control Plane
-          </div>
-          <h1>Super-admin Governance, RBAC &amp; Audit Console</h1>
-          <p>
-            Manage Admin provisioning, delegated permissions, account suspensions, and immutable administrative audit events.
-          </p>
-        </div>
-      </header>
+    <div className="dashboard-page rh-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant="admin"
+          breadcrumbs={[
+            { label: 'Home', to: '/dashboard' },
+            { label: 'Super-admin Console' },
+          ]}
+          eyebrow="Super-admin Control Plane"
+          title="Super-admin Governance, RBAC & Audit Console"
+          subtitle="Manage Admin provisioning, delegated permissions, account suspensions, platform settings, and immutable audit events."
+        />
 
-      <div className="rh-shell">
         <div className="rh-tabs" role="tablist" aria-label="Super-admin sections">
           {TABS.map((t) => (
             <button
@@ -265,12 +269,7 @@ function SuperAdminConsole() {
                             <button
                               type="button"
                               className="btn btn-secondary btn-sm"
-                              onClick={async () => {
-                                const reason = window.prompt('Reason for suspending this Admin:');
-                                if (!reason?.trim()) return;
-                                await suspendAdminAccount(a.id, reason.trim());
-                                loadAdmins();
-                              }}
+                              onClick={() => setSuspendTarget(a)}
                             >
                               Suspend
                             </button>
@@ -360,6 +359,39 @@ function SuperAdminConsole() {
           </section>
         )}
       </div>
+
+      <ActionDialogModal
+        isOpen={Boolean(suspendTarget)}
+        onClose={() => setSuspendTarget(null)}
+        mode="prompt"
+        title="Suspend admin account"
+        message={
+          suspendTarget
+            ? `Suspending Admin ${suspendTarget.displayName || suspendTarget.username} removes administrative access immediately.`
+            : ''
+        }
+        inputLabel="Required suspension reason"
+        inputPlaceholder="Enter audit reason..."
+        required
+        requiredMessage="Please enter a reason for suspending this Admin."
+        confirmLabel="Suspend Admin"
+        variant="danger"
+        busy={suspending}
+        onConfirm={async (reason) => {
+          if (!suspendTarget) return;
+          setSuspending(true);
+          try {
+            await suspendAdminAccount(suspendTarget.id, reason);
+            toast.info('Admin suspended.');
+            setSuspendTarget(null);
+            loadAdmins();
+          } catch (err) {
+            toast.error(err.response?.data?.message || 'Could not suspend Admin.');
+          } finally {
+            setSuspending(false);
+          }
+        }}
+      />
     </div>
   );
 }

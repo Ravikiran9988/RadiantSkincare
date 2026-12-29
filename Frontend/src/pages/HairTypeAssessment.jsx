@@ -1,17 +1,19 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
-import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import { Icon } from '../components/GlowIcon.jsx';
+import { saveHairProfile } from '../services/api.js';
 import './RoutineHub.css';
 
 const CONDITION_OPTIONS = [
-  'Healthy-looking',
   'Dryness',
   'Frizz',
-  'Breakage observations',
-  'Damage appearance',
-  'Easy to tangle',
+  'Lack of shine',
+  'Tangling',
+  'Breakage appearance',
+  'Hair manageability',
+  'Curl definition',
 ];
 
 function HairTypeAssessment() {
@@ -27,6 +29,7 @@ function HairTypeAssessment() {
     conditions: [],
   });
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const toggleCondition = (cond) => {
     setForm((prev) => ({
@@ -37,41 +40,46 @@ function HairTypeAssessment() {
     }));
   };
 
-  const handleConfirm = (e) => {
+  const handleConfirm = async (e) => {
     e.preventDefault();
-    setSaved(true);
-    toast.success(
-      isAuthenticated
-        ? 'Hair attributes confirmed. Continue in Haircare Plan to organize wash days.'
-        : 'Hair attributes recorded for review. Sign up to save your profile permanently.'
-    );
+    if (!isAuthenticated) {
+      setSaved(true);
+      toast.info('Hair attributes previewed. Sign up or sign in to save your profile permanently.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await saveHairProfile({
+        hairType: form.curlPattern || 'Unknown',
+        strandThickness: form.strandThickness || 'Not sure',
+        hairDensity: form.density || 'Not sure',
+        porosity: form.porosity || 'Unknown',
+        scalpType: form.scalpType || 'Unknown',
+        concerns: form.conditions,
+      });
+      setSaved(true);
+      toast.success('Hair profile saved to your account.');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Unable to save hair profile right now.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <div className="rh-page">
-      <div className="rh-shell" style={{ paddingTop: '1.5rem', paddingBottom: '3.5rem', display: 'grid', gap: '1.25rem' }}>
-        <Breadcrumbs
-          items={[
+    <div className="dashboard-page rh-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant="hair"
+          breadcrumbs={[
             { label: 'Home', to: '/' },
             { label: 'Hair Care', to: '/haircare/dashboard' },
             { label: 'Hair Type Detection' },
           ]}
+          eyebrow="Hair Type Assessment Centre"
+          title="Discover Your Hair Characteristics"
+          subtitle="Hair care is assessed independently from skin across 6 separate attributes so you can update any characteristic without restarting."
         />
-
-
-
-        <header className="rh-card">
-          <div className="rh-eyebrow" style={{ marginBottom: '0.5rem' }}>
-            <BrandSparkle size={14} /> Hair Type Assessment Centre
-          </div>
-          <h1 style={{ margin: '0 0 0.4rem', fontSize: 'clamp(1.6rem, 3vw, 2.1rem)' }}>
-            Discover Your Hair Characteristics
-          </h1>
-          <p className="rh-muted" style={{ margin: 0 }}>
-            Hair care is assessed independently from your skin type across 6 separate attributes so you can update any
-            characteristic without restarting. Non-clinical educational observations only.
-          </p>
-        </header>
 
         <div
           className="rh-card"
@@ -95,11 +103,11 @@ function HairTypeAssessment() {
               </span>
               <select className="form-select" value={form.curlPattern} onChange={(e) => setForm({ ...form, curlPattern: e.target.value })}>
                 <option value="">Select curl pattern…</option>
-                <option>Type 1 — Straight</option>
-                <option>Type 2 — Wavy</option>
-                <option>Type 3 — Curly</option>
-                <option>Type 4 — Coily</option>
-                <option>Uncertain / Mixed</option>
+                <option value="Straight">Type 1 — Straight</option>
+                <option value="Wavy">Type 2 — Wavy</option>
+                <option value="Curly">Type 3 — Curly</option>
+                <option value="Coily">Type 4 — Coily</option>
+                <option value="Unknown">Uncertain / Mixed</option>
               </select>
             </label>
 
@@ -110,10 +118,10 @@ function HairTypeAssessment() {
               </span>
               <select className="form-select" value={form.strandThickness} onChange={(e) => setForm({ ...form, strandThickness: e.target.value })}>
                 <option value="">Select thickness…</option>
-                <option>Fine</option>
-                <option>Medium</option>
-                <option>Coarse</option>
-                <option>Uncertain</option>
+                <option value="Fine">Fine</option>
+                <option value="Medium">Medium</option>
+                <option value="Coarse">Coarse</option>
+                <option value="Not sure">Uncertain</option>
               </select>
             </label>
 
@@ -124,10 +132,10 @@ function HairTypeAssessment() {
               </span>
               <select className="form-select" value={form.density} onChange={(e) => setForm({ ...form, density: e.target.value })}>
                 <option value="">Select density…</option>
-                <option>Low</option>
-                <option>Medium</option>
-                <option>High</option>
-                <option>Uncertain</option>
+                <option value="Low">Low</option>
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
+                <option value="Not sure">Uncertain</option>
               </select>
             </label>
 
@@ -138,10 +146,10 @@ function HairTypeAssessment() {
               </span>
               <select className="form-select" value={form.porosity} onChange={(e) => setForm({ ...form, porosity: e.target.value })}>
                 <option value="">Select porosity…</option>
-                <option>Low</option>
-                <option>Medium</option>
-                <option>High</option>
-                <option>Uncertain</option>
+                <option value="Low">Low</option>
+                <option value="Medium">Medium</option>
+                <option value="High">High</option>
+                <option value="Unknown">Uncertain</option>
               </select>
             </label>
 
@@ -152,11 +160,12 @@ function HairTypeAssessment() {
               </span>
               <select className="form-select" value={form.scalpType} onChange={(e) => setForm({ ...form, scalpType: e.target.value })}>
                 <option value="">Select scalp type…</option>
-                <option>Normal</option>
-                <option>Oily</option>
-                <option>Dry</option>
-                <option>Sensitive tendency</option>
-                <option>Uncertain</option>
+                <option value="Balanced">Balanced / Normal</option>
+                <option value="Oily">Oily</option>
+                <option value="Dry">Dry</option>
+                <option value="Combination">Combination</option>
+                <option value="Sensitive">Sensitive tendency</option>
+                <option value="Unknown">Uncertain</option>
               </select>
             </label>
           </div>
@@ -181,8 +190,9 @@ function HairTypeAssessment() {
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
-            <button type="submit" className="btn btn-primary">
-              Confirm Hair Attributes <Icon name="checkCircle" size={16} />
+            <button type="submit" className="btn btn-primary" disabled={saving}>
+              <Icon name="checkCircle" size={16} />{' '}
+              {saving ? 'Saving…' : isAuthenticated ? 'Confirm & Save Hair Profile' : 'Preview Hair Summary'}
             </button>
             <Link to={isAuthenticated ? '/haircare-plan' : '/register'} className="btn btn-secondary">
               {isAuthenticated ? 'Explore Wash-Day Routines' : 'Sign Up to Save'}

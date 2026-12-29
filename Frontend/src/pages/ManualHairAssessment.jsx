@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
-import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import { Icon } from '../components/GlowIcon.jsx';
 import { saveHairProfile } from '../services/api.js';
 import './RoutineHub.css';
 
@@ -70,51 +70,46 @@ function ManualHairAssessment() {
   const pct = Math.round(((step + 1) / STEPS.length) * 100);
 
   return (
-    <div className="rh-page">
-      <div className="rh-shell" style={{ paddingTop: '1.5rem', paddingBottom: '3.5rem', display: 'grid', gap: '1.25rem', maxWidth: '860px' }}>
-        <Breadcrumbs
-          items={[
+    <div className="dashboard-page rh-page">
+      <div className="dashboard-container" style={{ maxWidth: '900px' }}>
+        <WorkspaceHeader
+          variant="hair"
+          breadcrumbs={[
             { label: 'Dashboard', to: '/dashboard' },
             { label: 'Hair Care Dashboard', to: '/haircare/dashboard' },
             { label: 'Manual Hair Assessment' },
           ]}
-        />
-
-        <header className="rh-card">
-          <div className="rh-eyebrow" style={{ marginBottom: '0.45rem' }}>
-            <BrandSparkle size={14} /> Guided Manual Hair Assessment
-          </div>
-          <h1 style={{ margin: '0 0 0.35rem', fontSize: 'clamp(1.55rem, 3vw, 2.05rem)' }}>
-            Discover Your Hair Characteristics
-          </h1>
-          <p className="rh-muted" style={{ margin: '0 0 0.85rem' }}>
-            Step {step + 1} of {STEPS.length}: <strong>{STEPS[step]}</strong> — Guided observation across six independent
-            attributes. Never a medical or trichology diagnosis.
-          </p>
-          <div
-            role="progressbar"
-            aria-valuenow={pct}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Hair assessment progress"
-            style={{
-              height: '8px',
-              borderRadius: '999px',
-              background: 'var(--color-primary-soft, #f3e8ff)',
-              overflow: 'hidden',
-            }}
-          >
+          eyebrow="Guided Manual Hair Assessment"
+          title="Discover Your Hair Characteristics"
+          subtitle={`Step ${step + 1} of ${STEPS.length}: ${STEPS[step]} — Guided observation across six independent attributes.`}
+          meta={
             <div
+              role="progressbar"
+              aria-valuenow={pct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Hair assessment progress"
               style={{
-                width: `${pct}%`,
-                height: '100%',
+                width: '100%',
+                height: '8px',
                 borderRadius: '999px',
-                background: 'linear-gradient(90deg, #6B46C1, #EC4899)',
-                transition: 'width 200ms ease',
+                background: 'rgba(255, 255, 255, 0.72)',
+                border: '1px solid rgba(107, 70, 193, 0.16)',
+                overflow: 'hidden',
               }}
-            />
-          </div>
-        </header>
+            >
+              <div
+                style={{
+                  width: `${pct}%`,
+                  height: '100%',
+                  borderRadius: '999px',
+                  background: 'linear-gradient(90deg, #6B46C1, #EC4899)',
+                  transition: 'width 200ms ease',
+                }}
+              />
+            </div>
+          }
+        />
 
         {/* Step 1: Curl Pattern */}
         {step === 0 && (

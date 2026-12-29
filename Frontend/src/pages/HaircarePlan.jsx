@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import { Icon } from '../components/GlowIcon.jsx';
 import SeasonalGuidancePanel from '../components/SeasonalGuidancePanel.jsx';
 import BeginnerEducationAccordion from '../components/BeginnerEducationAccordion.jsx';
 import {
@@ -427,40 +428,42 @@ function HaircarePlan() {
   };
 
   return (
-    <div className="plan-page">
-      <div className="plan-shell">
-        <header className="plan-hero">
-          <div>
-            <span className="eyebrow">
-              <BrandSparkle size={13} /> Haircare Plan · Suggested weekly care (not a tracker)
-            </span>
-            <h1>Your Personalized Haircare Plan</h1>
-            <p className="plan-hero-copy">
-              Turn your hair profile into a simple wash-day and weekly care plan with flexible scheduling, clear product usage education, and seasonal tips—separate from daily routine tracking.
-            </p>
-          </div>
-          <div className="plan-hero-actions">
-            <Link to="/haircare" className="btn btn-secondary">
-              Hair Profile &amp; Assessment
-            </Link>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={loading || regenerating}
-              onClick={() => handleRegenerate({ save: false })}
-            >
-              {regenerating ? 'Regenerating…' : 'Regenerate Plan'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={loading || saving || !plan}
-              onClick={handleSave}
-            >
-              {saving ? 'Saving…' : hasSavedPlan ? (hasUnsavedChanges ? 'Save Changes' : 'Save New Version') : 'Save Plan'}
-            </button>
-          </div>
-        </header>
+    <div className="dashboard-page plan-page">
+      <div className="dashboard-container">
+        <WorkspaceHeader
+          variant="hair"
+          breadcrumbs={[
+            { label: 'Dashboard', to: '/dashboard' },
+            { label: 'Hair Care', to: '/haircare/dashboard' },
+            { label: 'Haircare Plan' },
+          ]}
+          eyebrow="Haircare Plan · Suggested weekly care (not a tracker)"
+          title="Your Personalized Haircare Plan"
+          subtitle="Turn your hair profile into a simple wash-day and weekly care plan with flexible scheduling, clear product usage education, and seasonal tips."
+          actions={
+            <>
+              <Link to="/haircare" className="btn btn-secondary">
+                Hair Profile &amp; Education
+              </Link>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={loading || regenerating}
+                onClick={() => handleRegenerate({ save: false })}
+              >
+                {regenerating ? 'Regenerating…' : 'Regenerate Plan'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={loading || saving || !plan}
+                onClick={handleSave}
+              >
+                {saving ? 'Saving…' : hasSavedPlan ? (hasUnsavedChanges ? 'Save Changes' : 'Save New Version') : 'Save Plan'}
+              </button>
+            </>
+          }
+        />
 
         {loading ? (
           <div className="card loading-state" role="status">
@@ -831,7 +834,10 @@ function HaircarePlan() {
               onSelectManualClimate={handleManualClimate}
             />
 
-            <BeginnerEducationAccordion modules={educationModules} />
+            <BeginnerEducationAccordion
+              modules={educationModules}
+              title="Beginner-Friendly Haircare Basics"
+            />
 
             {/* Version History & Task 06 Handoff */}
             <section className="card" aria-labelledby="hair-plan-history">
@@ -859,8 +865,11 @@ function HaircarePlan() {
               )}
 
               <div className="plan-chip-row">
+                <Link to="/routines?tab=builder" className="btn btn-primary btn-sm">
+                  Convert to Tracked Routine →
+                </Link>
                 <button type="button" className="btn btn-secondary btn-sm" disabled={draftLoading || !hasSavedPlan} onClick={handlePreviewDraft}>
-                  {draftLoading ? 'Loading…' : 'Preview Task 06 Routine Handoff'}
+                  {draftLoading ? 'Loading…' : 'Preview Routine Handoff'}
                 </button>
                 <Link to="/dashboard" className="btn btn-ghost btn-sm">Back to Dashboard</Link>
               </div>
