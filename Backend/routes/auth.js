@@ -80,11 +80,8 @@ function serializeUser(user) {
     name: user.username,
     email: user.email,
     role: user.role || 'user',
-    accountStatus: user.isSuspended
-      ? 'suspended'
-      : user.isVerified
-        ? 'active'
-        : 'pending_verification',
+    // Email verification is optional; password-based registration activates the account.
+    accountStatus: user.isSuspended ? 'suspended' : 'active',
     isVerified: Boolean(user.isVerified),
     verification: {
       emailVerified: Boolean(user.isVerified),
@@ -236,7 +233,7 @@ async function verifyAndConsumeOtp(email, purpose, cleanOtp) {
   return { ok: true, doc: incremented };
 }
 
-// 1. Register & Send OTP (always assigns role: 'user')
+// 1. Register with email + password; email verification is optional.
 router.post('/register', async (req, res) => {
   const { username, email, password } = req.body || {};
 
@@ -270,7 +267,7 @@ router.post('/register', async (req, res) => {
   try {
     const existing = await User.findOne({ email: cleanEmail });
     if (existing) {
-      return res.status(400).json({ message: 'Email already registered' });
+      return res.status(409).json({ message: 'Email already registered' });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);

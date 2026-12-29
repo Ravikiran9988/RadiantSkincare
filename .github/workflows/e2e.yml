@@ -48,6 +48,10 @@ jobs:
         working-directory: Frontend
         run: npm ci
 
+      - name: Install pinned Playwright test runner
+        working-directory: Frontend
+        run: npm install --no-save --package-lock=false @playwright/test@1.66.1
+
       - name: Install Playwright Chromium
         working-directory: Frontend
         run: npx playwright install --with-deps chromium
