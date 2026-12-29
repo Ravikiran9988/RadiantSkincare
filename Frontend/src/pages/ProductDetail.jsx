@@ -90,15 +90,16 @@ function ProductDetail() {
 
   const handleAddToShelf = async () => {
     if (!isAuthenticated) {
-      toast.info('Please sign in with a verified account to add products to My Shelf.');
+      toast.info('Please sign in with an account to add products to My Shelf.');
       return;
     }
+    const displayName = product.productName || product.name || product.productId;
     setBusy(true);
     try {
       await addShelfProduct({
         sourceType: 'catalog',
         catalogProductId: product.productId,
-        name: product.name,
+        name: displayName,
         brand: product.brand || '',
         domain: product.domain || 'skincare',
         category: product.category || 'Other',
@@ -112,6 +113,8 @@ function ProductDetail() {
     }
   };
 
+  const productTitle = product?.productName || product?.name || productId;
+
   return (
     <div className="pi-page">
       <div className="pi-shell" style={{ paddingTop: '1.5rem', paddingBottom: '3rem' }}>
@@ -119,7 +122,7 @@ function ProductDetail() {
           items={[
             { label: 'Home', to: '/' },
             { label: 'Products', to: '/products' },
-            { label: product?.name || productId },
+            { label: productTitle },
           ]}
         />
 
@@ -144,7 +147,7 @@ function ProductDetail() {
                     : product.verificationStatus || 'Reference'}
                 </span>
               </div>
-              <h1 style={{ margin: '0 0 0.5rem' }}>{product.name}</h1>
+              <h1 style={{ margin: '0 0 0.5rem' }}>{productTitle}</h1>
               <p style={{ marginBottom: '1rem' }}>{product.description}</p>
 
               <div
@@ -256,7 +259,7 @@ function ProductDetail() {
                       className="pi-card"
                       style={{ textDecoration: 'none', padding: '0.9rem' }}
                     >
-                      <strong>{alt.name}</strong>
+                      <strong>{alt.productName || alt.name}</strong>
                       <div className="pi-muted">{alt.category}</div>
                     </Link>
                   ))}

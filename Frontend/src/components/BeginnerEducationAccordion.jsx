@@ -1,7 +1,11 @@
 import React from 'react';
 import { Icon } from './GlowIcon.jsx';
 
-function BeginnerEducationAccordion({ modules = [] }) {
+function BeginnerEducationAccordion({
+  modules = [],
+  title = 'Beginner-Friendly Skincare Basics',
+  subtitle = 'Short, approachable explanations—expand any card to learn more without technical jargon.',
+}) {
   if (!Array.isArray(modules) || modules.length === 0) return null;
 
   return (
@@ -9,10 +13,10 @@ function BeginnerEducationAccordion({ modules = [] }) {
       <div className="card-header">
         <div>
           <h2 id="beginner-edu-title" className="card-title">
-            Beginner-Friendly Skincare Basics
+            {title}
           </h2>
           <p className="card-subtitle">
-            Short, approachable explanations—expand any card to learn more without technical jargon.
+            {subtitle}
           </p>
         </div>
         <span className="card-icon" aria-hidden="true">

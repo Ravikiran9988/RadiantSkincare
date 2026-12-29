@@ -839,7 +839,10 @@ function HaircarePlan() {
               onSelectManualClimate={handleManualClimate}
             />
 
-            <BeginnerEducationAccordion modules={educationModules} />
+            <BeginnerEducationAccordion
+              modules={educationModules}
+              title="Beginner-Friendly Haircare Basics"
+            />
 
             {/* Version History & Task 06 Handoff */}
             <section className="card" aria-labelledby="hair-plan-history">

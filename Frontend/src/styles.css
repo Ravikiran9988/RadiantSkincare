@@ -684,8 +684,8 @@ button {
   align-items: center;
   justify-content: center;
   padding: var(--space-4);
-  background: var(--color-overlay);
-  animation: overlay-in 180ms ease-out;
+  background: rgba(24, 21, 38, 0.58);
+  backdrop-filter: blur(4px);
 }
 
 .modal {
@@ -695,10 +695,13 @@ button {
   max-height: 90vh;
   overflow: auto;
   padding: clamp(1.25rem, 4vw, var(--space-8));
-  background: var(--color-surface);
+  background: #ffffff;
+  background-color: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-lg);
-  animation: modal-in 200ms ease-out;
+  opacity: 1;
+  animation: modal-in 150ms ease-out;
 }
 
 .modal-header {
@@ -775,11 +778,9 @@ button {
 
 @keyframes modal-in {
   from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.98);
+    transform: translateY(8px) scale(0.985);
   }
   to {
-    opacity: 1;
     transform: translateY(0) scale(1);
   }
 }

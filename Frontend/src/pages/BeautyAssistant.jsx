@@ -32,6 +32,41 @@ function readAuth() {
   return localStorage.getItem('isLoggedIn') === 'true' && Boolean(localStorage.getItem('token'));
 }
 
+function renderFormattedInline(text, keyPrefix = 'seg') {
+  const parts = String(text || '').split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={`${keyPrefix}-b-${idx}`}>{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+      return <em key={`${keyPrefix}-i-${idx}`}>{part.slice(1, -1)}</em>;
+    }
+    return <React.Fragment key={`${keyPrefix}-t-${idx}`}>{part}</React.Fragment>;
+  });
+}
+
+function FormattedAssistantMessage({ content }) {
+  const lines = String(content || '').split(/\r?\n/);
+  return (
+    <div style={{ display: 'grid', gap: '0.35rem', lineHeight: 1.6 }}>
+      {lines.map((line, i) => {
+        const trimmed = line.trim();
+        if (!trimmed) return <div key={`sp-${i}`} style={{ height: '0.25rem' }} aria-hidden="true" />;
+        const bulletMatch = trimmed.match(/^[-*]\s+(.+)$/);
+        if (bulletMatch) {
+          return (
+            <div key={`li-${i}`} style={{ display: 'flex', gap: '0.45rem', paddingLeft: '0.35rem' }}>
+              <span aria-hidden="true">•</span>
+              <span>{renderFormattedInline(bulletMatch[1], `li-${i}`)}</span>
+            </div>
+          );
+        }
+        return <div key={`p-${i}`}>{renderFormattedInline(line, `p-${i}`)}</div>;
+      })}
+    </div>
+  );
+}
+
 function BeautyAssistant() {
   const [isAuthenticated, setIsAuthenticated] = useState(readAuth);
   const [statusInfo, setStatusInfo] = useState(null);
@@ -317,7 +352,7 @@ function BeautyAssistant() {
                       {m.safetyFlag && <span className="rh-badge rh-badge--warning">Safety guidance</span>}
                       {m.personalized && <span className="rh-badge rh-badge--purple">Profile-aware</span>}
                     </div>
-                    <div style={{ whiteSpace: 'pre-line', lineHeight: 1.6 }}>{m.content}</div>
+                    <FormattedAssistantMessage content={m.content} />
 
                     {m.role === 'assistant' && m.sources?.length > 0 && (
                       <div className="rh-days-row" aria-label="Sources">
