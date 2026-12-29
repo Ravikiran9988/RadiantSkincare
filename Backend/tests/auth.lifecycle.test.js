@@ -242,7 +242,7 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
     assert.equal(cleaned.nested.apiKey, '[REDACTED]');
   });
 
-  await t.test('registration enforces validation, hashes password/OTP, defaults role to user (blocks escalation)', async () => {
+  await t.test('registration validates input, hashes password, defaults role to user and does not require OTP', async () => {
     const resShort = await fetch(`${baseUrl}/api/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -250,6 +250,7 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
     });
     assert.equal(resShort.status, 400);
 
+    const sentEmailsBeforeRegistration = sentEmails.length;
     const res = await fetch(`${baseUrl}/api/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -263,7 +264,8 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
     });
     const body = await res.json();
     assert.equal(res.status, 201);
-    assert.equal(body.email, 'alice@example.com');
+    assert.equal(body.user.email, 'alice@example.com');
+    assert.equal(body.accountStatus, undefined);
     assert.equal(body.otp, undefined);
 
     const storedUser = users.find((u) => u.email === 'alice@example.com');
@@ -272,13 +274,12 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
     assert.notEqual(storedUser.password, 'password123');
     assert.equal(await bcrypt.compare('password123', storedUser.password), true);
 
-    const storedOtp = otps.find((o) => o.email === 'alice@example.com');
-    assert.ok(storedOtp);
-    const plainOtp = extractOtpFromEmail(sentEmails[sentEmails.length - 1]);
-    assert.notEqual(storedOtp.otp, plainOtp);
+    assert.equal(otps.some((o) => o.email === 'alice@example.com'), false);
+    assert.equal(sentEmails.length, sentEmailsBeforeRegistration, 'Registration must not send a verification email or require OTP.');
+    assert.equal(body.user.accountStatus, 'active');
   });
 
-  await t.test('duplicate pending registration returns 409 without overwriting password', async () => {
+  await t.test('duplicate registration returns 409 without overwriting password', async () => {
     const storedBefore = users.find((u) => u.email === 'alice@example.com').password;
     const res = await fetch(`${baseUrl}/api/register`, {
       method: 'POST',
@@ -296,7 +297,13 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: 'alice@example.com' }),
     });
-    assert.equal(resendSoon.status, 429);
+    assert.equal(resendSoon.status, 200, 'Optional email verification can be requested after registration.');
+    const resendBlocked = await fetch(`${baseUrl}/api/resend-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'alice@example.com' }),
+    });
+    assert.equal(resendBlocked.status, 429, 'A second OTP request must respect the resend cooldown.');
 
     // 4 wrong attempts -> 400, 5th -> 429 and deleted
     for (let i = 0; i < 4; i++) {
@@ -553,7 +560,7 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
     );
   });
 
-  await t.test('email delivery outage on registration rolls back pending user cleanly', async () => {
+  await t.test('password-based registration succeeds without depending on email delivery', async () => {
     sendEmailShouldFail = true;
     try {
       const res = await fetch(`${baseUrl}/api/register`, {
@@ -561,8 +568,8 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: 'FailUser', email: 'fail@example.com', password: 'password123' }),
       });
-      assert.equal(res.status, 503);
-      assert.equal(users.some((u) => u.email === 'fail@example.com'), false);
+      assert.equal(res.status, 201);
+      assert.equal(users.some((u) => u.email === 'fail@example.com'), true);
       assert.equal(otps.some((o) => o.email === 'fail@example.com'), false);
     } finally {
       sendEmailShouldFail = false;
