@@ -430,7 +430,7 @@ router.post('/login', async (req, res) => {
     const cleanEmail = email.trim().toLowerCase();
     const user = await User.findOne({ email: cleanEmail }).select('+password');
 
-    if (!user) {
+    if (!user || typeof user.password !== 'string' || !user.password) {
       await bcrypt.compare(password, DUMMY_HASH);
       return res.status(401).json({ message: 'Invalid credentials' });
     }
