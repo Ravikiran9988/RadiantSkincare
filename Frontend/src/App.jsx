@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense, lazy } from "react";
 import { BrowserRouter as Router, Navigate, Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar.jsx";
 import HeroSection from "./components/Herosection.jsx";
@@ -10,8 +10,9 @@ import Onboarding from "./pages/Onboarding.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import SkincarePlan from "./pages/SkincarePlan.jsx";
 import About from "./pages/About.jsx";
-import PrivacyPolicy from "./pages/PrivacyPolicy.jsx";
 import TermsOfService from "./pages/TermsOfService.jsx";
+
+const DataHandlingNotice = lazy(() => import("./pages/DataHandlingNotice.jsx"));
 import Products from "./pages/Products.jsx";
 import ProductDetail from "./pages/ProductDetail.jsx";
 import IngredientDetail from "./pages/IngredientDetail.jsx";
@@ -62,7 +63,14 @@ function App() {
           <Route path="/verify-otp" element={<VerifyOTP />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/about" element={<About />} />
-          <Route path="/privacy" element={<PrivacyPolicy />} />
+          <Route
+            path="/privacy"
+            element={
+              <Suspense fallback={<div className="container" style={{ paddingBlock: "2rem" }}>Loading privacy details…</div>}>
+                <DataHandlingNotice />
+              </Suspense>
+            }
+          />
           <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
           <Route path="/terms" element={<TermsOfService />} />
           <Route path="/terms-of-service" element={<Navigate to="/terms" replace />} />

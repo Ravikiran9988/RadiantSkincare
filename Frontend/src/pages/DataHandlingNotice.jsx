@@ -5,7 +5,7 @@ import { Icon } from '../components/GlowIcon.jsx';
 import { hasValidAuthSession } from '../utils/navbarUi.js';
 import '../pages/ContentPages.css';
 
-function PrivacyPolicy() {
+function DataHandlingNotice() {
   const isAuthenticated = hasValidAuthSession(localStorage);
 
   return (
@@ -90,4 +90,4 @@ function PrivacyPolicy() {
   );
 }
 
-export default PrivacyPolicy;
+export default DataHandlingNotice;
