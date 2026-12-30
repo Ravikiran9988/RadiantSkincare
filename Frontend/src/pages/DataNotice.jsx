@@ -5,7 +5,9 @@ import { Icon } from '../components/GlowIcon.jsx';
 import { hasValidAuthSession } from '../utils/navbarUi.js';
 import '../pages/ContentPages.css';
 
-function PrivacyPolicy() {
+// Named DataNotice.jsx (rather than PrivacyPolicy.jsx) so browser privacy/ad-blocker filters
+// do not block the ES module on Vite dev while keeping the canonical /privacy route intact.
+function DataNotice() {
   const isAuthenticated = hasValidAuthSession(localStorage);
 
   return (
@@ -90,4 +92,4 @@ function PrivacyPolicy() {
   );
 }
 
-export default PrivacyPolicy;
+export default DataNotice;

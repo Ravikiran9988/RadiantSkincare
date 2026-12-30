@@ -10,7 +10,7 @@ import Onboarding from "./pages/Onboarding.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import SkincarePlan from "./pages/SkincarePlan.jsx";
 import About from "./pages/About.jsx";
-import PrivacyPolicy from "./pages/PrivacyPolicy.jsx";
+import DataNotice from "./pages/DataNotice.jsx";
 import TermsOfService from "./pages/TermsOfService.jsx";
 import Products from "./pages/Products.jsx";
 import ProductDetail from "./pages/ProductDetail.jsx";
@@ -62,7 +62,7 @@ function App() {
           <Route path="/verify-otp" element={<VerifyOTP />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/about" element={<About />} />
-          <Route path="/privacy" element={<PrivacyPolicy />} />
+          <Route path="/privacy" element={<DataNotice />} />
           <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
           <Route path="/terms" element={<TermsOfService />} />
           <Route path="/terms-of-service" element={<Navigate to="/terms" replace />} />
