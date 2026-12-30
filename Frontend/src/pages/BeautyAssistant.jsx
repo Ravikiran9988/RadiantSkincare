@@ -74,6 +74,8 @@ function BeautyAssistant() {
   const activeConversationIdRef = useRef(null);
   const conversationLoadRequestRef = useRef(0);
   const activateConversation = (id) => {
+    // Invalidate any conversation fetch that was started before this selection.
+    conversationLoadRequestRef.current += 1;
     activeConversationIdRef.current = id;
     setActiveId(id);
   };
@@ -126,7 +128,8 @@ function BeautyAssistant() {
     try {
       const { data } = await getAssistantConversation(id);
       if (requestId !== conversationLoadRequestRef.current) return;
-      activateConversation(id);
+      activeConversationIdRef.current = id;
+      setActiveId(id);
       setActiveConv(data?.conversation || null);
       setLastFailedPrompt('');
     } catch {
