@@ -7,7 +7,7 @@ process.env.JWT_SECRET = 'phase4_security_test_secret_at_least_32_characters';
 process.env.NODE_ENV = 'test';
 process.env.FRONTEND_URL = 'http://localhost:5173';
 
-const User = require('../models/User');
+const User = require('../models/User1');
 const { createApp } = require('../server');
 
 async function startTestServer() {
