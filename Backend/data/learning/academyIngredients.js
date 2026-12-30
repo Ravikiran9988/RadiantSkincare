@@ -1,0 +1,2273 @@
+const { buildCourse } = require('./curriculumBuilder');
+
+function L(lessonCode, title, cfg) {
+  return { lessonCode, title, estimatedMinutes: 5, ...cfg };
+}
+
+const RAW_INGREDIENTS_COURSES = [
+  {
+    courseCode: 'ingredient-school',
+    academy: 'ingredients',
+    category: 'Label Literacy',
+    difficulty: 'beginner',
+    featured: true,
+    title: 'Ingredient School: Reading INCI Ingredient Lists',
+    summary: 'Decode International Nomenclature of Cosmetic Ingredients (INCI) declarations, concentration ordering rules, the 1% threshold, and personal allergen spotting.',
+    overview: 'Before evaluating individual hero ingredients, learn how labels legally order what actually sits inside every bottle.',
+    objectives: [
+      'Understand INCI standardization and descending predominance order.',
+      'Spot the ~1% threshold where ingredient order can become flexible.',
+      'Recognize fragrance, colorant, and Latin botanical naming conventions.',
+    ],
+    prerequisites: [],
+    relatedCourses: ['surfactants-and-cleansers', 'humectants-hydration-science', 'preservatives-fragrance-layering'],
+    tags: ['inci', 'labels', 'ingredient order', 'concentrations'],
+    sourceIds: ['fda-inci-names', 'fda-labeling-guide'],
+    lessons: [
+      L('ing-101-inci-system', 'Why Cosmetics Use Standardized INCI Names', {
+        intro: 'Seeing "Aqua", "Tocopherol", and "Butyrospermum Parkii Butter" on labels looks intimidating—yet INCI naming protects consumers globally from disguise tricks.',
+        objectives: [
+          'Explain what INCI stands for cleanly.',
+          'Understand Latin botanical names alongside common water/vitamin names.',
+          'Use Ingredient Intelligence to translate unfamiliar technical terms quickly.',
+        ],
+        explanation: 'FDA labeling regulations require cosmetics to declare ingredients consistently using standardized names derived primarily from the International Nomenclature of Cosmetic Ingredients (INCI) system. Because brand nicknames change endlessly across languages, INCI ensures "Tocopherol" universally identifies Vitamin E and "Butyrospermum Parkii Butter" signals shea butter globally—preventing companies from hiding irritants behind proprietary nicknames.',
+        examples: [
+          'Spotting "Niacinamide" (Vitamin B3), "Panthenol" (Provitamin B5), and "Ascorbic Acid" (Vitamin C) consistently on Korean, European, and U.S. bottles.',
+          'Recognizing botanical extracts commonly pair Latin genus/species alongside part used (e.g., "Camellia Sinensis Leaf Extract" for green tea).',
+        ],
+        steps: [
+          'Paste unfamiliar bottle ingredient decks directly into RadiantSkincare Ingredient Analyzer.',
+          'Learn five core everyday INCI aliases: Aqua (water), Glycerin, Sodium Hyaluronate, Tocopherol, Parfum.',
+          'Scan ingredients back-to-front instead of relying solely on marketing headlines.',
+        ],
+        mistakes: [
+          'Assuming scientific Latin or chemical names automatically mean dangerous synthetic toxins.',
+          'Treating "Proprietary Natural Botanical Complex" front text as an actual ingredient listing.',
+        ],
+        precautions: 'Drug-cosmetic dual products (like SPF sunscreens or anti-acne creams) list "Active Ingredients" separately up top in Drug Facts boxes before inactive alphabetical bases.',
+        takeaways: [
+          'INCI standardizes transparency worldwide so identical ingredients share identical names.',
+          'Scientific-sounding names describe structure—not safety risk.',
+        ],
+        related: ['Ingredient Analyzer', 'FDA Labeling Guide'],
+        sourceIds: ['fda-inci-names', 'fda-labeling-guide'],
+      }),
+      L('ing-101-order', 'Descending Order & The 1% Line Explained', {
+        intro: 'Front packaging highlights "Infused with Ceramides & Rosehip Oil"—yet flipping the bottle often reveals those headline stars sitting behind preservatives at the very bottom.',
+        objectives: [
+          'Read ingredients cleanly from highest concentration downward.',
+          'Understand why anything under 1% can appear in flexible non-descending order.',
+          'Use preservative placement (like phenoxyethanol) as a practical ~1% benchmark.',
+        ],
+        explanation: 'Standard cosmetic rules require listing ingredients present above 1% strictly in descending order of weight predominance—so the first three to five items (often water, humectants, emollients, and thickeners) form the genuine core bulk of the cream. Ingredients at 1% or below may follow in any order, followed by color additives. Because global preservatives like phenoxyethanol rarely exceed 1%, ingredients listed after them sit strictly under 1% too.',
+        examples: [
+          'Cream A lists Aqua, Glycerin, Squalane, Ceramide NP above Phenoxyethanol; Cream B lists Ceramide NP strictly three spots behind Parfum and Phenoxyethanol—far trace amounts.',
+          'Noticing an active soothing serum starts with Water + Propanediol + 5% Niacinamide right near slot three.',
+        ],
+        steps: [
+          'Inspect slots 1–6 carefully to understand what base texture actually dominates the formula.',
+          'Locate common preservatives near ~1% to estimate where trace "fairy-dusted" botanical extracts begin.',
+          'Remember tiny percentages of potent actives (like retinoids or peptides) can still function well under 1%!',
+        ],
+        mistakes: [
+          'Assuming any ingredient near slot 18 is useless—retinol, peptides, and soothing bisabolol act effectively below 1%.',
+          'Thinking slot #2 always equals "50% pure ingredient."',
+        ],
+        precautions: 'Trace botanical fragrance extracts below 1% still cause irritation cleanly in sensitive allergic individuals.',
+        takeaways: [
+          'The first 5–6 slots determine base texture; low percentages below 1% still carry meaningful potency for specialized actives.',
+          'Check order fairly rather than chasing front-label promises.',
+        ],
+        related: ['Concentration Realities', 'Product Comparison'],
+        sourceIds: ['fda-labeling-guide', 'fda-inci-names'],
+      }),
+      L('ing-101-functions', 'Functional Roles: Solvent, Humectant, Emollient, Active & Stabilizer', {
+        intro: 'Every long ingredient list breaks cleanly into just a handful of practical jobs keeping formulas smooth, safe, hydrated, and shelf-stable.',
+        objectives: [
+          'Group INCI entries functionally rather than memorizing 10,000 raw names.',
+          'Recognize why solvents, emulsifiers, thickeners, and preservatives are indispensable.',
+          'Respect whole-formula synergy over isolated single-ingredient obsessions.',
+        ],
+        explanation: 'A smooth lotion combines water/solvents (like Aqua or Propanediol), water-attracting humectants (Glycerin), smoothing emollients (Squalane), emulsifiers uniting water and oil seamlessly (Cetearyl Olivate), viscosity thickeners (Carbomer or Xanthan Gum), pH adjusters (Citric Acid), broad-spectrum preservatives protecting against mold (Phenoxyethanol/Potassium Sorbate), and targeted cosmetic actives.',
+        examples: [
+          'Seeing Xanthan Gum + Carbomer in Ingredient Analyzer and recognizing harmless gel-thickening textures rather than scary chemicals.',
+          'Appreciating why Citric Acid at the bottom nudges lotion pH gently rather than exfoliating strongly.',
+        ],
+        steps: [
+          'Run favorite products through RadiantSkincare Ingredient Analyzer to view clean functional groupings.',
+          'Spot which ingredients build moisture feel vs which simply preserve shelf hygiene cleanly.',
+          'Avoid judging formulas poorly strictly because harmless thickeners sit inside the list.',
+        ],
+        mistakes: [
+          'Assuming oil-free gels contain no emollients, thickeners, or preservatives.',
+          'Assuming citric acid at #24 acts as a harsh acid peel.',
+        ],
+        precautions: 'Even safe gentle emulsifiers can irritate broken barriers if formulation pH or fragrance sits poorly—test patiently.',
+        takeaways: [
+          'Understanding functional roles demystifies complex 25-item INCI paragraphs effortlessly.',
+          'Supporting thickeners, pH buffers, and preservatives keep targeted actives safe and wearable.',
+        ],
+        related: ['Preservatives & Stabilizers', 'Ingredient Analyzer Tool'],
+        sourceIds: ['pmc-emollient', 'fda-labeling'],
+      }),
+      L('ing-101-caution', 'Formulation Context Over Isolated Ingredient Hype', {
+        intro: 'Two bottles bragging the exact same 2% headline ingredient can leave one face calm and glowing while the second leaves cheeks stinging and peeling.',
+        objectives: [
+          'Explain how vehicle base, pH, delivery solvents, and companions steer real behavior.',
+          'Contrast cosmetic rinse-off vs leave-on ingredient impact.',
+          'Read ingredient scores calmly inside RadiantSkincare.',
+        ],
+        explanation: 'Whether an acid stings wildly or exfoliates gently depends heavily on formula pH, buffering agents, soothing companions like panthenol or glycerin, and whether it sits in a heavy cream vs penetrating alcohol base. Likewise, antioxidants rinse down sinks within 20 seconds inside washes yet perform reliably inside well-packaged daytime serums.',
+        examples: [
+          'Lactic acid inside a buffered milky lotion + squalane feels dramatically milder than the same acid inside high-alcohol thin liquid pads.',
+          'Antioxidants staying effective in opaque pump serums vs rapid rinse washes.',
+        ],
+        steps: [
+          'Evaluate product category (wash vs serum vs cream) alongside hero ingredients.',
+          'Look for soothing barrier buffers (glycerin, panthenol, bisabolol) alongside stronger actives.',
+          'Compare formulations side-by-side calmly rather than grabbing raw highest % numbers.',
+        ],
+        mistakes: [
+          'Buying the absolute highest percentage bottle blindly assuming more always yields better comfort.',
+          'Judging entire formulas purely from one controversial trace ingredient without vehicle context.',
+        ],
+        precautions: 'Use Ingredient Intelligence strictly for educational matching—avoid mixing DIY raw powders or peels at home.',
+        takeaways: [
+          'Formulation context (vehicle, pH, buffering, contact time) defines real skin feel more than isolated buzzwords.',
+          'Never blend raw active powders manually at home.',
+        ],
+        related: ['Concentration Realities', 'Product Comparisons'],
+        sourceIds: ['fda-cosmeceutical', 'cir-about'],
+      }),
+      L('ing-101-exclusions', 'Personal Exclusions & Spotting Hidden Triggers', {
+        intro: 'Once you notice one specific perfume compound or heavy wax doesn\'t agree with your routine, setting personal filters stops accidental repeat purchases.',
+        objectives: [
+          'Use "Parfum / Fragrance" plus listed EU-style scent allergens cleanly during checks.',
+          'Track personal excluded ingredients inside RadiantSkincare Profile.',
+          'Spot shared triggers hiding under multiple names.',
+        ],
+        explanation: 'If past journals link cheek stinging to fragrant blends or heavy cocoa/coconut waxes around chin pores, checking INCI declarations protects future buys. Note FDA allows umbrella "Fragrance" terms for proprietary scents, while many brands also break out fragrant components like limonene, linalool, citronellol, or essential citrus peel oils at the bottom.',
+        examples: [
+          'Adding "fragrance" or "salicylic" to Personal Exclusions so Compatibility Checker flags mismatches cleanly.',
+          'Scanning hair conditioners for shared heavy scents when neck acne flares.',
+        ],
+        steps: [
+          'Log confirmed unwanted irritants calmly in your RadiantSkincare Profile Exclusions list.',
+          'Check new routines via Product Explorer & Compatibility Checker prior to trying.',
+          'Re-verify labels on actual purchased boxes because manufacturers sometimes reformulate.',
+        ],
+        mistakes: [
+          'Repurchasing an old favorite bottle safely without noticing the brand changed formulas quietly.',
+          'Excluding huge vague families unnecessarily when only one irritant bothered your neck.',
+        ],
+        precautions: 'True contact allergy pinpointing requires formal clinical patch testing by a dermatologist.',
+        takeaways: [
+          'Checking INCI lists against known sensitivities stops repetitive trial-and-error.',
+          'Remember brands reformulate quietly—recheck printed packaging.',
+        ],
+        related: ['Compatibility Checker', 'Fragrances Guide'],
+        sourceIds: ['fda-fragrances', 'fda-inci-names'],
+      }),
+    ],
+    quiz: {
+      title: 'INCI Label Reading Check',
+      questions: [
+        {
+          id: 'q1',
+          difficulty: 'beginner',
+          prompt: 'How are cosmetic ingredients present above 1% concentration legally ordered on INCI labels?',
+          options: [
+            'Alphabetically by brand choice',
+            'In descending order of weight predominance from highest to lowest',
+            'From most expensive to cheapest',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Standard labeling lists ingredients above 1% in descending order of weight predominance.',
+        },
+        {
+          id: 'q2',
+          difficulty: 'beginner',
+          prompt: 'Are ingredients listed near the very bottom (below 1%) always ineffective or inactive?',
+          options: [
+            'Yes, only top three slots work cleanly',
+            'No—potent ingredients like retinol, peptides, preservatives, and allergens act cleanly below 1%',
+            'Only fragrance works below 1%',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Specialized actives, vitamins, preservatives, and fragrance allergens function well below 1% thresholds.',
+        },
+        {
+          id: 'q3',
+          difficulty: 'intermediate',
+          prompt: 'Why is INCI nomenclature useful when shopping across global beauty regions?',
+          options: [
+            'It enforces unified standardized names worldwide (e.g., Tocopherol, Niacinamide) instead of hidden nicknames',
+            'It forces every company to reveal exact secret recipe percentages down to 0.01%',
+            'It turns cosmetics into FDA-approved drugs automatically',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'INCI establishes standard global terminology so consumers recognize identical compounds consistently.',
+        },
+        {
+          id: 'q4',
+          difficulty: 'intermediate',
+          prompt: 'How does formulation vehicle alter how two products with "5% glycolic acid" behave?',
+          options: [
+            'Vehicle pH, soothing buffers, alcohol solvents, and dwell time strongly adjust irritation and surface gentleness',
+            'Vehicles have zero impact on active irritation',
+            'Higher price guarantees zero stinging',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Formulation pH, soothing co-ingredients, and rinse-off vs leave-on time dramatically affect tolerability.',
+        },
+        {
+          id: 'q5',
+          difficulty: 'advanced',
+          prompt: 'On a dual cosmetic-sunscreen product carrying a Drug Facts panel, where do UV filter ingredients appear?',
+          options: [
+            'Listed cleanly up top under Active Ingredients prior to alphabetical/descending Inactive Ingredients',
+            'Hidden solely inside Fragrance terms',
+            'Omitted from packaging entirely',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Sunscreen products regulated as OTC drugs declare active UV filters separately above inactive components.',
+        },
+      ],
+    },
+  },
+  {
+    courseCode: 'surfactants-and-cleansers',
+    academy: 'ingredients',
+    category: 'Cleansing Chemistry',
+    difficulty: 'intermediate',
+    title: 'Surfactants & Cosmetic Cleansing Agents',
+    summary: 'Examine micellar lifting, anionic vs amphoteric vs non-ionic surfactants, mild buffering, and rinse-off preservation.',
+    objectives: [
+      'Explain how hydrophilic heads and lipophilic tails form cleansing micelles.',
+      'Compare strong foaming anionic cleansers against gentler amphoteric and glucoside cleansers.',
+      'Balance clean oil/SPF removal against lipid preservation.',
+    ],
+    prerequisites: ['ingredient-school'],
+    relatedCourses: ['cleanser-formulations-guide', 'shampoo-conditioner-science'],
+    tags: ['surfactants', 'cleansers', 'micelles', 'sls', 'syndet'],
+    sourceIds: ['pmc-hair', 'aad-face-washing'],
+    lessons: [
+      L('surf-101-micelles', 'Surfactant Chemistry: Water-Loving Heads & Oil-Loving Tails', {
+        intro: 'Plain water slips cleanly off oily sunscreen because water and oil reject each other naturally. Surfactants bridge that divide cleanly.',
+        objectives: [
+          'Visualize amphiphilic surfactant heads and tails.',
+          'Trace how micelles encapsulate sebum and UV filter grit cleanly.',
+          'Understand rinse-off mechanics calmly.',
+        ],
+        explanation: 'Every cleansing surfactant molecule blends an oil-attracting (lipophilic) tail and a water-attracting (hydrophilic) head. Once massaged across wet skin or hair, lipid tails embed gently inside sebum, sunscreen oils, and pollutant grime while outward water heads surround droplets into tiny spherical "micelles." Adding fresh rinse water lifts those sealed micelles effortlessly down the sink cleanly.',
+        examples: [
+          'Micellar water cotton pads dissolving light daily dirt gently when traveling.',
+          'Cream cleansers suspending light makeup residue smoothly before lukewarm sink rinsing.',
+        ],
+        steps: [
+          'Wet skin gently before spreading foaming or gel cleansers so micelles form easily.',
+          'Massage patiently for 20–30 seconds rather than scrubbing aggressively in two seconds.',
+          'Rinse thoroughly with lukewarm water so empty micelles do not linger on skin.',
+        ],
+        mistakes: [
+          'Leaving foaming micellar cleanser residue sitting unwashed on sensitive cheeks if labels allow leaving vs skin stings.',
+          'Expecting plain tepid tap water alone to remove heavy water-resistant mineral sunscreen cleanly.',
+        ],
+        precautions: 'Leaving raw foaming surfactants un-rinsed against compromised dry skin quickly invites stinging irritation.',
+        takeaways: [
+          'Surfactants remove oils safely via tiny micelle clusters rather than abrasive scrubbing.',
+          'Patient warm rinsing leaves zero film behind.',
+        ],
+        related: ['Cleanser Textures', 'Hair Shampoo Chemistry'],
+        sourceIds: ['pmc-hair', 'aad-face-washing'],
+      }),
+      L('surf-101-families', 'Anionic, Amphoteric & Non-Ionic Surfactant Families', {
+        intro: 'Understanding the three main cleansing surfactant families clears up endless hype over harshness vs creaminess.',
+        objectives: [
+          'Distinguish anionic (strong degreasing/foam), amphoteric (mild buffering), and non-ionic (extra gentle) agents.',
+          'Recognize names like Cocamidopropyl Betaine, Coco-Glucoside, and Sodium Cocoyl Isethionate.',
+          'Match surfactant profiles cleanly to skin and scalp dryness.',
+        ],
+        explanation: 'Anionic surfactants (such as SLS, SLES, or gentle Sodium Cocoyl Isethionate and Sodium Lauroyl Glutamate) build lush foam and strong cleansing power—ranging from brisk to creamy-mild depending on molecular size. Amphoteric co-surfactants (such as Cocamidopropyl Betaine) buffer harshness and soften micelle edges smoothly, while non-ionic glucosides (Coco-Glucoside, Decyl Glucoside, Polysorbate emulsifiers) cleanse extra softly with modest light foam.',
+        examples: [
+          'Oily scalps enjoying SLES buffered nicely with Cocamidopropyl Betaine for clean bounce without raw crispness.',
+          'Dry reactive faces preferring milky Sodium Cocoyl Isethionate or Coco-Glucoside cleansers.',
+        ],
+        steps: [
+          'Look past single "SLS" scare rumors to spot gentler co-surfactant pairings inside ingredient lists.',
+          'Test milky amino-acid or glucoside washes cleanly if current gel wash leaves cheeks tight.',
+          'Save crisp anionic foam cleansers strictly for oily scalp resets or oily afternoons.',
+        ],
+        mistakes: [
+          'Assuming "extra lush dense clouds of foam" equals superior healthy facial cleansing.',
+          'Buying non-foaming pure oil balm without gentle emulsifiers—leaving greasy unwashed films.',
+        ],
+        precautions: 'Individual sensitivities vary—even popular amphoteric betaines irritate rare users with confirmed contact allergies.',
+        takeaways: [
+          'Combining gentle co-surfactants buffers harsh cleansing effectively.',
+          'Rich foam feels nice yet rarely predicts skin gentleness.',
+        ],
+        related: ['Shampoo Science', 'Cleanser Categories'],
+        sourceIds: ['pmc-hair', 'cir-about'],
+      }),
+      L('surf-101-syndet-vs-soap', 'Syndet Bars & Liquid Cleansers vs. Traditional Soap', {
+        intro: 'Bars sitting beside bathroom sinks might look alike while behaving completely differently on skin barriers.',
+        objectives: [
+          'Understand FDA legal & chemical definitions separating true soap from cosmetic syndet bars.',
+          'Spot alkaline soap tightness vs mildly acidic syndet gentleness.',
+          'Pick pleasant bar or liquid options sustainably without drying.',
+        ],
+        explanation: 'True traditional soap forms by saponifying fats with strong alkaline alkali salts (producing high pH ~9–10 sodium tallowate/cocoate), which dissolves surface skin fats briskly and leaves alkaline soap scum in hard water. Modern gentle cleansing bars ("syndets" using Sodium Cocoyl Isethionate or mild blends) mirror liquid facial wash chemistry near neutral/skin-friendly pH, offering sleek zero-plastic convenience without chalky tightness.',
+        examples: [
+          'Inspecting bar packaging: true handmade lye soaps say "Soap" and list Sodium Hydroxide + oils; gentle bars often state "Beauty Bar / Gentle Cleansing Bar" with Sodium Cocoyl Isethionate.',
+          'Choosing mild syndet washes smoothly for sensitive dry facial and body skin.',
+        ],
+        steps: [
+          'Reserve crisp handmade alkaline bars strictly for handwashing rather than dry cheeks.',
+          'Switch facial/body cleansing cleanly to pH-balanced mild syndet bars or gentle liquid gels.',
+          'Rest cleansing bars calmly on dry slotted draining dishes between showers.',
+        ],
+        mistakes: [
+          'Assuming "natural cold-process goat-milk soap" automatically beats synthetic detergents on barrier pH.',
+          'Leaving wet cleansing bars sitting in soggy bathwater pools.',
+        ],
+        precautions: 'Review FDA "Is It a Cosmetic, Drug, or Soap?" rules carefully to read bar labels smartly.',
+        takeaways: [
+          'pH-balanced syndet bars protect lipid stability dramatically better than traditional alkaline lye soap.',
+          'Gentle synthetic cleansers outperform raw natural alkali on barrier comfort.',
+        ],
+        related: ['Skin Barrier pH', 'FDA Cosmetic Definitions'],
+        sourceIds: ['fda-cosmetic-vs-drug', 'aad-dry-skin'],
+      }),
+      L('surf-101-buffering', 'How Polymeric Buffers & Humectants Make Cleansers Gentle', {
+        intro: 'Why can two cleansers built on similar base surfactants feel miles apart after patting dry?',
+        objectives: [
+          'See how Glycerin, Aloe, Panthenol, and soothing polymers cushion wash feel.',
+          'Understand large micelles cannot penetrate barrier lipids as easily.',
+          'Spot dry-skin supportive wash formulations cleanly.',
+        ],
+        explanation: 'Skilled cosmetic formulators tame surfactants dramatically by adding moisturizing humectants (glycerin, polyols), lightweight re-fatting emollients, and polymeric complexes that grow micelle size slightly so cleansers lift surface dirt smoothly without sneaking deep down into delicate barrier protein layers.',
+        examples: [
+          'Milky cleansers packing glycerin and cetearyl alcohol right inside slots #2–#4 leaving dry skin cushioned.',
+          'Clear foaming gels adding panthenol and betaine for bouncy comfort.',
+        ],
+        steps: [
+          'Check slots #2–#6 inside gentle cleansers for glycerin, betaines, or milky emollients.',
+          'Stop immediately if clean skin feels squeaky and shiny-tight 5 minutes after patting dry.',
+          'Use soothing non-foaming milk wash during wintry flares.',
+        ],
+        mistakes: [
+          'Thinking high glycerin inside a cleanser guarantees it acts as a standalone leave-on serum—rinsing removes most quickly, yet cushions wash contact.',
+          'Choosing zero-moisturizer harsh acne washes daily when gentle moisturizing base works smoothly.',
+        ],
+        precautions: 'Strong medicated washes (containing benzoyl peroxide or salicylic acid) intentionally deliver active contact time; follow instructions cautiously.',
+        takeaways: [
+          'Smart buffering ingredients dramatically improve how mild a cleanser feels.',
+          'Post-wash soft bounce beats squeaky friction every time.',
+        ],
+        related: ['Humectants & Emollients', 'Morning Rinsing'],
+        sourceIds: ['aad-dry-skin', 'aad-face-washing'],
+      }),
+      L('surf-101-double-cleanse', 'Oils, Micellar Waters & Optional Double Cleansing', {
+        intro: 'Must everyone double-cleanse every evening? Honestly evaluating your makeup, waterproof SPF, and dryness keeps washing balanced.',
+        objectives: [
+          'Decide calmly when one gentle wash suffices vs pre-cleansing oil/micellar first.',
+          'Spot emulsifying cleansing oils vs raw plain oils.',
+          'Avoid stripping reactive cheeks needlessly.',
+        ],
+        explanation: 'Emulsifying cleansing oils and balms blend gentle oil-soluble lipids with non-ionic surfactants (like Polysorbates or Polyglyceryl esters) so waterproof mascara, heavy mineral sunscreens, and long-wear foundation melt effortlessly dry and rinse milky cleanly in water. If followed gently by one mild wash, residue stays nil—yet bare-faced indoors or wearing sheer everyday chemical lotions frequently needs only one calm gentle wash!',
+        examples: [
+          'Wearing heavy theater makeup/waterproof athletic mineral zinc SPF -> cleansing balm first, rinse, then light gentle lotion wash.',
+          'Everyday quiet work-from-home day in sheer fluid SPF -> one single mild gel/cream cleanse cleanly.',
+        ],
+        steps: [
+          'Massage dry cleansing oil/balm softly over dry skin if wearing stubborn waterproof layers.',
+          'Splash warm water gently to turn oil milky white before rinsing well.',
+          'Follow with tiny drop of calm water-based cleanser cleanly—skipping step 1 on light bare days.',
+        ],
+        mistakes: [
+          'Double-cleansing dry reactive cheeks twice every night unnecessarily out of habit.',
+          'Rubbing plain un-emulsified olive oil onto dirty skin and scrubbing fiercely with harsh soap afterward.',
+        ],
+        precautions: 'Be gentle around delicate eyelids when removing mascara—never tug eyelashes horizontally.',
+        takeaways: [
+          'Double cleansing is a handy tool for waterproof makeup/SPF, never a universal daily law.',
+          'Look for rinsing emulsifiers inside cleansing oils so film washes clean cleanly.',
+        ],
+        related: ['Cleanser Formulations', 'AM & PM Balance'],
+        sourceIds: ['aad-face-washing', 'fda-shelf-life'],
+      }),
+    ],
+    quiz: {
+      title: 'Surfactants & Cleansing Check',
+      questions: [
+        {
+          id: 'q1',
+          difficulty: 'beginner',
+          prompt: 'How do cosmetic surfactant molecules lift oily sebum and sunscreen off skin into rinse water?',
+          options: [
+            'By dissolving surface keratin cells',
+            'Oil-loving tails wrap around oil droplets while water-loving heads let water rinse micelles cleanly away',
+            'By freezing oils solid onto towels',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Amphiphilic surfactants bridge oil and water neatly by encapsulating oils inside rinseable micelles.',
+        },
+        {
+          id: 'q2',
+          difficulty: 'beginner',
+          prompt: 'How does a modern pH-balanced syndet cleansing bar differ from traditional alkaline lye soap?',
+          options: [
+            'Syndet bars match mild skin-friendly pH closer cleanly, sparing natural lipids from high-alkali stripping',
+            'Syndet bars are always strongly alkaline pH 10',
+            'Traditional soap contains zero fats',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Synthetic detergent bars avoid the high pH (~9–10) disruption common in traditional saponified soaps.',
+        },
+        {
+          id: 'q3',
+          difficulty: 'intermediate',
+          prompt: 'When is optional two-step double cleansing genuinely most helpful?',
+          options: [
+            'On days wearing heavy long-wear makeup or thick water-resistant mineral sunscreen',
+            'Twice every morning on ultra-dry bare winter cheeks',
+            'Right after every gym water sip',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'An emulsifying oil/balm melts stubborn waterproof layers cleanly beforehand so your gentle second wash never needs harsh scrubbing.',
+        },
+        {
+          id: 'q4',
+          difficulty: 'intermediate',
+          prompt: 'Which surfactant family typically buffers foaming washes to make cleansers noticeably milder?',
+          options: ['Amphoteric co-surfactants such as Cocamidopropyl Betaine', 'Undiluted household bleach', 'Abrasive crushed nut shells'],
+          correctOptionIndex: 0,
+          explanation: 'Amphoteric surfactants soften micelle irritation and stabilize gentle lather nicely alongside main cleansers.',
+        },
+        {
+          id: 'q5',
+          difficulty: 'advanced',
+          prompt: 'Why should cleansing oils designed for facial washing include emulsifiers like polyglyceryl esters or polysorbates?',
+          options: [
+            'So the oil turns milky and rinses completely away with water instead of leaving sticky greasy films',
+            'To bleach hair strands light brown',
+            'To guarantee infinite shelf life without lids',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Emulsifiers unite oil and rinse water smoothly so residue washes cleanly off skin.',
+        },
+      ],
+    },
+  },
+  {
+    courseCode: 'humectants-hydration-science',
+    academy: 'ingredients',
+    category: 'Hydrating Actives',
+    difficulty: 'beginner',
+    title: 'Humectants: Hyaluronic Acid, Glycerin & Water-Binders',
+    summary: 'Examine hygroscopic hydration science across glycerin, hyaluronic acid weights, panthenol, and urea—and learn why moisture sealing completes the job.',
+    objectives: [
+      'Describe how humectants hold moisture cleanly in upper skin and hair layers.',
+      'Compare glycerin, hyaluronic acid molecular weights, panthenol, and cosmetic urea.',
+      'Avoid dry-climate evaporation by pairing humectants smoothly with emollients.',
+    ],
+    prerequisites: ['ingredient-school'],
+    relatedCourses: ['hydration-vs-oiliness', 'emollients-and-occlusives'],
+    tags: ['humectants', 'hyaluronic acid', 'glycerin', 'panthenol', 'urea'],
+    sourceIds: ['pmc-ha', 'pmc-emollient', 'aad-dry-skin'],
+    lessons: [
+      L('hum-101-glycerin', 'Glycerin: The Gold-Standard Everyday Humectant', {
+        intro: 'Often sitting quietly in spot #2 or #3 behind Water across affordable lotions and luxury creams alike, simple glycerin consistently outperforms pricier buzzwords.',
+        objectives: [
+          'Explain glycerin\'s exceptional track record in moisturizing barriers.',
+          'Spot glycerin reliably near the top of effective hydrating lotions.',
+          'Balance light stickiness by choosing modest concentrations inside creams.',
+        ],
+        explanation: 'Glycerin (glycerol) is a small hygroscopic molecule naturally present within skin surface hydration systems. Research shows glycerin attracts and binds water reliably within the stratum corneum while supporting healthy surface enzyme softening and barrier comfort across both cold dry winters and mild climates—with extraordinarily low irritation potential compared to harsher trendy ingredients.',
+        examples: [
+          'Choosing an unscented daily cream listing Water + Glycerin + Squalane/Petrolatum for chapped winter hands and cheeks.',
+          'Noticing humectant glycerin mists soften coarse dry hair ends nicely under curly styling creams.',
+        ],
+        steps: [
+          'Look for Glycerin comfortably inside slots #2–#6 of trusted lotions and gentle cleansers.',
+          'Apply onto slightly damp skin rather than completely bone-dry flakes.',
+          'Pair high-glycerin serums under light emulsion lotions so feel never stays tacky.',
+        ],
+        mistakes: [
+          'Overlooking simple glycerin moisturizers solely because ads glorify rare exotic plant names.',
+          'Rubbing sticky pure 100% undiluted liquid glycerin directly onto dry skin cleanly.',
+        ],
+        precautions: 'Always use formulated cosmetic glycerin emulsions rather than pure undiluted industrial glycerine directly in dry air.',
+        takeaways: [
+          'Glycerin remains one of dermatology\'s safest, most consistent hydrating staples.',
+          'Affordable everyday lotions built around glycerin perform admirably.',
+        ],
+        related: ['Hyaluronic Acid', 'Budget Formulation Value'],
+        sourceIds: ['pmc-emollient', 'aad-dry-skin'],
+      }),
+      L('hum-101-ha', 'Hyaluronic Acid & Molecular Weights Explained', {
+        intro: 'Hyaluronic acid (HA) earns celebrity status across serums—yet seeing "Sodium Hyaluronate" and different molecular weights clarifies what it really achieves.',
+        objectives: [
+          'Understand HA water-binding surface hydration and temporary plumping.',
+          'Distinguish larger surface-film HA vs smaller hydrolyzed penetration fractions.',
+          'Avoid relying on isolated sticky HA drops without moisturizer covers.',
+        ],
+        explanation: 'Hyaluronic acid (and its smaller sodium salt, Sodium Hyaluronate) is a sugar polymer able to hold substantial water relative to its weight. Peer-reviewed clinical serum trials note that larger molecular weight HA settles neatly along the skin surface to temporarily cushion fine dehydration crinkles and smooth bounce immediately, whereas smaller lower-weight hydrolyzed HA penetrates slightly deeper upper epidermal tiers for plumping feel—yet neither builds structural permanent dermis like medical injections.',
+        examples: [
+          'Multi-weight HA serum pressed gently onto post-wash damp face beneath cream to soften papery midday lines.',
+          'Checking moisturizers that already bake HA + glycerin directly inside one convenient tube instead of buying redundant extra serum bottles!',
+        ],
+        steps: [
+          'Check whether your daily toner or moisturizer already includes Sodium Hyaluronate cleanly.',
+          'Apply HA strictly onto damp skin and cover smoothly with lotion/cream.',
+          'Note carefully if very low-molecular-weight formulas ever cause mild flushing on hypersensitive skin.',
+        ],
+        mistakes: [
+          'Expecting topical cosmetic HA drops to permanently replace facial volume.',
+          'Buying three separate hyaluronic serums and layering them one atop another blindly.',
+        ],
+        precautions: 'Very reactive skin occasionally tolerates plain high-weight HA/glycerin better than ultra-low hydrolyzed peptide-fragment serums.',
+        takeaways: [
+          'Topical HA offers immediate temporary water-plumping and surface smoothness.',
+          'Skip redundant HA serums if your moisturizer already delivers great hydration comfortably.',
+        ],
+        related: ['Hydration vs Oiliness', 'Evaluating Claims'],
+        sourceIds: ['pmc-ha', 'pmc-emollient'],
+      }),
+      L('hum-101-panthenol-urea', 'Panthenol (Vitamin B5), Beta-Glucan & Cosmetic Urea', {
+        intro: 'Beyond glycerin and hyaluronic acid, calming humectants like panthenol, soothing oats/beta-glucan, and low-percentage urea do extraordinary work for rough comfort.',
+        objectives: [
+          'Learn how Panthenol (Pro-vitamin B5) cushions skin comfort and hair sheen.',
+          'Separate gentle cosmetic moisturizing Urea (<10%) from stronger exfoliating urea strengths.',
+          'Spot calming beta-glucan and allantoin in soothing serums.',
+        ],
+        explanation: 'Panthenol absorbs readily, binding water calmly while soothing surface chafing and lending slight soft sheen in both facial barrier creams and hair leave-ins. Urea serves uniquely depending on percentage: at modest 2–5% cosmetic levels inside facial lotions it hydrates intensely inside native skin moisturizing factors, whereas much higher 10–40% body/heel foot creams soften thick rough skin calluses gently.',
+        examples: [
+          'Soothing barrier cream featuring Panthenol + Colloidal Oatmeal + Glycerin calming dry windburned noses.',
+          'Applying 5% Urea facial moisturizer gently during arid winter heating vs 20% Urea strictly onto cracked rough heels.',
+        ],
+        steps: [
+          'Check soothing barrier creams cleanly for Panthenol, Allantoin, or Beta-Glucan.',
+          'Read percentage context closely on Urea creams—reserve higher strengths strictly for tough elbows and feet.',
+          'Look for Panthenol nicely near middle slots of gentle detangling hair leave-ins.',
+        ],
+        mistakes: [
+          'Applying thick 30% heel-callus Urea paste straight onto delicate facial cheeks.',
+          'Expecting single gentle drops of Panthenol serum alone to lock dryness in without creamy emollients.',
+        ],
+        precautions: 'High-strength urea foot formulas sting briskly if brushed onto broken cuts or facial skin.',
+        takeaways: [
+          'Panthenol and beta-glucan combine reliable water binding with calm soothing comfort.',
+          'Urea shifts cleanly from pure hydration (low %) to gentle callus softening (high %).',
+        ],
+        related: ['Ceramides & Barrier', 'Body & Foot Hydration'],
+        sourceIds: ['pmc-emollient', 'aad-dry-skin'],
+      }),
+      L('hum-101-humidity', 'Climate & Sealing Rules: Using Humectants in Dry vs. Humid Air', {
+        intro: 'Why do humectants make skin feel plump cleanly in humid coastal rooms yet feel oddly tight inside parched winter cabins?',
+        objectives: [
+          'Understand moisture equilibrium gradients in dry vs moist environments.',
+          'Seal humectants reliably under lipid creams during arid winters.',
+          'Enjoy weightless humectant fluid gels comfortably during sticky summer weather.',
+        ],
+        explanation: 'Because humectants attract water wherever available—from ambient humidity OR underlying tissue moisture when ambient air is dry—applying unsealed water-heavy hyaluronic mists in bone-dry desert heat or blasted AC lets surface water evaporate swiftly outward, leaving tightness behind. Always sealing humectants beneath a smooth lotion or emollient cream keeps moisture focused inside the stratum corneum.',
+        examples: [
+          'Summer tropical morning: sheer fluid humectant + non-greasy broad-spectrum sunscreen seals lightly.',
+          'Sub-zero January bedroom: glycerin serum sealed cleanly under ceramide cream + tiny balm layer.',
+        ],
+        steps: [
+          'Match sealant weight over your humectant dynamically to daily room humidity.',
+          'Observe if serum alone feels tighter within 20 minutes—your clue to layer lotion immediately.',
+          'Adjust seasonal texture plans cleanly inside RadiantSkincare Planner.',
+        ],
+        mistakes: [
+          'Applying pure watery mist bottles repeatedly mid-flight without sealing moisturizer.',
+          'Ditching humectants completely in winter when pairing with an emollient seal works wonders.',
+        ],
+        precautions: 'Verify humid hair gels rich in glycerin/sorbitol do not aggravate frizzy curls during rainy weather.',
+        takeaways: [
+          'Humectants excel globally when matched cleanly to an outer sealant appropriate for local humidity.',
+          'Never leave humectants bare in parched arid air.',
+        ],
+        related: ['Seasonal Adaptation', 'Hair Frizz Chemistry'],
+        sourceIds: ['aad-dry-skin', 'pmc-emollient'],
+      }),
+      L('hum-101-selection', 'Avoiding Redundant Hydration Layering in Your Routine', {
+        intro: 'Adding a hydrating toner, hyaluronic serum, snail essence, AND peptide mist simultaneously often creates sticky pilling with zero extra hydration.',
+        objectives: [
+          'Evaluate total humectant comfort across existing bottles cleanly.',
+          'Trim duplicate watery layers for faster absorption and lower budget waste.',
+          'Compare formulas calmly inside Product Explorer.',
+        ],
+        explanation: 'Watery layers saturate outermost stratum corneum hydration quickly; stacking five distinct humectant serums cannot force infinite extra water into healthy skin. Selecting one well-formulated cleanser + one balanced humectant-rich serum/essence (optional) + a supportive moisturizer already delivering glycerin gives calm smoothness cleanly without peeling glue under sunscreen.',
+        examples: [
+          'Checking current moisturizer label—finding Glycerin + Hyaluronic Acid + Panthenol already included cleanly—eliminating a redundant standalone HA serum.',
+          'Reserving separate humectant toner solely when extra soothing slip feels genuinely enjoyable.',
+        ],
+        steps: [
+          'Read ingredient lists of all current skincare bottles side-by-side.',
+          'Remove redundant pure-HA serums if your moisturizer already hydrates smoothly.',
+          'Invest saved time cleanly into daily SPF habits.',
+        ],
+        mistakes: [
+          'Buying three pricey bottles all serving essentially plain glycerin + HA water hydration.',
+          'Piling four sticky layers underneath matte sunscreens until makeup pills.',
+        ],
+        precautions: 'Introduce soothing replacements gradually one item at a time cleanly.',
+        takeaways: [
+          'Quality hydration relies on balanced pairing, never stacking five identical water serums.',
+          'Check existing moisturizer labels before adding standalone humectant bottles.',
+        ],
+        related: ['Avoiding Overcomplication', 'Moisturizer Formulations'],
+        sourceIds: ['aad-basic-care', 'pmc-emollient'],
+      }),
+    ],
+    quiz: {
+      title: 'Humectants & Hydration Check',
+      questions: [
+        {
+          id: 'q1',
+          difficulty: 'beginner',
+          prompt: 'Which common humectant sits dependably near the top of effective moisturizers for attracting surface water gently?',
+          options: ['Glycerin', 'Rough walnut shell powder', 'High-proof alcohol'],
+          correctOptionIndex: 0,
+          explanation: 'Glycerin reliably attracts and supports moisture balance within the stratum corneum safely.',
+        },
+        {
+          id: 'q2',
+          difficulty: 'beginner',
+          prompt: 'When applying a hyaluronic acid serum onto clean facial skin, what pairing locks hydration in best during dry winters?',
+          options: [
+            'Leaving face dripping in freezing drafts cleanly',
+            'Applying on slightly damp skin and following immediately with an emollient/occlusive moisturizer',
+            'Drying with a hot blow dryer',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Damp skin supplies accessible moisture and an overlying lotion/cream slows evaporation into dry air.',
+        },
+        {
+          id: 'q3',
+          difficulty: 'intermediate',
+          prompt: 'How do high vs low molecular weight hyaluronic acid fractions behave differently on skin?',
+          options: [
+            'Larger HA forms a smoothing surface hydration veil, while smaller fractions penetrate slightly further into upper epidermal layers for temporary plumping',
+            'High molecular weight acts as a bleach',
+            'Topical creams inject HA permanently into bone',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Molecular weight alters surface film vs upper-epidermal plumping, though both act cosmetically and temporarily.',
+        },
+        {
+          id: 'q4',
+          difficulty: 'intermediate',
+          prompt: 'Why should strong 20–40% Urea creams remain strictly off facial skin?',
+          options: [
+            'High urea percentages act keratolytically to soften tough thick heels/calluses and can sharply irritate delicate faces',
+            'Urea turns sunscreens green',
+            'Low-percentage urea does not exist',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Concentration governs Urea role cleanly: gentle hydration (~2–5%) vs intense thick-skin softening (>=10–40%).',
+        },
+        {
+          id: 'q5',
+          difficulty: 'advanced',
+          prompt: 'If a daily moisturizer already combines Glycerin, Panthenol, and Sodium Hyaluronate comfortably, what does buying two separate HA serums usually achieve?',
+          options: [
+            'Unnecessary redundancy, higher cost, and potential layering tackiness/pilling under SPF',
+            'Double permanent skin elasticity indefinitely',
+            'Eliminates the need for daily sunscreen',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'The outer layer saturates comfortably quickly; redundant watery humectants rarely add meaningful extra benefits.',
+        },
+      ],
+    },
+  },
+  {
+    courseCode: 'emollients-and-occlusives',
+    academy: 'ingredients',
+    category: 'Moisturizing Lipids',
+    difficulty: 'beginner',
+    title: 'Emollients & Occlusives: Smoothing and Sealing',
+    summary: 'Compare squalane, shea butter, plant oils, fatty alcohols, dimethicone, and petrolatum cleanly to smooth texture without heaviness.',
+    objectives: [
+      'Separate softening emollients from moisture-sealing occlusives.',
+      'Understand why fatty alcohols like Cetyl Alcohol soften rather than sting.',
+      'Pick grease-free vs balm seals smartly around oiliness and pores.',
+    ],
+    prerequisites: ['ingredient-school'],
+    relatedCourses: ['humectants-hydration-science', 'moisturizer-textures-guide'],
+    tags: ['emollients', 'occlusives', 'squalane', 'dimethicone', 'petrolatum'],
+    sourceIds: ['pmc-emollient', 'aad-dry-skin', 'aad-oily-skin'],
+    lessons: [
+      L('emol-101-roles', 'Emollients vs. Occlusives: Distinct Jobs Inside One Cream', {
+        intro: 'Ever wonder why lightweight lotions soften rough patches right away while rich night balms protect chapped lips overnight? Emollients soften; occlusives seal.',
+        objectives: [
+          'Define emollient smoothing vs occlusive evaporation barriers.',
+          'See how modern creams blend both alongside humectants cleanly.',
+          'Match lipid weights dynamically across skin dry vs oily tendencies.',
+        ],
+        explanation: 'As moisturizer science explains cleanly, emollients (squalane, jojoba esters, shea butter, caprylic/capric triglycerides, fatty alcohols) slip cleanly into tiny gaps between flaky surface cells, immediately making skin feel soft, supple, and smooth. Occlusives (petrolatum, mineral oil, dimethicone, beeswax, lanolin) rest gently atop skin in a thin hydrophobic shield that cuts transepidermal water loss dramatically overnight.',
+        examples: [
+          'Watery gel moisturizer using light dimethicone + glycerin to seal oily skin smoothly without rich waxy residue.',
+          'Ultra-dry winter cheek balm uniting ceramides + shea butter + light petrolatum.',
+        ],
+        steps: [
+          'Look for emollients like Squalane or Triglycerides if skin feels rough/flaky yet dislikes heavy shine.',
+          'Add modest evening occlusive balm strictly over raw windburned lips or nose creases.',
+          'Combine both smoothly on damp skin rather than layering occlusives onto bone-dry faces.',
+        ],
+        mistakes: [
+          'Applying thick plain occlusive ointment directly onto sweaty dirty acne-prone T-zones.',
+          'Fearing dimethicone or mineral oil due strictly to unverified social myths.',
+        ],
+        precautions: 'Very heavy occlusives applied directly atop active stinging acids or retinoids can intensify strong active penetration and stinging!',
+        takeaways: [
+          'Emollients smooth feel; occlusives lock existing moisture inside.',
+          'Effective moisturizers harmonize humectants + emollients + tailored sealing layers.',
+        ],
+        related: ['Moisturizer Textures', 'Slugging Caution'],
+        sourceIds: ['pmc-emollient', 'aad-dry-skin'],
+      }),
+      L('emol-101-fatty-alcohols', 'Good Alcohols vs. Drying Alcohols on Labels', {
+        intro: 'Seeing "Cetyl Alcohol" or "Stearyl Alcohol" inside sensitive barrier creams alarms many label beginners reading "Alcohol-Free" guidance carelessly.',
+        objectives: [
+          'Separate conditioning fatty alcohols from volatile drying ethanol/SD Alcohol.',
+          'Recognize Cetyl, Stearyl, Cetearyl, and Behenyl Alcohol as soothing emollient thickeners.',
+          'Read FDA "Alcohol-Free" claims accurately.',
+        ],
+        explanation: 'Chemically, "alcohol" spans tiny quick-evaporating liquids (like Alcohol Denat., SD Alcohol, Ethanol, Isopropyl Alcohol—which dissolve fats fast and can dry sensitive skin) all the way to long waxy solids called fatty alcohols (Cetyl, Stearyl, Cetearyl Alcohol). Per FDA labeling notes, "Alcohol Free" cosmetic marketing refers strictly to zero ethyl alcohol—meaning rich fatty alcohols stay welcome cleanly inside gentle soothing moisturizers and hair conditioners!',
+        examples: [
+          'Gentle soothing cream cleanser packing Cetearyl Alcohol cleanly near slot #2 for silky cushioning slip.',
+          'Checking oily rapid-dry chemical sunscreens closely for high Alcohol Denat. if cheeks tend super dry.',
+        ],
+        steps: [
+          'Identify Cetyl, Cetearyl, and Stearyl Alcohol calmly as gentle creamy thickeners.',
+          'Watch strictly for "Alcohol Denat." or "SD Alcohol 40" near top 5 spots if skin feels parched.',
+          'Verify specific alcohol warnings inside RadiantSkincare Ingredient Analyzer cleanly.',
+        ],
+        mistakes: [
+          'Tossing away beloved fragrance-free ceramide lotion strictly upon noticing "Cetearyl Alcohol."',
+          'Forgetting tiny amounts of solvent alcohol in thin sunscreen sprays dry down fast—test whole formula feel first.',
+        ],
+        precautions: 'A very small percentage of people react specifically to certain fatty alcohols cleanly—always let personal patch feel decide.',
+        takeaways: [
+          'Fatty alcohols cushion and thicken soothing moisturizers and hair conditioners.',
+          'Volatile ethanol/denatured alcohol drives crisp fast-dry textures yet can feel drying on parched skin.',
+        ],
+        related: ['FDA Alcohol-Free Claims', 'Hair Conditioner Chemistry'],
+        sourceIds: ['fda-alcohol-free', 'aad-dry-skin'],
+      }),
+      L('emol-101-squalane-shea', 'Squalane, Plant Oils & Shea Butter Weight Spectrum', {
+        intro: 'Even plant-derived and skin-identical emollients span effortlessly weightless fluid drops to dense rich solid butters.',
+        objectives: [
+          'Rank light fluid oils (Squalane, Caprylic/Capric Triglyceride) vs rich plant butters (Shea, Cocoa).',
+          'Spot purified Squalane shelf stability compared to fragile raw unsaturated oils.',
+          'Match emollient texture cleanly to breakouts vs chapped elbows.',
+        ],
+        explanation: 'Squalane (hydrogenated shelf-stable cousin of skin\'s natural sebum squalene) absorbs swiftly with an ultra-lightweight dry satin feel popular across sensitive and combination skin alike. Mid-weight triglycerides and jojoba esters smooth cleanly across ordinary lotions, whereas thick solid plant butters like Shea Butter (Butyrospermum Parkii) excel smoothly on very dry cheeks, wintry lips, hands, and thick coarse hair curls.',
+        examples: [
+          'Combination user preferring lightweight Squalane drops strictly on dry cheek corners.',
+          'Dry cracked knuckles sealed seamlessly with soothing Shea Butter + Glycerin hand cream.',
+        ],
+        steps: [
+          'Favor Squalane and lightweight Caprylic Triglycerides if oily congestion worries you.',
+          'Enjoy richer Shea or Cocoa butters cleanly on dry patches, body skin, and coily hair ends.',
+          'Avoid storing unrefined natural cooking oils near sunny bathrooms where rancid oxidation turns smell sour.',
+        ],
+        mistakes: [
+          'Slathering thick coconut oil or heavy cocoa butter generously over breakout-prone cheeks.',
+          'Assuming "100% pure plant oil" stays magically un-oxidized forever without dark cool storage.',
+        ],
+        precautions: 'Refined cosmetic-grade cosmetic lipids undergo purity checks avoiding food-grade contaminants—skip kitchen jars on irritated faces.',
+        takeaways: [
+          'Squalane mimics light surface lubrication gracefully across sensitive or oily-combination skin.',
+          'Heavy plant butters excel on noticeably dry zones, elbows, and thick curls.',
+        ],
+        related: ['Natural vs Refined Safety', 'Body Care Essentials'],
+        sourceIds: ['pmc-emollient', 'aad-dry-skin'],
+      }),
+      L('emol-101-occlusives', 'Petrolatum, Dimethicone & Safe Overnight Sealing', {
+        intro: 'Often misunderstood online, medical-grade petrolatum and cosmetic dimethicone stand among dermatology\'s strongest moisture-protecting barriers.',
+        objectives: [
+          'Understand purified cosmetic Petrolatum safety vs raw crude petroleum myths.',
+          'Recognize Dimethicone as breathable non-comedogenic silkiness.',
+          'Know when simple evening balm sealing ("slugging") helps vs backfires cleanly.',
+        ],
+        explanation: 'Purified USP cosmetic petrolatum (Vaseline-type ointment) reduces transepidermal water loss dramatically while remaining virtually non-allergenic and non-comedogenic for chapped lips, winter windburn, and minor dry cracks per AAD guidance. Similarly, Dimethicone creates a sheer velvety breathable veil across oily-sensitive gel creams. However, coating thick petrolatum ("slugging") directly over potent prescription retinoids or unwashed sweat can amplify irritation cleanly—reserve occlusive balm strictly over simple hydrating creams on clean dry skin.',
+        examples: [
+          'Sealing chapped dry winter lips and nostrils cleanly overnight with simple plain petrolatum ointment over moisturizer.',
+          'Using dimethicone gel moisturizer seamlessly beneath morning makeup with zero oily grease.',
+        ],
+        steps: [
+          'Wash face calmly and apply light gentle lotion BEFORE sealing localized parched patches with ointment.',
+          'Skip heavy full-face petroleum "slugging" on hot, sweaty, acne-prone summer nights or active retinoid evenings.',
+          'Enjoy dimethicone-rich lightweight moisturizers smoothly across oily/combination mornings.',
+        ],
+        mistakes: [
+          'Trapping potent AHA peels or prescription tretinoin beneath thick petrolatum masks—increasing chemical burn risk!',
+          'Avoiding effective dimethicone gels due strictly to false "plastic-suffocates-skin" internet fictions.',
+        ],
+        precautions: 'Never seal potent exfoliating acids, benzoyl peroxide, or retinoids beneath heavy occlusive ointments unless specifically directed by a doctor.',
+        takeaways: [
+          'Purified petrolatum and dimethicone rank exceptionally high for gentle reliable barrier sealing.',
+          'Lock bland moisture in—never seal strong active irritants underneath heavy balm.',
+        ],
+        related: ['Retinoids Cautions', 'Dry Winter Care'],
+        sourceIds: ['aad-dry-skin', 'pmc-emollient'],
+      }),
+      L('emol-101-noncomedogenic', 'Understanding "Non-Comedogenic" & Pore-Suitability Honestly', {
+        intro: 'Many consumers search desperately for zero-risk "comedogenicity ratings = 0" charts—yet real cosmetic reactions cannot be predicted strictly from old rabbit-ear tests.',
+        objectives: [
+          'Explain why individual ingredient comedogenicity scores vary dramatically in whole finished blends.',
+          'Notice how FDA views "non-comedogenic" claims vs actual user experience.',
+          'Match textures prudently and observe cleanly across 2–3 weeks.',
+        ],
+        explanation: 'Classic comedogenicity tables tested pure raw oils at 100% inside occluded animal ear tests—which correlates weakly with 2% emulsified cosmetic lotions applied normally to human faces. "Non-comedogenic" signals a thoughtful formula built to lower pore-clogging tendencies, yet FDA does not standardize one guaranteed testing rule. Overall lightweight formulation, balanced cleansing, and calm personal trial notes remain your truest guide.',
+        examples: [
+          'Choosing lighter Squalane gel-creams cleanly when prone to congested chin bumps while checking comfort across two weeks.',
+          'Not panicking over 1% cetearyl emollient inside an acne-friendly soothing lotion.',
+        ],
+        steps: [
+          'Filter RadiantSkincare Product Explorer cleanly by oily/breakout-friendly lightweight textures.',
+          'Introduce one moisturizer steadily for 14 days while observing pore clarity calmly.',
+          'Note personal repeated reactions cleanly in Journal Hub rather than fearing every single trace oil.',
+        ],
+        mistakes: [
+          'Running every label through strict 0–5 ingredient calculators rejecting buffered gentle creams needlessly.',
+          'Trusting "Non-Comedogenic" guarantees unconditionally without washing heavy sweat cleanly.',
+        ],
+        precautions: 'Clogged painful breakouts reflect multifactorial follicular processes—consult a dermatologist for persistent acne.',
+        takeaways: [
+          'Whole-formula proportion and texture count far more than outdated raw single-oil clog tables.',
+          'Personal observation cleanly resolves what feels best on your skin.',
+        ],
+        related: ['Oily Skin Care', 'Evaluating Marketing Labels'],
+        sourceIds: ['aad-oily-skin', 'fda-claims'],
+      }),
+    ],
+    quiz: {
+      title: 'Emollients & Occlusives Check',
+      questions: [
+        {
+          id: 'q1',
+          difficulty: 'beginner',
+          prompt: 'How do emollients primarily improve skin comfort immediately upon application?',
+          options: [
+            'By filling tiny rough gaps between flaking surface cells to soften feel',
+            'By bleaching surface pigment quickly',
+            'By dissolving facial pore canals completely',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Emollients smooth surface cell gaps directly, turning rough dry skin velvety soft.',
+        },
+        {
+          id: 'q2',
+          difficulty: 'beginner',
+          prompt: 'Are Cetyl Alcohol and Cetearyl Alcohol harsh drying astringents on dry skin?',
+          options: [
+            'Yes, avoid all alcohols indiscriminately',
+            'No—they are gentle waxy fatty alcohols used cleanly to soften, emulsify, and thicken calming moisturizers',
+            'Only in summer months',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Fatty alcohols soften and stabilize emulsions gently, unlike volatile drying ethanol/denatured alcohols.',
+        },
+        {
+          id: 'q3',
+          difficulty: 'intermediate',
+          prompt: 'Why is sealing a heavy petrolatum balm directly over potent retinoids or exfoliating acids generally risky?',
+          options: [
+            'Intense occlusion can drive stronger active absorption and sharply increase chemical stinging/peeling',
+            'Petrolatum evaporates retinoids cleanly into gas',
+            'Acids neutralize petrolatum into glycerin',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Occluding potent actives accelerates skin penetration and heightens irritation risks.',
+        },
+        {
+          id: 'q4',
+          difficulty: 'intermediate',
+          prompt: 'Why should lightweight Squalane often be chosen over heavy raw coconut oil for combination or blemish-prone facial cheeks?',
+          options: [
+            'Squalane absorbs lightly with minimal greasy residue while preserving stability',
+            'Coconut oil is an alkaline bar soap',
+            'Squalane eliminates the need for cleanser forever',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Squalane replicates light sebum lubricity smoothly without heavy butter congestion.',
+        },
+        {
+          id: 'q5',
+          difficulty: 'advanced',
+          prompt: 'What limitation weakens strict online 0–5 single-ingredient "comedogenicity" scoring tools?',
+          options: [
+            'Raw 100% single-oil animal tests rarely mirror diluted modern human cosmetic emulsions',
+            'Only water appears on those charts',
+            'FDA runs weekly human trials on every moisturizer SKU globally',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Formulation blend concentrations and personal tolerance govern outcomes much more faithfully than raw single-oil clog numbers.',
+        },
+      ],
+    },
+  },
+  {
+    courseCode: 'niacinamide-explained',
+    academy: 'ingredients',
+    category: 'Multipurpose Actives',
+    difficulty: 'intermediate',
+    title: 'Niacinamide (Vitamin B3) in Cosmetic Care',
+    summary: 'Examine how niacinamide supports barrier lipids, oil comfort, and uneven surface tone—and why 2–5% formulas beat jarring 10–20% mega-drops.',
+    objectives: [
+      'Understand niacinamide cosmetic barrier & oil-balancing roles from literature.',
+      'Explain why moderate 2–5% concentrations perform reliably with minimal flushing.',
+      'Combine niacinamide smoothly across daytime and evening routines.',
+    ],
+    prerequisites: ['ingredient-school'],
+    relatedCourses: ['ceramides-and-barrier-lipids', 'preservatives-fragrance-layering'],
+    tags: ['niacinamide', 'vitamin b3', 'barrier', 'sebum', 'brightening'],
+    sourceIds: ['pmc-niacinamide', 'pmc-ceramides'],
+    lessons: [
+      L('niac-101-mechanisms', 'How Niacinamide Supports Barrier Lipids & Calm Comfort', {
+        intro: 'Rarely does a single water-soluble vitamin appear inside gentle moisturizers, pore serums, sunscreens, AND soothing scalp tonics safely—yet Niacinamide handles all gently.',
+        objectives: [
+          'Connect Niacinamide (Vitamin B3) cleanly to endogenous ceramide support.',
+          'Understand calm surface barrier strengthening in dry/stressed skin.',
+          'Keep expectations realistic regarding cosmetic appearance changes.',
+        ],
+        explanation: 'Published dermatological reviews note that Niacinamide participates in essential cellular energy cofactors (NAD+/NADP+) and supports healthy epidermal lipid synthesis—including native ceramides and free fatty acids—while calming inflammatory redness tendencies and lowering TEWL modestly. Because Niacinamide operates cleanly near neutral pH (~5–7), it stays wonderfully gentle compared to stingy low-pH acids.',
+        examples: [
+          'Barrier repair lotion pairing Ceramides + 2–4% Niacinamide to soothe winter chafing.',
+          'Sensitive combination serum choosing gentle Niacinamide instead of harsh salicylic scrubs.',
+        ],
+        steps: [
+          'Look for Niacinamide smoothly tucked inside hydrating toners, lotions, or modest targeted serums.',
+          'Keep daily use calm and patient across 4–8 weeks for subtle clarity shifts.',
+          'Check whether existing products already contain niacinamide before buying duplicates.',
+        ],
+        mistakes: [
+          'Stacking a niacinamide toner, niacinamide serum, niacinamide moisturizer, and niacinamide SPF thinking quadrupling helps faster.',
+          'Confusing acidic flush from Niacin (nicotinic acid) directly with cosmetic Niacinamide.',
+        ],
+        precautions: 'Stop promptly if high concentrations trigger unexpected warm flushing or bumpy irritation cleanly.',
+        takeaways: [
+          'Niacinamide strengthens native barrier lipids smoothly near neutral skin pH.',
+          'Its wide stability suits moisturizers and gentle serums cleanly.',
+        ],
+        related: ['Ceramides & Barrier Lipids', 'Vitamin C Compatibility'],
+        sourceIds: ['pmc-niacinamide', 'pmc-ceramides'],
+      }),
+      L('niac-101-sebum-tone', 'Balanced Shine Feel & Surface Tone Clarity', {
+        intro: 'Beyond lipid support, research studies evaluate Niacinamide for helping surface sebum feel calmer and evening out patchy dark-mark appearance gradually.',
+        objectives: [
+          'Understand moderate oil-balancing and uneven pigment-transfer moderation.',
+          'Pair niacinamide cleanly alongside broad-spectrum daytime sunscreen.',
+          'See why texture smoothness helps pores look tidier cleanly.',
+        ],
+        explanation: 'Clinical literature explores topical Niacinamide (commonly 2% to 5%) for subtly regulating excess surface sebum sheen and slowing pigment-package transfer into upper skin cells, aiding gradual brightening of post-blemish spots and photoaged unevenness alongside strict daily sunscreen. Calming surrounding pore wall bounce and clearing oil excess keeps pores appearing visibly refined.',
+        examples: [
+          'Morning light 4% Niacinamide fluid beneath SPF 50 helping oily cheeks look less shiny at noon.',
+          'Evening gentle moisturizer fading stubborn post-mark spots smoothly over 8 calm weeks.',
+        ],
+        steps: [
+          'Apply once or twice daily smoothly alongside broad-spectrum SPF 30+.',
+          'Observe afternoon shine comfort after 2–3 calm weeks.',
+          'Pair gently with soothing hydrators cleanly rather than harsh abrasive acids.',
+        ],
+        mistakes: [
+          'Expecting dark sunspots to fade using Niacinamide without faithful daytime sunscreen.',
+          'Blaming Niacinamide cleanly for purging pimples—Niacinamide is not a strong cell-accelerating exfoliant/retinoid!',
+        ],
+        precautions: 'True breakouts starting right after a new Niacinamide bottle suggest excess concentration sensitivity or heavy base ingredients—pause cleanly.',
+        takeaways: [
+          'Niacinamide targets both calm shine balance and gentle gradual tone uniformity.',
+          'Daily UV protection locks brightening progress securely in place.',
+        ],
+        related: ['Sunscreen & Dark Spots', 'Pore Appearance'],
+        sourceIds: ['pmc-niacinamide', 'aad-oily-skin'],
+      }),
+      L('niac-101-percentages', 'Why 2–5% Often Outperforms Aggressive 10–20% Drops', {
+        intro: 'Brand bottles race upward—from 10% Niacinamide straight to sticky 20% "max strength" serums—yet clinical studies actually centered nicely at much lower levels.',
+        objectives: [
+          'Compare studied ~2–5% cosmetic percentages vs trendy 10–20% overload.',
+          'Spot signs of niacinamide-concentration irritation cleanly.',
+          'Simplify back down neatly when 10% serums sting.',
+        ],
+        explanation: 'Most peer-reviewed clinical cosmetic trials validating Niacinamide\'s barrier hydration, redness soothing, and pigment clarity worked smoothly at modest 2% to 5% concentrations. Ultra-concentrated 10–20% standalone serums frequently provoke unexpected stinging, flushing, or tiny red irritation bumps—particularly when stacked alongside existing 2–4% niacinamide hidden inside daily creams and cleansers!',
+        examples: [
+          'Switching from a stinging 10% pure Niacinamide serum to a soothing 4% Niacinamide moisturizer—gaining immediate calm.',
+          'Scanning total product deck so niacinamide appears in one thoughtful leave-on layer rather than four.',
+        ],
+        steps: [
+          'Check your daily creams and sunscreens first for niacinamide in upper-middle ingredient lines.',
+          'Prefer mild 2–5% formulations or buffer tiny drops smoothly inside lotion if a high-dose bottle feels sharp.',
+          'Discard extreme percentage chasing in favor of tolerability.',
+        ],
+        mistakes: [
+          'Assuming "10% must work twice as strongly as 5% with zero irritation risk."',
+          'Continuing sticky 15% formulas while cheeks break out cleanly in irritation bumps.',
+        ],
+        precautions: 'Remember companies rarely share exact % figures cleanly unless advertised—watch skin feel closely.',
+        takeaways: [
+          'Clinical literature favors sensible 2–5% cosmetic levels cleanly.',
+          'Gentle consistency trumps intense 10–20% stinging drops every time.',
+        ],
+        related: ['Concentration Realities', 'Recognizing Irritation'],
+        sourceIds: ['pmc-niacinamide', 'cir-about'],
+      }),
+      L('niac-101-pairing', 'Pairing Niacinamide with Vitamin C, Hyaluronic Acid & Retinoids', {
+        intro: 'Old skincare blog rules strictly forbade using Niacinamide in the same routine as Vitamin C—does modern cosmetic science actually support that warning?',
+        objectives: [
+          'Debunk outdated heat/lab conversion myths about Vitamin C + Niacinamide.',
+          'Notice real synergistic pairing alongside Retinol barrier buffering cleanly.',
+          'Test sensitive combos gradually regardless of generic compatibility.',
+        ],
+        explanation: 'Early 1960s lab experiments forced pure ascorbic acid and niacinamide together under sustained high heat for prolonged hours before forming nicotinic acid—conditions far beyond normal 20-second facial absorption at skin temperature! Today both coexist peacefully across many serums and routines (though very low-pH pure L-ascorbic acid on hyper-sensitive cheeks can sting mildly if layered wet directly beside high-strength niacinamide). Notably, pairing modest Niacinamide alongside Retinoids helps strengthen native ceramides and noticeably improves comfort tolerability.',
+        examples: [
+          'Morning Vitamin C antioxidant serum + gentle Niacinamide sunscreen lotion working together harmoniously.',
+          'Evening gentle Niacinamide moisturizer layered calmly underneath/over Retinol to cushion barrier dryness.',
+        ],
+        steps: [
+          'Use Niacinamide serenely alongside gentle Vitamin C if both feel non-stinging on skin.',
+          'Separate pure low-pH L-ascorbic acid (AM) from Niacinamide/Retinol (PM) simply if mild flushing ever occurs.',
+          'Check personal exclusions and compatibility cleanly in Product Intelligence.',
+        ],
+        mistakes: [
+          'Treating ancient extreme-heat chemistry warnings as modern facial incompatibility.',
+          'Applying ten active drops simultaneously without waiting briefly or observing comfort.',
+        ],
+        precautions: 'Always prioritize actual skin comfort over theoretical chart permission—space apart cleanly if stinging occurs.',
+        takeaways: [
+          'Normal skin temperatures allow Vitamin C and Niacinamide to pair harmoniously for most users.',
+          'Niacinamide + Retinoid routines support barrier hydration cleanly.',
+        ],
+        related: ['Vitamin C Guide', 'Active Layering Rules'],
+        sourceIds: ['pmc-niacinamide', 'pmc-retinoids'],
+      }),
+      L('niac-101-haircare', 'Niacinamide Beyond Face Creams: Body & Scalp Care Roles', {
+        intro: 'Niacinamide has expanded smoothly beyond facial serums into fragrance-free body lotions and gentle scalp comfort serums.',
+        objectives: [
+          'Recognize barrier hydration benefits cleanly on dry body arms/legs.',
+          'Understand modest soothing roles inside leave-on scalp serums cleanly.',
+          'Avoid expecting cosmetic hair-scalp drops to regrow genetic thinning.',
+        ],
+        explanation: 'Just as Niacinamide bolsters facial skin barrier retention cleanly, body lotions packing niacinamide alongside ceramides and shea soften rough dry arms and calves pleasantly. In leave-on scalp serums, niacinamide supports soothing skin hydration comfort along exposed scalps—though cosmetic formulations never replace clinically approved hair-loss treatments.',
+        examples: [
+          'Unscented niacinamide body lotion calming post-shower winter calf dryness.',
+          'Lightweight water-based scalp serum soothing dry crown itchiness gently between washes.',
+        ],
+        steps: [
+          'Apply niacinamide body lotions smoothly onto damp skin after short warm showers.',
+          'Keep soothing scalp drops strictly light and water-soluble cleanly without greasy waxes.',
+          'Evaluate hair thinning concerns cleanly with doctors rather than relying solely on cosmetic vitamin sprays.',
+        ],
+        mistakes: [
+          'Buying expensive vitamin-B3 scalp shampoos claiming "instant dramatic hair regrowth."',
+          'Forgetting rinse-off shampoo niacinamide rinses straight away in 20 seconds.',
+        ],
+        precautions: 'Do not use cosmetic niacinamide serums to self-treat clinical alopecia or scalp infections.',
+        takeaways: [
+          'Leave-on body and scalp moisturizers leverage niacinamide\'s calming barrier hydration effectively.',
+          'Keep growth expectations strictly cosmetic rather than medical.',
+        ],
+        related: ['Scalp Comfort Care', 'Cosmetic Claims Boundaries'],
+        sourceIds: ['pmc-niacinamide', 'aad-scalp-care'],
+      }),
+    ],
+    quiz: {
+      title: 'Niacinamide (Vitamin B3) Check',
+      questions: [
+        {
+          id: 'q1',
+          difficulty: 'beginner',
+          prompt: 'Which key skin barrier benefit does Niacinamide support in peer-reviewed cosmetic literature?',
+          options: [
+            'Supports natural epidermal ceramides and barrier lipid comfort cleanly',
+            'Bleaches hair roots instantly',
+            'Replaces all sun protection UV filters',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Niacinamide supports natural ceramide synthesis, surface lipid comfort, and moderation of TEWL.',
+        },
+        {
+          id: 'q2',
+          difficulty: 'beginner',
+          prompt: 'What percentage range of Niacinamide was most widely studied cleanly in clinical cosmetic barrier & tone studies?',
+          options: ['0.001%', 'Roughly 2% to 5%', '40% raw crystal paste'],
+          correctOptionIndex: 1,
+          explanation: 'Moderate 2–5% concentrations reliably support skin benefits cleanly without excessive irritation spikes.',
+        },
+        {
+          id: 'q3',
+          difficulty: 'intermediate',
+          prompt: 'What frequently happens when layering multiple 10–20% mega-strength Niacinamide serums carelessly?',
+          options: [
+            'Skin barrier strength scales infinitely downward with zero irritation',
+            'Higher concentration exposure often triggers stinging, warm flushing, or small irritation bumps',
+            'Skin stops sweating forever',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Ultra-high concentrations often irritate rather than improving upon calm 2–5% effectiveness.',
+        },
+        {
+          id: 'q4',
+          difficulty: 'intermediate',
+          prompt: 'Does modern skin science strictly prohibit pairing Niacinamide and Vitamin C at room temperature?',
+          options: [
+            'Yes—they explode visibly in skin pores',
+            'No—outdated extreme-heat conversion warnings do not hold on normal skin, though hyper-sensitive cheeks can comfortably separate them AM vs PM',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Room-temperature usage allows harmonious pairing, though splitting AM/PM remains great if low-pH stinging occurs.',
+        },
+        {
+          id: 'q5',
+          difficulty: 'advanced',
+          prompt: 'Why is pairing moderate Niacinamide inside a Retinoid evening routine widely favored in gentle cosmetics?',
+          options: [
+            'Niacinamide strengthens native barrier lipids cleanly to cushion retinoid dryness and flaking',
+            'Niacinamide permanently disables Vitamin A receptors',
+            'It turns retinol into mineral SPF',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Barrier lipid support helps counteract surface dryness commonly triggered while adjusting to retinoids.',
+        },
+      ],
+    },
+  },
+  {
+    courseCode: 'vitamin-c-and-antioxidants',
+    academy: 'ingredients',
+    category: 'Antioxidants & Peptides',
+    difficulty: 'intermediate',
+    title: 'Vitamin C, Peptides & Cosmetic Antioxidants',
+    summary: 'Compare L-ascorbic acid vs stable Vitamin C derivatives, notice oxidation cleanly, and place cosmetic peptides and botanical antioxidants sensibly.',
+    objectives: [
+      'Understand antioxidant free-radical defense alongside morning sunscreen.',
+      'Compare pure L-ascorbic acid stability/pH against gentler Vitamin C esters.',
+      'Explore realistic cosmetic expectations for Peptides, Green Tea, and Centella.',
+    ],
+    prerequisites: ['ingredient-school'],
+    relatedCourses: ['sunscreen-and-concern-basics', 'niacinamide-explained'],
+    tags: ['vitamin c', 'antioxidants', 'peptides', 'ascorbic acid', 'green tea'],
+    sourceIds: ['medlineplus-aging', 'aad-healthier-skin'],
+    lessons: [
+      L('vitc-101-role', 'How Antioxidants Complement Morning Sunscreen', {
+        intro: 'Even diligent SPF 50 cannot block 100% of passing UV and urban air free radicals—where daytime antioxidants step in quietly as secondary backup.',
+        objectives: [
+          'Explain free-radical oxidative stress from daylight UV and pollution.',
+          'Show why Vitamin C pairs logically with morning SPF.',
+          'Remember antioxidants never replace broad-spectrum UV filters.',
+        ],
+        explanation: 'Sunlight UVA/UVB and urban particulate smoke generate reactive oxygen free radicals at skin surfaces that steadily wear down lipid integrity and dull skin radiance over years. Topical antioxidants donate calming electrons to neutralize stray reactive oxygen species before they cascade cleanly—supporting brightening appearance and collagen defense nicely right underneath morning broad-spectrum sunscreen.',
+        examples: [
+          'Morning duo: clean Vitamin C serum absorbing for two minutes directly beneath SPF 50 lotion.',
+          'Sensitive non-acid daytime alternative: soothing Green Tea + Vitamin E antioxidant lotion beneath mineral SPF.',
+        ],
+        steps: [
+          'Anchor daily broad-spectrum sunscreen cleanly BEFORE buying antioxidant boosters.',
+          'Layer thin antioxidant serums comfortably onto morning clean skin prior to moisturizer/SPF.',
+          'Expect gradual radiance and evenness support across steady months rather than overnight shock.',
+        ],
+        mistakes: [
+          'Wearing pure Vitamin C serum bare outdoors thinking "antioxidant = natural SPF!"',
+          'Layering stingy low-pH antioxidants right alongside strong evening salicylic peels.',
+        ],
+        precautions: 'Antioxidants support appearance and never substitute for sunscreen or cancer-prevention medical advice.',
+        takeaways: [
+          'Antioxidants neutralize stray free radicals; SPF blocks UV rays—together they synergize cleanly.',
+          'Sunscreen always stays essential.',
+        ],
+        related: ['Sunscreen Fundamentals', 'Cosmetic Aging Prevention'],
+        sourceIds: ['medlineplus-aging', 'aad-sunscreen-faqs'],
+      }),
+      L('vitc-101-ascorbic-vs-derivatives', 'Pure L-Ascorbic Acid vs. Stable Vitamin C Derivatives', {
+        intro: 'Seeing Ascorbic Acid vs Ascorbyl Glucoside vs Tetrahexyldecyl Ascorbate explains why one Vitamin C serum stings crisply while another feels velvety mild.',
+        objectives: [
+          'Understand pure L-ascorbic acid\'s low-pH water reactivity and instability.',
+          'Compare gentle water- and oil-soluble Vitamin C derivatives cleanly.',
+          'Spot orange/rust oxidation cleanly in water-based Vitamin C.',
+        ],
+        explanation: 'Pure L-Ascorbic Acid delivers extensively researched cosmetic brightening and antioxidant power yet requires acidic formulation pH (often under 3.5) and degrades swiftly upon air, light, or warmth exposure—turning dark rusty amber-brown! Derivatives like Sodium Ascorbyl Phosphate, Ascorbyl Glucoside, 3-O-Ethyl Ascorbic Acid, and lipid-soluble Tetrahexyldecyl (THD) Ascorbate operate comfortably near neutral pH with dramatically improved shelf longevity and calmer sensitive tolerance.',
+        examples: [
+          'Sensitive dry cheeks stinging on 15% low-pH L-ascorbic acid switching smoothly to silky THD or Ascorbyl Glucoside.',
+          'Choosing L-ascorbic formulas stabilized thoughtfully with Ferulic Acid + Vitamin E (Tocopherol) in dark airless pumps.',
+        ],
+        steps: [
+          'Match format cleanly: resilient skin may enjoy stabilized L-ascorbic; reactive skin often thrives on derivatives.',
+          'Tightly recap drops instantly and tuck pure watery L-ascorbic bottles in cool dark cabinets.',
+          'Check serum liquid color upon first opening so dark rust spoilage stays obvious.',
+        ],
+        mistakes: [
+          'Keeping an oxidized brown rusty L-ascorbic serum for 9 months hoping orange fluid stains "glow."',
+          'Forcing stinging pure acid serums onto fresh rosacea/barrier flares.',
+        ],
+        precautions: 'Discard foul-smelling or dark rusty brown oxidized L-ascorbic liquids cleanly; degraded mixtures irritate cleanly.',
+        takeaways: [
+          'L-ascorbic acid works intensely yet needs low pH and strict airtight dark storage.',
+          'Derivatives offer peaceful shelf life and gentler everyday neutral pH comfort.',
+        ],
+        related: ['Storage & Shelf Life', 'Sensitive Skin Brightening'],
+        sourceIds: ['medlineplus-cosmetics', 'fda-shelf-life'],
+      }),
+      L('vitc-101-peptides', 'Cosmetic Peptides: Amino Signals & Realistic Limits', {
+        intro: 'Labels boast "Copper Peptides", "Signal Peptides", and "Botox-in-a-Bottle"—time for grounded cosmetic science.',
+        objectives: [
+          'Define peptides cleanly as short amino-acid chains supporting hydration and surface bounce.',
+          'Dismiss extreme "topical Botox" cosmetic exaggerations.',
+          'Pair soothing multi-peptide serums comfortably with barrier moisture.',
+        ],
+        explanation: 'Peptides are tiny chains of amino acids (building blocks of skin structural proteins like collagen and elastin). In cosmetics, short synthetic peptides work primarily as pleasant skin-conditioning humectants and subtle surface signaling aids—helping smooth dehydration lines calmly without aggressive irritation. However, large peptide chains cannot replace deeper medical neuromodulator injections; judge peptide creams cleanly for comfortable elasticity feel rather than structural lifting miracles.',
+        examples: [
+          'Pairing neutral-pH Multi-Peptide hydrating serum calmly on nights between gentle retinoid applications.',
+          'Sensitive mature skin opting for cushioned peptide moisturizers cleanly instead of painful strong acid peels.',
+        ],
+        steps: [
+          'Use soothing peptides as gentle hydration and texture companions—never as medical wrinkle erasers.',
+          'Watch carefully if pairing unstable pure Copper Peptides alongside ultra-acidic bare Vitamin C (separate AM/PM cleanly if unsure).',
+          'Store peptide formulas calmly away from extreme bathroom steam.',
+        ],
+        mistakes: [
+          'Spending huge luxury budgets expecting $200 peptide creams to freeze dynamic expressions like clinical procedures.',
+          'Stacking unstable copper peptides right over blistering low-pH acids.',
+        ],
+        precautions: 'Cosmetic peptide claims address visible line appearance through hydration/conditioning rather than permanent medical reconstruction.',
+        takeaways: [
+          'Peptides excel at gentle, comfortable plumping and smooth conditioning without harshness.',
+          'Ignore "Botox-in-a-jar" hyperbole cleanly.',
+        ],
+        related: ['Evaluating Claims', 'Retinoids Guide'],
+        sourceIds: ['fda-cosmeceutical', 'medlineplus-aging'],
+      }),
+      L('vitc-101-botanical-antioxidants', 'Botanical Antioxidants: Green Tea, Centella & Vitamin E', {
+        intro: 'If spicy pure Vitamin C serums never feel peaceful on your skin, calming plant-derived antioxidants soothe comfort wonderfully alongside daily care.',
+        objectives: [
+          'Explore Green Tea (EGCG), Centella Asiatica, Resveratrol, and Vitamin E (Tocopherol).',
+          'Notice how Vitamin E regenerates alongside Vitamin C cleanly.',
+          'Distinguish purified soothing botanical compounds from whole fragrant raw oils.',
+        ],
+        explanation: 'Polyphenol-rich extracts like purified Green Tea (Camellia Sinensis), Resveratrol, Ferulic Acid, Centella Asiatica (Madecassoside/Asiaticoside), and Coenzyme Q10 deliver soothing calming comfort alongside antioxidant support at neutral skin pH. Specifically, Tocopherol (Vitamin E) sits fat-soluble inside cell lipid zones—stabilizing watery Vitamin C impressively while calming delicate skin barriers gently.',
+        examples: [
+          'Sensitive redness-prone skin calming visibly with fragrance-free Centella + Green Tea essence prior to light lotion.',
+          'Vitamin C + Ferulic Acid + Tocopherol morning trio protecting sunlight-exposed cheeks harmoniously.',
+        ],
+        steps: [
+          'Look for refined purified compounds (Madecassoside, EGCG, Tocopherol) instead of strongly scented essential oils.',
+          'Try fragrance-free Centella or Green Tea fluids if pure Vitamin C tingles sharply.',
+          'Use steady daily sunscreen alongside every botanical antioxidant cleanly.',
+        ],
+        mistakes: [
+          'Confusing calming Centella extracts with raw unrefined rosemary or peppermint essential oils.',
+          'Expecting tea bags rubbed straight off breakfast mugs to preserve safely overnight.',
+        ],
+        precautions: 'Watch individual plant-family allergies (e.g. asteraceae/compositae or soy-derived tocopherol sensitivities cleanly).',
+        takeaways: [
+          'Green Tea, Centella, Ferulic, and Vitamin E deliver calm soothing antioxidant defense without acidic stinging.',
+          'Avoid raw kitchen concoctions on broken barriers.',
+        ],
+        related: ['Sensitivity Care', 'Product Safety'],
+        sourceIds: ['aad-healthier-skin', 'cir-about'],
+      }),
+      L('vitc-101-packaging', 'Packaging Matters: Airless Pumps, Dark Glass & Storage', {
+        intro: 'Buying a brilliant antioxidant formula inside an open wide jar exposed cleanly to daily bathroom oxygen ruins half its potency within weeks.',
+        objectives: [
+          'Spot protective packaging for fragile water-based antioxidants.',
+          'Recognize oxidation spoilage cues swiftly.',
+          'Track opened-on PAO dates cleanly inside My Shelf.',
+        ],
+        explanation: 'Water-soluble antioxidants like pure Ascorbic Acid, Resveratrol, and Green Tea catechins oxidize swiftly whenever air, bright sunlight, and humid bathroom heat enter. Opaque tubes, tinted dark amber UV dropper bottles closed briskly, or sealed airless pumps preserve delicate efficacy far better than transparent clear glass jars dipped repeatedly by fingers.',
+        examples: [
+          'Picking sleek opaque airless pumps or cool refrigerator door storage cleanly for pure Vitamin C serums.',
+          'Recording exact opened-on dates inside RadiantSkincare My Shelf when starting fresh 3M–6M active bottles.',
+        ],
+        steps: [
+          'Prefer dark opaque pump bottles or neat dropper seals cleanly for delicate serums.',
+          'Store active antioxidants cleanly in cool dark bedroom drawers rather than humid sunny windowsills.',
+          'Discard murky brown discolored Vitamin C serums promptly.',
+        ],
+        mistakes: [
+          'Displaying translucent pale antioxidant dropper serums aesthetically directly on sunny windowsill ledges.',
+          'Leaving dropper caps twisted half-open overnight.',
+        ],
+        precautions: 'Never use degraded foul-smelling oxidized liquids on facial skin cleanly.',
+        takeaways: [
+          'Air, heat, and sunlight degrade antioxidants quickly—dark airtight storage preserves integrity.',
+          'Track short 3M–6M PAO timeframes cleanly inside My Shelf.',
+        ],
+        related: ['Storage, Expiry & PAO', 'My Product Shelf'],
+        sourceIds: ['fda-shelf-life', 'medlineplus-cosmetics'],
+      }),
+    ],
+    quiz: {
+      title: 'Vitamin C & Antioxidants Check',
+      questions: [
+        {
+          id: 'q1',
+          difficulty: 'beginner',
+          prompt: 'Should a Vitamin C antioxidant serum ever be used instead of daily broad-spectrum sunscreen?',
+          options: [
+            'Yes, antioxidants carry SPF 50 ratings natively',
+            'No—antioxidants back up sunscreen cleanly against free radicals, yet never block direct UV rays like broad-spectrum SPF',
+            'Only indoors forever',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Antioxidants complement UV filters silently underneath sunscreen without replacing direct UV blocking.',
+        },
+        {
+          id: 'q2',
+          difficulty: 'beginner',
+          prompt: 'What visual cue typically indicates a clear watery L-ascorbic acid serum has heavily oxidized and should be retired?',
+          options: [
+            'Crystal clear water look',
+            'Turning noticeably dark rusty orange-amber or cloudy brown cleanly',
+            'Smelling odorless cleanly',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'L-ascorbic acid visibly oxidizes toward deep rusty amber/brown upon oxygen/light degradation.',
+        },
+        {
+          id: 'q3',
+          difficulty: 'intermediate',
+          prompt: 'Why might sensitive skin users prefer Vitamin C derivatives (e.g., Ascorbyl Glucoside or THD Ascorbate) over pure 15% L-Ascorbic Acid?',
+          options: [
+            'Derivatives work comfortably near gentler neutral pH with noticeably higher stability and lower acid stinging risk',
+            'Derivatives turn hair purple cleanly',
+            'Pure L-ascorbic acid works strictly at pH 10',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Neutral-pH derivatives spare reactive skin low-pH stinging and store longer calmly.',
+        },
+        {
+          id: 'q4',
+          difficulty: 'intermediate',
+          prompt: 'Which antioxidant works synergistically inside cell lipid regions alongside Vitamin C and Ferulic Acid?',
+          options: ['Sodium Chloride salt', 'Vitamin E (Tocopherol)', 'Walnut powder'],
+          correctOptionIndex: 1,
+          explanation: 'Fat-soluble Vitamin E stabilizes and collaborates smoothly with watery Vitamin C and Ferulic Acid.',
+        },
+        {
+          id: 'q5',
+          difficulty: 'advanced',
+          prompt: 'Why is packaging like opaque airless pumps or UV-protected bottles critical for fragile active antioxidants?',
+          options: [
+            'Limiting oxygen, humidity, and light slows chemical oxidation before you finish the bottle',
+            'Pumps add extra sunscreen SPF values automatically',
+            'Dark glass keeps water permanently frozen',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Shielding light and air maintains active ingredient integrity far better than clear open jars.',
+        },
+      ],
+    },
+  },
+  {
+    courseCode: 'retinoids-cosmetic-guide',
+    academy: 'ingredients',
+    category: 'Renewal Actives',
+    difficulty: 'advanced',
+    title: 'Retinoids in Cosmetics: Renewal, Pacing & Cautions',
+    summary: 'Distinguish cosmetic retinol/retinaldehyde/esters from prescription tretinoin, buffer irritation safely, protect daily from UV, and heed strict pregnancy cautions.',
+    objectives: [
+      'Compare cosmetic retinoids (retinyl esters, retinol, retinal) vs prescription retinoic acid.',
+      'Pace evening introduction conservatively using "start low, go slow" and moisturizing buffering.',
+      'Enforce mandatory sun-protection and pregnancy/nursing avoidance rules strictly.',
+    ],
+    prerequisites: ['ingredient-school', 'skin-structure-barrier'],
+    relatedCourses: ['aha-bha-exfoliating-acids', 'preservatives-fragrance-layering'],
+    tags: ['retinoids', 'retinol', 'retinaldehyde', 'tretinoin', 'pregnancy caution'],
+    sourceIds: ['pmc-retinoids', 'medlineplus-tretinoin', 'fda-cosmetic-vs-drug'],
+    lessons: [
+      L('ret-101-family', 'Cosmetic Retinoids vs. Prescription Drugs: Know the Ladder', {
+        intro: 'Seeing Retinyl Palmitate, Retinol, Retinaldehyde, Adapalene, and Tretinoin thrown interchangeably online hides major strength and regulatory differences.',
+        objectives: [
+          'Order common vitamin A derivatives cleanly along conversion steps.',
+          'Contrast cosmetic retinol/retinal from OTC/prescription drugs like adapalene and tretinoin.',
+          'Pick gentle starting steps responsibly.',
+        ],
+        explanation: 'All topical Vitamin A derivatives act meaningfully once skin enzymes convert them toward biologically active retinoic acid. Cosmetic Retinyl Esters (retinyl palmitate/propionate) convert slowest and feel softest; classic Retinol takes two steps; Retinaldehyde (retinal) sits one step closer with quicker action; while medical Adapalene and Tretinoin (all-trans retinoic acid) bind directly—regulated cleanly as OTC or prescription medications rather than simple cosmetics.',
+        examples: [
+          'Beginner dry skin choosing gentle encapsulated 0.1–0.3% cosmetic Retinol serum cleanly rather than leaping straight onto intense prescription peel creams.',
+          'Checking FDA drug facts panels carefully on acne gels containing Adapalene 0.1%.',
+        ],
+        steps: [
+          'Read labels calmly to clarify whether a formula uses cosmetic Retinol vs medical drug actives.',
+          'Start near the gentler end (low-strength Retinol or Retinal) unless managed clinically by a doctor.',
+          'Maintain calm patience across 8–12 steady weeks rather than chasing sudden peels.',
+        ],
+        mistakes: [
+          'Grabbing maximum-percentage 1–2% strong cosmetic retinol nightly on day one.',
+          'Treating prescription Tretinoin casually as an unrestricted cosmetic lotion.',
+        ],
+        precautions: 'Prescription retinoids require clinician direction; this guide teaches strictly non-medical cosmetic retinoid literacy.',
+        takeaways: [
+          'Conversion steps govern relative strength vs irritation gentleness cleanly.',
+          'Drug-status retinoids follow medical guidance beyond simple cosmetic care.',
+        ],
+        related: ['Cosmetic vs Drug Rules', 'Pregnancy Cautions'],
+        sourceIds: ['pmc-retinoids', 'medlineplus-tretinoin', 'fda-cosmetic-vs-drug'],
+      }),
+      L('ret-101-pacing', 'Start Low, Go Slow: Pacing Evening Use Without Barrier Burn', {
+        intro: 'Dry stinging patches around chin corners and nose crevices happen mostly when enthusiastic beginners apply retinol seven nights straight right away.',
+        objectives: [
+          'Apply pea-sized evening layers gradually twice weekly before increasing calmly.',
+          'Time application strictly onto calm dried evening skin.',
+          'Respect signs calling to scale back frequency cleanly.',
+        ],
+        explanation: 'Because topical retinoids accelerate uneven surface turnover temporarily before barrier adaptation catches up, the first 2–6 weeks often bring mild dryness ("retinoid adjustment"). Using strictly a tiny pea-sized dot spread thinly across the whole face (avoiding delicate wet corners of eyes, nostrils, and lips) just twice weekly for two weeks, then easing calmly to alternate nights, dramatically improves tolerance.',
+        examples: [
+          'Weeks 1–2: Tuesday & Friday evening pea-sized retinol cleanly; remaining 5 nights focused strictly on soothing ceramide hydration.',
+          'Dotting soft plain lip balm / barrier ointment neatly around vulnerable nose creases BEFORE smoothing retinol everywhere else.',
+        ],
+        steps: [
+          'Wait 10–15 minutes after washing if skin feels damp cleanly before applying retinoid.',
+          'Spread strictly ONE pea-sized drop evenly—using extra clumps brings irritation without speed.',
+          'Maintain calming active-free barrier recovery nights cleanly between doses.',
+        ],
+        mistakes: [
+          'Applying generous serum spoonfuls onto wet soaking faces nightly while running scrubs.',
+          'Spreading retinoids smoothly right up onto bare tender eyelids.',
+        ],
+        precautions: 'Stop cleanly if persistent stinging, swollen cracked corners, or fiery peeling persists—consult clinical guidance.',
+        takeaways: [
+          'Tiny pea portions twice weekly build steady tolerance cleanly without wrecking barriers.',
+          'Never apply unbuffered retinoids straight onto wet facial creases.',
+        ],
+        related: ['Barrier Recovery', 'Introducing Actives Slowly'],
+        sourceIds: ['pmc-retinoids', 'medlineplus-tretinoin'],
+      }),
+      L('ret-101-buffering', 'Moisturizer Buffering ("Sandwich Method") for Sensitive Skin', {
+        intro: 'Sensitive or dry cheeks do not have to avoid gentle cosmetic retinoids forever—buffering layers smooths absorption speed cleanly.',
+        objectives: [
+          'Practice simple buffering vs double-moisture sandwich layering.',
+          'Spot compatible supportive barrier companions like ceramides and niacinamide.',
+          'Know which strong acids must NEVER sit layered directly underneath.',
+        ],
+        explanation: 'Applying a breathable layer of fragrance-free moisturizer onto clean skin, waiting a few minutes until settled, then smoothing your gentle pea of retinol cleanly on top ("buffering")—and optionally adding a cozy cream film after ("sandwiching")—gently cushions peak surface absorption spikes without fully halting cosmetic texture benefits. Never apply thick stinging AHAs or scrubs in that same sandwich slot!',
+        examples: [
+          'Sensitive winter evenings: light ceramide lotion -> wait 5 min -> tiny retinol drop -> mild cream seal on cheeks.',
+          'Skipping sandwiching only slowly after many calm months if skin shows zero dry flaking.',
+        ],
+        steps: [
+          'Avoid sticky heavy petrolatum ointments inside evening sandwiches—pick standard breathable lotions cleanly.',
+          'Keep exfoliating AHA/BHA acids totally separate on alternate active-free evenings.',
+          'Log comfort scores across weeks in Beauty Journal to track adaptation.',
+        ],
+        mistakes: [
+          'Using an AHA/Salicylic moisturizer BEFORE retinol inside the "buffer sandwich" cleanly doubling chemical peel sting!',
+          'Layering thick petrolatum balm tightly over raw active retinoid.',
+        ],
+        precautions: 'Check buffering compatibility if using prescribed dermatological medicines—some medications specify bare skin timings.',
+        takeaways: [
+          'Light lotion buffering cuts early peeling while helping sensitive faces stay consistent.',
+          'Keep buffer creams completely free of strong acids or fragrance.',
+        ],
+        related: ['Compatibility Rules', 'Emollients & Occlusives'],
+        sourceIds: ['pmc-retinoids', 'pmc-ceramides'],
+      }),
+      L('ret-101-sun-wax', 'Mandatory Sun Defense, Waxing Rules & Active Conflicts', {
+        intro: 'Retinoids refine upper dead-cell layers cleanly—which means daytime sunshine and cosmetic salon brow waxing demand special attention.',
+        objectives: [
+          'Maintain generous daily broad-spectrum SPF 30+ cleanly every single morning.',
+          'Pause cosmetic retinoids comfortably before facial waxing/threading or peeling.',
+          'Keep morning bright antioxidants cleanly separated from evening retinoids.',
+        ],
+        explanation: 'MedlinePlus and dermatological guides warn that retinoid use leaves outer stratum corneum skin noticeably thinner and more vulnerable to sunburn, heat glare, and abrasive friction. Generous daily broad-spectrum sunscreen (SPF 30+) plus wide hats outdoors stay essential year-round. Additionally, cosmetic salon facial/eyebrow hot waxing can literally pull upper skin off while actively using retinoids—pause retinoids at least 5–7+ days beforehand cleanly and notify aestheticians!',
+        examples: [
+          'Stopping gentle evening retinol one clean week before eyebrow waxing appointments (or choosing gentle brow tweezing safely instead!).',
+          'Pairing strict AM SPF 50 + wide hat outdoors cleanly while keeping tiny retinol drops strictly PM.',
+        ],
+        steps: [
+          'Reserve retinoids strictly for dark evening routines—sunlight breaks retinol down rapidly anyway.',
+          'Always inform hair-removal/brow salons of retinoid usage beforehand cleanly.',
+          'Keep high-strength glycolic/salicylic exfoliants strictly out of retinoid nights.',
+        ],
+        mistakes: [
+          'Booking a brisk brow wax two evenings after smooth retinol serum—risking lifted raw skin!',
+          'Applying unstabilized plain retinol in morning sunshine before skipping SPF.',
+        ],
+        precautions: 'Avoid aggressive UV tanning beds completely alongside any exfoliant or retinoid.',
+        takeaways: [
+          'Evening-only timing, faithful daily SPF, and pausing well ahead of waxing keep retinoid care safe.',
+          'Avoid simultaneous layering with strong AHAs, BHAs, or benzoyl peroxide.',
+        ],
+        related: ['Compatibility Checker', 'Sunscreen Basics'],
+        sourceIds: ['medlineplus-tretinoin', 'aad-sunscreen-faqs'],
+      }),
+      L('ret-101-pregnancy', 'Pregnancy, Nursing & Gentle Alternatives Cautions', {
+        intro: 'Because systemic and high-potency vitamin A derivatives carry documented medical warnings during pregnancy, clean precautionary avoidance rules remain standard across dermatology.',
+        objectives: [
+          'Enforce strict avoidance precautions regarding retinoids during pregnancy or trying to conceive.',
+          'Know calm non-retinoid cosmetic companions (niacinamide, azelaic, panthenol, bakuchiol awareness) while consulting doctors.',
+          'Always verify personal medical guidance cleanly during pregnancy or nursing.',
+        ],
+        explanation: 'MedlinePlus and medical references advise strictly against using topical prescription retinoids during pregnancy or while nursing without explicit physician supervision; out of prudent abundant caution, dermatologists broadly extend that recommendation to avoiding over-the-counter cosmetic retinol and retinaldehyde products during pregnancy/breastfeeding too. Gentle hydration routines centered on glycerin, hyaluronic acid, ceramides, mineral sunscreen, or clinician-approved options keep care safe cleanly.',
+        examples: [
+          'Storing away all evening retinol serums neatly during pregnancy and keeping calm Vitamin B3 + SPF + gentle moisturizers.',
+          'Reviewing every active serum ingredient deck carefully with an obstetrician or dermatologist beforehand.',
+        ],
+        steps: [
+          'Audit bathroom shelves cleanly to spot Retinol, Retinal, Retinyl Palmitate, Adapalene, or Tazarotene if planning pregnancy.',
+          'Always double-check ingredient lists rather than trusting vague front branding.',
+          'Consult qualified doctors directly before keeping specialized topical actives during pregnancy or nursing.',
+        ],
+        mistakes: [
+          'Assuming "cosmetic clean retinol" carries zero pregnancy caution whatsoever.',
+          'Forgetting anti-aging body lotions and eye creams sometimes tuck Retinyl Esters or Retinol quietly near slot #12!',
+        ],
+        precautions: 'Never use retinoids during pregnancy or while trying to conceive; consult your physician directly regarding all topical actives when pregnant or breastfeeding.',
+        takeaways: [
+          'Precautionary avoidance of cosmetic and drug retinoids during pregnancy/nursing prioritizes safety cleanly.',
+          'Inspect eye creams and body lotions carefully for hidden Vitamin A esters.',
+        ],
+        related: ['When to Seek Professional Care', 'Bakuchiol & Gentle Options'],
+        sourceIds: ['medlineplus-tretinoin', 'pmc-retinoids'],
+      }),
+    ],
+    quiz: {
+      title: 'Retinoids in Cosmetics Check',
+      questions: [
+        {
+          id: 'q1',
+          difficulty: 'beginner',
+          prompt: 'Which time of day should cosmetic Retinol and Retinaldehyde products generally be applied?',
+          options: [
+            'Exclusively during the evening (PM) routine, followed cleanly by daily morning SPF 30+',
+            'First thing directly before sun tanning',
+            'Mixed directly inside morning cleanser foam',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Sunlight destabilizes retinol and leaves fresh skin vulnerable; evening timing plus morning sunscreen works safely.',
+        },
+        {
+          id: 'q2',
+          difficulty: 'beginner',
+          prompt: 'How much cosmetic retinol product typically suffices across an entire clean facial application?',
+          options: ['A full brimming dropper onto each cheek', 'A single pea-sized amount dotted cleanly across zones', 'Half a jar nightly'],
+          correctOptionIndex: 1,
+          explanation: 'Excess amounts raise flaking and stinging sharply without boosting efficacy cleanly.',
+        },
+        {
+          id: 'q3',
+          difficulty: 'intermediate',
+          prompt: 'What precaution applies before scheduling facial or eyebrow hot waxing while using topical retinoids?',
+          options: [
+            'Pause retinoid products well in advance (at least 5–7+ days) and tell your salon, as upper skin layers can lift rawly',
+            'Apply extra retinol directly 10 minutes before hot wax',
+            'Waxing interacts purely with hair color',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Thinning surface corneocytes makes upper skin prone to painful wax stripping.',
+        },
+        {
+          id: 'q4',
+          difficulty: 'intermediate',
+          prompt: 'How does the "buffering / sandwich" method help dry or sensitive beginners adopt gentle retinol cleanly?',
+          options: [
+            'Applying plain soothing moisturizer before (and optionally after) the pea-sized retinol slows sudden stinging spikes',
+            'Mixing raw lemon juice + glycolic peel cleanly beneath retinol',
+            'Wrapping wet faces inside thick plastic film',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Breathable moisturizer buffers steady initial penetration smoothly without acidic conflict.',
+        },
+        {
+          id: 'q5',
+          difficulty: 'advanced',
+          prompt: 'What medical/precautionary rule applies regarding topical retinoids (and cosmetic retinol) during pregnancy?',
+          options: [
+            'Avoid using retinoids during pregnancy or while trying to conceive, and seek doctor advice for nursing care',
+            'Double doses cleanly every trimester',
+            'Retinyl esters are safer than broad-spectrum zinc sunscreen',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Medical and dermatology guidelines counsel avoiding retinoid actives during pregnancy and clearing any active with a physician.',
+        },
+      ],
+    },
+  },
+  {
+    courseCode: 'aha-bha-exfoliating-acids',
+    academy: 'ingredients',
+    category: 'Exfoliants & Acids',
+    difficulty: 'intermediate',
+    title: 'Salicylic Acid (BHA), AHAs & Chemical Exfoliants',
+    summary: 'Contrast oil-soluble Salicylic Acid (BHA) against water-soluble AHAs (Glycolic, Lactic, Mandelic) and gentle PHAs—stopping over-exfoliation before it starts.',
+    objectives: [
+      'Differentiate water-soluble AHA surface smoothers from lipid-soluble BHA pore clearers.',
+      'Rank Glycolic, Lactic, Mandelic, and PHA gentleness by molecular weight.',
+      'Enforce FDA AHA sunburn warnings and calm weekly frequency ceilings.',
+    ],
+    prerequisites: ['ingredient-school', 'skin-structure-barrier'],
+    relatedCourses: ['retinoids-cosmetic-guide', 'preservatives-fragrance-layering'],
+    tags: ['aha', 'bha', 'salicylic acid', 'glycolic', 'lactic', 'exfoliation'],
+    sourceIds: ['fda-ahas', 'medlineplus-salicylic', 'aad-oily-skin'],
+    lessons: [
+      L('acid-101-chem-vs-phys', 'Why Mild Chemical Exfoliants Beat Harsh Gritty Scrubs', {
+        intro: 'Crushed nut shells, gritty sugar crystals, and bristled face brushes physically scratch fragile surface cells unevenly—while low-dose liquid acids gently unglue dull bonds.',
+        objectives: [
+          'Explain chemical corneodesmosome loosening vs jagged mechanical scraping.',
+          'Spot physical tear risks on sensitive, acne-prone, or dry faces.',
+          'Adopt patient infrequent exfoliation calmly.',
+        ],
+        explanation: 'Dead skin cells naturally loosen and shed quietly every day; harsh physical walnut scrubs carve microscopic uneven scratches while leaving tight irritation behind. Gentle hydroxy acids instead weaken the sticky microscopic links ("corneodesmosomes") binding dull surface corneocytes uniformly—allowing mild wiping or rinsing to clear roughness cleanly when practiced moderately once or twice weekly.',
+        examples: [
+          'Replacing grainy apricot-kernel scrubs cleanly with a soft lactic acid wash or 5% serum once weekly.',
+          'Keeping soft clean washcloths gently strictly for wet gentle rinses—never daily vigorous scrubbing.',
+        ],
+        steps: [
+          'Discard jagged ground shell, apricot kernel, or coarse salt facial scrubs.',
+          'Choose chemical exfoliants ONLY after baseline cleanser, moisturizer, and SPF run smoothly.',
+          'Limit chemical exfoliation cleanly to 1–2 gentle sessions per week initially.',
+        ],
+        mistakes: [
+          'Using gritty physical scrubs directly ON TOP OF leave-on AHA serums!',
+          'Exfoliating raw peeling barrier skin every morning thinking dry flakes need scrubbing off.',
+        ],
+        precautions: 'Sensitive, rosacea-prone, or actively sunburned skin often skips exfoliating acids altogether cleanly.',
+        takeaways: [
+          'Uniform gentle chemical bond loosening treats surface texture more smoothly than harsh rough grit.',
+          'Nobody needs strong daily acid stripping.',
+        ],
+        related: ['Skin Barrier Recovery', 'Body Exfoliation'],
+        sourceIds: ['fda-ahas', 'aad-face-washing'],
+      }),
+      L('acid-101-aha-spectrum', 'AHAs: Glycolic vs. Lactic vs. Mandelic & Gentle PHAs', {
+        intro: 'Alpha Hydroxy Acids are not interchangeable clones—molecule size shifts dramatically whether an acid tingles briskly or glides mildly.',
+        objectives: [
+          'Rank Glycolic (tiny/brisk), Lactic (medium/hydrating), Mandelic (larger/gentle), and PHAs (largest/mildest).',
+          'See why humectant properties sit inside Lactic and Gluconolactone.',
+          'Match acid choice calmly to resilience vs sensitivity.',
+        ],
+        explanation: 'Water-soluble AHAs work primarily at the skin surface. Tiny Glycolic Acid slips through fastest—delivering crisp brightening yet carrying the quickest sting risk on reactive faces. Medium-sized Lactic Acid doubles nicely as a hydrating humectant; larger lipid-friendly Mandelic Acid absorbs extra gradually for sensitive or deeper pigment-prone complexions; and huge Polyhydroxy Acids (PHAs like Gluconolactone) stay ultra-mild right on top.',
+        examples: [
+          'Beginner sensitive skin preferring 5% Lactic or PHA toner cleanly over strong 10% pure Glycolic serum.',
+          'Rough bumpy knees/upper arms smoothing nicely with mild Lactic body lotion.',
+        ],
+        steps: [
+          'Start mild (PHA or low % Lactic/Mandelic) rather than jumping directly to stinging 10% Glycolic drops.',
+          'Test strictly once weekly cleanly over 3 weeks before considering adding a second session.',
+          'Reserve high-concentration tingling peel masks strictly for occasional seasoned use—never daily!',
+        ],
+        mistakes: [
+          'Applying salon-grade 30% glycolic chemical peels carelessly at home.',
+          'Thinking zero stinging means mild PHA/Mandelic products aren\'t functioning.',
+        ],
+        precautions: 'Per FDA cosmetic guidance, leave-on AHAs generally should stay at safe concentrations (typically <=10% consumer levels) and balanced pH (>=3.5)—avoid raw concentrated lab solutions!',
+        takeaways: [
+          'Bigger AHA/PHA molecules penetrate more gradually and gently.',
+          'Start mild and infrequent cleanly.',
+        ],
+        related: ['FDA AHA Rules', 'Concentration Realities'],
+        sourceIds: ['fda-ahas', 'cir-about'],
+      }),
+      L('acid-101-bha-salicylic', 'Salicylic Acid (BHA): Oil-Soluble Pore Care', {
+        intro: 'Whereas water-soluble AHAs bounce neatly off oily pores, lipid-soluble Salicylic Acid slips directly inside greasy sebum to clear congestion.',
+        objectives: [
+          'Contrast BHA oil-solubility cleanly with AHA water-solubility.',
+          'Examine gentle wash-off vs targeted T-zone leave-on application.',
+          'Heed MedlinePlus interaction cautions cleanly regarding dryness/aspirin allergy.',
+        ],
+        explanation: 'Salicylic Acid (a beta-hydroxy acid) dissolves easily inside oily sebum secretions, loosening clogged surface debris inside blackhead-prone T-zones while calming minor surface swelling. In rinse-off washes (like 0.5–2% cleansers held softly 30–60 seconds before rinsing), salicylic cleans nicely with minimal leave-on irritation—whereas leave-on spot lotions concentrate strictly over oily nose/chin areas cleanly.',
+        examples: [
+          'Applying 2% BHA liquid strictly along blackhead-prone nose and chin twice weekly instead of drying out dry outer cheeks!',
+          'Using gentle salicylic body washes cleanly for bumpy shoulders or rough calves.',
+        ],
+        steps: [
+          'Place BHA precisely where oil congestion lives—not blindly across tight winter cheeks.',
+          'Avoid stacking BHA leave-ons concurrently with strong retinoids or abrasive scrubs.',
+          'Moisturize calmly afterwards so treated areas stay balanced rather than leathery.',
+        ],
+        mistakes: [
+          'Swabbing intense salicylic alcohol astringent pads across entire face twice every single day.',
+          'Expecting salicylic acid overnight cures for deep hormonal cysts.',
+        ],
+        precautions: 'MedlinePlus warns salicylic topical layering with retinoids/peels triggers severe dryness; consult doctors if allergic to salicylates/aspirin or using over broad body areas!',
+        takeaways: [
+          'Oil-soluble BHA clears sebum-rich pores cleanly at targeted low frequencies.',
+          'Never stack over dry skin or retinoids simultaneously.',
+        ],
+        related: ['Oily Skin Care', 'Drug vs Cosmetic Rules'],
+        sourceIds: ['medlineplus-salicylic', 'aad-oily-skin'],
+      }),
+      L('acid-101-fda-sunburn', 'FDA Sunburn Alert & Over-Exfoliation Guardrails', {
+        intro: 'Freshly exfoliated skin reflects light nicely indoors—yet steps outdoors carrying heightened UV vulnerability for an entire week afterward.',
+        objectives: [
+          'Recall FDA explicit AHA Sunburn Alert warning.',
+          'Maintain daily SPF + shaded protection rigorously all week—not just acid morning.',
+          'Catch glassy plastic-tight "over-exfoliated shine" early.',
+        ],
+        explanation: 'FDA explicitly highlights research showing AHAs can heighten skin UV sensitivity—recommending explicit "Sunburn Alert" labeling urging consumers to wear broad-spectrum sunscreen, protective clothing, and limit sun exposure cleanly BOTH during AHA use AND for a full week after stopping! Meanwhile, shiny tight cheeks ("plastic sheen") paired with stinging moisturizer warn you crossed straight into over-exfoliation—requiring immediate gentle break.',
+        examples: [
+          'Stopping exfoliating AHA serums a full clean week prior to sunny beach vacations.',
+          'Recognizing shiny tight cheekbones stinging when applying plain water as barrier damage—NOT healthy "glass skin"!',
+        ],
+        steps: [
+          'Wear broad-spectrum SPF 30+ cleanly daily whenever using any AHA/BHA exfoliant.',
+          'Pause exfoliating acids cleanly a week before intense sunny outdoor holidays.',
+          'Stop immediately if tight plastic sheen or burning moisturizer sensation emerges.',
+        ],
+        mistakes: [
+          'Using Glycolic toner every night during a sunny hiking week without hats or reliable reapplication.',
+          'Mistaking stretched inflamed over-exfoliated redness for shiny glow.',
+        ],
+        precautions: 'If severe peeling, blistering, or burning strikes after strong acid use, wash gently with cool water and seek clinical evaluation.',
+        takeaways: [
+          'AHAs increase UV vulnerability for days afterward—sunscreen is non-negotiable.',
+          'Tight, stingy plastic sheen means stop acids and rebuild your barrier.',
+        ],
+        related: ['Sunscreen FAQs', 'Barrier Recovery'],
+        sourceIds: ['fda-ahas', 'medlineplus-sun'],
+      }),
+      L('acid-101-combining', 'Safe Weekly Acid Rotation Without Irritation', {
+        intro: 'Wanting gentle brightening AND pore clarity does not require bathing in three different acids on Tuesday night.',
+        objectives: [
+          'Choose ONE primary exfoliant tuned cleanly to your main concern first.',
+          'Alternate active nights cleanly ("skin cycling" style rest days) when experienced.',
+          'Check Ingredient Compatibility tools before buying acid combinations.',
+        ],
+        explanation: 'Multi-acid cocktails combining 10% glycolic + lactic + 2% salicylic simultaneously pack intense irritation risk cleanly. Beginners do best picking ONE gentle exfoliant (BHA if oily/clogged, Lactic/Mandelic/PHA if dry/dull) at 1–2 spaced-out evenings weekly with rich hydrating nights in between. Even seasoned users gain better comfort alternating one BHA night and one mild retinoid night separated by recovery nights.',
+        examples: [
+          'Sample calm week: Mon BHA (T-zone only) -> Tue Rest Hydrate -> Wed Rest -> Thu Mild Lactic/Retinol -> Fri–Sun Rest Hydrate.',
+          'Using RadiantSkincare Compatibility Checker before pairing BHA toner underneath AHA/Retinol creams.',
+        ],
+        steps: [
+          'Run every proposed active routine past Compatibility Checker first.',
+          'Keep recovery nights anchored strictly around gentle cleanser and comforting barrier lotion.',
+          'Cut back frequency promptly during dry windy winter stretches.',
+        ],
+        mistakes: [
+          'Applying salicylic wash + glycolic toner + retinol serum all within one five-minute bathroom sprint.',
+          'Copying influencers\' high-acid daily schedules onto reactive skin.',
+        ],
+        precautions: 'Skin cycling reduces irritation cleanly yet remains optional—skip acids completely anytime your skin thrives comfortably without them!',
+        takeaways: [
+          'One chosen mild exfoliant 1–2 times weekly serves most people better than multi-acid cocktails.',
+          'Recovery nights protect long-term barrier resilience.',
+        ],
+        related: ['Layering & Incompatibilities', 'Skin Cycling Rhythm'],
+        sourceIds: ['fda-ahas', 'medlineplus-salicylic'],
+      }),
+    ],
+    quiz: {
+      title: 'Salicylic Acid & AHAs Check',
+      questions: [
+        {
+          id: 'q1',
+          difficulty: 'beginner',
+          prompt: 'Which exfoliating acid dissolves cleanly inside oil/sebum to help decongest blackhead-prone pores?',
+          options: ['Salicylic Acid (BHA)', 'Pure Hyaluronic Acid', 'Mineral Zinc Sunscreen'],
+          correctOptionIndex: 0,
+          explanation: 'Lipid-soluble Salicylic Acid (BHA) navigates oily sebum cleanly compared to water-soluble AHAs.',
+        },
+        {
+          id: 'q2',
+          difficulty: 'beginner',
+          prompt: 'Ranked from smallest/fastest-penetrating to larger/more gradual gentler molecules, which AHA order is accurate?',
+          options: [
+            'PHA < Mandelic < Glycolic',
+            'Glycolic (tiny/brisk) -> Lactic (medium/hydrating) -> Mandelic & PHA (larger/gentler)',
+            'All exfoliating acids have identical molecule weights',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Smaller glycolic penetrates fastest with higher sting potential; larger mandelic and PHAs glide gently.',
+        },
+        {
+          id: 'q3',
+          difficulty: 'intermediate',
+          prompt: 'Why does the FDA highlight a Sunburn Alert specifically for leave-on Alpha Hydroxy Acid (AHA) products?',
+          options: [
+            'AHAs can heighten UV sunburn sensitivity during use and for up to a week afterward',
+            'AHAs convert sunlight into vitamin C',
+            'AHAs turn cloudy skies bright',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Thinner surface corneocytes expose skin to faster UV damage—making daily SPF and shade crucial.',
+        },
+        {
+          id: 'q4',
+          difficulty: 'intermediate',
+          prompt: 'Which visual & tactile clue warns that skin is likely over-exfoliated rather than glowing?',
+          options: [
+            'Calm supple bounce with painless lotion use',
+            'Tight glassy plastic sheen accompanied by stinging/burning even when applying gentle plain moisturizer',
+            'Balanced matte nose feel',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Tight, stretched glassy redness that burns upon applying plain moisturizer signals barrier disruption.',
+        },
+        {
+          id: 'q5',
+          difficulty: 'advanced',
+          prompt: 'Per MedlinePlus safety guidance, what happens if high-strength Salicylic Acid is layered aggressively alongside topical Tretinoin and harsh peels?',
+          options: [
+            'They cancel each other smoothly cleanly',
+            'Combined use markedly increases severe drying, peeling, and stinging barrier irritation risk',
+            'It doubles SPF stability cleanly',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Combining strong keratolytics and retinoids drives compounded irritation risks and requires spacing or clinician guidance.',
+        },
+      ],
+    },
+  },
+  {
+    courseCode: 'ceramides-and-barrier-lipids',
+    academy: 'ingredients',
+    category: 'Barrier Repair',
+    difficulty: 'intermediate',
+    title: 'Ceramides, Cholesterol & Barrier-Supporting Lipids',
+    summary: 'Examine physiological lamellar lipids (ceramides, cholesterol, fatty acids), post-cleansing barrier soothing, and lipid similarities in hair care.',
+    objectives: [
+      'Understand native stratum corneum ratios of ceramides, cholesterol, and free fatty acids.',
+      'Spot real lipid blends vs tiny decorative ceramide traces.',
+      'Pair ceramides effectively alongside drying weather or prescription routines.',
+    ],
+    prerequisites: ['skin-structure-barrier', 'ingredient-school'],
+    relatedCourses: ['niacinamide-explained', 'emollients-and-occlusives'],
+    tags: ['ceramides', 'cholesterol', 'fatty acids', 'lamellar lipids', 'barrier'],
+    sourceIds: ['pmc-ceramides', 'pmc-emollient'],
+    lessons: [
+      L('cer-101-physio-lipids', 'The Trio: Ceramides, Cholesterol & Free Fatty Acids', {
+        intro: 'Ceramides earn endless headlines—yet native barrier biology actually weaves three cooperative lipids together into orderly layers.',
+        objectives: [
+          'Name the three lipid building families: ceramides, cholesterol, and free fatty acids.',
+          'Understand why lamellar bilayer arrangement holds hydration cleanly.',
+          'Spot genuine trio blends on labels cleanly.',
+        ],
+        explanation: 'Published dermatology studies demonstrate the healthy stratum corneum lipid matrix relies on ceramides (~50%), cholesterol (~25%), and free fatty acids (~15%). Together they self-assemble into orderly stacked "lamellar" sheets sealing gaps against rapid water evaporation and external allergens. Supplying physiological lipid blends helps visibly restore suppleness in eczema-prone, winter-chapped, or over-exfoliated dry skin far better than isolated plain oils.',
+        examples: [
+          'Scanning ingredient decks smoothly for Ceramide NP, Ceramide AP, Ceramide EOP paired alongside Cholesterol and Stearic/Linoleic fatty acids.',
+          'Using ceramide-rich lotion calmly right after gently washing dry sensitive hands.',
+        ],
+        steps: [
+          'Look closely for Cholesterol + Ceramides/Phytosphingosine + Fatty Acids working together cleanly.',
+          'Apply onto clean damp skin so lipid creams trap surface moisture effortlessly.',
+          'Reserve gentle lipid-rich formulas nicely for winter recovery or active buffering.',
+        ],
+        mistakes: [
+          'Assuming one random trace 0.001% ceramide mist replaces thorough cream sealing.',
+          'Ignoring free cholesterol on ingredient lines—healthy barriers depend deeply on physiological balance.',
+        ],
+        precautions: 'Cosmetic ceramide lotions maintain surface moisture and comfort nicely—they do not cure underlying clinical atopic dermatitis alone without clinician care.',
+        takeaways: [
+          'Ceramides cooperate most smoothly when formulated alongside cholesterol and fatty acids.',
+          'Physiological lipids replenish winter-parched or stressed barriers cleanly.',
+        ],
+        related: ['Skin Structure & Barrier', 'Emollients Science'],
+        sourceIds: ['pmc-ceramides', 'pmc-emollient'],
+      }),
+      L('cer-101-nomenclature', 'Reading Ceramide Names & Precursors (NP, AP, EOP, Phytosphingosine)', {
+        intro: 'Labels swap old numbers ("Ceramide 1, 3, 6-II") seamlessly with modern INCI codes ("Ceramide EOP, NP, AP")—making comparison puzzling at first glance.',
+        objectives: [
+          'Map Ceramide NP (Ceramide 3), EOP (1), and AP (6-II) smoothly.',
+          'Spot smart lipid precursors like Phytosphingosine and Sphingosine.',
+          'Separate multi-ceramide blends calmly from pseudo-ceramide analogs.',
+        ],
+        explanation: 'Cosmetic chemists classify specific ceramides by fatty acid chain types and sphingoid bases: Ceramide NP (formerly Ceramide 3) ranks among the most abundant natural skin lipids supporting water retention; Ceramide EOP (Ceramide 1) weaves deep lamellar continuity; and Ceramide AP (Ceramide 6-II) assists smooth natural surface shedding. Precursors like Phytosphingosine and niacinamide also nudge native synthesis gently.',
+        examples: [
+          'Spotting "Ceramide NP, Ceramide AP, Ceramide EOP, Cholesterol, Phytosphingosine" cleanly in a classic dermatological cream.',
+          'Recognizing synthetic pseudo-ceramides engineered cleanly to mimic lamellar hydration affordably.',
+        ],
+        steps: [
+          'Use Ingredient Analyzer to check ceramide groupings inside favorite soothing creams.',
+          'Remember effective ceramide creams often sit cleanly near mid-to-lower percentages because genuine lipid balance acts cleanly without huge scoops.',
+          'Pair ceramide creams consistently with gentle cleansers cleanly.',
+        ],
+        mistakes: [
+          'Dismissing "Ceramide NP" simply because older articles referenced "Ceramide 3"—they are identical!',
+          'Paying five times extra solely because packaging lists seven slightly tweaked synthetic peptides atop base ceramides.',
+        ],
+        precautions: 'Check entire bases closely when ultra-sensitive; some rich ceramide night creams still pack fragrant essential oils.',
+        takeaways: [
+          'NP = Ceramide 3; EOP = Ceramide 1; AP = Ceramide 6-II.',
+          'Look past branding numbers to verify whole soothing formula balance cleanly.',
+        ],
+        related: ['INCI Label Naming', 'Niacinamide Barrier Roles'],
+        sourceIds: ['pmc-ceramides', 'fda-inci-names'],
+      }),
+      L('cer-101-active-recovery', 'Using Barrier Lipids Alongside Retinoids, Acids & Dry Winters', {
+        intro: 'Even healthy skin balances strong actives far smoothly when physiological barrier lipids shield nightly comfort.',
+        objectives: [
+          'Deploy ceramide creams smoothly inside active-recovery nights.',
+          'Soften dry winter skin tightness cleanly without heavy clogging.',
+          'Notice calmer recovery post-active irritation.',
+        ],
+        explanation: 'Active retinoids and hydroxy acids speed surface shedding faster than natural lipids catch up—driving flaking around chins and sensitive cheeks. Pairing morning ceramide hydration under SPF plus an evening ceramide lotion on "recovery nights" refills surface mortar comfortably, cutting irritation flares sharply while letting long-term actives remain sustainable.',
+        examples: [
+          'Morning barrier shield: gentle rinse -> hydrating mist -> lightweight Ceramide Lotion -> broad-spectrum SPF.',
+          'Retinol night cushion: mild lotion buffer featuring Ceramide NP + Panthenol cleanly.',
+        ],
+        steps: [
+          'Keep one dependable fragrance-free ceramide lotion on hand continuously.',
+          'Use daily whenever windburn, heated rooms, or harsh washes stress cheeks.',
+          'Switch active routines down nicely when barrier comfort feels tight.',
+        ],
+        mistakes: [
+          'Waiting until skin burns red and raw before adding gentle barrier care.',
+          'Picking fragranced thick heavy balms full of citrus peels as "barrier creams."',
+        ],
+        precautions: 'Severe chronic atopic skin conditions require physician-guided therapies cleanly alongside supportive moisturizers.',
+        takeaways: [
+          'Barrier lipids make consistent long-term routine usage vastly gentler.',
+          'Unscented physiological creams perform dependably year-round.',
+        ],
+        related: ['Retinoid Buffering', 'Seasonal Routine Adjustment'],
+        sourceIds: ['pmc-ceramides', 'aad-dry-skin'],
+      }),
+      L('cer-101-oily-ceramides', 'Do Oily Skin Profiles Benefit from Ceramide Lotions Too?', {
+        intro: 'Thinking "ceramides = greasy thick winter ointment" causes oily-sensitive individuals to miss incredible lightweight hydration.',
+        objectives: [
+          'Spot lightweight gel-lotion and essence forms carrying ceramides cleanly.',
+          'Understand how dehydrated oily barriers still lack surface lipid cohesion.',
+          'Balance light comfort cleanly without clogging.',
+        ],
+        explanation: 'Ceramides themselves are tiny molecules woven easily into thin, matte milk serums, watery barrier essences, and oil-free gel creams—carrying zero obligation to sit inside heavy shea or mineral waxes! Oily skin frequently suffers barrier stripping from drying spot treatments; lightweight fluid ceramide lotions soothe irritation and rebalance moisture calmly without oily weight.',
+        examples: [
+          'Selecting a watery ceramide fluid essence beneath sheer daytime SPF during humid June afternoons.',
+          'Soothing oily cheeks over-treated with benzoyl peroxide cleanly via oil-free niacinamide + ceramide gel lotion.',
+        ],
+        steps: [
+          'Filter Product Explorer for Oily + Moisturizer/Essence + Ceramides cleanly.',
+          'Read base slots #1–#4: look for watery/glycerin bases rather than thick petrolatum/shea butter if oily.',
+          'Notice calmer afternoon comfort after dropping stripping cleansers.',
+        ],
+        mistakes: [
+          'Buying ultra-heavy body ceramide ointment meant strictly for dry eczema legs onto shiny forehead T-zones.',
+          'Skipping barrier lotions completely while running drying acne washes daily.',
+        ],
+        precautions: 'Observe chin pores cleanly across two weeks when trying any richer lipid emulsion.',
+        takeaways: [
+          'Vehicle weight determines grease—light ceramide fluids suit oily barriers seamlessly.',
+          'Acne-prone oily skin still needs lipid balance.',
+        ],
+        related: ['Hydration vs Oiliness', 'Moisturizer Textures'],
+        sourceIds: ['aad-oily-skin', 'pmc-ceramides'],
+      }),
+      L('cer-101-hair-lipids', 'Barrier Lipid Analogies in Hair Care: Ceramides & Smooth Cuticles', {
+        intro: 'Cosmetic science borrows lipid mortar concepts across hair masks too—helping cushion gaps lifted on chemically weathered fibers.',
+        objectives: [
+          'Spot Ceramide analogs and 18-MEA-inspired conditioning lipids in masks.',
+          'Recognize hair benefits remain external surface smoothing rather than living biological regeneration.',
+          'Use lipid-enriched masks cleanly on bleached or coarse tips.',
+        ],
+        explanation: 'Inside hair care, cosmetic chemists mimic the hair fiber\'s natural cuticle lipid cement using trace synthetic ceramides (like 2-oleamido-1,3-octadecanediol) alongside rich fatty alcohols and plant oils inside conditioners and masks. On sun-bleached or dye-processed hair tips missing native lipids, these formulations fill rough gaps smoothly, boosting wet combing slip and light sheen.',
+        examples: [
+          'Coarse bleached ends smoothing effortlessly cleanly after biweekly lipid-rich rinse-out masks.',
+          'Pairing light lipid hair oil drops neatly over leave-ins to imitate surface 18-MEA feel.',
+        ],
+        steps: [
+          'Focus lipid-rich hair masks purely along mid-lengths and weathered bottom tips.',
+          'Rinse thoroughly afterwards so fine crowns stay bouncy.',
+          'Prevent further lipid stripping cleanly by limiting blistering hot flat-irons.',
+        ],
+        mistakes: [
+          'Rubbing heavy hair repair lipid creams onto oily scalps cleanly expecting follicle health.',
+          'Expecting masks to seal split ends permanently without periodic small trims.',
+        ],
+        precautions: 'Keep heavy lipid masks cleanly off facial skin and hairline pores cleanly upon rinsing.',
+        takeaways: [
+          'Conditioning lipids coat weathered keratin shingles similarly to smoothing surface mortar.',
+          'Keep heavy hair lipid products purely off scalp skin.',
+        ],
+        related: ['Hair Structure & 18-MEA', 'Hair Masks & Leave-Ins'],
+        sourceIds: ['pmc-hair', 'pmc-ceramides'],
+      }),
+    ],
+    quiz: {
+      title: 'Ceramides & Barrier Lipids Check',
+      questions: [
+        {
+          id: 'q1',
+          difficulty: 'beginner',
+          prompt: 'Which three lipid families make up skin\'s physiological stratum corneum barrier matrix?',
+          options: [
+            'Ceramides, cholesterol, and free fatty acids',
+            'Exclusively essential citrus oils',
+            'Vitamin C, AHA, and salt',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Ceramides, cholesterol, and free fatty acids weave together into lamellar barrier sheets.',
+        },
+        {
+          id: 'q2',
+          difficulty: 'beginner',
+          prompt: 'Under modern INCI naming, what does "Ceramide NP" correspond to on older cosmetic labels?',
+          options: ['Salicylic Acid', 'Ceramide 3', 'Glycerin'],
+          correctOptionIndex: 1,
+          explanation: 'Ceramide NP is the standardized modern INCI nomenclature for former Ceramide 3.',
+        },
+        {
+          id: 'q3',
+          difficulty: 'intermediate',
+          prompt: 'How can oily, blemish-prone users enjoy ceramide support without feeling greasy?',
+          options: [
+            'Choose lightweight watery essences or gel-lotions carrying ceramides instead of heavy butter balms',
+            'Slather ultra-thick heel petrolatum daily',
+            'Only mix raw butter with harsh alcohol wipes',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Vehicle emulsion weight dictates grease feel; lightweight fluids carry ceramides lightly onto oily skin.',
+        },
+        {
+          id: 'q4',
+          difficulty: 'intermediate',
+          prompt: 'Why do ceramide-rich creams pair exceptionally nicely inside routines containing retinoids or hydroxy acids?',
+          options: [
+            'Replenishing barrier lipids softens recovery dryness and helps prevent sustained irritation',
+            'Ceramides turn acids neutral permanently inside jars',
+            'They replace sunscreen protection completely',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Active shedding taxes barrier lipids, making gentle lipid support ideal for calm resilience.',
+        },
+        {
+          id: 'q5',
+          difficulty: 'advanced',
+          prompt: 'In damaged or bleached hair fibers, what cosmetic benefit do lipid-mimicking hair mask additives target?',
+          options: [
+            'Temporary surface smoothing between raised cuticle edges to ease detangling friction',
+            'Regenerating living biological cells inside split dead hair ends',
+            'Replacing scalp wash cadence',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Conditioning lipids coat weathered keratin scales externally without creating living cells.',
+        },
+      ],
+    },
+  },
+  {
+    courseCode: 'preservatives-fragrance-layering',
+    academy: 'ingredients',
+    category: 'Formulation Safety & Layering',
+    difficulty: 'advanced',
+    title: 'Preservatives, Fragrance, Layering & Concentration Limits',
+    summary: 'Examine why water cosmetics depend on safe preservation, separate fragrance sensitivity facts cleanly, avoid incompatible active stacking, and respect % boundaries.',
+    objectives: [
+      'Explain why safe preservatives protect consumers against dangerous microbial spoilage.',
+      'Compare fragrance allergens, parabens evidence, and cosmetic compatibility.',
+      'Avoid counterproductive high-% extremes and multi-active irritation clashes.',
+    ],
+    prerequisites: ['ingredient-school', 'aha-bha-exfoliating-acids'],
+    relatedCourses: ['cosmetic-safety-foundations', 'product-layering-absorption'],
+    tags: ['preservatives', 'parabens', 'fragrance', 'layering', 'compatibility'],
+    sourceIds: ['fda-parabens', 'fda-fragrances', 'cir-about', 'fda-shelf-life'],
+    lessons: [
+      L('pfl-101-preservatives', 'Why Water-Based Cosmetics Need Safe Preservatives', {
+        intro: 'Seeing "Preservative-Free!" stamped onto damp jars sounds wholesome—until wet fingers introduce mold, yeast, and bacteria overnight inside humid bathrooms.',
+        objectives: [
+          'Understand microbiological spoilage risks inside wet water-containing bottles.',
+          'Review FDA regulatory facts cleanly on Parabens, Phenoxyethanol, and safe alternatives.',
+          'Respect shorter shelf lives cleanly on lightly preserved products.',
+        ],
+        explanation: 'Any lotion, cleanser, toner, or mascara containing water acts like nutrient broth once exposed to air and damp fingertips—risking dangerous microbial contamination cleanly flagged in FDA cosmetics safety notes. Broad-spectrum cosmetic preservatives (including phenoxyethanol, potassium sorbate, sodium benzoate, benzyl alcohol, or thoroughly studied parabens reviewed by CIR and FDA at tiny permitted percentages) safeguard consumer eyes and skin health safely. Truly preservative-free products generally must be dry oils, sealed sterile single-use capsules, or short refrigerated shelf formulations.',
+        examples: [
+          'Checking FDA Parabens Q&A explaining FDA monitors scientific data and finds no current safety risk reason for consumers to fear permitted low-level cosmetic parabens.',
+          'Noticing weakly preserved "raw organic jars" developing dark specks or sour odors within months!',
+        ],
+        steps: [
+          'Wash hands cleanly before dipping fingers into cosmetic jars (or prefer pumps cleanly).',
+          'Never dilute half-empty shampoo or moisturizer with tap water cleanly!',
+          'Respect short PAO expiries cleanly especially on eye mascaras and lightly preserved creams.',
+        ],
+        mistakes: [
+          'Squeezing tap water into nearly finished mascara tubes or lotions—introducing waterborne bacteria directly.',
+          'Throwing away safe, effective broad-spectrum moisturizers over unfounded preservative scare ads.',
+        ],
+        precautions: 'Discard any cream showing odor change, fuzzy specks, watery separation, or swollen bottle caps immediately cleanly.',
+        takeaways: [
+          'Proper cosmetic preservation safeguards skin and eyes cleanly against microbial growth.',
+          'Never dilute cosmetics cleanly with bathroom tap water.',
+        ],
+        related: ['Product Expiry & PAO', 'FDA Cosmetic Safety'],
+        sourceIds: ['fda-parabens', 'fda-shelf-life'],
+      }),
+      L('pfl-101-fragrance', 'Natural vs. Synthetic Fragrance Sensitizers', {
+        intro: 'Manufacturers sprinkle relaxing lavender or crisp citrus oils to elevate sensory enjoyment—yet smell carries zero skincare treatment magic alongside real reactivity trade-offs.',
+        objectives: [
+          'Read FDA fragrance transparency rules cleanly.',
+          'See why "essential oil" botanicals share allergen potential cleanly with synthetics.',
+          'Separate "fragrance-free" cleanly from "unscented."',
+        ],
+        explanation: 'Under FDA rules, complex fragrance formulas may appear briefly as "Fragrance" (or Parfum) on cosmetic ingredient declarations to guard proprietary perfume recipes (except OTC drug active labels or specific regional allergen breakdowns). Both fragrant lab aroma molecules and volatile steam-distilled essential oils (bergamot, lemon, lavender, tea tree, peppermint, linalool, limonene) rank cleanly among top cosmetic contact allergens and irritants! Unscented products occasionally hide mild masking perfumes so zero odor shows, whereas Fragrance-Free products intentionally exclude aromatic masking scents cleanly.',
+        examples: [
+          'Choosing cleanly labeled Fragrance-Free moisturizers on sensitive eyelids rather than scented rosewater creams.',
+          'Checking INCI bottom slots cleanly for Limonene, Linalool, Eugenol, Citral, and Essential Oils.',
+        ],
+        steps: [
+          'Select Fragrance-Free when managing redness, reactivity, sensitive eyes, or potent active regimens.',
+          'Keep enjoyable mild fragranced products strictly to resilient body wash or hand lotions if well tolerated.',
+          'Use RadiantSkincare preference filters cleanly to flag fragranced bottles beforehand.',
+        ],
+        mistakes: [
+          'Thinking "Scented strictly with 100% organic orange blossom oil" means hypoallergenic!',
+          'Applying un-diluted pure essential oil drops straight onto bare facial skin.',
+        ],
+        precautions: 'Citrus bergamot or lime essential oils applied prior to daylight UV exposure can cause painful phototoxic sun burns cleanly—keep off daytime faces!',
+        takeaways: [
+          'Both botanical essential oils and synthetic perfumes carry contact sensitization risk.',
+          'Fragrance serves scent enjoyment—skip it calmly around irritated skin.',
+        ],
+        related: ['Sensitivity Care', 'Product Preferences'],
+        sourceIds: ['fda-fragrances', 'fda-hypoallergenic'],
+      }),
+      L('pfl-101-incompatibilities', 'Active Compatibility & Avoiding Irritation Stacking', {
+        intro: 'Not every ingredient clash triggers explosions in bottles—the vast majority of real-world incompatibilities simply overwhelm your own skin barrier at once.',
+        objectives: [
+          'Recognize risky irritation stacks: Retinoid + AHA/BHA, Benzoyl Peroxide + Retinoid oxidation, multi-acid layering.',
+          'Use RadiantSkincare\'s 22 curated Compatibility Rules cleanly.',
+          'Space incompatible actives cleanly across AM vs PM or alternating nights.',
+        ],
+        explanation: 'Chemical interactions work cleanly in two practical ways: true chemical destabilization (for example, strong oxidizing benzoyl peroxide cleanly degrading traditional non-encapsulated retinol right on skin, or intense pH shifts shifting acid activity) and compounded barrier irritation (layering leave-on Salicylic Acid + 10% Glycolic + Retinol concurrently until raw peeling sparks). Separating potent actives cleanly—AM antioxidants vs PM alternating active nights—eliminates almost all compatibility clashes.',
+        examples: [
+          'Separating Benzoyl Peroxide wash cleanly to morning showers while keeping gentle Retinol strictly on evening clean skin.',
+          'Testing product combinations in RadiantSkincare Compatibility Checker beforehand cleanly.',
+        ],
+        steps: [
+          'Never stack AHA, BHA, and Retinoid leave-on products inside the exact same evening sequence.',
+          'Separate oxidizing Benzoyl Peroxide washes/spot treatments safely away from traditional evening retinol.',
+          'Verify compatibility flags cleanly inside Product Intelligence whenever planning new routines.',
+        ],
+        mistakes: [
+          'Playing armchair cosmetic chemist mixing droplets of pure acids together inside palms beforehand.',
+          'Ignoring compounded stinging until skin peels raw cleanly.',
+        ],
+        precautions: 'Always check clinical prescription instructions cleanly—some stabilized prescriptions combine adapted forms intentionally under clinician guidance.',
+        takeaways: [
+          'Spacing potent actives cleanly across AM/PM or alternating nights prevents clashes effortlessly.',
+          'Calm routines outperform congested multi-active stacking cleanly.',
+        ],
+        related: ['Compatibility Checker Tool', 'Product Layering'],
+        sourceIds: ['medlineplus-salicylic', 'medlineplus-tretinoin'],
+      }),
+      L('pfl-101-concentrations', 'Concentration Myth: Why Higher % Does Not Equal Better Results', {
+        intro: 'Seeing 20% Niacinamide, 30% AHA, or 2% high-dose Retinol triggers endless consumer FOMO—yet cosmetic efficacy follows comfortable sweet-spot curves.',
+        objectives: [
+          'Explain efficacy plateaus vs sharp irritation spikes past safe % ceilings.',
+          'Respect regulatory active limits (CIR, FDA OTC monographs, EU cosmetics limits).',
+          'Evaluate modest clinically grounded ranges calmly.',
+        ],
+        explanation: 'Biological skin receptors and enzymes saturate calmly within researched cosmetic bounds—beyond those thresholds, doubling an active concentration rarely doubles appearance glow while multiplying stinging, inflammation, and barrier breakdown sharply! Organizations like Cosmetic Ingredient Review (CIR) evaluate safe concentration ceilings thoroughly across leave-on vs rinse-off cosmetics, while FDA OTC monographs fix rigid safe ceilings on sunscreen actives and salicylic acne treatments.',
+        examples: [
+          'Choosing 2–5% Niacinamide and mild 5–8% Lactic Acid comfortably instead of 20% Niacinamide or blistering 30% peels.',
+          'Understanding "percentage bragging" works on numbers much more cleanly than true gentleness.',
+        ],
+        steps: [
+          'Choose studied moderate active ranges gently rather than maximum percentage extremes.',
+          'Remember formulations often leave exact percentages unprinted cleanly while working well!',
+          'Prioritize comfortable daily adherence across months over harsh weekend "blast treatments."',
+        ],
+        mistakes: [
+          'Buying the highest % bottle strictly because it costs the same price per ounce.',
+          'Assuming un-disclosed percentage creams contain zero helpful active.',
+        ],
+        precautions: 'High-percentage home chemical peel liquids (>10–30% strong low-pH acids) risk permanent chemical scarring if mishandled—leave high peels solely to medical clinics.',
+        takeaways: [
+          'More % often buys inflammation rather than faster clarity.',
+          'Respect regulatory safety thresholds and mild moderate levels.',
+        ],
+        related: ['Ingredient Research Literacy', 'Cosmetic Safety'],
+        sourceIds: ['cir-about', 'fda-ahas'],
+      }),
+      L('pfl-101-layering-summary', 'Putting Ingredient School Together in Daily Selection', {
+        intro: 'Armed cleanly with INCI reading, cleansing chemistry, moisture mechanics, actives, and concentration awareness, cosmetic labels transform from baffling jargon into friendly tools.',
+        objectives: [
+          'Apply a 4-question mental check to any new cosmetic bottle.',
+          'Use RadiantSkincare Product Explorer & Analyzer tools systematically.',
+          'Avoid impulse hype purchases permanently.',
+        ],
+        explanation: 'Whenever inspecting an unfamiliar cosmetic bottle, pause calmly across four clear checks: 1) Base texture (first 5 ingredients—light humectant gel vs rich butter?); 2) Hero focus & context (moderate percentage, compatible vehicle, clear AM/PM fit?); 3) Triggers (added fragrance, citrus essentials, harsh drying alcohols, clashes?); 4) Safety & shelf realism (opaque pump cleanly matched to PAO, zero medical cure delusions?).',
+        examples: [
+          'Evaluating a shiny new hydrating serum cleanly in 30 seconds inside Ingredient Analyzer before adding to My Shelf.',
+          'Spotting cleanly why one budget glycerin lotion matches your barrier far more reliably than a perfumed luxury jar.',
+        ],
+        steps: [
+          'Run candidates through Ingredient Analyzer and Compatibility Checker beforehand cleanly.',
+          'Verify whether an item fills a genuine gap rather than duplicating existing bottles.',
+          'Introduce one verified match cleanly and journal honest results.',
+        ],
+        mistakes: [
+          'Getting swept away blindly by aesthetic minimalist packaging before reading the back label.',
+          'Adding five overlapping targeted actives at once cleanly.',
+        ],
+        precautions: 'Ingredient literacy improves consumer confidence and personal safety cleanly yet stays strictly non-medical education.',
+        takeaways: [
+          'Four structured checks decode almost any skin or hair bottle calmly in under a minute.',
+          'Whole-formula alignment beats buzzword chasing cleanly.',
+        ],
+        related: ['Ingredient Analyzer', 'Product Education Academy'],
+        sourceIds: ['fda-labeling-guide', 'cir-about'],
+      }),
+    ],
+    quiz: {
+      title: 'Preservatives, Fragrance & Layering Check',
+      questions: [
+        {
+          id: 'q1',
+          difficulty: 'beginner',
+          prompt: 'Why do water-based cosmetic creams and lotions require safe broad-spectrum preservatives?',
+          options: [
+            'Without preservatives, damp water formulas quickly grow bacteria, mold, and yeast upon everyday use cleanly',
+            'Preservatives solely color creams pretty pink',
+            'Water naturally sterilizes bottles forever',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Water plus air/touch invites microbiological contamination that safe preservatives prevent.',
+        },
+        {
+          id: 'q2',
+          difficulty: 'beginner',
+          prompt: 'Which ingredient precaution applies to citrus essential oils like cold-pressed bergamot or lime before sunlit outdoor walks?',
+          options: [
+            'Zero reaction risks—sunlight neutralizes them',
+            'Certain citrus volatiles can trigger phototoxic sunburns cleanly under UV exposure',
+            'They boost SPF 50 performance safely',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Phototoxic compounds inside citrus oils can cause painful sunburn-like reactions under UV light.',
+        },
+        {
+          id: 'q3',
+          difficulty: 'intermediate',
+          prompt: 'How do FDA cosmetics resources currently advise consumers regarding properly used low-level parabens?',
+          options: [
+            'FDA bans parabens across all products cleanly',
+            'FDA monitors research continuously and has found no verified evidence showing permitted low cosmetic paraben levels harm human health',
+            'Parabens equal mineral sunscreen filters',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'FDA reviews available scientific evidence and continues permitting safe low cosmetic preservative concentrations.',
+        },
+        {
+          id: 'q4',
+          difficulty: 'intermediate',
+          prompt: 'How should oxidizing Benzoyl Peroxide cleansers/spot gels and traditional evening Retinol generally be timed?',
+          options: [
+            'Smeared directly atop each other wet simultaneously',
+            'Separated cleanly—such as Benzoyl Peroxide in morning routine and gentle Retinol strictly at night',
+            'Mixed together inside one jar cleanly',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Separating them morning vs evening avoids oxidation degradation and excess compounded peeling.',
+        },
+        {
+          id: 'q5',
+          difficulty: 'advanced',
+          prompt: 'Why do cosmetic chemists and CIR safety reviewers favor sensible moderate % active ceilings rather than endlessly chasing 20–30% consumer extremes?',
+          options: [
+            'Receptors plateau quickly while steep % spikes raise severe stinging, burns, and barrier collapse sharply',
+            'Only low-percentage water fills big bottles cheaply',
+            'Concentrations above 5% turn into hair dye automatically',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Moderate validated concentrations preserve helpful tolerability cleanly without overwhelming skin barriers.',
+        },
+      ],
+    },
+  },
+];
+
+module.exports = RAW_INGREDIENTS_COURSES.map((c, idx) => buildCourse(c, idx + 17));
