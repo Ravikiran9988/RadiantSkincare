@@ -702,7 +702,7 @@ const RAW_HAIRCARE_COURSES = [
       'Explain scientific flaws in the popular glass-of-water float test.',
     ],
     prerequisites: ['hair-structure-scalp-basics'],
-    relatedCourses: ['curl-patterns-texture-guide', 'hair-oils-masks-leaveins'],
+    relatedCourses: ['curl-patterns-texture-guide', 'masks-leaveins-frizz-care'],
     tags: ['thickness', 'density', 'porosity', 'float test limitations'],
     sourceIds: ['pmc-hair', 'aad-hair-care'],
     lessons: [
@@ -1152,7 +1152,7 @@ const RAW_HAIRCARE_COURSES = [
       'Choose pH-supportive formulas without falling for sulfate/silicone scare myths.',
     ],
     prerequisites: ['haircare-fundamentals'],
-    relatedCourses: ['hair-cleansers-conditioners-guide', 'surfactants-and-cleansers'],
+    relatedCourses: ['shampoos-conditioners-treatments', 'surfactants-and-cleansers'],
     tags: ['shampoo', 'conditioner', 'surfactants', 'co-wash', 'clarifying'],
     sourceIds: ['pmc-hair', 'aad-healthy-hair'],
     lessons: [
@@ -1380,7 +1380,7 @@ const RAW_HAIRCARE_COURSES = [
       'Connect plans neatly into RadiantSkincare Haircare Plan & Routine Studio.',
     ],
     prerequisites: ['haircare-fundamentals'],
-    relatedCourses: ['weekly-haircare-wash-plans', 'masks-leaveins-frizz-care'],
+    relatedCourses: ['wash-day-and-weekly-cadence', 'masks-leaveins-frizz-care'],
     tags: ['wash day', 'weekly plan', 'microfiber', 'hair schedule'],
     sourceIds: ['aad-healthy-hair', 'aad-hair-habits'],
     lessons: [
@@ -1609,7 +1609,7 @@ const RAW_HAIRCARE_COURSES = [
       'Prevent breakage appearance across everyday styling and detangling.',
     ],
     prerequisites: ['hair-structure-scalp-basics', 'curl-patterns-texture-guide'],
-    relatedCourses: ['hair-oils-masks-leaveins', 'weekly-wash-day-planning'],
+    relatedCourses: ['shampoos-conditioners-treatments', 'weekly-wash-day-planning'],
     tags: ['hair mask', 'leave-in', 'hair serum', 'frizz', 'breakage'],
     sourceIds: ['pmc-hair', 'aad-healthy-hair', 'aad-hair-habits'],
     lessons: [
