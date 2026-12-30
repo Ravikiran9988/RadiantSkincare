@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
@@ -71,6 +71,12 @@ function BeautyAssistant() {
   const [statusInfo, setStatusInfo] = useState(null);
   const [conversations, setConversations] = useState([]);
   const [activeId, setActiveId] = useState(null);
+  const activeConversationIdRef = useRef(null);
+  const conversationLoadRequestRef = useRef(0);
+  const activateConversation = (id) => {
+    activeConversationIdRef.current = id;
+    setActiveId(id);
+  };
   const [activeConv, setActiveConv] = useState(null);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
@@ -105,17 +111,28 @@ function BeautyAssistant() {
   }, []);
 
   useEffect(() => {
-    if (isAuthenticated) loadConversations();
+    if (isAuthenticated) {
+      loadConversations();
+    } else {
+      setConversations([]);
+      activateConversation(null);
+      setActiveConv(null);
+      setLastFailedPrompt('');
+    }
   }, [isAuthenticated, loadConversations]);
 
   const openConversation = async (id) => {
+    const requestId = ++conversationLoadRequestRef.current;
     try {
       const { data } = await getAssistantConversation(id);
-      setActiveId(id);
+      if (requestId !== conversationLoadRequestRef.current) return;
+      activateConversation(id);
       setActiveConv(data?.conversation || null);
       setLastFailedPrompt('');
     } catch {
-      toast.error('Could not load conversation.');
+      if (requestId === conversationLoadRequestRef.current) {
+        toast.error('Could not load conversation.');
+      }
     }
   };
 
@@ -125,7 +142,7 @@ function BeautyAssistant() {
     }
     try {
       const { data } = await createAssistantConversation('New Conversation');
-      setActiveId(data.conversation.id);
+      activateConversation(data.conversation.id);
       setActiveConv(data.conversation);
       loadConversations();
     } catch {
@@ -140,24 +157,33 @@ function BeautyAssistant() {
     setLastFailedPrompt('');
     setInput('');
 
+    let targetId = activeConversationIdRef.current || activeId;
+    const startingConversationId = targetId;
     try {
-      let targetId = activeId;
       if (!targetId) {
         const { data: created } = await createAssistantConversation(text.slice(0, 60));
         targetId = created.conversation.id;
-        setActiveId(targetId);
-        setActiveConv(created.conversation);
+        // Do not steal focus if the user selected another chat while creation was in flight.
+        if (activeConversationIdRef.current === startingConversationId) {
+          activateConversation(targetId);
+          setActiveConv(created.conversation);
+        }
       }
 
       const { data } = await sendAssistantMessage(targetId, text);
-      setActiveConv((prev) => ({
-        ...(prev || { id: targetId }),
-        title: data.conversationTitle || prev?.title || 'Conversation',
-        messages: [...(prev?.messages || []), data.userMessage, data.assistantMessage],
-      }));
-      loadConversations();
+      // The reply belongs to targetId. Only append it when that conversation is still visible.
+      if (activeConversationIdRef.current === targetId) {
+        setActiveConv((prev) => ({
+          ...(prev?.id === targetId ? prev : { id: targetId, messages: [] }),
+          title: data.conversationTitle || (prev?.id === targetId ? prev.title : '') || 'Conversation',
+          messages: [...(prev?.id === targetId ? prev.messages || [] : []), data.userMessage, data.assistantMessage],
+        }));
+      }
+      await loadConversations();
     } catch (err) {
-      setLastFailedPrompt(text);
+      if (!targetId || activeConversationIdRef.current === targetId) {
+        setLastFailedPrompt(text);
+      }
       toast.error(err.response?.data?.message || 'Unable to generate a response right now.');
     } finally {
       setSending(false);
@@ -172,6 +198,47 @@ function BeautyAssistant() {
       await openConversation(activeId);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not complete action.');
+    }
+  };
+
+  const handleDeleteConversation = async (conversationId, title) => {
+    try {
+      await deleteAssistantConversation(conversationId);
+      if (activeConversationIdRef.current === conversationId) {
+        activateConversation(null);
+        setActiveConv(null);
+      }
+      await loadConversations();
+      toast.success('Deleted ' + (title || 'conversation') + '.');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not delete this conversation.');
+    }
+  };
+
+  const handleClearConversation = async () => {
+    const conversationId = activeConversationIdRef.current;
+    if (!conversationId) return;
+    try {
+      await clearAssistantConversation(conversationId);
+      if (activeConversationIdRef.current === conversationId) {
+        await openConversation(conversationId);
+      }
+      await loadConversations();
+      toast.success('Conversation cleared.');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not clear this conversation.');
+    }
+  };
+
+  const handleCopyReply = async (content) => {
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error('Clipboard access is unavailable.');
+      }
+      await navigator.clipboard.writeText(content);
+      toast.success('Reply copied.');
+    } catch {
+      toast.error('Could not copy the reply. Check browser clipboard permissions.');
     }
   };
 
@@ -240,11 +307,7 @@ function BeautyAssistant() {
                         className="btn btn-secondary btn-sm"
                         style={{ padding: '0.2rem 0.45rem' }}
                         aria-label={`Delete ${c.title}`}
-                        onClick={async () => {
-                          await deleteAssistantConversation(c.id);
-                          if (activeId === c.id) { setActiveId(null); setActiveConv(null); }
-                          loadConversations();
-                        }}
+                        onClick={() => handleDeleteConversation(c.id, c.title)}
                       >
                         ×
                       </button>
@@ -270,11 +333,7 @@ function BeautyAssistant() {
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
-                    onClick={async () => {
-                      await clearAssistantConversation(activeId);
-                      await openConversation(activeId);
-                      loadConversations();
-                    }}
+                    onClick={handleClearConversation}
                   >
                     Clear
                   </button>
@@ -346,7 +405,7 @@ function BeautyAssistant() {
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
-                          onClick={() => { navigator.clipboard?.writeText(m.content); toast.info('Copied reply.'); }}
+                          onClick={() => handleCopyReply(m.content)}
                         >
                           Copy
                         </button>
