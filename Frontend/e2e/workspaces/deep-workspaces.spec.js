@@ -196,7 +196,7 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
       const conversations = await conversationsResponse.json();
       expect(conversations.items.length).toBeGreaterThan(0);
       const conversationId = conversations.items[0].id;
-      await page.getByRole('button', { name: new RegExp(`Delete ${conversations.items[0].title}`) }).click();
+      await page.getByRole('button', { name: `Delete ${conversations.items[0].title}` }).click();
       const afterDelete = await request.get(`${API_BASE}/api/assistant/conversations`, { headers: authHeaders });
       expect((await afterDelete.json()).items.some((item) => item.id === conversationId)).toBe(false);
 
