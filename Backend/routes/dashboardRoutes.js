@@ -3,6 +3,10 @@ const router = express.Router();
 const auth = require('../middleware/auth');
 const User = require('../models/User1');
 const { buildSafeCsv } = require('../services/admin/csvUtils');
+const {
+  buildUnifiedActivityTimeline,
+  VALID_TIMELINE_CATEGORIES,
+} = require('../services/dashboard/activityTimelineService');
 
 const DEFAULT_CHECKLIST = [
   { step: 'Gentle Cleanser', done: false, timeOfDay: 'AM' },
@@ -44,6 +48,31 @@ router.get('/data', auth, async (req, res) => {
   } catch (err) {
     console.error('Dashboard fetch error:', err.message);
     return res.status(500).json({ message: 'Failed to load dashboard data' });
+  }
+});
+
+// GET /api/dashboard/activity (Unified cross-module personal-care timeline)
+router.get('/activity', auth, async (req, res) => {
+  try {
+    const rawCat = String(req.query.category || 'all').trim().toLowerCase();
+    if (!VALID_TIMELINE_CATEGORIES.has(rawCat)) {
+      return res.status(400).json({
+        message: `category must be one of: ${[...VALID_TIMELINE_CATEGORIES].join(', ')}`,
+      });
+    }
+    const rawLimit = req.query.limit !== undefined ? Number(req.query.limit) : 12;
+    const limit = Number.isInteger(rawLimit) && rawLimit >= 1 && rawLimit <= 30 ? rawLimit : 12;
+    const timeline = await buildUnifiedActivityTimeline(req.user.id, {
+      category: rawCat,
+      limit,
+    });
+    return res.json({
+      success: true,
+      ...timeline,
+    });
+  } catch (err) {
+    console.error('Dashboard activity error:', err.message);
+    return res.status(500).json({ message: 'Failed to load unified activity timeline' });
   }
 });
 

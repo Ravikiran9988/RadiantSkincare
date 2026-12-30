@@ -45,10 +45,18 @@ test.describe('Public routes, two-role navbar (Sign In / Sign Up), footer & 404'
     }
   });
 
-  test('legacy overview URLs redirect via dashboards to Sign In when unauthenticated', async ({ page }) => {
+  test('legacy overview and explorer URLs redirect cleanly', async ({ page }) => {
     await page.goto('/skin');
     await expect(page).toHaveURL(/\/login/);
     await page.goto('/haircare/overview');
     await expect(page).toHaveURL(/\/login/);
+    await page.goto('/intelligence?tab=explorer');
+    await expect(page).toHaveURL(/\/products$/);
+  });
+
+  test('canonical /products explorer supports unified Hair Care domain filtering', async ({ page }) => {
+    await page.goto('/products?domain=haircare');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/Your Products, Your Routine/i);
+    await expect(page.getByText(/Hair Care \(27\)/i)).toBeVisible();
   });
 });

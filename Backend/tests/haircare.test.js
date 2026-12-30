@@ -132,14 +132,25 @@ test('Task 04A: Hair types, subcategories, porosity, scalp, concerns & ingredien
     assert.match(dandruff.details, /does not diagnose dandruff/i);
   });
 
-  await t.test('honestly reports empty haircare product catalog without inventing products', () => {
-    assert.deepEqual(getVerifiedHaircareProducts(), []);
+  await t.test('loads 27 non-branded haircare formulation references and preserves empty-override fallback', () => {
+    const hairProducts = getVerifiedHaircareProducts();
+    assert.equal(hairProducts.length, 27);
+    assert.ok(hairProducts.every((p) => p.verificationStatus === 'formulation_reference' && p.price === null && p.brand === null));
+
     const res = generateHairRecommendations({ overrides: { hairType: 'Curly', porosity: 'High' } });
-    assert.equal(res.productCatalogAvailable, false);
-    assert.equal(res.haircareProductCount, 0);
-    assert.equal(res.productRecommendations.length, 0);
+    assert.equal(res.productCatalogAvailable, true);
+    assert.equal(res.haircareProductCount, 27);
+    assert.ok(res.productRecommendations.length > 0);
     assert.equal(res.runtime.independentFromSkinProfile, true);
-    assert.ok(res.notices.some((n) => n.toLowerCase().includes('skincare-only')));
+
+    const emptyRes = generateHairRecommendations({
+      overrides: { hairType: 'Curly', porosity: 'High' },
+      productsOverride: [],
+    });
+    assert.equal(emptyRes.productCatalogAvailable, false);
+    assert.equal(emptyRes.haircareProductCount, 0);
+    assert.equal(emptyRes.productRecommendations.length, 0);
+    assert.ok(emptyRes.notices.some((n) => n.toLowerCase().includes('unavailable')));
   });
 });
 
@@ -324,7 +335,8 @@ test('Task 04A: Haircare HTTP API guest access, auth, ownership isolation & vali
       assert.equal((await requestJson(baseUrl, '/api/haircare/questionnaire')).status, 200);
       const cat = await requestJson(baseUrl, '/api/haircare/catalog-status');
       assert.equal(cat.status, 200);
-      assert.equal(cat.data.productCatalogAvailable, false);
+      assert.equal(cat.data.productCatalogAvailable, true);
+      assert.equal(cat.data.haircareProductCount, 27);
 
       const previewBody = {
         answers: {

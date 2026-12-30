@@ -8,6 +8,7 @@ const SkinProfile = require('../models/SkinProfile');
 const HairProfile = require('../models/HairProfile');
 const SkincarePlan = require('../models/SkincarePlan');
 const HaircarePlan = require('../models/HaircarePlan');
+const IngredientRecord = require('../models/IngredientRecord');
 const SavedProductItem = require('../models/SavedProductItem');
 const SavedIngredientAnalysis = require('../models/SavedIngredientAnalysis');
 const SavedProductComparison = require('../models/SavedProductComparison');
@@ -42,6 +43,29 @@ const router = express.Router();
 function toPlain(doc) {
   if (!doc) return null;
   return typeof doc.toObject === 'function' ? doc.toObject({ depopulate: true }) : doc;
+}
+
+async function getUnifiedIngredients({ includeArchived = false } = {}) {
+  const map = new Map(INGREDIENT_KB.map((item) => [item.id, { ...item, archived: false }]));
+  try {
+    const dbDocs = await IngredientRecord.find({});
+    for (const raw of Array.isArray(dbDocs) ? dbDocs : []) {
+      const item = toPlain(raw);
+      const id = String(item?.id || '').trim().toLowerCase();
+      if (!id) continue;
+      map.set(id, {
+        ...item,
+        id,
+        archived: Boolean(item.archived || item.status === 'archived'),
+      });
+    }
+  } catch (err) {
+    if (!String(err?.message || '').includes('DATABASE_URL environment variable is required')) {
+      throw err;
+    }
+  }
+  const all = [...map.values()];
+  return includeArchived ? all : all.filter((i) => !i.archived);
 }
 
 async function loadOptionalUserSources(req) {
@@ -88,15 +112,18 @@ function parsePagination(query) {
 // GET /api/product-intelligence/metadata
 router.get('/metadata', async (_req, res) => {
   try {
-    const catalog = await getUnifiedCatalog();
+    const [catalog, unifiedIngredients] = await Promise.all([
+      getUnifiedCatalog(),
+      getUnifiedIngredients(),
+    ]);
     return res.json({
       success: true,
       categories: {
         skincare: SKINCARE_CATEGORIES,
         haircare: HAIRCARE_CATEGORIES,
       },
-      ingredientCategories: INGREDIENT_CATEGORIES,
-      ingredientCount: INGREDIENT_KB.length,
+      ingredientCategories: [...new Set(unifiedIngredients.map((i) => i.category).filter(Boolean))].sort(),
+      ingredientCount: unifiedIngredients.length,
       suitabilityLabels: Object.values(PRODUCT_SUITABILITY_LABELS),
       compatibilityLevels: Object.values(COMPATIBILITY_LEVELS),
       compatibilityRuleCount: getCompatibilityRulesCatalog().length,
@@ -127,6 +154,8 @@ router.get('/products', optionalAuth, async (req, res) => {
       fragranceFreeOnly = '',
       hasVerifiedPrice = '',
       verificationStatus = '',
+      beginnerOnly = '',
+      routineTiming = '',
       sort = 'relevance',
     } = req.query || {};
 
@@ -177,6 +206,15 @@ router.get('/products', optionalAuth, async (req, res) => {
       }
       if (String(hasVerifiedPrice) === 'true' && !(typeof item.price === 'number' && item.currency)) {
         return false;
+      }
+      if (String(beginnerOnly) === 'true' && !item.beginnerFriendly) {
+        return false;
+      }
+      if (routineTiming && routineTiming !== 'All') {
+        const timingLower = String(routineTiming).trim().toLowerCase();
+        if (!String(item.routineTiming || '').toLowerCase().includes(timingLower)) {
+          return false;
+        }
       }
       if (qLower) {
         const hay = [
@@ -300,27 +338,52 @@ router.get('/products/:productId/alternatives', optionalAuth, async (req, res) =
 });
 
 // GET /api/product-intelligence/ingredients
-router.get('/ingredients', (req, res) => {
-  const { q = '', category = '', domain = 'all', evidenceLevel = '' } = req.query || {};
-  const { page, limit } = parsePagination({ page: req.query.page, limit: req.query.limit || 40 });
-  const list = listIngredientRecords({ q, category, domain, evidenceLevel });
-  const total = list.length;
-  const totalPages = Math.max(1, Math.ceil(total / limit));
-  const safePage = Math.min(page, totalPages);
-  const start = (safePage - 1) * limit;
-  return res.json({
-    success: true,
-    pagination: { page: safePage, limit, total, totalPages },
-    categories: INGREDIENT_CATEGORIES,
-    items: list.slice(start, start + limit),
-  });
+router.get('/ingredients', async (req, res) => {
+  try {
+    const { q = '', category = '', domain = 'all', evidenceLevel = '' } = req.query || {};
+    const { page, limit } = parsePagination({ page: req.query.page, limit: req.query.limit || 40 });
+    const all = await getUnifiedIngredients();
+    const qLower = String(q || '').trim().toLowerCase();
+    const catLower = String(category || '').trim().toLowerCase();
+    const domLower = String(domain || '').trim().toLowerCase();
+    const evLower = String(evidenceLevel || '').trim().toLowerCase();
+
+    const list = all.filter((item) => {
+      if (catLower && String(item.category || '').toLowerCase() !== catLower) return false;
+      if (domLower && domLower !== 'all' && item.domain !== domLower && item.domain !== 'both') return false;
+      if (evLower && String(item.evidenceLevel || '').toLowerCase() !== evLower) return false;
+      if (qLower) {
+        const hay = [item.name, item.category, item.generalFunction, ...(item.aliases || [])]
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(qLower)) return false;
+      }
+      return true;
+    });
+
+    const total = list.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(page, totalPages);
+    const start = (safePage - 1) * limit;
+    return res.json({
+      success: true,
+      pagination: { page: safePage, limit, total, totalPages },
+      categories: [...new Set(all.map((i) => i.category).filter(Boolean))].sort(),
+      items: list.slice(start, start + limit),
+    });
+  } catch (err) {
+    logger.error('GET /api/product-intelligence/ingredients failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load ingredients' });
+  }
 });
 
 // GET /api/product-intelligence/ingredients/:ingredientId
 router.get('/ingredients/:ingredientId', async (req, res) => {
-  const rec = getIngredientRecordById(req.params.ingredientId);
-  if (!rec) return res.status(404).json({ message: 'Ingredient not found in knowledge base' });
   try {
+    const targetId = String(req.params.ingredientId || '').trim().toLowerCase();
+    const all = await getUnifiedIngredients();
+    const rec = all.find((i) => i.id === targetId) || getIngredientRecordById(targetId);
+    if (!rec || rec.archived) return res.status(404).json({ message: 'Ingredient not found in knowledge base' });
     const catalog = await getUnifiedCatalog();
     const terms = [rec.name, ...(Array.isArray(rec.aliases) ? rec.aliases : [])]
       .map((t) => String(t || '').trim().toLowerCase())
@@ -336,16 +399,16 @@ router.get('/ingredients/:ingredientId', async (req, res) => {
       .slice(0, 24)
       .map((p) => ({
         productId: p.productId,
-        name: p.name,
+        name: p.productName || p.name,
         category: p.category,
         subcategory: p.subcategory || null,
         domain: p.domain,
-        productType: p.productType || null,
+        productType: p.productType || p.legacyProductType || null,
       }));
     return res.json({ success: true, ingredient: rec, relatedProducts });
   } catch (err) {
     logger.error('GET /api/product-intelligence/ingredients/:id failed', { message: err.message });
-    return res.json({ success: true, ingredient: rec, relatedProducts: [] });
+    return res.status(500).json({ message: 'Failed to load ingredient details' });
   }
 });
 

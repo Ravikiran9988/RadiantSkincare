@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
 import { Icon } from '../components/GlowIcon.jsx';
 import { getPIMetadata, getSavedProducts } from '../services/api.js';
-import ProductExplorerTab from '../components/productIntelligence/ProductExplorerTab.jsx';
 import IngredientAnalyzerTab from '../components/productIntelligence/IngredientAnalyzerTab.jsx';
 import CompatibilityCheckerTab from '../components/productIntelligence/CompatibilityCheckerTab.jsx';
 import ProductComparisonTab from '../components/productIntelligence/ProductComparisonTab.jsx';
@@ -12,9 +11,8 @@ import SavedIntelligenceTab from '../components/productIntelligence/SavedIntelli
 import './ProductIntelligence.css';
 
 const TABS = [
-  { id: 'explorer', label: 'Product Explorer', icon: 'search' },
-  { id: 'analyzer', label: 'Ingredient Analyzer', icon: 'leaf' },
   { id: 'compatibility', label: 'Compatibility Checker', icon: 'shield' },
+  { id: 'analyzer', label: 'Ingredient Analyzer', icon: 'leaf' },
   { id: 'compare', label: 'Compare', icon: 'copy' },
   { id: 'saved', label: 'Saved', icon: 'heart' },
 ];
@@ -25,15 +23,16 @@ function readAuthFlag() {
 
 const VALID_TAB_IDS = new Set(TABS.map((t) => t.id));
 
-function ProductIntelligence({ defaultTab = 'explorer' }) {
+function ProductIntelligence({ defaultTab = 'compatibility' }) {
   const [searchParams] = useSearchParams();
   const initialParam = searchParams.get('tab');
+  const idsParam = searchParams.get('ids');
   const resolvedInitialTab =
     initialParam && VALID_TAB_IDS.has(initialParam)
       ? initialParam
       : VALID_TAB_IDS.has(defaultTab)
         ? defaultTab
-        : 'explorer';
+        : 'compatibility';
   const [activeTab, setActiveTab] = useState(resolvedInitialTab);
 
   useEffect(() => {
@@ -46,9 +45,19 @@ function ProductIntelligence({ defaultTab = 'explorer' }) {
   }, [defaultTab, searchParams]);
   const [metadata, setMetadata] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(readAuthFlag);
-  const [compareIds, setCompareIds] = useState([]);
-  const [savedProductIds, setSavedProductIds] = useState(() => new Set());
+  const [compareIds, setCompareIds] = useState(() =>
+    idsParam
+      ? [...new Set(idsParam.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean))].slice(0, 4)
+      : []
+  );
   const [savedRefreshKey, setSavedRefreshKey] = useState(0);
+
+  useEffect(() => {
+    if (!idsParam) return;
+    setCompareIds(
+      [...new Set(idsParam.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean))].slice(0, 4)
+    );
+  }, [idsParam]);
 
   const [analyzerSeed, setAnalyzerSeed] = useState({ text: '', domain: 'both' });
 
@@ -77,25 +86,18 @@ function ProductIntelligence({ defaultTab = 'explorer' }) {
   }, []);
 
   const refreshSavedProducts = useCallback(async () => {
-    if (!readAuthFlag()) {
-      setSavedProductIds(new Set());
-      return;
-    }
+    if (!readAuthFlag()) return;
     try {
-      const { data } = await getSavedProducts();
-      const ids = new Set((data?.items || []).map((item) => item.productId));
-      setSavedProductIds(ids);
+      await getSavedProducts();
       setSavedRefreshKey((k) => k + 1);
     } catch {
-      // Keep current saved set on transient errors
+      // ignore transient errors
     }
   }, []);
 
   useEffect(() => {
     if (isAuthenticated) {
       refreshSavedProducts();
-    } else {
-      setSavedProductIds(new Set());
     }
   }, [isAuthenticated, refreshSavedProducts]);
 
@@ -112,11 +114,6 @@ function ProductIntelligence({ defaultTab = 'explorer' }) {
     });
   };
 
-  const handleAnalyzeFromProduct = (text, domain) => {
-    setAnalyzerSeed({ text, domain: domain || 'both' });
-    setActiveTab('analyzer');
-  };
-
   const handleLoadSavedAnalysis = (rawText, domain) => {
     setAnalyzerSeed({ text: rawText || '', domain: domain || 'both' });
     setActiveTab('analyzer');
@@ -127,6 +124,10 @@ function ProductIntelligence({ defaultTab = 'explorer' }) {
     setActiveTab('compare');
   };
 
+  if (initialParam === 'explorer') {
+    return <Navigate to="/products" replace />;
+  }
+
   return (
     <div className="dashboard-page pi-page">
       <div className="dashboard-container">
@@ -134,11 +135,17 @@ function ProductIntelligence({ defaultTab = 'explorer' }) {
           variant="lavender"
           breadcrumbs={[
             { label: 'Home', to: isAuthenticated ? '/dashboard' : '/' },
-            { label: defaultTab === 'analyzer' ? 'Ingredients' : 'Product Intelligence' },
+            { label: 'Products', to: '/products' },
+            { label: defaultTab === 'analyzer' ? 'Ingredients' : 'Intelligence Tools' },
           ]}
-          eyebrow="Product Intelligence"
-          title="Smart Catalogue, Ingredient Analyzer & Compatibility Tools"
-          subtitle="Explore non-branded formulation references, analyze ingredient lists transparently, check pairing rules, and compare products side-by-side — educational only."
+          eyebrow="Advanced Product & Ingredient Tools"
+          title="Ingredient Analyzer, Compatibility & Side-by-Side Compare"
+          subtitle="Analyze INCI lists transparently, check layering compatibility rules, compare formulations from the canonical catalogue, or open the unified Product Explorer."
+          actions={
+            <Link to="/products" className="btn btn-primary btn-sm">
+              Open Product Explorer →
+            </Link>
+          }
           meta={
             <>
               <span className="pi-meta-pill">
@@ -181,18 +188,6 @@ function ProductIntelligence({ defaultTab = 'explorer' }) {
         </div>
 
         <div id={`pi-panel-${activeTab}`} role="tabpanel" aria-labelledby={`pi-tab-${activeTab}`}>
-          {activeTab === 'explorer' && (
-            <ProductExplorerTab
-              metadata={metadata}
-              isAuthenticated={isAuthenticated}
-              savedProductIds={savedProductIds}
-              onSavedChanged={refreshSavedProducts}
-              compareIds={compareIds}
-              onToggleCompare={handleToggleCompare}
-              onAnalyzeIngredientsText={handleAnalyzeFromProduct}
-            />
-          )}
-
           {activeTab === 'analyzer' && (
             <IngredientAnalyzerTab
               isAuthenticated={isAuthenticated}
@@ -225,28 +220,6 @@ function ProductIntelligence({ defaultTab = 'explorer' }) {
             />
           )}
         </div>
-
-        {activeTab === 'explorer' && compareIds.length > 0 && (
-          <div className="pi-compare-bar" role="region" aria-label="Selected products for comparison">
-            <div>
-              <strong>{compareIds.length}/4 selected to compare:</strong>{' '}
-              <span className="pi-muted">{compareIds.join(', ')}</span>
-            </div>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setCompareIds([])}>
-                Clear
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                disabled={compareIds.length < 2}
-                onClick={() => setActiveTab('compare')}
-              >
-                Open Comparison
-              </button>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

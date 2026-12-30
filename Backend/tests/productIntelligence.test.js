@@ -114,26 +114,27 @@ async function requestJson(baseUrl, path, { method = 'GET', token = null, body =
 }
 
 test('Task 05: Unified catalog schema & honest formulation references', async (t) => {
-  await t.test('loads 140 non-branded formulation references (132 catalog + 8 essentials) with zero fake prices', async () => {
+  await t.test('loads 167 non-branded formulation references (132 skincare + 8 essentials + 27 haircare) with zero fake prices', async () => {
     assert.equal(SKINCARE_CATEGORIES.length, 10);
     assert.equal(HAIRCARE_CATEGORIES.length, 9);
 
-    const catalog = await getUnifiedCatalog();
-    assert.equal(catalog.length, 140);
+    const catalog = await getUnifiedCatalog({ includeDb: false });
+    assert.equal(catalog.length, 167);
 
     const summary = getCatalogSummary(catalog);
-    assert.equal(summary.totalProducts, 140);
+    assert.equal(summary.totalProducts, 167);
     assert.equal(summary.skincareCount, 140);
-    assert.equal(summary.haircareCount, 0);
+    assert.equal(summary.haircareCount, 27);
     assert.equal(summary.verifiedRetailCount, 0);
-    assert.equal(summary.formulationReferenceCount, 140);
+    assert.equal(summary.formulationReferenceCount, 167);
     assert.equal(summary.pricedCount, 0);
-    assert.ok(summary.haircareNotice);
+    assert.equal(summary.haircareNotice, null);
     assert.ok(summary.pricingNotice);
 
     const prod001 = catalog.find((p) => p.productId === 'PROD001');
     const prod131 = catalog.find((p) => p.productId === 'PROD131');
     const ess001 = catalog.find((p) => p.productId === 'ess-001');
+    const hair001 = catalog.find((p) => p.productId === 'HAIR001');
     assert.ok(prod001);
     assert.equal(prod001.verificationStatus, 'formulation_reference');
     assert.equal(prod001.isPurchasable, false);
@@ -142,6 +143,8 @@ test('Task 05: Unified catalog schema & honest formulation references', async (t
     assert.ok(prod131);
     assert.equal(prod131.isCompleteRoutine, true);
     assert.ok(ess001);
+    assert.ok(hair001);
+    assert.equal(hair001.domain, 'haircare');
   });
 
   await t.test('validateProductRecord enforces schema honesty (currency, URL, brand for verified)', () => {
@@ -541,7 +544,8 @@ test('Task 05: API routes, optionalAuth, saved-item CRUD & cross-user isolation'
     // Guest public access
     const meta = await requestJson(baseUrl, '/api/product-intelligence/metadata');
     assert.equal(meta.status, 200);
-    assert.equal(meta.data.catalogSummary.totalProducts, 140);
+    assert.equal(meta.data.catalogSummary.totalProducts, 167);
+    assert.equal(meta.data.catalogSummary.haircareCount, 27);
     assert.equal(meta.data.ingredientCount, 52);
 
     const guestProducts = await requestJson(baseUrl, '/api/product-intelligence/products?sort=price_asc&limit=5');

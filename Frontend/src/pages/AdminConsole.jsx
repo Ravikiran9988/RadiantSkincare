@@ -30,6 +30,7 @@ const TABS = [
   { id: 'content', label: 'CMS Content', icon: 'clipboard', perm: 'admin.content.view' },
   { id: 'products', label: 'Products', icon: 'bottle', perm: 'admin.products.view' },
   { id: 'ingredients', label: 'Ingredients', icon: 'leaf', perm: 'admin.ingredients.view' },
+  { id: 'challenges', label: 'Challenges', icon: 'checkCircle', perm: 'admin.challenges.manage' },
   { id: 'achievements', label: 'Achievements', icon: 'sparkle', perm: 'admin.content.view' },
   { id: 'analytics', label: 'Analytics', icon: 'chart', perm: 'admin.analytics.view' },
   { id: 'audit', label: 'Audit Explorer', icon: 'history', perm: 'admin.audit.view' },
@@ -454,7 +455,7 @@ function AdminConsole() {
           </section>
         )}
 
-        {['content', 'products', 'ingredients', 'achievements', 'analytics', 'settings'].includes(activeTab) && (
+        {['content', 'products', 'ingredients', 'challenges', 'achievements', 'analytics', 'settings'].includes(activeTab) && (
           <CmsManagementPanel mode={activeTab} canManageSettings={permissions.includes('admin.settings.manage')} />
         )}
 

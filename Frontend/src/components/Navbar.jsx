@@ -561,7 +561,7 @@ const Navbar = () => {
                         <span>Haircare Plan</span>
                       </NavLink>
                       <NavLink
-                        to="/intelligence"
+                        to="/ingredients"
                         role="menuitem"
                         className={menuLinkClass}
                         onClick={closeMenus}
