@@ -15,6 +15,7 @@ function Notifications() {
   const [syncing, setSyncing] = useState(false);
   const [items, setItems] = useState([]);
   const [error, setError] = useState('');
+  const [updatingId, setUpdatingId] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -47,11 +48,16 @@ function Notifications() {
   };
 
   const handleUpdate = async (id, status) => {
+    if (updatingId) return;
+    setUpdatingId(String(id));
     try {
       await updateNotificationStatus(id, status);
       setItems((prev) => prev.map((n) => (String(n._id || n.id) === String(id) ? { ...n, status } : n)));
+      toast.success(status === 'read' ? 'Notification marked as read.' : 'Notification dismissed.');
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Could not update notification.');
+    } finally {
+      setUpdatingId(null);
     }
   };
 
@@ -116,13 +122,23 @@ function Notifications() {
                   {n.message && <p className="rh-muted" style={{ margin: 0 }}>{n.message}</p>}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                     {n.status !== 'read' && (
-                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleUpdate(id, 'read')}>
-                        <Icon name="checkCircle" size={14} /> Mark Read
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={updatingId === String(id)}
+                        onClick={() => handleUpdate(id, 'read')}
+                      >
+                        <Icon name="checkCircle" size={14} /> {updatingId === String(id) ? 'Updating…' : 'Mark Read'}
                       </button>
                     )}
                     {n.status !== 'dismissed' && (
-                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleUpdate(id, 'dismissed')}>
-                        Dismiss
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={updatingId === String(id)}
+                        onClick={() => handleUpdate(id, 'dismissed')}
+                      >
+                        {updatingId === String(id) ? 'Updating…' : 'Dismiss'}
                       </button>
                     )}
                   </div>

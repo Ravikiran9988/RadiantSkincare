@@ -1,0 +1,317 @@
+/* global process */
+import { test, expect } from '@playwright/test';
+
+const API_BASE = process.env.PLAYWRIGHT_API_URL || 'http://127.0.0.1:5000';
+const ADMIN_EMAIL = process.env.PLAYWRIGHT_ADMIN_EMAIL || '';
+const ADMIN_PASSWORD = process.env.PLAYWRIGHT_ADMIN_PASSWORD || '';
+
+function uniqueEmail(prefix) {
+  return `${prefix}.${Date.now()}.${Math.floor(Math.random() * 100000)}@example.com`;
+}
+
+async function registerAndSeedSession(page, request, prefix) {
+  const email = uniqueEmail(prefix);
+  const password = 'DeepWorkspaceE2E!2026';
+  const response = await request.post(`${API_BASE}/api/register`, {
+    data: { username: 'Deep Workspace Tester', email, password },
+  });
+  expect(response.status()).toBe(201);
+  const { token } = await response.json();
+
+  await page.addInitScript(
+    ({ authToken, userName }) => {
+      localStorage.setItem('token', authToken);
+      localStorage.setItem('isLoggedIn', 'true');
+      localStorage.setItem('username', userName);
+      localStorage.removeItem('loggedOut');
+    },
+    { authToken: token, userName: 'Deep Workspace Tester' }
+  );
+
+  return { token, password };
+}
+
+async function deleteTestAccount(request, token, password) {
+  if (!token) return;
+  await request.delete(`${API_BASE}/api/user/account`, {
+    headers: { Authorization: `Bearer ${token}` },
+    data: { currentPassword: password },
+  }).catch(() => {});
+}
+
+test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, Notifications and CMS', () => {
+  test('Discover supports spotlights search, saved content, interests and challenge participation', async ({
+    page,
+    request,
+  }) => {
+    const session = await registerAndSeedSession(page, request, 'e2e.deep.discover');
+    try {
+      const spotlightResponse = await request.get(
+        `${API_BASE}/api/engagement/ingredient-spotlights?limit=12`
+      );
+      expect(spotlightResponse.status()).toBe(200);
+      const spotlightBody = await spotlightResponse.json();
+      expect(spotlightBody.items.length).toBeGreaterThan(0);
+      const spotlight = spotlightBody.items[0];
+
+      const challengeResponse = await request.get(`${API_BASE}/api/engagement/challenges`, {
+        headers: { Authorization: `Bearer ${session.token}` },
+      });
+      expect(challengeResponse.status()).toBe(200);
+      const challengeBody = await challengeResponse.json();
+      expect(challengeBody.items.length).toBeGreaterThan(0);
+      const challenge = challengeBody.items[0];
+
+      await page.goto('/discover');
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(/Daily Tips, Personalized Feed/i);
+
+      await page.getByRole('tab', { name: /Ingredient Spotlights/i }).click();
+      await page.getByLabel('Search spotlight ingredient').fill(spotlight.name);
+      const spotlightCard = page.locator('article.rh-card').filter({ hasText: spotlight.name }).first();
+      await expect(spotlightCard).toBeVisible();
+      await spotlightCard.getByRole('button', { name: /Save Spotlight/i }).click();
+
+      await page.getByRole('tab', { name: /Saved & Interests/i }).click();
+      await expect(page.getByRole('heading', { name: /My Interests & Seasonal Preference/i })).toBeVisible();
+      const savedRow = page.locator('.rh-step-row').filter({ hasText: spotlight.name }).first();
+      await expect(savedRow).toBeVisible();
+      await savedRow.getByRole('button', { name: /^Remove$/i }).click();
+      await expect(page.getByRole('heading', { name: /Saved Educational Content \(0\)/i })).toBeVisible();
+
+      const interest = page.getByRole('button', { name: 'skincare', exact: true });
+      await interest.click();
+      await page.getByRole('button', { name: /Save Interests/i }).click();
+      const preferencesResponse = await request.get(`${API_BASE}/api/engagement/preferences`, {
+        headers: { Authorization: `Bearer ${session.token}` },
+      });
+      expect(preferencesResponse.status()).toBe(200);
+      const preferences = await preferencesResponse.json();
+      expect(preferences.preferences.interests).toContain('skincare');
+
+      await page.getByRole('tab', { name: /^Challenges$/i }).click();
+      const challengeCard = page.locator('article.rh-card').filter({ hasText: challenge.title }).first();
+      await expect(challengeCard).toBeVisible();
+      const joinButton = challengeCard.getByRole('button', { name: /Join Challenge/i });
+      if (await joinButton.isVisible()) {
+        await joinButton.click();
+      }
+      await expect(challengeCard.getByRole('button', { name: /Log Today/i })).toBeVisible();
+      await challengeCard.getByRole('button', { name: /Log Today/i }).click();
+      await expect(challengeCard).toContainText(/Logged check-ins: 1/i);
+    } finally {
+      await deleteTestAccount(request, session.token, session.password);
+    }
+  });
+
+  test('Skincare and Haircare Plans generate, save and persist starter plans without profile data', async ({
+    page,
+    request,
+  }) => {
+    const session = await registerAndSeedSession(page, request, 'e2e.deep.plans');
+    const authHeaders = { Authorization: `Bearer ${session.token}` };
+    try {
+      await page.goto('/skincare-plan');
+      await expect(page.getByRole('heading', { level: 1, name: /Your Skincare Plan/i })).toBeVisible();
+      await expect(page.getByText(/non-personalized starter outline/i)).toBeVisible();
+      await page.getByRole('button', { name: /Regenerate Suggestions/i }).click();
+      const skinSave = page.getByRole('button', { name: /^Save Plan$/i });
+      await expect(skinSave).toBeEnabled({ timeout: 20000 });
+      await skinSave.click();
+      await expect(page.getByText(/personalized skincare plan is saved/i)).toBeVisible();
+
+      const savedSkinResponse = await request.get(`${API_BASE}/api/skincare-plan`, { headers: authHeaders });
+      expect(savedSkinResponse.status()).toBe(200);
+      expect((await savedSkinResponse.json()).hasSavedPlan).toBe(true);
+
+      await page.goto('/haircare-plan');
+      await expect(page.getByRole('heading', { level: 1, name: /Your Personalized Haircare Plan/i })).toBeVisible();
+      await expect(page.getByText(/non-personalized wash & conditioning basics/i)).toBeVisible();
+      await page.getByRole('button', { name: /^Regenerate Plan$/i }).first().click();
+      const hairSave = page.getByRole('button', { name: /^Save Plan$/i });
+      await expect(hairSave).toBeEnabled({ timeout: 20000 });
+      await hairSave.click();
+      await expect(page.getByText(/Haircare plan saved\./i)).toBeVisible();
+
+      const savedHairResponse = await request.get(`${API_BASE}/api/haircare-plan`, { headers: authHeaders });
+      expect(savedHairResponse.status()).toBe(200);
+      expect((await savedHairResponse.json()).hasSavedPlan).toBe(true);
+    } finally {
+      await deleteTestAccount(request, session.token, session.password);
+    }
+  });
+
+  test('Progress Insights date range, private journal entries and goal lifecycle persist', async ({
+    page,
+    request,
+  }) => {
+    const session = await registerAndSeedSession(page, request, 'e2e.deep.progress');
+    try {
+      await page.goto('/progress');
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(/My Beauty Journal, Check-ins & Progress Insights/i);
+      const dateRange = page.getByLabel('Date range');
+      await dateRange.selectOption('90');
+      await expect(dateRange).toHaveValue('90');
+
+      await page.getByRole('tab', { name: /Beauty Journal/i }).click();
+      const entryTitle = `Deep audit journal ${Date.now()}`;
+      await page.getByLabel('Title', { exact: true }).fill(entryTitle);
+      await page.getByLabel('Notes (optional)').fill('Observed that a simpler routine felt comfortable.');
+      await page.getByRole('button', { name: /Save Entry/i }).click();
+      await expect(page.getByText(entryTitle, { exact: true })).toBeVisible();
+
+      await page.getByRole('tab', { name: /My Goals/i }).click();
+      const goalTitle = `Deep audit goal ${Date.now()}`;
+      await page.getByLabel('Goal Title').fill(goalTitle);
+      await page.getByRole('button', { name: /Add Goal/i }).click();
+      const goalCard = page.locator('article.rh-card').filter({ hasText: goalTitle }).first();
+      await expect(goalCard).toBeVisible();
+      await goalCard.getByRole('button', { name: /^Complete$/i }).click();
+      await expect(goalCard).toContainText('completed');
+      await goalCard.getByRole('button', { name: /^Delete$/i }).click();
+      await expect(page.getByText(goalTitle, { exact: true })).toHaveCount(0);
+    } finally {
+      await deleteTestAccount(request, session.token, session.password);
+    }
+  });
+
+  test('AI Assistant answers from local RAG, clears and deletes a conversation; Notifications sync and update', async ({
+    page,
+    request,
+  }) => {
+    const session = await registerAndSeedSession(page, request, 'e2e.deep.assistant');
+    const authHeaders = { Authorization: `Bearer ${session.token}` };
+    try {
+      await page.goto('/assistant');
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(/Your Personal Skincare & Haircare Companion/i);
+      await page.getByLabel('Ask the AI Beauty Assistant').fill('What does glycerin do in skincare?');
+      await page.getByRole('button', { name: /^Send$/i }).click();
+      const assistantReply = page.locator('article.rh-card').filter({ hasText: 'AI Beauty Assistant' }).last();
+      await expect(assistantReply).toContainText(/Glycerin/i, { timeout: 20000 });
+      await expect(assistantReply).toContainText(/cosmetic education only/i);
+
+      await page.getByRole('button', { name: /^Clear$/i }).click();
+      await expect(page.getByRole('heading', { name: /Ask anything about skincare or haircare/i })).toBeVisible();
+      const conversationsResponse = await request.get(`${API_BASE}/api/assistant/conversations`, { headers: authHeaders });
+      expect(conversationsResponse.status()).toBe(200);
+      const conversations = await conversationsResponse.json();
+      expect(conversations.items.length).toBeGreaterThan(0);
+      const conversationId = conversations.items[0].id;
+      await page.getByRole('button', { name: `Delete ${conversations.items[0].title}` }).click();
+      const afterDelete = await request.get(`${API_BASE}/api/assistant/conversations`, { headers: authHeaders });
+      expect((await afterDelete.json()).items.some((item) => item.id === conversationId)).toBe(false);
+
+      const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' }).format(new Date());
+      const ruleId = `e2e-deep-${Date.now()}`;
+      const notificationTitle = 'Deep workspace E2E reminder';
+      const prefResponse = await request.put(`${API_BASE}/api/routine-hub/reminders/preferences`, {
+        headers: authHeaders,
+        data: {
+          timezone: 'UTC',
+          globalPaused: false,
+          rules: [{
+            ruleId,
+            label: notificationTitle,
+            category: 'custom',
+            days: [weekday],
+            timeHHMM: '00:00',
+            message: 'Confirm the reminder appears and can be updated.',
+            enabled: true,
+          }],
+        },
+      });
+      expect(prefResponse.status()).toBe(200);
+
+      const syncResponse = await request.post(`${API_BASE}/api/routine-hub/notifications/sync`, {
+        headers: authHeaders,
+        data: {},
+      });
+      expect(syncResponse.status()).toBe(200);
+
+      await page.goto('/notifications');
+      const notificationCard = page.locator('article.rh-card').filter({ hasText: notificationTitle }).first();
+      await expect(notificationCard).toBeVisible();
+      await notificationCard.getByRole('button', { name: /Mark Read/i }).click();
+      await expect(notificationCard).toContainText('read');
+      await notificationCard.getByRole('button', { name: /^Dismiss$/i }).click();
+      await expect(notificationCard).toContainText('dismissed');
+    } finally {
+      await deleteTestAccount(request, session.token, session.password);
+    }
+  });
+
+  test('Admin CMS creates, edits, versions and archives product and ingredient records', async ({ page, request }) => {
+    test.skip(!ADMIN_EMAIL || !ADMIN_PASSWORD, 'Admin credentials are supplied by the CI E2E workflow.');
+
+    await page.goto('/login');
+    await page.locator('input[name="email"]').fill(ADMIN_EMAIL);
+    await page.locator('input[name="password"]').fill(ADMIN_PASSWORD);
+    await page.getByRole('button', { name: /^Login$/i }).click();
+    await expect(page).toHaveURL(/\/admin$/, { timeout: 15000 });
+
+    const stamp = `${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+    const productId = `E2E-PROD-${stamp}`.slice(0, 38);
+    const productName = `E2E Formulation ${stamp}`;
+    const editedProductName = `E2E Formulation Edited ${stamp}`;
+
+    await page.getByRole('tab', { name: /^Products$/i }).click();
+    await expect(page.getByRole('heading', { name: /Add Formulation Reference/i })).toBeVisible();
+    await page.getByPlaceholder(/Product ID \(e\.g\. REF-SKIN-01\)/i).fill(productId);
+    await page.getByPlaceholder(/^Formulation Name$/i).fill(productName);
+    await page.getByPlaceholder(/Category \(e\.g\. Cleanser, Shampoo\)/i).fill('Cleanser');
+    await page.getByRole('button', { name: /Add Formulation Reference/i }).click();
+
+    let productRow = page.locator('.rh-step-row').filter({ hasText: productId }).first();
+    await expect(productRow).toContainText(productName);
+    await productRow.getByRole('button', { name: /^Edit$/i }).click();
+    await page.getByPlaceholder(/^Product Name$/i).fill(editedProductName);
+    await page.getByRole('button', { name: /Save Product Update/i }).click();
+    productRow = page.locator('.rh-step-row').filter({ hasText: productId }).first();
+    await expect(productRow).toContainText(editedProductName);
+    await productRow.getByRole('button', { name: /^Archive$/i }).click();
+    await expect(productRow).toContainText('Archived');
+
+    const ingredientId = `e2e-ingredient-${stamp}`.toLowerCase();
+    const ingredientName = `E2E Ingredient ${stamp}`;
+    const sourceJson = JSON.stringify([{
+      title: 'E2E ingredient reference',
+      publisher: 'RadiantSkincare test suite',
+      url: 'https://example.com/e2e-ingredient-reference',
+      note: 'Temporary reference used only by the automated CMS test.',
+    }]);
+
+    await page.getByRole('tab', { name: /^Ingredients$/i }).click();
+    await expect(page.getByRole('heading', { name: /Add Ingredient Knowledge Record/i })).toBeVisible();
+    await page.getByPlaceholder(/slug-id \(e\.g\. ectoin-complex\)/i).fill(ingredientId);
+    await page.getByPlaceholder(/^Ingredient Name$/i).fill(ingredientName);
+    await page.getByPlaceholder(/^INCI Name$/i).fill(ingredientName);
+    await page.getByPlaceholder(/Category \(e\.g\. Hydrating ingredients\)/i).fill('Hydrating ingredients');
+    await page.getByPlaceholder(/Simple explanation \(required\)/i).fill('Temporary educational ingredient record used to validate CMS workflows.');
+    await page.locator('#cms-ingredient-sources-create').fill(sourceJson);
+    await page.getByRole('button', { name: /Add Ingredient Record/i }).click();
+
+    let ingredientRow = page.locator('.rh-step-row').filter({ hasText: ingredientId }).first();
+    await expect(ingredientRow).toContainText(ingredientName);
+    await ingredientRow.getByRole('button', { name: /^Edit$/i }).click();
+    await expect(page.locator('#cms-ingredient-sources-edit')).toHaveValue(sourceJson);
+    const updatedSourceJson = JSON.stringify([{
+      title: 'Updated E2E ingredient reference',
+      publisher: 'RadiantSkincare test suite',
+      url: 'https://example.com/e2e-ingredient-reference-updated',
+    }]);
+    await page.locator('#cms-ingredient-sources-edit').fill(updatedSourceJson);
+    await page.getByRole('button', { name: /^Save Ingredient$/i }).click();
+    ingredientRow = page.locator('.rh-step-row').filter({ hasText: ingredientId }).first();
+    await expect(ingredientRow).toContainText(ingredientName);
+    await ingredientRow.getByRole('button', { name: /^Archive$/i }).click();
+    await expect(ingredientRow).toContainText('Archived');
+
+    const token = await page.evaluate(() => localStorage.getItem('token') || '');
+    const versionsResponse = await request.get(
+      `${API_BASE}/api/admin/cms/versions/ingredient/${ingredientId}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    expect(versionsResponse.status()).toBe(200);
+    const versionBody = await versionsResponse.json();
+    expect((versionBody.versions || versionBody.items || []).length).toBeGreaterThan(0);
+  });
+});
