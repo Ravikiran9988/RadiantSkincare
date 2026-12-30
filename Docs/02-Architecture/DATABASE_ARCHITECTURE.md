@@ -1,39 +1,66 @@
 # Database Architecture
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-19
+> **Status:** Current runtime uses Neon PostgreSQL and Drizzle ORM.  
+> **Last verified:** 30 December 2026.
 
-## Database Engine & Connection (`Backend/config/db.js`)
+## Database engine and connection
 
-- **Engine:** MongoDB (compatible with local MongoDB or MongoDB Atlas; live connectivity `UNVERIFIED` — no `MONGO_URI` on disk).
-- **ODM:** Mongoose `^8.13.2` (clean connect without deprecated `useNewUrlParser`/`useUnifiedTopology` options).
-- **Connection Behavior:** Throws at startup if `MONGO_URI` is missing; logs host name on connect. No automatic retry/backoff wrapper or disconnect/error event listeners exist yet.
+- **Database:** PostgreSQL 16, hosted on Neon for the deployed database environment.
+- **Runtime driver:** pg connection pool.
+- **ORM and migrations:** Drizzle ORM and Drizzle Kit.
+- **Runtime connection:** DATABASE_URL (pooled Neon URL).
+- **Migration connection:** DATABASE_URL_UNPOOLED (direct Neon URL).
+- **Pool configuration:** PG_POOL_MAX, with a default pool size defined by Backend/db/pool.js.
+- **Startup behavior:** Backend/server.js validates the environment and tests a PostgreSQL query before listening.
+- **Readiness:** GET /ready performs a PostgreSQL readiness check and returns 503 when the database is unavailable.
 
-## Active Collections Overview
+MongoDB and Mongoose are not the active runtime persistence architecture. Older documents that describe MongoDB collections, Mongoose schemas, or MONGO_URI are historical and must not be used as setup instructions.
 
-| Model | Collection | Purpose | Status |
-|---|---|---|---|
-| `User1` | `user1s` | User accounts, auth state, embedded `analysisHistory[]` and `routineChecklist[]` | `CURRENT` (active) |
-| `Otp` | `otps` | Hashed 6-digit email verification OTPs with 5-minute TTL index (`expires: 300`) | `CURRENT` (active) |
-| `Routine` | `routines` | Standalone structured morning/evening routine steps | `CURRENT` (mounted API, **unused by UI**) |
-| `UserSubmission` | `usersubmissions` | Legacy rule-based skin submission audit log | `CURRENT` (write-only via `POST /api/submit`) |
-| `DashboardData` | `dashboarddatas` | Pre-refactor checklist model | `DEPRECATED` (**completely unused**) |
+## Schema and model access
 
-## Design Observations & Schema Drift (`CURRENT`)
+The backend contains Drizzle schema and migration definitions alongside a PostgreSQL-backed model adapter used by domain services and route handlers.
 
-1. **Dual Routine Models:** `User1.routineChecklist` (`AM`/`PM`/`AM | PM`, used by UI) conflicts with `Routine.steps` (`morning`/`evening`, unused by UI). Plan: unify into a single Routine model in **Workstream 9 (`RS-085`)**.
-2. **Embedded Array Growth Risks:** `User1.analysisHistory` is capped at 50 entries by `/api/dashboard/add-history`, **but** `/api/submit` uses `$push` with no `$slice: 50`. `User1.routineChecklist` is capped at 50 by `/api/dashboard/update-checklist`, **but** `/api/dashboard/checklist/item` has no cap.
-3. **Missing Unique Constraint:** `Routine.userId` lacks `unique: true` (race condition on concurrent first POST).
-4. **Unused Legacy Field:** `User1.otp` is no longer written or read (OTP moved to `Otp` collection) and is **not** marked `select: false`.
-5. **Reference Integrity:** All `ref` values in active models now point to `'User1'` (legacy `'User'` mismatch is fixed).
+The application has two persistence patterns:
 
-## Planned Schema Evolution (`PLANNED`)
+1. Typed relational tables managed through Drizzle migrations.
+2. The app_records persistence adapter used by existing domain models, including User1, to preserve the current model-oriented service interfaces while storing records in PostgreSQL.
 
-- `SkinProfile` & `HairProfile` (WS 3, WS 5)
-- `Product` & `Ingredient` & `InteractionRule` collections for Admin CRUD & third-party references (WS 6, WS 7, WS 13)
-- `Routine` (unified with cycling/frequency/multiple named routines, WS 9)
-- `ShelfItem` (PAO, open date, status, patch tests, WS 10)
-- `JournalEntry` & `AdherenceLog` (WS 11)
-- `Article` / `Tip` CMS content (WS 12, WS 13)
-- `AdminAuditLog` & `FeatureFlag` (WS 13)
-- `AssistantConversation` & `AssistantMessage` (WS 14)
-- `PhotoConsent` / `ConsentLog` (WS 3 / WS 15)
+The current schema includes approximately 40 Drizzle-managed tables in addition to the app_records model store. Consult the checked-in schema and migration files for exact table names and current columns; do not infer a schema from legacy Mongoose documents.
+
+## Important data domains
+
+The PostgreSQL-backed application stores:
+- User accounts, authentication state, preferences, and Admin permissions.
+- Skin and hair profiles, assessments, plans, and screening history.
+- Product and ingredient reference records and CMS-managed catalogue content.
+- Routine definitions, routine logs, personal shelf entries, patch-test records, and notifications.
+- Journal entries, check-ins, goals, and product-experience records.
+- Discovery content, saved content, challenges, achievements, and learning records.
+- Assistant conversations, feedback, and administrative audit/governance records.
+
+## Migrations, seeding, and verification
+
+From the Backend directory:
+
+~~~bash
+npm run db:migrate
+npm run db:seed
+npm run db:verify
+~~~
+
+The migration script uses DATABASE_URL_UNPOOLED when available. The runtime should use the pooled DATABASE_URL. Do not run schema changes automatically at application startup.
+
+The CI pipeline provisions PostgreSQL 16, applies migrations, seeds deterministic reference data, checks the pool and readiness behavior, then runs unit, regression, and integration tests.
+
+## Image handling
+
+Skin image handling is separate from general relational records. The backend validates upload content, records consent, uses private storage handling, and supports immediate discard after inference through the default SKIN_IMAGE_RETENTION_DAYS setting of 0. Confirm the deployed storage driver and retention policy before enabling real user uploads.
+
+## Operational safeguards
+
+- Keep database URLs and credentials on the backend.
+- Never expose either database URL through a VITE_ frontend variable.
+- Use a disposable test database for integration tests.
+- Never run tests, seeds, or destructive migrations against production data without an explicit release procedure.
+- Configure and test automated backups and a successful restore drill before public launch.
+- Use migrations for schema changes and review data migrations separately from application deployments.

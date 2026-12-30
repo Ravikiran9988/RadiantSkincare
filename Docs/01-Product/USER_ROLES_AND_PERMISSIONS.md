@@ -1,36 +1,66 @@
 # User Roles and Permissions
 
-> **Status:** `CURRENT` (Guest & User) / `PLANNED` (Admin & Super Admin) | **Last Verified:** 2026-12-19
+> **Status:** Current implementation verified against Backend/models/User1.js and Backend/middleware/auth.js.  
+> **Last verified:** 30 December 2026.
 
-## Role Definitions
+## Role model
 
-| Role | Identifier | Label | Description |
-|---|---|---|---|
-| **Guest** | *(unauthenticated)* | `CURRENT` | Public visitor browsing landing page, about page, and non-branded product catalog. |
-| **Registered User** | `role: 'user'` | `CURRENT` | Verified account owner with JWT access to AI screening, dashboard, routines, history, weather proxy, and profile. |
-| **Admin** | `role: 'admin'` | `PLANNED` | Content & catalog curator managing products, ingredients, tips, and user support without role-grant privileges. |
-| **Super Admin** | `role: 'super_admin'` | `PLANNED` | Platform owner managing admin roles, AI model registry/kill-switch, feature flags, audit logs, and security policies. |
+RadiantSkincare has exactly two authenticated application roles:
 
-> **Excluded Roles (`DEPRECATED`):** `doctor` and clinic/staff roles are permanently excluded from RadiantSkincare product scope. `Backend/middleware/auth.js:20-22` rejects any non-`'user'` role token with `403`.
+| Role identifier | Account type | Description |
+|---|---|---|
+| user | Registered User | Standard account for personal skincare/haircare profiles, assessments, routines, saved references, journal records, learning progress, and the authenticated AI Assistant. |
+| admin | Admin | Administrative account with access to the Admin workspace, governed CMS operations, user/account management, and audit/governance controls. |
 
-## Permission Matrix
+New registrations are assigned the user role by the backend. Client-supplied role or privilege fields are ignored. Only an authorized Admin provisioning/governance flow may grant or change the Admin role.
 
-| Capability | Guest | User (`user`) | Admin (`admin`) | Super Admin (`super_admin`) |
-|---|:---:|:---:|:---:|:---:|
-| View `/` landing, `/about`, `/products`, ingredient guide | ✅ | ✅ | ✅ | ✅ |
-| Register, verify OTP, resend OTP, login | ✅ | — | — | — |
-| Access `/ai-consultation`, `POST /api/ai/*` | ❌ (redirect `/login`) | ✅ | ✅ | ✅ |
-| Access `/dashboard`, routines, screening history, weather | ❌ (redirect `/login`) | ✅ (own data) | ✅ (own data) | ✅ (own data) |
-| View/update profile & change password | ❌ | ✅ (own data) | ✅ (own data) | ✅ (own data) |
-| Export/delete own account & data (`PLANNED`) | ❌ | ✅ | ✅ | ✅ |
-| Create/edit/archive catalog products & ingredients (`PLANNED`) | ❌ | ❌ | ✅ | ✅ |
-| Create/edit articles, tips & beginner essentials (`PLANNED`) | ❌ | ❌ | ✅ | ✅ |
-| View user directory & suspend accounts (`PLANNED`) | ❌ | ❌ | ✅ | ✅ |
-| Grant/revoke `admin` role (`PLANNED`) | ❌ | ❌ | ❌ | ✅ |
-| View immutable audit logs (`PLANNED`) | ❌ | ❌ | Read-only (proposed) | ✅ |
-| Configure AI models, prompts, kill-switch & flags (`PLANNED`) | ❌ | ❌ | ❌ | ✅ |
+## Public visitors are not an application role
 
-## Ownership Rules
+Unauthenticated visitors may browse designated public information and marketing pages. This does not create a guest account or session.
 
-- Every user-owned endpoint (`dashboardRoutes.js`, `routine.js`, `submission.js`, `auth.js` `/user/*`) scopes MongoDB queries strictly to `req.user.id` extracted from the verified JWT — never from client-supplied `userId` in `req.body` or `req.params`.
-- Planned admin endpoints (`/api/admin/*`) must use dedicated `requireRole('admin', 'super_admin')` middleware and write an audit log entry on every mutating call.
+The application does not implement:
+- Guest accounts or guest roles.
+- Guest dashboards, guest trials, or temporary guest sessions.
+- Guest-to-user conversion.
+- A separate Super Admin role or Super Admin workspace.
+
+## Permission matrix
+
+| Capability | Public visitor | Registered User | Admin |
+|---|:---:|:---:|:---:|
+| View public landing, about, product-reference, ingredient, haircare, and learning pages | Yes | Yes | Yes |
+| Register and sign in | Yes | Own account | Own account |
+| Access personal dashboard and profiles | No | Own data | Own data |
+| Run protected manual assessments and use personal plans | No | Own account | Own account |
+| Access routines, shelf, patch tests, and journal | No | Own data | Own data |
+| Access authenticated AI Assistant and history | No | Own account | Own account |
+| Manage personal profile and preferences | No | Own account | Own account |
+| Access Admin workspace and governance APIs | No | No | Yes |
+| Manage users and account status | No | No | Yes, subject to governed permissions |
+| Create, edit, publish, archive, and restore CMS/catalogue content | No | No | Yes, subject to governed permissions |
+| View administrative audit records | No | No | Yes, according to audit permissions |
+
+## Enforcement
+
+- Backend role identifiers are allowlisted as user and admin in Backend/middleware/auth.js.
+- Authentication verifies the JWT signature, algorithm, issuer, audience, expiry, and token version.
+- The middleware reloads the current account role and status from the PostgreSQL-backed User1 model. It does not trust a role claim supplied only by the browser.
+- requireRole denies access unless the authenticated role is explicitly allowlisted.
+- requireAdmin enforces the admin role.
+- User-owned routes must scope records to the authenticated account identifier from req.user.id. Client-supplied user IDs must not override ownership.
+- Admin mutations must pass the corresponding governance permission checks and create the appropriate audit record.
+
+## Authentication behavior
+
+Registration and login do not require mandatory OTP verification. The OTP endpoints remain available for optional email verification and protected account workflows such as password recovery or email changes. Email-provider delivery must be verified in the target deployment.
+
+## Verification
+
+The Admin RBAC E2E tests verify that a normal registered user receives HTTP 403 from Admin APIs and is shown the restricted-access UI, while a provisioned Admin can enter the Admin console and access its operational, CMS, and audit views.
+
+See:
+- Backend/middleware/auth.js
+- Backend/models/User1.js
+- Backend/routes/admin.js
+- Backend/routes/adminCms.js
+- Frontend/e2e/admin/admin-rbac.spec.js

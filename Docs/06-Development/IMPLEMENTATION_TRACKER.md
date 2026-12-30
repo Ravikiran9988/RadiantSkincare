@@ -1,12 +1,12 @@
 # Implementation Tracker
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-30 (Branch `feat/phase-3-production-reliability`: Backend `152/152` + PG `5/5` + Playwright `33/33`)  
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-30 (PR #40 merged to main: Backend `159/159` + PostgreSQL 16 integration included + Playwright `51/51` across desktop/tablet/mobile)  
 > **Rule:** Update status only after code & verification checks pass.
 
 | WS | Workstream | Status | Progress | Next Gate / Blocker |
 |---|---|---|---|---|
 | 0 | Repository Audit & Complete Documentation | `DONE` | 100% | Task 00 documentation ecosystem validated |
-| 1 | Baseline Validation & Architecture Cleanup | `PARTIAL` | ~45% | Task 10A fixed nullable analysis confidence, `Complete Routine` category matching, product pagination reset, and incorrect public feature destinations. Remaining: stale root/frontend READMEs, unused legacy modules/helpers, other cleanup items in `TECHNICAL_DEBT.md` |
+| 1 | Baseline Validation & Architecture Cleanup | `PARTIAL` | ~45% | Task 10A fixed nullable analysis confidence, `Complete Routine` category matching, product pagination reset, and incorrect public feature destinations. Remaining: refresh `Frontend/README.md`, re-audit remaining legacy docs/modules, and close open items in `TECHNICAL_DEBT.md` |
 | 2 | Authentication & Onboarding | `IMPLEMENTED` *(live email `UNVERIFIED`)* | ~98% | Strictly two roles (`user`, `admin`); forgot-password & reset-password now work for non-suspended unverified accounts (`auth.js`); login redirects honor `state.from` and `/admin` for admins; PostgreSQL integration suite passes (`5/5`). Remaining: live Resend/SMTP delivery verification. |
 | 3 | Skin Profile & Assessment | `PARTIAL` | ~65% | Phase 1 removed & blocked `LaurianeMD/vit-skin-disease` + clinical disease labels (`modelRegistry.js`, `skinConcernService.js`), added honest `UNAVAILABLE` / manual fallback in `orchestrator.js` & `AIConsultation.jsx`, and gated `/skin/assessment*` behind `<PrivateRoute>`. Remaining: live HF inference verification and Phase 3 photo storage UUID fix. |
 | 4 | Skincare Intelligence | `IMPLEMENTED` *(live DB/weather `UNVERIFIED`)* | ~90% | Task 03A (engine + `/api/recommendations/*`) + Task 03B (`SkincarePlan`, `/api/skincare-plan/*`, `/skincare-plan` UI, usage education, 10 beginner modules, bounded `weatherCache` + `updatedAt`/`uvIndex: null`, Task 06 contract `skincare-plan-to-routine-v1`). 66/66 backend tests pass (mock DB). Remaining: live OpenWeather verification & 31 additional `skincareTips` keys. |
