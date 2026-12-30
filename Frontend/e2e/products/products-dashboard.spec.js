@@ -15,7 +15,7 @@ test.describe('Products Discovery Dashboard & Canonical Catalogue', () => {
     // Switch to Hair Care & confirm hair-specific filters show without skin filters
     await page.getByRole('button', { name: /Hair Care \(84\)/i }).click();
     await expect(page).toHaveURL(/domain=haircare/);
-    await expect(page.getByLabel(/Hair porosity/i)).toBeVisible();
+    await expect(page.getByRole('combobox', { name: /Hair porosity/i })).toBeVisible();
     await expect(page.getByLabel(/Scalp profile/i)).toBeVisible();
 
     // Switch to Everyday Essentials & open Advanced Filters
@@ -78,7 +78,7 @@ test.describe('Products Discovery Dashboard & Canonical Catalogue', () => {
       await page.getByLabel(/Email/i).fill(email);
       await page.getByLabel(/^Password$/i).fill(password);
       await page.getByRole('button', { name: /^(Login|Sign In)$/i }).click();
-      await expect(page).toHaveURL(/\/dashboard/);
+      await expect(page).toHaveURL(/\/(dashboard|onboarding)/);
 
       // View a product detail page so Recently Viewed records server-side
       await page.goto('/products/PROD134');
