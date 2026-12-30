@@ -279,5 +279,111 @@ test(
       assert.equal(await skinRepo.getSkinProfile(userA.id), null, 'FK cascade must remove skin profile');
       userA = null;
     });
+
+    await t.test('Expanded Learning Hub catalog queries, server quiz grading, certificates, bookmarks & notes isolation', async () => {
+      const suffix = Date.now();
+      const studentA = await userRepo.createUser({
+        name: 'Learner A',
+        email: `learn-a-${suffix}@example.com`,
+        passwordHash: '$2a$10$abcdefghijklmnopqrstuv',
+        isVerified: true,
+      });
+      const studentB = await userRepo.createUser({
+        name: 'Learner B',
+        email: `learn-b-${suffix}@example.com`,
+        passwordHash: '$2a$10$abcdefghijklmnopqrstuv',
+        isVerified: true,
+      });
+
+      try {
+        // 1. Verify full seeded 6-academy / 50-course / 250-lesson catalog
+        const overview = await learningRepo.getLearningOverview();
+        assert.equal(overview.totals.academiesCount, 6);
+        assert.equal(overview.totals.pathsCount, 6);
+        assert.ok(overview.totals.coursesCount >= 50);
+        assert.ok(overview.totals.lessonsCount >= 250);
+        assert.ok(overview.totals.quizzesCount >= 50);
+
+        const filtered = await learningRepo.queryCatalogCourses({
+          academy: 'ingredients',
+          search: 'niacinamide',
+          limit: 10,
+        });
+        assert.ok(filtered.items.some((c) => c.courseCode === 'niacinamide-explained'));
+
+        // 2. Public detail strips correctOptionIndex completely
+        const publicDetail = await learningRepo.getCourseDetailByCode('skincare-fundamentals');
+        assert.ok(publicDetail);
+        assert.ok(publicDetail.chapters.length >= 2);
+        assert.ok(publicDetail.quiz && publicDetail.quiz.questions.length >= 5);
+        for (const q of publicDetail.quiz.questions) {
+          assert.equal('correctOptionIndex' in q, false);
+        }
+
+        // 3. Student A visits course, completes all lessons, passes quiz -> earns deterministic certificate
+        const { getDb } = require('../db/pool');
+        const { learningQuizzes } = require('../db/schema');
+        const { eq } = require('drizzle-orm');
+
+        const visit = await learningRepo.recordCourseVisit(studentA.id, 'skincare-fundamentals');
+        assert.equal(visit.completionPct, 0);
+        assert.equal(visit.certificateCode, null);
+
+        const allLessons = publicDetail.chapters.flatMap((ch) => ch.lessons);
+        for (const lesson of allLessons) {
+          await learningRepo.completeLessonAndSyncCourse(studentA.id, lesson.id);
+        }
+
+        // Still no certificate before passing the quiz!
+        const beforeQuiz = await learningRepo.getUserLearningDashboard(studentA.id);
+        assert.equal(beforeQuiz.summary.lessonsCompleted, allLessons.length);
+        assert.equal(beforeQuiz.summary.coursesCompleted, 0);
+
+        const [quizSecretRow] = await getDb()
+          .select()
+          .from(learningQuizzes)
+          .where(eq(learningQuizzes.id, publicDetail.quiz.id))
+          .limit(1);
+        const correctAnswers = quizSecretRow.questions.map((q) => q.correctOptionIndex);
+        const graded = await learningRepo.gradeAndRecordQuizAttempt(
+          studentA.id,
+          publicDetail.quiz.id,
+          correctAnswers
+        );
+        assert.equal(graded.passed, true);
+        assert.equal(graded.scorePct, 100);
+        assert.ok(graded.courseProgress.certificateCode);
+
+        // 4. Bookmarks & Personal Notes isolated strictly per user
+        const bm = await learningRepo.addUserBookmark(studentA.id, {
+          itemType: 'course',
+          courseCode: 'skincare-fundamentals',
+        });
+        assert.ok(bm.bookmark.id);
+        const noteRes = await learningRepo.upsertUserLessonNote(
+          studentA.id,
+          allLessons[0].id,
+          'Remember lukewarm water and gentle moisturizer!'
+        );
+        assert.ok(noteRes.note.id);
+
+        // Student B sees ZERO bookmarks/notes from A and CANNOT delete A's bookmark or note
+        assert.equal((await learningRepo.listUserBookmarks(studentB.id)).length, 0);
+        assert.equal((await learningRepo.listUserNotes(studentB.id)).length, 0);
+        const deniedBm = await learningRepo.removeUserBookmark(studentB.id, bm.bookmark.id);
+        assert.equal(deniedBm.notFound, true);
+        const deniedNote = await learningRepo.deleteUserNote(studentB.id, noteRes.note.id);
+        assert.equal(deniedNote.notFound, true);
+
+        const dashA = await learningRepo.getUserLearningDashboard(studentA.id);
+        assert.equal(dashA.summary.coursesCompleted, 1);
+        assert.equal(dashA.summary.certificatesEarned, 1);
+        assert.equal(dashA.summary.bookmarksCount, 1);
+        assert.equal(dashA.summary.notesCount, 1);
+      } finally {
+        await userRepo.deleteUserAccountCascade(studentA.id, studentA.email);
+        await userRepo.deleteUserAccountCascade(studentB.id, studentB.email);
+      }
+    });
   }
 );

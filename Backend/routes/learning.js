@@ -1,296 +1,310 @@
 const express = require('express');
-const { eq, and, asc, desc } = require('drizzle-orm');
-const { getDb } = require('../db/pool');
-const {
-  learningCourses,
-  learningChapters,
-  learningLessons,
-  learningQuizzes,
-  learningQuizAttempts,
-  userLessonProgress,
-} = require('../db/schema');
+const rateLimit = require('express-rate-limit');
 const auth = require('../middleware/auth');
 const logger = require('../utils/logger');
+const {
+  isUuid,
+  sanitizeQuizForPublic,
+  getLearningOverview,
+  queryCatalogCourses,
+  listPublishedQuizzes,
+  getCourseDetailByCode,
+  getPublishedQuizById,
+  recordCourseVisit,
+  completeLessonAndSyncCourse,
+  gradeAndRecordQuizAttempt,
+  listUserBookmarks,
+  addUserBookmark,
+  removeUserBookmark,
+  listUserNotes,
+  upsertUserLessonNote,
+  deleteUserNote,
+  getUserLearningDashboard,
+} = require('../db/repositories/learningRepository');
 
 const router = express.Router();
 
-const ALLOWED_ACADEMIES = new Set(['skincare', 'haircare', 'ingredients', 'products']);
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const writeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 180,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 
-function sanitizeQuizForClient(quiz) {
-  const safeQuestions = Array.isArray(quiz.questions)
-    ? quiz.questions.map((q) => ({
-        id: q.id,
-        prompt: q.prompt,
-        options: Array.isArray(q.options) ? q.options : [],
-      }))
-    : [];
-  return {
-    id: quiz.id,
-    courseId: quiz.courseId,
-    lessonId: quiz.lessonId,
-    title: quiz.title,
-    passingScorePct: quiz.passingScorePct,
-    questions: safeQuestions,
-  };
-}
+// ===========================================================================
+// PUBLIC LEARNING DISCOVERY & CURRICULUM ROUTES
+// ===========================================================================
 
-// GET /api/learning/courses (public)
-router.get('/courses', async (req, res) => {
-  const academy = String(req.query.academy || '').trim().toLowerCase();
-  if (academy && !ALLOWED_ACADEMIES.has(academy)) {
-    return res.status(400).json({ message: 'Invalid academy filter' });
-  }
+router.get('/overview', async (_req, res) => {
   try {
-    const db = getDb();
-    const whereClause = academy
-      ? and(eq(learningCourses.status, 'published'), eq(learningCourses.academy, academy))
-      : eq(learningCourses.status, 'published');
-    const items = await db
-      .select({
-        id: learningCourses.id,
-        courseCode: learningCourses.courseCode,
-        academy: learningCourses.academy,
-        title: learningCourses.title,
-        summary: learningCourses.summary,
-        difficulty: learningCourses.difficulty,
-        sortOrder: learningCourses.sortOrder,
-        publishedAt: learningCourses.publishedAt,
-      })
-      .from(learningCourses)
-      .where(whereClause)
-      .orderBy(asc(learningCourses.sortOrder), asc(learningCourses.title));
-    return res.json({ success: true, items });
+    const overview = await getLearningOverview();
+    return res.json({ success: true, ...overview });
   } catch (err) {
-    logger.error('GET /api/learning/courses failed', { message: err.message });
-    return res.status(500).json({ message: 'Failed to load courses' });
+    logger.error('GET /api/learning/overview failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load Learning Hub overview.' });
   }
 });
 
-// GET /api/learning/courses/:courseCode (public; strips quiz answers)
-router.get('/courses/:courseCode', async (req, res) => {
-  const courseCode = String(req.params.courseCode || '').trim().toLowerCase();
-  if (!/^[a-z0-9-]{2,80}$/.test(courseCode)) {
-    return res.status(400).json({ message: 'Invalid courseCode' });
-  }
+router.get('/academies', async (_req, res) => {
   try {
-    const db = getDb();
-    const [course] = await db
-      .select()
-      .from(learningCourses)
-      .where(and(eq(learningCourses.courseCode, courseCode), eq(learningCourses.status, 'published')))
-      .limit(1);
-    if (!course) {
-      return res.status(404).json({ message: 'Course not found' });
-    }
+    const overview = await getLearningOverview();
+    return res.json({ success: true, items: overview.academies, totals: overview.totals });
+  } catch (err) {
+    logger.error('GET /api/learning/academies failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load academies.' });
+  }
+});
 
-    const chapters = await db
-      .select()
-      .from(learningChapters)
-      .where(eq(learningChapters.courseId, course.id))
-      .orderBy(asc(learningChapters.sortOrder));
+router.get('/paths', async (_req, res) => {
+  try {
+    const overview = await getLearningOverview();
+    return res.json({ success: true, items: overview.paths, totals: overview.totals });
+  } catch (err) {
+    logger.error('GET /api/learning/paths failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load learning paths.' });
+  }
+});
 
-    const chaptersWithLessons = [];
-    for (const ch of chapters) {
-      const lessons = await db
-        .select({
-          id: learningLessons.id,
-          lessonCode: learningLessons.lessonCode,
-          title: learningLessons.title,
-          contentType: learningLessons.contentType,
-          body: learningLessons.body,
-          estimatedMinutes: learningLessons.estimatedMinutes,
-          sortOrder: learningLessons.sortOrder,
-        })
-        .from(learningLessons)
-        .where(and(eq(learningLessons.chapterId, ch.id), eq(learningLessons.status, 'published')))
-        .orderBy(asc(learningLessons.sortOrder));
-      chaptersWithLessons.push({
-        id: ch.id,
-        title: ch.title,
-        summary: ch.summary,
-        sortOrder: ch.sortOrder,
-        lessons,
-      });
-    }
-
-    const quizzesRaw = await db
-      .select()
-      .from(learningQuizzes)
-      .where(eq(learningQuizzes.courseId, course.id));
+router.get('/courses', async (req, res) => {
+  try {
+    const result = await queryCatalogCourses({
+      academy: req.query.academy || '',
+      search: req.query.search || req.query.q || '',
+      difficulty: req.query.difficulty || '',
+      topic: req.query.topic || '',
+      maxMinutes: req.query.maxMinutes || null,
+      featured: req.query.featured === 'true',
+      sort: req.query.sort || 'curriculum',
+      page: req.query.page || 1,
+      limit: req.query.limit || 24,
+    });
 
     return res.json({
       success: true,
-      course: {
-        id: course.id,
-        courseCode: course.courseCode,
-        academy: course.academy,
-        title: course.title,
-        summary: course.summary,
-        difficulty: course.difficulty,
-        publishedAt: course.publishedAt,
-      },
-      chapters: chaptersWithLessons,
-      quizzes: quizzesRaw.map(sanitizeQuizForClient),
+      courses: result.items,
+      items: result.items,
+      pagination: result.pagination,
+      facets: result.facets,
+      totals: result.totals,
     });
   } catch (err) {
-    logger.error('GET /api/learning/courses/:code failed', { message: err.message });
-    return res.status(500).json({ message: 'Failed to load course details' });
+    logger.error('GET /api/learning/courses failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load learning courses.' });
   }
 });
 
-// GET /api/learning/progress (verified user)
-router.get('/progress', auth, async (req, res) => {
+router.get('/courses/:courseCode', async (req, res) => {
   try {
-    const db = getDb();
-    const lessons = await db
-      .select({
-        lessonId: userLessonProgress.lessonId,
-        completedAt: userLessonProgress.completedAt,
-      })
-      .from(userLessonProgress)
-      .where(eq(userLessonProgress.userId, req.user.id));
-
-    const attempts = await db
-      .select({
-        id: learningQuizAttempts.id,
-        quizId: learningQuizAttempts.quizId,
-        scorePct: learningQuizAttempts.scorePct,
-        passed: learningQuizAttempts.passed,
-        attemptedAt: learningQuizAttempts.attemptedAt,
-      })
-      .from(learningQuizAttempts)
-      .where(eq(learningQuizAttempts.userId, req.user.id))
-      .orderBy(desc(learningQuizAttempts.attemptedAt))
-      .limit(50);
-
+    const detail = await getCourseDetailByCode(req.params.courseCode, {
+      includeUnpublished: false,
+    });
+    if (!detail) {
+      return res.status(404).json({ message: 'Course not found.' });
+    }
     return res.json({
       success: true,
-      completedLessonIds: lessons.filter((l) => Boolean(l.completedAt)).map((l) => l.lessonId),
-      attempts,
+      course: detail.course,
+      chapters: detail.chapters,
+      quiz: detail.quiz,
+      relatedCourses: detail.relatedCourses,
+    });
+  } catch (err) {
+    logger.error('GET /api/learning/courses/:courseCode failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load course detail.' });
+  }
+});
+
+router.get('/quizzes', async (req, res) => {
+  try {
+    const result = await listPublishedQuizzes({
+      academy: req.query.academy || '',
+      difficulty: req.query.difficulty || '',
+      search: req.query.search || '',
+      page: req.query.page || 1,
+      limit: req.query.limit || 18,
+    });
+    return res.json({ success: true, items: result.items, pagination: result.pagination });
+  } catch (err) {
+    logger.error('GET /api/learning/quizzes failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load knowledge checks.' });
+  }
+});
+
+router.get('/quizzes/:quizId', async (req, res) => {
+  try {
+    if (!isUuid(req.params.quizId)) {
+      return res.status(400).json({ message: 'Invalid quiz identifier.' });
+    }
+    const quizRow = await getPublishedQuizById(req.params.quizId);
+    if (!quizRow) return res.status(404).json({ message: 'Quiz not found.' });
+    return res.json({
+      success: true,
+      quiz: sanitizeQuizForPublic(quizRow, { randomize: quizRow.randomizeOrder }),
+    });
+  } catch (err) {
+    logger.error('GET /api/learning/quizzes/:quizId failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load quiz.' });
+  }
+});
+
+// ===========================================================================
+// AUTHENTICATED USER LEARNING WORKSPACE ROUTES (Strict auth + req.user.id)
+// ===========================================================================
+
+router.get('/progress', auth, async (req, res) => {
+  try {
+    const dashboard = await getUserLearningDashboard(req.user.id);
+    return res.json({
+      success: true,
+      ...dashboard,
     });
   } catch (err) {
     logger.error('GET /api/learning/progress failed', { message: err.message });
-    return res.status(500).json({ message: 'Failed to load learning progress' });
+    return res.status(500).json({ message: 'Failed to load learning progress.' });
   }
 });
 
-// POST /api/learning/lessons/:id/complete (verified user)
-router.post('/lessons/:id/complete', auth, async (req, res) => {
-  const lessonId = String(req.params.id || '').trim();
-  if (!UUID_RE.test(lessonId)) {
-    return res.status(400).json({ message: 'Invalid lesson id' });
-  }
+router.post('/courses/:courseCode/visit', auth, writeLimiter, async (req, res) => {
   try {
-    const db = getDb();
-    const [lesson] = await db
-      .select({ id: learningLessons.id })
-      .from(learningLessons)
-      .where(and(eq(learningLessons.id, lessonId), eq(learningLessons.status, 'published')))
-      .limit(1);
-    if (!lesson) {
-      return res.status(404).json({ message: 'Lesson not found' });
+    const lessonId = req.body?.lessonId || null;
+    const progress = await recordCourseVisit(req.user.id, req.params.courseCode, lessonId);
+    if (!progress) {
+      return res.status(404).json({ message: 'Course not found.' });
     }
+    return res.json({ success: true, courseProgress: progress });
+  } catch (err) {
+    logger.error('POST /api/learning/courses/:courseCode/visit failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to record course visit.' });
+  }
+});
 
-    const existing = await db
-      .select({ id: userLessonProgress.id })
-      .from(userLessonProgress)
-      .where(and(eq(userLessonProgress.userId, req.user.id), eq(userLessonProgress.lessonId, lessonId)))
-      .limit(1);
-
-    const now = new Date();
-    if (existing[0]) {
-      await db
-        .update(userLessonProgress)
-        .set({ completedAt: now, lastViewedAt: now })
-        .where(eq(userLessonProgress.id, existing[0].id));
-    } else {
-      await db.insert(userLessonProgress).values({
-        userId: req.user.id,
-        lessonId,
-        completedAt: now,
-        lastViewedAt: now,
-      });
+router.post('/lessons/:id/complete', auth, writeLimiter, async (req, res) => {
+  try {
+    const lessonId = String(req.params.id || '').trim();
+    if (!isUuid(lessonId)) {
+      return res.status(400).json({ message: 'Invalid lesson identifier.' });
     }
-
-    return res.json({ success: true, lessonId, completedAt: now.toISOString() });
+    const result = await completeLessonAndSyncCourse(req.user.id, lessonId);
+    if (result.notFound) {
+      return res.status(404).json({ message: 'Lesson not found.' });
+    }
+    return res.json({
+      success: true,
+      progress: result.progress,
+      courseProgress: result.courseProgress,
+    });
   } catch (err) {
     logger.error('POST /api/learning/lessons/:id/complete failed', { message: err.message });
-    return res.status(500).json({ message: 'Failed to record lesson completion' });
+    return res.status(500).json({ message: 'Failed to mark lesson complete.' });
   }
 });
 
-// POST /api/learning/quizzes/:id/attempt (verified user; graded strictly server-side)
-router.post('/quizzes/:id/attempt', auth, async (req, res) => {
-  const quizId = String(req.params.id || '').trim();
-  if (!UUID_RE.test(quizId)) {
-    return res.status(400).json({ message: 'Invalid quiz id' });
-  }
-  const submitted = req.body?.answers;
-  if (!submitted || typeof submitted !== 'object') {
-    return res.status(400).json({ message: 'answers object is required' });
-  }
-
+router.post('/quizzes/:id/attempt', auth, writeLimiter, async (req, res) => {
   try {
-    const db = getDb();
-    const [quiz] = await db
-      .select()
-      .from(learningQuizzes)
-      .where(eq(learningQuizzes.id, quizId))
-      .limit(1);
-    if (!quiz) {
-      return res.status(404).json({ message: 'Quiz not found' });
+    const quizId = String(req.params.id || '').trim();
+    if (!isUuid(quizId)) {
+      return res.status(400).json({ message: 'Invalid quiz identifier.' });
+    }
+    const answers = req.body?.answers;
+    if (!answers || (typeof answers !== 'object' && !Array.isArray(answers))) {
+      return res.status(400).json({ message: 'answers array or map is required.' });
     }
 
-    const questions = Array.isArray(quiz.questions) ? quiz.questions : [];
-    if (questions.length === 0) {
-      return res.status(400).json({ message: 'Quiz has no questions configured' });
-    }
-
-    let correctCount = 0;
-    const feedback = questions.map((q) => {
-      const selected = submitted[q.id];
-      const isCorrect =
-        typeof selected === 'number' && Number.isInteger(selected) && selected === q.correctOptionIndex;
-      if (isCorrect) correctCount += 1;
-      return {
-        questionId: q.id,
-        correct: isCorrect,
-        explanation: q.explanation || '',
-      };
-    });
-
-    const scorePct = Math.round((correctCount / questions.length) * 100);
-    const passed = scorePct >= (quiz.passingScorePct || 70);
-
-    const [attempt] = await db
-      .insert(learningQuizAttempts)
-      .values({
-        userId: req.user.id,
-        quizId,
-        scorePct,
-        passed,
-        answers: Object.entries(submitted).map(([questionId, optionIndex]) => ({
-          questionId,
-          optionIndex,
-        })),
-      })
-      .returning({
-        id: learningQuizAttempts.id,
-        scorePct: learningQuizAttempts.scorePct,
-        passed: learningQuizAttempts.passed,
-        attemptedAt: learningQuizAttempts.attemptedAt,
-      });
+    const result = await gradeAndRecordQuizAttempt(req.user.id, quizId, answers);
+    if (result.notFound) return res.status(404).json({ message: 'Quiz not found.' });
+    if (result.badRequest) return res.status(400).json({ message: result.badRequest });
 
     return res.status(201).json({
       success: true,
-      attempt,
-      passingScorePct: quiz.passingScorePct || 70,
-      feedback,
+      attempt: result.attempt,
+      scorePct: result.scorePct,
+      passed: result.passed,
+      correctCount: result.correctCount,
+      totalCount: result.totalCount,
+      passingScorePct: result.passingScorePct,
+      feedback: result.feedback,
+      courseProgress: result.courseProgress,
     });
   } catch (err) {
     logger.error('POST /api/learning/quizzes/:id/attempt failed', { message: err.message });
-    return res.status(500).json({ message: 'Failed to submit quiz attempt' });
+    return res.status(500).json({ message: 'Failed to grade quiz attempt.' });
+  }
+});
+
+router.get('/bookmarks', auth, async (req, res) => {
+  try {
+    const items = await listUserBookmarks(req.user.id);
+    return res.json({ success: true, items });
+  } catch (err) {
+    logger.error('GET /api/learning/bookmarks failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load bookmarks.' });
+  }
+});
+
+router.post('/bookmarks', auth, writeLimiter, async (req, res) => {
+  try {
+    const { itemType = 'course', courseId = null, courseCode = null, lessonId = null } = req.body || {};
+    if (!['course', 'lesson'].includes(itemType)) {
+      return res.status(400).json({ message: 'itemType must be "course" or "lesson".' });
+    }
+    const result = await addUserBookmark(req.user.id, { itemType, courseId, courseCode, lessonId });
+    if (result.badRequest) return res.status(400).json({ message: result.badRequest });
+    if (result.notFound) return res.status(404).json({ message: 'Target learning item not found.' });
+    return res.status(result.created ? 201 : 200).json({ success: true, bookmark: result.bookmark });
+  } catch (err) {
+    logger.error('POST /api/learning/bookmarks failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to save bookmark.' });
+  }
+});
+
+router.delete('/bookmarks/:id', auth, writeLimiter, async (req, res) => {
+  try {
+    const result = await removeUserBookmark(req.user.id, req.params.id);
+    if (result.notFound) {
+      return res.status(404).json({ message: 'Bookmark not found or not owned by your account.' });
+    }
+    return res.json({ success: true, removed: result.removed });
+  } catch (err) {
+    logger.error('DELETE /api/learning/bookmarks/:id failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to delete bookmark.' });
+  }
+});
+
+router.get('/notes', auth, async (req, res) => {
+  try {
+    const items = await listUserNotes(req.user.id, {
+      lessonId: req.query.lessonId || null,
+      courseId: req.query.courseId || null,
+    });
+    return res.json({ success: true, items });
+  } catch (err) {
+    logger.error('GET /api/learning/notes failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load learning notes.' });
+  }
+});
+
+router.put('/lessons/:id/note', auth, writeLimiter, async (req, res) => {
+  try {
+    const result = await upsertUserLessonNote(req.user.id, req.params.id, req.body?.content);
+    if (result.badRequest) return res.status(400).json({ message: result.badRequest });
+    if (result.notFound) return res.status(404).json({ message: 'Lesson not found.' });
+    return res.json({ success: true, note: result.note });
+  } catch (err) {
+    logger.error('PUT /api/learning/lessons/:id/note failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to save lesson note.' });
+  }
+});
+
+router.delete('/notes/:noteId', auth, writeLimiter, async (req, res) => {
+  try {
+    const result = await deleteUserNote(req.user.id, req.params.noteId);
+    if (result.notFound) {
+      return res.status(404).json({ message: 'Note not found or not owned by your account.' });
+    }
+    return res.json({ success: true, removed: result.removed });
+  } catch (err) {
+    logger.error('DELETE /api/learning/notes/:noteId failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to delete lesson note.' });
   }
 });
 
