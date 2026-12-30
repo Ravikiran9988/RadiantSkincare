@@ -73,7 +73,8 @@ function createApp() {
 
   const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 60,
+    // Keep the production limit strict; allow parallel browser tests to authenticate in CI.
+    max: process.env.NODE_ENV === 'test' ? 500 : 60,
     standardHeaders: true,
     legacyHeaders: false,
     message: { message: 'Too many authentication requests. Please try again later.' },
