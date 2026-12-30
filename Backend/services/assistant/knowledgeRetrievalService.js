@@ -96,7 +96,7 @@ async function retrievePublicKnowledge(query, intent = 'general') {
         category: ing.category,
         verificationStatus: ing.evidenceLevel,
         lastReviewedAt: ing.lastReviewedAt || null,
-        link: '/intelligence',
+        link: '/ingredients',
       },
       `[Ingredient: ${ing.name} (${ing.category})] Function: ${ing.generalFunction}. Precautions: ${ing.precautions || 'Follow label directions and patch test.'}`
     );
@@ -117,7 +117,7 @@ async function retrievePublicKnowledge(query, intent = 'general') {
           category: 'Ingredient compatibility',
           verificationStatus: rule.evidenceLevel,
           lastReviewedAt: rule.lastReviewedAt || null,
-          link: '/intelligence',
+          link: '/intelligence?tab=compatibility',
         },
         `[Compatibility: ${rule.pair.join(' + ')}] ${rule.classification} — ${rule.explanation} Guidance: ${rule.usageGuidance}`
       );
@@ -153,7 +153,7 @@ async function retrievePublicKnowledge(query, intent = 'general') {
           category: prod.category,
           verificationStatus: prod.verificationStatus,
           lastReviewedAt: null,
-          link: '/intelligence',
+          link: `/products/${encodeURIComponent(prod.productId)}`,
         },
         `[Formulation Reference: ${prod.productName} (${prod.category}, ${prod.productId})] ${prod.description} Key ingredients: ${(prod.keyIngredients || []).join(', ') || 'Not listed'}. (Non-branded reference; price unavailable.)`
       );

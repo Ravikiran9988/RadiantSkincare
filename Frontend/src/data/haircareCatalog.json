@@ -1,0 +1,1000 @@
+[
+  {
+    "product_id": "HAIR001",
+    "product_name": "Gentle Clarifying Scalp Cleanser",
+    "product_type": "Shampoo",
+    "hair_types": [
+      "Straight",
+      "Wavy",
+      "Curly"
+    ],
+    "porosities": [
+      "Low",
+      "Medium"
+    ],
+    "scalp_types": [
+      "Oily",
+      "Combination",
+      "Balanced"
+    ],
+    "concerns": [
+      "Oily scalp appearance",
+      "Product buildup",
+      "Lack of volume",
+      "Lack of shine"
+    ],
+    "key_ingredients": [
+      "Cocamidopropyl Betaine",
+      "Niacinamide",
+      "Panthenol"
+    ],
+    "description": "A balanced surfactant shampoo reference formulated to lift excess root sebum and styling film without overly stripping lengths.",
+    "why_recommended": "Pairs mild amphoteric cleansing with scalp-supporting niacinamide for low-porosity or oil-prone scalps.",
+    "how_to_use": "Massage gently into wet scalp for 30–60 seconds using fingertips, rinse with lukewarm water, and follow with conditioner on lengths.",
+    "routine": "Wash Day",
+    "tips": "Concentrate cleanser at the roots rather than piling lengths on top of the crown.",
+    "safety_notes": "Cosmetic cleanser only; rinse thoroughly if irritation occurs and patch test before widespread scalp use.",
+    "beginner_friendly": true
+  },
+  {
+    "product_id": "HAIR002",
+    "product_name": "Fragrance-Free Soothing Mild Shampoo",
+    "product_type": "Shampoo",
+    "hair_types": [
+      "Straight",
+      "Wavy",
+      "Curly",
+      "Coily"
+    ],
+    "porosities": [
+      "Low",
+      "Medium",
+      "High"
+    ],
+    "scalp_types": [
+      "Sensitive",
+      "Dry",
+      "Balanced"
+    ],
+    "concerns": [
+      "Dry-feeling scalp",
+      "Dryness",
+      "Rough texture"
+    ],
+    "key_ingredients": [
+      "Cocamidopropyl Betaine",
+      "Glycerin",
+      "Colloidal Oatmeal & Oat Extract",
+      "Allantoin"
+    ],
+    "description": "A fragrance-free gentle cleanser reference centered on humectants and soothing oat derivatives for reactive-feeling or dry scalps.",
+    "why_recommended": "Reduces unnecessary scent exposure and harsh stripping while maintaining comfortable daily or weekly scalp hygiene.",
+    "how_to_use": "Dilute briefly in wet palms, massage gently across the scalp with lukewarm water, and rinse well per product packaging.",
+    "routine": "Wash Day",
+    "tips": "Avoid very hot water on sensitive or dry-feeling scalps.",
+    "safety_notes": "Fragrance-free formulation reference. Cosmetic product only; persistent scaling or redness warrants professional medical evaluation.",
+    "beginner_friendly": true
+  },
+  {
+    "product_id": "HAIR003",
+    "product_name": "Moisture-Cushion Coily & Curl Wash",
+    "product_type": "Shampoo",
+    "hair_types": [
+      "Wavy",
+      "Curly",
+      "Coily"
+    ],
+    "porosities": [
+      "Medium",
+      "High"
+    ],
+    "scalp_types": [
+      "Dry",
+      "Balanced",
+      "Combination"
+    ],
+    "concerns": [
+      "Dryness",
+      "Tangling",
+      "Curl definition",
+      "Difficulty maintaining moisture"
+    ],
+    "key_ingredients": [
+      "Cocamidopropyl Betaine",
+      "Aloe Vera",
+      "Glycerin",
+      "Panthenol"
+    ],
+    "description": "A conditioning-leaning liquid cleanser reference designed to remove scalp buildup gently while leaving curled strands supple.",
+    "why_recommended": "Adds humectants alongside mild surfactants so coarse or curled hair keeps slip during wash day.",
+    "how_to_use": "Apply directly to parted wet scalp, massage softly, allow lather to glide down lengths while rinsing.",
+    "routine": "Wash Day",
+    "tips": "Section dense curls before cleansing to reach the scalp evenly without tangling lengths.",
+    "safety_notes": "External cosmetic use only; periodic gentle clarifying may still be needed if heavy oils build up.",
+    "beginner_friendly": true
+  },
+  {
+    "product_id": "HAIR004",
+    "product_name": "Weightless Daily Slip Conditioner",
+    "product_type": "Conditioner",
+    "hair_types": [
+      "Straight",
+      "Wavy"
+    ],
+    "porosities": [
+      "Low",
+      "Medium"
+    ],
+    "scalp_types": [
+      "Oily",
+      "Combination",
+      "Balanced"
+    ],
+    "concerns": [
+      "Lack of volume",
+      "Tangling",
+      "Product buildup",
+      "Hair manageability"
+    ],
+    "key_ingredients": [
+      "Behentrimonium Chloride / Methosulfate",
+      "Panthenol",
+      "Glycerin"
+    ],
+    "description": "A fluid rinse-out conditioner reference with cationic detanglers and minimal heavy oils so fine or low-porosity strands stay bouncy.",
+    "why_recommended": "Improves wet combability and surface softness while avoiding thick waxes that flatten straight or wavy hair.",
+    "how_to_use": "Apply from mid-lengths to ends after shampooing, finger-detangle gently, wait 1–2 minutes, and rinse thoroughly.",
+    "routine": "Wash Day",
+    "tips": "Keep conditioner below ear level if roots tend to get oily quickly.",
+    "safety_notes": "Rinse well to prevent slippery bathroom surfaces or residual neck irritation.",
+    "beginner_friendly": true
+  },
+  {
+    "product_id": "HAIR005",
+    "product_name": "Fragrance-Free Barrier Slip Conditioner",
+    "product_type": "Conditioner",
+    "hair_types": [
+      "Straight",
+      "Wavy",
+      "Curly",
+      "Coily"
+    ],
+    "porosities": [
+      "Low",
+      "Medium",
+      "High"
+    ],
+    "scalp_types": [
+      "Sensitive",
+      "Dry",
+      "Balanced"
+    ],
+    "concerns": [
+      "Dryness",
+      "Tangling",
+      "Breakage appearance",
+      "Hair manageability"
+    ],
+    "key_ingredients": [
+      "Behentrimonium Chloride / Methosulfate",
+      "Fatty Alcohols (Cetyl / Cetearyl / Stearyl Alcohol)",
+      "Squalane",
+      "Panthenol"
+    ],
+    "description": "A fragrance-free creamy rinse-out conditioner reference built on emollient fatty alcohols and squalane for easy detangling.",
+    "why_recommended": "Minimizes mechanical snapping while rinsing clean without added perfume for sensitive scalps.",
+    "how_to_use": "Smooth onto soaked lengths after washing, detangle upward from ends, and rinse with cool-to-lukewarm water.",
+    "routine": "Wash Day",
+    "tips": "Add a splash of water while working conditioner through dense sections to boost slip.",
+    "safety_notes": "Fragrance-free formulation reference; for external haircare use only.",
+    "beginner_friendly": true
+  },
+  {
+    "product_id": "HAIR006",
+    "product_name": "Rich Moisture Detangling Conditioner",
+    "product_type": "Conditioner",
+    "hair_types": [
+      "Curly",
+      "Coily",
+      "Wavy"
+    ],
+    "porosities": [
+      "Medium",
+      "High"
+    ],
+    "scalp_types": [
+      "Dry",
+      "Balanced"
+    ],
+    "concerns": [
+      "Dryness",
+      "Frizz",
+      "Tangling",
+      "Difficulty maintaining moisture",
+      "Rough texture"
+    ],
+    "key_ingredients": [
+      "Fatty Alcohols (Cetyl / Cetearyl / Stearyl Alcohol)",
+      "Shea Butter",
+      "Behentrimonium Chloride / Methosulfate",
+      "Glycerin"
+    ],
+    "description": "A dense, lipid-enriched conditioner reference offering sustained cushion and slip for high-porosity curls and coils.",
+    "why_recommended": "Cuts wet-detangling friction and softens parched mid-lengths and ends.",
+    "how_to_use": "Apply generously to wet curls in sections, detangle with fingers or wide-tooth comb, let sit 3–5 minutes, and rinse.",
+    "routine": "Wash Day",
+    "tips": "Leave a whisper of rinse-water mixed in if ends feel very parched.",
+    "safety_notes": "Can feel heavy on fine straight or low-porosity strands; adjust frequency as needed.",
+    "beginner_friendly": false
+  },
+  {
+    "product_id": "HAIR007",
+    "product_name": "Featherlight Hydrating Mist Leave-In",
+    "product_type": "Leave-in conditioner",
+    "hair_types": [
+      "Straight",
+      "Wavy"
+    ],
+    "porosities": [
+      "Low",
+      "Medium"
+    ],
+    "scalp_types": [
+      "Oily",
+      "Balanced",
+      "Combination"
+    ],
+    "concerns": [
+      "Tangling",
+      "Frizz",
+      "Lack of volume",
+      "Hair manageability"
+    ],
+    "key_ingredients": [
+      "Glycerin",
+      "Aloe Vera",
+      "Panthenol",
+      "Polyquaterniums (Film-Forming Conditioners)"
+    ],
+    "description": "A water-light spray leave-in reference delivering easy brush slip and light static control without flat buildup.",
+    "why_recommended": "Ideal entry-level leave-in weight for fine, straight, or loose-wave strands that easily get weighed down.",
+    "how_to_use": "Mist lightly onto towel-dried mid-lengths and ends before gently detangling or styling.",
+    "routine": "Wash Day | Between Washes",
+    "tips": "Start with 3–5 sprays into palms or lengths rather than spraying near the roots.",
+    "safety_notes": "Avoid inhaling fine cosmetic mists directly; patch test if scalp contact is frequent.",
+    "beginner_friendly": true
+  },
+  {
+    "product_id": "HAIR008",
+    "product_name": "Fragrance-Free Repair Lotion Leave-In",
+    "product_type": "Leave-in conditioner",
+    "hair_types": [
+      "Wavy",
+      "Curly",
+      "Coily"
+    ],
+    "porosities": [
+      "Medium",
+      "High"
+    ],
+    "scalp_types": [
+      "Sensitive",
+      "Dry",
+      "Balanced"
+    ],
+    "concerns": [
+      "Dryness",
+      "Breakage appearance",
+      "Rough texture",
+      "Split ends"
+    ],
+    "key_ingredients": [
+      "Panthenol",
+      "Squalane",
+      "Hydrolyzed Proteins (Silk / Wheat / Rice / Keratin)",
+      "Hyaluronic Acid"
+    ],
+    "description": "A fragrance-free milk-lotion leave-in reference pairing balanced humectants and surface-conditioning proteins for stressed strands.",
+    "why_recommended": "Supports softness and combability on heat-worn, color-treated, or reactive-scalp routines without added fragrance.",
+    "how_to_use": "Warm a pea-to-coin-sized amount between palms and glide over damp lengths before air-drying or heat-styling.",
+    "routine": "Wash Day | Between Washes",
+    "tips": "Watch how hair feels across washes—if strands feel stiff, alternate with protein-free hydration.",
+    "safety_notes": "Fragrance-free formulation reference; inspect retail packaging for protein allergen sources.",
+    "beginner_friendly": true
+  },
+  {
+    "product_id": "HAIR009",
+    "product_name": "Deep Moisture Curl Leave-In Cream",
+    "product_type": "Leave-in conditioner",
+    "hair_types": [
+      "Curly",
+      "Coily"
+    ],
+    "porosities": [
+      "High",
+      "Medium"
+    ],
+    "scalp_types": [
+      "Dry",
+      "Balanced"
+    ],
+    "concerns": [
+      "Difficulty maintaining moisture",
+      "Dryness",
+      "Frizz",
+      "Curl definition"
+    ],
+    "key_ingredients": [
+      "Shea Butter",
+      "Glycerin",
+      "Fatty Alcohols (Cetyl / Cetearyl / Stearyl Alcohol)",
+      "Argan / Jojoba / Rosehip Cosmetic Oils"
+    ],
+    "description": "A rich cream leave-in reference combining humectant moisture with conditioning butter and plant oils for porous curls and coils.",
+    "why_recommended": "Helps curls retain supple softness between wash days and preps damp coils for styling products.",
+    "how_to_use": "Smooth onto soaking-damp sectioned hair from ends upward before layering optional gel or oil.",
+    "routine": "Wash Day | Between Washes",
+    "tips": "Apply over damp hair—applying heavy creams onto bone-dry hair rarely improves softness alone.",
+    "safety_notes": "Rich texture can cause coated buildup on low-porosity or fine strands.",
+    "beginner_friendly": false
+  },
+  {
+    "product_id": "HAIR010",
+    "product_name": "Humectant Softening Moisture Mask",
+    "product_type": "Hair mask",
+    "hair_types": [
+      "Wavy",
+      "Curly",
+      "Coily"
+    ],
+    "porosities": [
+      "Low",
+      "Medium",
+      "High"
+    ],
+    "scalp_types": [
+      "Dry",
+      "Balanced",
+      "Sensitive"
+    ],
+    "concerns": [
+      "Dryness",
+      "Rough texture",
+      "Difficulty maintaining moisture",
+      "Tangling"
+    ],
+    "key_ingredients": [
+      "Glycerin",
+      "Aloe Vera",
+      "Fatty Alcohols (Cetyl / Cetearyl / Stearyl Alcohol)",
+      "Panthenol"
+    ],
+    "description": "A protein-free conditioning mask reference using lightweight humectants and creamy emollients for weekly hydration refresh.",
+    "why_recommended": "Softens dry, coarse, or moisture-starved strands gently without risking protein-stiff feel.",
+    "how_to_use": "Apply evenly to freshly washed damp lengths once every 1–2 weeks, wait 5–10 minutes per packaging, and rinse thoroughly.",
+    "routine": "Wash Day",
+    "tips": "Press out excess shower water before applying so the mask clings to lengths.",
+    "safety_notes": "Use occasionally rather than daily if strands lose bounce.",
+    "beginner_friendly": true
+  },
+  {
+    "product_id": "HAIR011",
+    "product_name": "Fragrance-Free Lipid & Lipid-Softening Mask",
+    "product_type": "Hair mask",
+    "hair_types": [
+      "Curly",
+      "Coily",
+      "Wavy",
+      "Straight"
+    ],
+    "porosities": [
+      "High",
+      "Medium"
+    ],
+    "scalp_types": [
+      "Sensitive",
+      "Dry"
+    ],
+    "concerns": [
+      "Rough texture",
+      "Breakage appearance",
+      "Dryness",
+      "Split ends"
+    ],
+    "key_ingredients": [
+      "Shea Butter",
+      "Squalane",
+      "Vitamin E (Tocopherol)",
+      "Behentrimonium Chloride / Methosulfate"
+    ],
+    "description": "A fragrance-free rich lipid mask reference supporting soft cuticle alignment and lower friction on porous or processed ends.",
+    "why_recommended": "Helps mask brittle feel on chemically treated or rough strands without added scent irritants.",
+    "how_to_use": "Focus from mid-lengths down to ends for 5–10 minutes once every 1–2 weeks in place of regular conditioner.",
+    "routine": "Wash Day",
+    "tips": "Keep away from the root zone on fine or low-porosity hair.",
+    "safety_notes": "Fragrance-free formulation reference. Cosmetic conditioning masks soften surface feel only.",
+    "beginner_friendly": false
+  },
+  {
+    "product_id": "HAIR012",
+    "product_name": "Balanced Protein-Care Strengthening Mask",
+    "product_type": "Hair mask",
+    "hair_types": [
+      "Wavy",
+      "Curly",
+      "Coily"
+    ],
+    "porosities": [
+      "High",
+      "Medium"
+    ],
+    "scalp_types": [
+      "Balanced",
+      "Oily",
+      "Dry"
+    ],
+    "concerns": [
+      "Breakage appearance",
+      "Rough texture",
+      "Split ends",
+      "Lack of shine"
+    ],
+    "key_ingredients": [
+      "Hydrolyzed Proteins (Silk / Wheat / Rice / Keratin)",
+      "Panthenol",
+      "Glycerin",
+      "Dimethicone"
+    ],
+    "description": "A dual moisture-and-hydrolyzed-protein mask reference formulated to help weakened, colored, or high-porosity strands feel temporarily resilient.",
+    "why_recommended": "Pairs surface protein film-formers with hydrating glycerin so bleached or high-heat hair detangles with less snapping.",
+    "how_to_use": "Use once every 2–4 weeks on clean damp hair for 5 minutes and rinse thoroughly.",
+    "routine": "Wash Day",
+    "tips": "Wait several washes before repeating if hair begins feeling stiff rather than springy.",
+    "safety_notes": "Cosmetic formula does not treat medical shedding or repair snapped bonds permanently.",
+    "beginner_friendly": false
+  },
+  {
+    "product_id": "HAIR013",
+    "product_name": "Fragrance-Free Featherlight Squalane Hair Drops",
+    "product_type": "Hair oil",
+    "hair_types": [
+      "Straight",
+      "Wavy",
+      "Curly"
+    ],
+    "porosities": [
+      "Low",
+      "Medium"
+    ],
+    "scalp_types": [
+      "Sensitive",
+      "Oily",
+      "Balanced"
+    ],
+    "concerns": [
+      "Lack of shine",
+      "Frizz",
+      "Split ends"
+    ],
+    "key_ingredients": [
+      "Squalane",
+      "Vitamin E (Tocopherol)"
+    ],
+    "description": "A simple single-weight squalane oil reference that polishes flyaways and ends lightly with minimal greasy residue.",
+    "why_recommended": "Gives fine or low-porosity strands gentle end protection without weighing curls or waves down.",
+    "how_to_use": "Rub 1–2 drops between fingers and smooth strictly across dry or damp ends.",
+    "routine": "Between Washes",
+    "tips": "One drop goes surprisingly far—add slowly rather than coating lengths.",
+    "safety_notes": "Fragrance-free formulation reference; keep away from scalp if oily.",
+    "beginner_friendly": true
+  },
+  {
+    "product_id": "HAIR014",
+    "product_name": "Botanical Jojoba & Argan Gloss Blend",
+    "product_type": "Hair oil",
+    "hair_types": [
+      "Wavy",
+      "Curly",
+      "Coily"
+    ],
+    "porosities": [
+      "Medium",
+      "High"
+    ],
+    "scalp_types": [
+      "Dry",
+      "Balanced"
+    ],
+    "concerns": [
+      "Lack of shine",
+      "Dryness",
+      "Frizz",
+      "Difficulty maintaining moisture"
+    ],
+    "key_ingredients": [
+      "Argan / Jojoba / Rosehip Cosmetic Oils",
+      "Vitamin E (Tocopherol)"
+    ],
+    "description": "A plant-oil blend reference designed to lightly seal moisture over leave-in hydration and add soft sheen along curls.",
+    "why_recommended": "Lighter-to-medium ester profile coats porous cuticles cleanly after wash-day leave-in application.",
+    "how_to_use": "Smooth a few drops over lengths after leave-in conditioner or scrunch out gel cast once hair is fully dry.",
+    "routine": "Wash Day | Between Washes",
+    "tips": "Applying oil before water or cream can block hydration on low-porosity strands.",
+    "safety_notes": "Avoid applying pure oils before high-temperature heat tools unless specifically formulated as a heat protectant.",
+    "beginner_friendly": false
+  },
+  {
+    "product_id": "HAIR015",
+    "product_name": "Rich Sealing Oil & Butter End Elixir",
+    "product_type": "Hair oil",
+    "hair_types": [
+      "Curly",
+      "Coily"
+    ],
+    "porosities": [
+      "High"
+    ],
+    "scalp_types": [
+      "Dry"
+    ],
+    "concerns": [
+      "Difficulty maintaining moisture",
+      "Dryness",
+      "Split ends",
+      "Breakage appearance"
+    ],
+    "key_ingredients": [
+      "Argan / Jojoba / Rosehip Cosmetic Oils",
+      "Shea Butter",
+      "Squalane"
+    ],
+    "description": "A concentrated sealing oil reference formulated to reduce end-friction and help parched high-porosity coils stay supple.",
+    "why_recommended": "Supports tightly coiled lengths during protective styling and overnight friction.",
+    "how_to_use": "Warm a small amount in hands and concentrate on the bottom third of dry or damp conditioned ends.",
+    "routine": "Wash Day | Between Washes",
+    "tips": "Clarify or cleanse periodically so heavy sealants do not accumulate.",
+    "safety_notes": "May easily overload fine or low-porosity strands.",
+    "beginner_friendly": false
+  },
+  {
+    "product_id": "HAIR016",
+    "product_name": "Silky Dimethicone Anti-Frizz Serum",
+    "product_type": "Hair serum",
+    "hair_types": [
+      "Straight",
+      "Wavy",
+      "Curly"
+    ],
+    "porosities": [
+      "Medium",
+      "High"
+    ],
+    "scalp_types": [
+      "Balanced",
+      "Oily",
+      "Dry"
+    ],
+    "concerns": [
+      "Frizz",
+      "Lack of shine",
+      "Split ends",
+      "Rough texture"
+    ],
+    "key_ingredients": [
+      "Dimethicone",
+      "Argan / Jojoba / Rosehip Cosmetic Oils",
+      "Vitamin E (Tocopherol)"
+    ],
+    "description": "A silicone-based smoothing serum reference that forms a thin humidity-resistant film over the cuticle surface.",
+    "why_recommended": "Helps calm humidity halos and makes rough or frayed ends glide past brushes and collars more smoothly.",
+    "how_to_use": "Spread 1 pump thinly across palms and glaze over damp or dry mid-lengths and ends, avoiding the scalp.",
+    "routine": "Wash Day | Between Washes",
+    "tips": "If you prefer strict silicone-free routines, pair with a regular gentle cleansing wash or choose a plant-emollient alternative.",
+    "safety_notes": "External cosmetic smoothing aid; wash hands cleanly if floors become slick.",
+    "beginner_friendly": true
+  },
+  {
+    "product_id": "HAIR017",
+    "product_name": "Fragrance-Free Humidity Shield Prep Serum",
+    "product_type": "Hair serum",
+    "hair_types": [
+      "Wavy",
+      "Curly",
+      "Coily",
+      "Straight"
+    ],
+    "porosities": [
+      "Low",
+      "Medium",
+      "High"
+    ],
+    "scalp_types": [
+      "Sensitive",
+      "Balanced",
+      "Dry"
+    ],
+    "concerns": [
+      "Frizz",
+      "Hair manageability",
+      "Breakage appearance"
+    ],
+    "key_ingredients": [
+      "Dimethicone",
+      "Squalane",
+      "Panthenol"
+    ],
+    "description": "A fragrance-free barrier-glide serum reference pairing light film-formers with squalane for low-static styling.",
+    "why_recommended": "Protects brushed or diffused hair from surface friction without triggering fragrance-sensitive skin along the hairline.",
+    "how_to_use": "Work 1 small drop through damp lengths before air drying or gentle heat styling per manufacturer rating.",
+    "routine": "Wash Day | Between Washes",
+    "tips": "Always check whether the actual commercial product lists an explicit thermal-protection temperature claim.",
+    "safety_notes": "Fragrance-free formulation reference; does not replace heat moderation.",
+    "beginner_friendly": true
+  },
+  {
+    "product_id": "HAIR018",
+    "product_name": "Lightweight Split-End Optical Gloss Serum",
+    "product_type": "Hair serum",
+    "hair_types": [
+      "Straight",
+      "Wavy"
+    ],
+    "porosities": [
+      "Low",
+      "Medium"
+    ],
+    "scalp_types": [
+      "Oily",
+      "Combination",
+      "Balanced"
+    ],
+    "concerns": [
+      "Split ends",
+      "Lack of shine",
+      "Lack of volume"
+    ],
+    "key_ingredients": [
+      "Polyquaterniums (Film-Forming Conditioners)",
+      "Dimethicone",
+      "Hydrolyzed Proteins (Silk / Wheat / Rice / Keratin)"
+    ],
+    "description": "An ultralight polymer serum reference designed to smooth frayed tips temporarily while preserving natural lift at the crown.",
+    "why_recommended": "Targets visible dry tips without weighing fine straight or wavy roots down.",
+    "how_to_use": "Tap a pea-sized drop solely onto dry ends after finishing styling.",
+    "routine": "Between Washes",
+    "tips": "No serum permanently repairs split ends—gentle routine trims remain essential.",
+    "safety_notes": "External cosmetic use only.",
+    "beginner_friendly": false
+  },
+  {
+    "product_id": "HAIR019",
+    "product_name": "Airy Root-Lift Styling Foam",
+    "product_type": "Styling products",
+    "hair_types": [
+      "Straight",
+      "Wavy"
+    ],
+    "porosities": [
+      "Low",
+      "Medium"
+    ],
+    "scalp_types": [
+      "Oily",
+      "Combination",
+      "Balanced"
+    ],
+    "concerns": [
+      "Lack of volume",
+      "Hair manageability",
+      "Product buildup"
+    ],
+    "key_ingredients": [
+      "Polyquaterniums (Film-Forming Conditioners)",
+      "Panthenol",
+      "Water (Aqua)"
+    ],
+    "description": "A foam-mousse styling reference formulated with airy film-forming polymers to offer light body and lift without heavy wax.",
+    "why_recommended": "Adds temporary fullness and shape memory to flat or fine strands with easy wash-out.",
+    "how_to_use": "Rake 1–2 pumps near damp crown and mid-lengths before air-drying or gentle diffusing.",
+    "routine": "Wash Day",
+    "tips": "Look for alcohol-denat-free foams if strands already feel dry or brittle.",
+    "safety_notes": "Clarify gently when buildup dulls lift; keep away from irritated scalp patches.",
+    "beginner_friendly": true
+  },
+  {
+    "product_id": "HAIR020",
+    "product_name": "Flexible Medium-Hold Wave Gel",
+    "product_type": "Styling products",
+    "hair_types": [
+      "Wavy",
+      "Curly"
+    ],
+    "porosities": [
+      "Low",
+      "Medium",
+      "High"
+    ],
+    "scalp_types": [
+      "Balanced",
+      "Oily",
+      "Dry"
+    ],
+    "concerns": [
+      "Frizz",
+      "Hair manageability",
+      "Curl definition"
+    ],
+    "key_ingredients": [
+      "Polyquaterniums (Film-Forming Conditioners)",
+      "Aloe Vera",
+      "Glycerin"
+    ],
+    "description": "A clean-rinsing botanical-humectant gel reference providing touchable wave/curl clump control with humidity buffering.",
+    "why_recommended": "Holds pattern shape while air-drying and breaks down cleanly into soft hair once dried.",
+    "how_to_use": "Scrunch over damp conditioned hair, allow to dry undisturbed, then lightly scrunch hair upward if a light cast forms.",
+    "routine": "Wash Day",
+    "tips": "Avoid touching waves repeatedly while still drying to prevent halo frizz.",
+    "safety_notes": "High-glycerin gels can behave differently in extreme humidity or desert dryness.",
+    "beginner_friendly": true
+  },
+  {
+    "product_id": "HAIR021",
+    "product_name": "Smoothing Anti-Flyaway Blowout Balm",
+    "product_type": "Styling products",
+    "hair_types": [
+      "Straight",
+      "Wavy",
+      "Curly"
+    ],
+    "porosities": [
+      "Medium",
+      "High"
+    ],
+    "scalp_types": [
+      "Dry",
+      "Balanced"
+    ],
+    "concerns": [
+      "Frizz",
+      "Rough texture",
+      "Hair manageability"
+    ],
+    "key_ingredients": [
+      "Dimethicone",
+      "Panthenol",
+      "Fatty Alcohols (Cetyl / Cetearyl / Stearyl Alcohol)"
+    ],
+    "description": "A smoothing cream-balm reference that lubricates comb friction and polishes dry flyaways into sleek finishes.",
+    "why_recommended": "Balances soft hold and emollient slip for coarse or unruly textures needing calm finish control.",
+    "how_to_use": "Work a small pea-sized dot into damp sections from mid-length to ends before drying.",
+    "routine": "Wash Day | Between Washes",
+    "tips": "Use less than you think you need—layering too much styling balm invites greasy buildup.",
+    "safety_notes": "Cosmetic styling cream only; patch test if layering close to the face or hairline.",
+    "beginner_friendly": false
+  },
+  {
+    "product_id": "HAIR022",
+    "product_name": "Botanical Hydration Curl-Defining Jelly",
+    "product_type": "Curl-care products",
+    "hair_types": [
+      "Wavy",
+      "Curly",
+      "Coily"
+    ],
+    "porosities": [
+      "Medium",
+      "High",
+      "Low"
+    ],
+    "scalp_types": [
+      "Balanced",
+      "Sensitive",
+      "Dry"
+    ],
+    "concerns": [
+      "Curl definition",
+      "Frizz",
+      "Tangling",
+      "Difficulty maintaining moisture"
+    ],
+    "key_ingredients": [
+      "Aloe Vera",
+      "Glycerin",
+      "Panthenol",
+      "Polyquaterniums (Film-Forming Conditioners)"
+    ],
+    "description": "A soft-hold botanical curl jelly reference engineered to encourage clump definition and reduce shrinkage-halo frizz.",
+    "why_recommended": "Combines film-forming slip with soothing aloe hydration for crisp yet bouncy curl groups.",
+    "how_to_use": "Glide through wet conditioned sections using praying hands or raking, scrunch lightly, and let set dry.",
+    "routine": "Wash Day",
+    "tips": "Pair with a leave-in underneath if hair ends feel dry or high porosity.",
+    "safety_notes": "Intended for natural wave, curl, or coil patterns; cannot artificially curl straight hair.",
+    "beginner_friendly": true
+  },
+  {
+    "product_id": "HAIR023",
+    "product_name": "Whipped Shea Coil & Curl Shaping Cream",
+    "product_type": "Curl-care products",
+    "hair_types": [
+      "Curly",
+      "Coily"
+    ],
+    "porosities": [
+      "High",
+      "Medium"
+    ],
+    "scalp_types": [
+      "Dry",
+      "Balanced"
+    ],
+    "concerns": [
+      "Curl definition",
+      "Dryness",
+      "Difficulty maintaining moisture",
+      "Rough texture"
+    ],
+    "key_ingredients": [
+      "Shea Butter",
+      "Argan / Jojoba / Rosehip Cosmetic Oils",
+      "Glycerin",
+      "Fatty Alcohols (Cetyl / Cetearyl / Stearyl Alcohol)"
+    ],
+    "description": "A creamy conditioning styler reference enriched with emollient butters to plump dry curls and cushion twist/braid-outs.",
+    "why_recommended": "Delivers rich lubrication and lasting softness for dense, textured Type 3–4 curls and coils.",
+    "how_to_use": "Apply section by section onto damp hair for twist-outs, braid-outs, or finger coils.",
+    "routine": "Wash Day | Between Washes",
+    "tips": "Cleanse scalp regularly when using rich butter stylers to keep buildup at bay.",
+    "safety_notes": "Avoid heavy curl creams on fine straight hair or oily root zones.",
+    "beginner_friendly": false
+  },
+  {
+    "product_id": "HAIR024",
+    "product_name": "Elongating Protein-Balanced Curl Custard",
+    "product_type": "Curl-care products",
+    "hair_types": [
+      "Curly",
+      "Coily"
+    ],
+    "porosities": [
+      "High",
+      "Medium"
+    ],
+    "scalp_types": [
+      "Balanced",
+      "Dry"
+    ],
+    "concerns": [
+      "Curl definition",
+      "Breakage appearance",
+      "Frizz",
+      "Difficulty maintaining moisture"
+    ],
+    "key_ingredients": [
+      "Glycerin",
+      "Hydrolyzed Proteins (Silk / Wheat / Rice / Keratin)",
+      "Panthenol",
+      "Argan / Jojoba / Rosehip Cosmetic Oils"
+    ],
+    "description": "A medium-hold curl custard reference combining moisture and mild hydrolyzed proteins to hold tighter coils with supple bounce.",
+    "why_recommended": "Helps porous curls keep springy group definition across multiple days between washes.",
+    "how_to_use": "Apply sparingly over damp leave-in conditioned curls and distribute evenly from root area outward.",
+    "routine": "Wash Day",
+    "tips": "Sleep on satin/silk or loosely pineapple coils to preserve definition without rewashing.",
+    "safety_notes": "Monitor for stiffness on protein-sensitive curls and clarify gently if buildup forms.",
+    "beginner_friendly": false
+  },
+  {
+    "product_id": "HAIR025",
+    "product_name": "Fragrance-Free Salicylic Scalp Pre-Wash Care",
+    "product_type": "Cosmetic scalp-care products",
+    "hair_types": [
+      "Straight",
+      "Wavy",
+      "Curly",
+      "Coily"
+    ],
+    "porosities": [
+      "Low",
+      "Medium",
+      "High"
+    ],
+    "scalp_types": [
+      "Oily",
+      "Combination",
+      "Balanced"
+    ],
+    "concerns": [
+      "Product buildup",
+      "Oily scalp appearance",
+      "Lack of volume"
+    ],
+    "key_ingredients": [
+      "Salicylic Acid",
+      "Niacinamide",
+      "Panthenol",
+      "Glycerin"
+    ],
+    "description": "A pre-shampoo rinse-off cosmetic scalp lotion reference using gentle oil-soluble salicylic exfoliation to loosen surface buildup.",
+    "why_recommended": "Supports scalp surface freshness before gentle cleansing when oils and stylers leave roots feeling coated.",
+    "how_to_use": "Part dry or damp scalp, apply lightly along parts, leave 5–10 minutes max per label, then shampoo and rinse thoroughly.",
+    "routine": "Wash Day",
+    "tips": "Start once every 1–2 weeks rather than every wash; do not scrub vigorously with fingernails.",
+    "safety_notes": "Fragrance-free formulation reference. Cosmetic use only—does not diagnose or treat seborrheic dermatitis, psoriasis, or medical scalp conditions.",
+    "beginner_friendly": false
+  },
+  {
+    "product_id": "HAIR026",
+    "product_name": "Niacinamide & Zinc Cosmetic Scalp Balancing Tonic",
+    "product_type": "Cosmetic scalp-care products",
+    "hair_types": [
+      "Straight",
+      "Wavy",
+      "Curly"
+    ],
+    "porosities": [
+      "Low",
+      "Medium"
+    ],
+    "scalp_types": [
+      "Oily",
+      "Combination",
+      "Balanced"
+    ],
+    "concerns": [
+      "Oily scalp appearance",
+      "Product buildup",
+      "Lack of volume"
+    ],
+    "key_ingredients": [
+      "Niacinamide",
+      "Zinc PCA",
+      "Caffeine",
+      "Panthenol"
+    ],
+    "description": "A non-greasy water-based scalp serum reference supporting oil balance and comfortable root feel between washes.",
+    "why_recommended": "Lightweight watery texture absorbs cleanly at the part without leaving oily film or flat roots.",
+    "how_to_use": "Apply a few drops along clean parted scalp after washing and gently pat with fingertips.",
+    "routine": "Wash Day | Between Washes",
+    "tips": "Patch test behind the ear for 24–48 hours before applying across the full scalp.",
+    "safety_notes": "Educational cosmetic formula only; never substitute cosmetic scalp serums for professional care of persistent irritation or shedding.",
+    "beginner_friendly": true
+  },
+  {
+    "product_id": "HAIR027",
+    "product_name": "Fragrance-Free Oat & Panthenol Calming Scalp Serum",
+    "product_type": "Cosmetic scalp-care products",
+    "hair_types": [
+      "Straight",
+      "Wavy",
+      "Curly",
+      "Coily"
+    ],
+    "porosities": [
+      "Low",
+      "Medium",
+      "High"
+    ],
+    "scalp_types": [
+      "Dry",
+      "Sensitive",
+      "Balanced"
+    ],
+    "concerns": [
+      "Dry-feeling scalp",
+      "Dryness"
+    ],
+    "key_ingredients": [
+      "Colloidal Oatmeal & Oat Extract",
+      "Panthenol",
+      "Allantoin",
+      "Hyaluronic Acid"
+    ],
+    "description": "A fragrance-free watery-gel scalp comfort serum reference featuring colloidal oat extract, allantoin, and panthenol.",
+    "why_recommended": "Helps soothe tight, dry-feeling scalps in cold weather or after dry indoor heating without heavy oils.",
+    "how_to_use": "Apply drops gently to dry or tight areas on clean scalp and let dry naturally without rubbing.",
+    "routine": "Between Washes",
+    "tips": "Avoid pairing with strongly fragranced styling sprays directly on the scalp.",
+    "safety_notes": "Fragrance-free formulation reference. Always consult a healthcare professional for persistent flaking, redness, sores, or pain.",
+    "beginner_friendly": true
+  }
+]
