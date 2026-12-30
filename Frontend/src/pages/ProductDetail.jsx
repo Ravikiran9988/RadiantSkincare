@@ -14,6 +14,7 @@ import {
   removeSavedProduct,
   saveProduct,
 } from '../services/api.js';
+import { formatRelationshipLabel } from '../utils/ingredientQueryUtils.js';
 import './ProductIntelligence.css';
 
 function renderAltCard(alt) {
@@ -377,9 +378,11 @@ function ProductDetail() {
                         className="pi-card"
                         style={{ textDecoration: 'none', padding: '0.85rem', display: 'grid', gap: '0.25rem' }}
                       >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.4rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.4rem', flexWrap: 'wrap' }}>
                           <strong style={{ color: 'var(--color-primary)' }}>{ing.rawName} →</strong>
-                          <span className="pi-badge pi-badge--success">In KB</span>
+                          <span className={`pi-badge ${formatRelationshipLabel(ing.relationshipType).cls}`}>
+                            {formatRelationshipLabel(ing.relationshipType).text}
+                          </span>
                         </div>
                         {ing.category && <span className="pi-muted" style={{ fontSize: '0.78rem' }}>{ing.category}</span>}
                         {ing.generalFunction && (
