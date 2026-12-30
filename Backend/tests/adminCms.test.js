@@ -351,6 +351,25 @@ test('Task 08B: CMS workflow, product validation, analytics, audit explorer & se
       })).status,
       201
     );
+    // Rejected edits to canonical reference records must not create DB overrides.
+    const productCountBeforeInvalidEdit = stores.products.length;
+    const invalidProductEdit = await requestJson(baseUrl, '/api/admin/cms/products/PROD001', {
+      method: 'PUT',
+      token: govToken,
+      body: { domain: 'not-a-valid-domain' },
+    });
+    assert.equal(invalidProductEdit.status, 400);
+    assert.equal(stores.products.length, productCountBeforeInvalidEdit);
+
+    const ingredientCountBeforeInvalidEdit = stores.ingredients.length;
+    const invalidIngredientEdit = await requestJson(baseUrl, '/api/admin/cms/ingredients/niacinamide', {
+      method: 'PUT',
+      token: govToken,
+      body: { sources: [{ title: 'Unsafe source', url: 'javascript:alert(1)' }] },
+    });
+    assert.equal(invalidIngredientEdit.status, 400);
+    assert.equal(stores.ingredients.length, ingredientCountBeforeInvalidEdit);
+
     // Editor admin without ingredients permission cannot create
     assert.equal(
       (await requestJson(baseUrl, '/api/admin/cms/ingredients', {
