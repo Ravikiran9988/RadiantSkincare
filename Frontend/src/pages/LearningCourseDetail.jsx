@@ -348,7 +348,7 @@ function LearningCourseDetail() {
                     className="btn btn-secondary btn-sm"
                     onClick={() => handleToggleBookmark('course', course.id)}
                   >
-                    <Icon name="bookmark" size={14} /> {courseBookmarked ? 'Course Saved' : 'Bookmark Course'}
+                    <Icon name="heart" size={14} /> {courseBookmarked ? 'Course Saved' : 'Bookmark Course'}
                   </button>
                 )}
                 <Link to="/learn" className="btn btn-secondary btn-sm">
@@ -467,7 +467,7 @@ function LearningCourseDetail() {
                         className="btn btn-secondary btn-sm"
                         onClick={() => handleToggleBookmark('lesson', activeLesson.id)}
                       >
-                        <Icon name="bookmark" size={14} /> {lessonBookmarked ? 'Lesson Saved' : 'Bookmark Lesson'}
+                        <Icon name="heart" size={14} /> {lessonBookmarked ? 'Lesson Saved' : 'Bookmark Lesson'}
                       </button>
                     )}
                     {isLoggedIn ? (

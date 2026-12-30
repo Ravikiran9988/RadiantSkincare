@@ -24,8 +24,8 @@ import './LearningHub.css';
 
 const SUBVIEWS = [
   { id: 'overview', label: 'Overview & Academies', icon: 'sparkle' },
-  { id: 'paths', label: 'Learning Paths', icon: 'route' },
-  { id: 'browse', label: 'Browse All Courses', icon: 'book' },
+  { id: 'paths', label: 'Learning Paths', icon: 'target' },
+  { id: 'browse', label: 'Browse All Courses', icon: 'bulb' },
   { id: 'quizzes', label: 'Knowledge Checks', icon: 'checkCircle' },
   { id: 'my-learning', label: 'My Learning', icon: 'user' },
 ];
@@ -285,7 +285,7 @@ function LearningHub({ initialTab = null }) {
                 aria-label={isBookmarked ? `Remove bookmark for ${c.title}` : `Bookmark ${c.title}`}
                 onClick={() => handleToggleCourseBookmark(c)}
               >
-                <Icon name="bookmark" size={14} /> {isBookmarked ? 'Saved' : 'Save'}
+                <Icon name="heart" size={14} /> {isBookmarked ? 'Saved' : 'Save'}
               </button>
             )}
           </div>
