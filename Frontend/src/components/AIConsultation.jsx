@@ -321,7 +321,8 @@ function AIConsultation() {
                   <span>I consent to my skin photo being sent to Hugging Face Inference Providers solely to generate non-diagnostic skincare observations.</span>
                 </label>
                 <p className="card-subtitle" style={{ margin: '0.4rem 0 0 1.6rem' }}>
-                  Your uploaded photo is discarded after analysis by default unless site-level retention is enabled. The assessment result may be saved to your RadiantSkincare account history. This is not medical diagnosis or advertising use.
+                  Your uploaded photo is discarded after analysis by default unless site-level retention is enabled. The assessment result may be saved to your RadiantSkincare account history. See our{' '}
+                  <Link to="/privacy">Privacy Policy</Link> and <Link to="/terms">Terms of Use</Link>. This is not medical diagnosis or advertising use.
                 </p>
               </div>
 

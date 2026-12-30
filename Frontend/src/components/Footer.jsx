@@ -77,6 +77,8 @@ const Footer = () => {
               <Link to="/progress">Progress</Link>
               <Link to="/learn">Learning Hub</Link>
               <Link to="/profile">Privacy &amp; Profile</Link>
+              <Link to="/privacy">Privacy Policy</Link>
+              <Link to="/terms">Terms</Link>
             </nav>
           </div>
           <div className="footer-bottom">
@@ -125,6 +127,8 @@ const Footer = () => {
               <li><Link to="/register">Sign Up</Link></li>
               <li><Link to="/discover">Discover Guides</Link></li>
               <li><Link to="/about">About &amp; Safety</Link></li>
+              <li><Link to="/privacy">Privacy Policy</Link></li>
+              <li><Link to="/terms">Terms of Use</Link></li>
             </ul>
           </div>
         </div>

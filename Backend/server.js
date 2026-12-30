@@ -5,6 +5,7 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const dotenv = require('dotenv');
 const { checkPostgresReady, closePostgresPool, getPostgresPool } = require('./db/pool');
+const { getImageStorageStatus } = require('./services/skin/imageStorageService');
 const { getEnv, validateEnv, parseOrigins } = require('./config/env');
 const logger = require('./utils/logger');
 
@@ -106,6 +107,7 @@ function createApp() {
       status: pgStatus.ready ? 'ready' : 'not_ready',
       database: 'postgresql',
       postgres: pgStatus.configured ? (pgStatus.ready ? 'ready' : 'not_ready') : 'not_configured',
+      storage: getImageStorageStatus(),
       timestamp: new Date().toISOString(),
     });
   });

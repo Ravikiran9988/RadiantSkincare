@@ -6,7 +6,7 @@ services:
     plan: free
     buildCommand: npm ci
     startCommand: node server.js
-    healthCheckPath: /health
+    healthCheckPath: /ready
     autoDeploy: false
     envVars:
       - key: NODE_ENV
@@ -37,3 +37,5 @@ services:
         value: https://router.huggingface.co/hf-inference/models
       - key: SKIN_IMAGE_RETENTION_DAYS
         value: 0
+      - key: SKIN_IMAGE_STORAGE_DRIVER
+        value: database
