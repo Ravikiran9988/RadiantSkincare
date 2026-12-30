@@ -116,25 +116,22 @@ function IngredientsDashboard() {
 
   const updateFilters = useCallback(
     (patch, { resetPage = true } = {}) => {
-      setFilters((prev) => {
-        const next = {
-          ...prev,
-          ...patch,
-          page: resetPage ? 1 : patch.page ?? prev.page,
-        };
-        setSearchParams(buildIngredientSearchParams(next), { replace: true });
-        return next;
-      });
+      // Router updates must happen outside React state updater functions.
+      const next = {
+        ...filters,
+        ...patch,
+        page: resetPage ? 1 : patch.page ?? filters.page,
+      };
+      setFilters(next);
+      setSearchParams(buildIngredientSearchParams(next), { replace: true });
     },
-    [setSearchParams]
+    [filters, setSearchParams]
   );
 
   const clearAllFilters = () => {
-    setFilters((prev) => {
-      const next = { ...DEFAULT_INGREDIENT_FILTERS, tab: prev.tab };
-      setSearchParams(buildIngredientSearchParams(next), { replace: true });
-      return next;
-    });
+    const next = { ...DEFAULT_INGREDIENT_FILTERS, tab: filters.tab };
+    setFilters(next);
+    setSearchParams(buildIngredientSearchParams(next), { replace: true });
   };
 
   const removeChip = (key) => {
@@ -961,7 +958,7 @@ function IngredientsDashboard() {
 
         {/* Sticky Compare Bar */}
         {compareIds.length > 0 && filters.tab === 'browse' && (
-          <div className="compare-bar" role="region" aria-label="Selected ingredients to compare">
+          <div className="pi-compare-bar compare-bar" role="region" aria-label="Selected ingredients to compare">
             <div className="compare-bar-items">
               <strong>{compareIds.length}/4 selected to compare:</strong>{' '}
               <span>{compareIds.join(', ')}</span>
