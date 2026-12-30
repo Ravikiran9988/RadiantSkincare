@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
@@ -51,15 +51,21 @@ function DiscoverHub() {
   const [dailyTip, setDailyTip] = useState(null);
   const [feedDomain, setFeedDomain] = useState('all');
   const [feedQuery, setFeedQuery] = useState('');
+  const [debouncedFeedQuery, setDebouncedFeedQuery] = useState('');
   const [feedItems, setFeedItems] = useState([]);
   const [selectedArticle, setSelectedArticle] = useState(null);
 
   // Ingredient Spotlights
   const [spotlights, setSpotlights] = useState([]);
   const [spotQuery, setSpotQuery] = useState('');
+  const [debouncedSpotQuery, setDebouncedSpotQuery] = useState('');
 
   // Challenges
   const [challenges, setChallenges] = useState([]);
+  const [challengeBusyId, setChallengeBusyId] = useState(null);
+  const [removingSavedId, setRemovingSavedId] = useState(null);
+  const feedRequestRef = useRef(0);
+  const spotlightRequestRef = useRef(0);
 
   // Achievements
   const [achievementsData, setAchievementsData] = useState(null);
@@ -67,6 +73,16 @@ function DiscoverHub() {
   // Saved & Interests
   const [savedItems, setSavedItems] = useState([]);
   const [prefs, setPrefs] = useState({ interests: [], climatePreference: '', hideAchievements: false });
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedFeedQuery(feedQuery), 250);
+    return () => window.clearTimeout(timer);
+  }, [feedQuery]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSpotQuery(spotQuery), 250);
+    return () => window.clearTimeout(timer);
+  }, [spotQuery]);
 
   useEffect(() => {
     const sync = () => setIsAuthenticated(readAuth());
@@ -79,26 +95,32 @@ function DiscoverHub() {
   }, []);
 
   const loadForYou = useCallback(async () => {
+    const requestId = ++feedRequestRef.current;
     try {
       const [tipRes, feedRes] = await Promise.all([
         getDailyTip(),
-        getPersonalizedFeed({ domain: feedDomain, q: feedQuery.trim() || undefined, limit: 18 }),
+        getPersonalizedFeed({ domain: feedDomain, q: debouncedFeedQuery.trim() || undefined, limit: 18 }),
       ]);
+      if (requestId !== feedRequestRef.current) return;
       setDailyTip(tipRes.data?.tip || null);
       setFeedItems(feedRes.data?.items || []);
     } catch {
-      toast.error('Unable to load the Discover feed.');
+      if (requestId === feedRequestRef.current) {
+        toast.error('Unable to load the Discover feed.');
+      }
     }
-  }, [feedDomain, feedQuery]);
+  }, [feedDomain, debouncedFeedQuery]);
 
   const loadSpotlights = useCallback(async () => {
+    const requestId = ++spotlightRequestRef.current;
     try {
-      const { data } = await getIngredientSpotlights({ q: spotQuery.trim() || undefined, limit: 12 });
+      const { data } = await getIngredientSpotlights({ q: debouncedSpotQuery.trim() || undefined, limit: 12 });
+      if (requestId !== spotlightRequestRef.current) return;
       setSpotlights(data?.items || []);
     } catch {
-      setSpotlights([]);
+      if (requestId === spotlightRequestRef.current) setSpotlights([]);
     }
-  }, [spotQuery]);
+  }, [debouncedSpotQuery]);
 
   const loadChallenges = useCallback(async () => {
     try {
@@ -110,7 +132,10 @@ function DiscoverHub() {
   }, []);
 
   const loadAchievements = useCallback(async () => {
-    if (!readAuth()) return;
+    if (!readAuth()) {
+      setAchievementsData(null);
+      return;
+    }
     try {
       const { data } = await getAchievements();
       setAchievementsData(data || null);
@@ -120,13 +145,17 @@ function DiscoverHub() {
   }, []);
 
   const loadSavedAndPrefs = useCallback(async () => {
-    if (!readAuth()) return;
+    if (!readAuth()) {
+      setSavedItems([]);
+      setPrefs({ interests: [], climatePreference: '', hideAchievements: false });
+      return;
+    }
     try {
       const [sRes, pRes] = await Promise.all([getSavedContent(), getEngagementPreferences()]);
       setSavedItems(sRes.data?.items || []);
       if (pRes.data?.preferences) setPrefs(pRes.data.preferences);
     } catch {
-      // ignore transient
+      toast.error('Unable to load your saved content and preferences.');
     }
   }, []);
 
@@ -136,7 +165,7 @@ function DiscoverHub() {
     else if (activeTab === 'challenges') loadChallenges();
     else if (activeTab === 'achievements') loadAchievements();
     else if (activeTab === 'saved') loadSavedAndPrefs();
-  }, [activeTab, loadForYou, loadSpotlights, loadChallenges, loadAchievements, loadSavedAndPrefs]);
+  }, [activeTab, isAuthenticated, loadForYou, loadSpotlights, loadChallenges, loadAchievements, loadSavedAndPrefs]);
 
   const handleSave = async (itemType, itemId, title, category, domain) => {
     if (!isAuthenticated) {
@@ -163,6 +192,35 @@ function DiscoverHub() {
       loadForYou();
     } catch {
       toast.error('Could not update feed preference.');
+    }
+  };
+
+  const handleChallengeAction = async (challengeId, action, successMessage = '') => {
+    if (challengeBusyId) return;
+    setChallengeBusyId(challengeId);
+    try {
+      await action();
+      if (successMessage) toast.success(successMessage);
+      await loadChallenges();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not update this challenge. Please try again.');
+    } finally {
+      setChallengeBusyId(null);
+    }
+  };
+
+  const handleRemoveSaved = async (itemType, itemId) => {
+    const key = String(itemType) + ':' + String(itemId);
+    if (removingSavedId) return;
+    setRemovingSavedId(key);
+    try {
+      await removeSavedEngagementItem(itemType, itemId);
+      setSavedItems((prev) => prev.filter((item) => !(item.itemType === itemType && String(item.itemId) === String(itemId))));
+      toast.success('Removed from your saved items.');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not remove this saved item.');
+    } finally {
+      setRemovingSavedId(null);
     }
   };
 
@@ -416,13 +474,14 @@ function DiscoverHub() {
                         <button
                           type="button"
                           className="btn btn-primary btn-sm"
-                          onClick={async () => {
-                            await joinChallenge(ch.challengeId);
-                            toast.success('Joined challenge!');
-                            loadChallenges();
-                          }}
+                          disabled={challengeBusyId === ch.challengeId}
+                          onClick={() => handleChallengeAction(
+                            ch.challengeId,
+                            () => joinChallenge(ch.challengeId),
+                            'Joined challenge!'
+                          )}
                         >
-                          Join Challenge
+                          {challengeBusyId === ch.challengeId ? 'Joining…' : 'Join Challenge'}
                         </button>
                       ) : (
                         <>
@@ -430,23 +489,26 @@ function DiscoverHub() {
                             <button
                               type="button"
                               className="btn btn-primary btn-sm"
-                              onClick={async () => {
-                                await logChallengeActivity(ch.challengeId, { status: 'completed' });
-                                toast.success('Activity logged!');
-                                loadChallenges();
-                              }}
+                              disabled={challengeBusyId === ch.challengeId}
+                              onClick={() => handleChallengeAction(
+                                ch.challengeId,
+                                () => logChallengeActivity(ch.challengeId, { status: 'completed' }),
+                                'Activity logged!'
+                              )}
                             >
-                              Log Today
+                              {challengeBusyId === ch.challengeId ? 'Logging…' : 'Log Today'}
                             </button>
                           )}
                           {part.status === 'active' && (
                             <button
                               type="button"
                               className="btn btn-secondary btn-sm"
-                              onClick={async () => {
-                                await updateChallengeStatus(ch.challengeId, 'completed');
-                                loadChallenges();
-                              }}
+                              disabled={challengeBusyId === ch.challengeId}
+                              onClick={() => handleChallengeAction(
+                                ch.challengeId,
+                                () => updateChallengeStatus(ch.challengeId, 'completed'),
+                                'Challenge completed.'
+                              )}
                             >
                               Complete
                             </button>
@@ -454,12 +516,16 @@ function DiscoverHub() {
                           <button
                             type="button"
                             className="btn btn-secondary btn-sm"
-                            onClick={async () => {
-                              await updateChallengeStatus(ch.challengeId, part.status === 'paused' ? 'active' : 'paused');
-                              loadChallenges();
-                            }}
+                            disabled={challengeBusyId === ch.challengeId}
+                            onClick={() => handleChallengeAction(
+                              ch.challengeId,
+                              () => updateChallengeStatus(ch.challengeId, part.status === 'paused' ? 'active' : 'paused'),
+                              part.status === 'paused' ? 'Challenge resumed.' : 'Challenge paused.'
+                            )}
                           >
-                            {part.status === 'paused' ? 'Resume' : 'Pause'}
+                            {challengeBusyId === ch.challengeId
+                              ? 'Updating…'
+                              : part.status === 'paused' ? 'Resume' : 'Pause'}
                           </button>
                         </>
                       )}
@@ -572,12 +638,10 @@ function DiscoverHub() {
                           <button
                             type="button"
                             className="btn btn-secondary btn-sm"
-                            onClick={async () => {
-                              await removeSavedEngagementItem(s.itemType, s.itemId);
-                              loadSavedAndPrefs();
-                            }}
+                            disabled={removingSavedId === (String(s.itemType) + ':' + String(s.itemId))}
+                            onClick={() => handleRemoveSaved(s.itemType, s.itemId)}
                           >
-                            Remove
+                            {removingSavedId === (String(s.itemType) + ':' + String(s.itemId)) ? 'Removing…' : 'Remove'}
                           </button>
                         </div>
                       ))}
