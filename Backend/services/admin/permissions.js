@@ -29,24 +29,18 @@ const ADMIN_PERMISSIONS = Object.freeze([
   'admin.audit.export',
 ]);
 
-const SUPER_ADMIN_PERMISSIONS = Object.freeze([
-  'superadmin.dashboard.view',
-  'superadmin.admins.view',
-  'superadmin.admins.create',
-  'superadmin.admins.update',
-  'superadmin.admins.suspend',
-  'superadmin.roles.view',
-  'superadmin.roles.manage',
-  'superadmin.permissions.manage',
-  'superadmin.audit.view',
-  'superadmin.audit.manage',
-  'superadmin.analytics.view',
-  'superadmin.settings.manage',
-  'superadmin.platform.settings.manage',
+// High-privilege governance permissions stored inside the single 'admin' role.
+// These can only be granted during controlled provisioning, never escalated by another admin via standard delegation APIs.
+const ADMIN_GOVERNANCE_PERMISSIONS = Object.freeze([
+  'admin.admins.manage',
+  'admin.roles.view',
+  'admin.permissions.manage',
+  'admin.settings.manage',
 ]);
 
-const ALL_ADMIN_PERMISSION_SET = new Set(ADMIN_PERMISSIONS);
-const ALL_PERMISSIONS = Object.freeze([...ADMIN_PERMISSIONS, ...SUPER_ADMIN_PERMISSIONS]);
+const OPERATIONAL_PERMISSION_SET = new Set(ADMIN_PERMISSIONS);
+const ALL_PERMISSIONS = Object.freeze([...ADMIN_PERMISSIONS, ...ADMIN_GOVERNANCE_PERMISSIONS]);
+const ALL_PERMISSION_SET = new Set(ALL_PERMISSIONS);
 
 const DEFAULT_ADMIN_PERMISSIONS = Object.freeze([
   'admin.dashboard.view',
@@ -57,49 +51,37 @@ const DEFAULT_ADMIN_PERMISSIONS = Object.freeze([
 
 const ROLE_DEFINITIONS = Object.freeze([
   {
-    role: 'guest',
-    label: 'Guest',
-    description: 'Unauthenticated visitor with read access to public pages and published educational content.',
-    permissions: [],
-  },
-  {
     role: 'user',
-    label: 'User',
-    description: 'Standard authenticated member with personal skincare, haircare, routine, and journal features.',
+    label: 'Registered User',
+    description: 'Standard authenticated member with full access to personal skincare, haircare, routine, and journal features.',
     permissions: [],
   },
   {
     role: 'admin',
     label: 'Admin',
-    description: 'Operational administrator limited strictly to explicitly granted admin.* permissions.',
-    permissions: [...ADMIN_PERMISSIONS],
-  },
-  {
-    role: 'super_admin',
-    label: 'Super-admin',
-    description: 'Highest-privilege control plane for administrative accounts, permissions, and audit visibility.',
+    description: 'Administrator restricted strictly to explicitly granted operational and governance admin.* permissions.',
     permissions: [...ALL_PERMISSIONS],
   },
 ]);
 
 /**
- * Strips unknown or superadmin.* permissions so ordinary Admins can never
- * receive elevated privileges even via manipulated payloads.
+ * Strips unknown permissions and prevents delegating governance permissions
+ * unless allowGovernance is explicitly true (system provisioning only).
  */
-function sanitizeAdminPermissions(rawList) {
+function sanitizeAdminPermissions(rawList, { allowGovernance = false } = {}) {
   if (!Array.isArray(rawList)) return [];
-  return [...new Set(rawList.filter((p) => typeof p === 'string' && ALL_ADMIN_PERMISSION_SET.has(p)))];
+  const allowedSet = allowGovernance ? ALL_PERMISSION_SET : OPERATIONAL_PERMISSION_SET;
+  return [...new Set(rawList.filter((p) => typeof p === 'string' && allowedSet.has(p)))];
 }
 
 function getEffectivePermissions(user) {
   if (!user || user.isSuspended) return [];
-  if (user.role === 'super_admin') return [...ALL_PERMISSIONS];
   if (user.role === 'admin') {
     if (user.adminPermissionsConfigured === true) {
-      return sanitizeAdminPermissions(user.adminPermissions);
+      return sanitizeAdminPermissions(user.adminPermissions, { allowGovernance: true });
     }
     if (Array.isArray(user.adminPermissions) && user.adminPermissions.length > 0) {
-      return sanitizeAdminPermissions(user.adminPermissions);
+      return sanitizeAdminPermissions(user.adminPermissions, { allowGovernance: true });
     }
     return [...DEFAULT_ADMIN_PERMISSIONS];
   }
@@ -113,7 +95,7 @@ function hasPermission(user, permission) {
 
 /**
  * Express middleware enforcing deny-by-default server-side permission checks.
- * Always reads live role & adminPermissions from MongoDB.
+ * Always reads live role & adminPermissions from PostgreSQL.
  */
 function requirePermission(permission) {
   return async (req, res, next) => {
@@ -122,8 +104,8 @@ function requirePermission(permission) {
     }
     try {
       const dbUser = await User.findById(req.user.id).select('role isSuspended adminPermissions adminPermissionsConfigured');
-      if (!dbUser || dbUser.isSuspended) {
-        return res.status(403).json({ message: 'Forbidden: account is unavailable or suspended' });
+      if (!dbUser || dbUser.isSuspended || dbUser.role !== 'admin') {
+        return res.status(403).json({ message: 'Forbidden: account is unavailable, suspended, or lacks admin role' });
       }
       if (!hasPermission(dbUser, permission)) {
         return res.status(403).json({ message: `Forbidden: missing required permission (${permission})` });
@@ -138,7 +120,7 @@ function requirePermission(permission) {
 
 module.exports = {
   ADMIN_PERMISSIONS,
-  SUPER_ADMIN_PERMISSIONS,
+  ADMIN_GOVERNANCE_PERMISSIONS,
   ALL_PERMISSIONS,
   DEFAULT_ADMIN_PERMISSIONS,
   ROLE_DEFINITIONS,

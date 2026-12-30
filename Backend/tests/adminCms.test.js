@@ -24,6 +24,7 @@ const { createApp } = require('../server');
 
 const { sanitizeCsvCell, buildSafeCsv } = require('../services/admin/csvUtils');
 const { sanitizeCmsText, pickAllowedPlatformSettings } = require('../services/admin/cmsSecurityService');
+const { ALL_PERMISSIONS } = require('../services/admin/permissions');
 
 function makeQuery(result) {
   return {
@@ -112,9 +113,11 @@ test('Task 08B: CMS workflow, product validation, analytics, audit explorer & se
     isSuspended: false,
     tokenVersion: 0,
   };
-  const superAdmin = {
+  const govAdmin = {
     _id: randomUUID(),
-    role: 'super_admin',
+    role: 'admin',
+    adminPermissions: [...ALL_PERMISSIONS],
+    adminPermissionsConfigured: true,
     isVerified: true,
     isSuspended: false,
     tokenVersion: 0,
@@ -151,7 +154,7 @@ test('Task 08B: CMS workflow, product validation, analytics, audit explorer & se
     scCount: SavedContentItem.countDocuments,
   };
 
-  User.findById = (id) => makeQuery([editorAdmin, superAdmin].find((u) => String(u._id) === String(id)) || null);
+  User.findById = (id) => makeQuery([editorAdmin, govAdmin].find((u) => String(u._id) === String(id)) || null);
   User.countDocuments = async () => 10;
   TrackedRoutine.countDocuments = async () => 4;
   RoutineLog.countDocuments = async () => 12;
@@ -209,7 +212,7 @@ test('Task 08B: CMS workflow, product validation, analytics, audit explorer & se
   };
 
   const editorToken = signToken(editorAdmin);
-  const superToken = signToken(superAdmin);
+  const govToken = signToken(govAdmin);
 
   const { app } = createApp();
   const server = http.createServer(app);
@@ -242,10 +245,10 @@ test('Task 08B: CMS workflow, product validation, analytics, audit explorer & se
     });
     assert.equal(deniedPub.status, 403);
 
-    // Super-admin CAN publish & version increments
+    // Governance Admin CAN publish & version increments
     const okPub = await requestJson(baseUrl, '/api/admin/cms/content/test-guide-1/status', {
       method: 'POST',
-      token: superToken,
+      token: govToken,
       body: { publicationStatus: 'published' },
     });
     assert.equal(okPub.status, 200);
@@ -257,31 +260,31 @@ test('Task 08B: CMS workflow, product validation, analytics, audit explorer & se
     assert.equal((await requestJson(baseUrl, '/api/admin/cms/audit', { token: editorToken })).status, 403);
     assert.equal((await requestJson(baseUrl, '/api/admin/cms/settings', { token: editorToken })).status, 403);
 
-    // Super-admin analytics & CSV export (audited)
-    const anal = await requestJson(baseUrl, '/api/admin/cms/analytics', { token: superToken });
+    // Governance Admin analytics & CSV export (audited)
+    const anal = await requestJson(baseUrl, '/api/admin/cms/analytics', { token: govToken });
     assert.equal(anal.status, 200);
     assert.equal(anal.data.analytics.users.totalRegistered, 10);
-    const csvRes = await requestJson(baseUrl, '/api/admin/cms/analytics/export', { token: superToken });
+    const csvRes = await requestJson(baseUrl, '/api/admin/cms/analytics/export', { token: govToken });
     assert.equal(csvRes.status, 200);
     assert.ok(csvRes.raw.includes('users.totalRegistered,10'));
 
     // Platform settings reject secret keys
     const badSet = await requestJson(baseUrl, '/api/admin/cms/settings', {
       method: 'PUT',
-      token: superToken,
+      token: govToken,
       body: { publicPlatformName: 'Radiant', MONGO_URI: 'secret' },
     });
     assert.equal(badSet.status, 400);
 
     const okSet = await requestJson(baseUrl, '/api/admin/cms/settings', {
       method: 'PUT',
-      token: superToken,
+      token: govToken,
       body: { publicPlatformName: 'RadiantSkincare', requireContentReview: true },
     });
     assert.equal(okSet.status, 200);
 
     // Achievements list is read-only
-    const ach = await requestJson(baseUrl, '/api/admin/cms/achievements', { token: superToken });
+    const ach = await requestJson(baseUrl, '/api/admin/cms/achievements', { token: govToken });
     assert.equal(ach.status, 200);
     assert.ok(ach.data.items.length >= 6);
   } finally {

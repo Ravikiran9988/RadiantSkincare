@@ -475,10 +475,10 @@ router.get('/audit/export', requirePermission('admin.audit.export'), async (req,
 });
 
 // ===========================================================================
-// 7. PLATFORM SETTINGS (Super-admin only, strict allowlist, zero secrets!)
+// 7. PLATFORM SETTINGS (Admin governance permission, strict allowlist, zero secrets!)
 // ===========================================================================
 
-router.get('/settings', requireRole(ROLES.SUPER_ADMIN), requirePermission('superadmin.platform.settings.manage'), async (_req, res) => {
+router.get('/settings', requireRole(ROLES.ADMIN), requirePermission('admin.settings.manage'), async (_req, res) => {
   try {
     const doc = await PlatformSetting.findOne({ key: 'global' });
     return res.json({
@@ -502,7 +502,7 @@ router.get('/settings', requireRole(ROLES.SUPER_ADMIN), requirePermission('super
   }
 });
 
-router.put('/settings', requireRole(ROLES.SUPER_ADMIN), requirePermission('superadmin.platform.settings.manage'), async (req, res) => {
+router.put('/settings', requireRole(ROLES.ADMIN), requirePermission('admin.settings.manage'), async (req, res) => {
   try {
     const { update, rejectedKeys } = pickAllowedPlatformSettings(req.body || {});
     if (rejectedKeys.length > 0) {

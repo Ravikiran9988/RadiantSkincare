@@ -29,7 +29,6 @@ import DiscoverHub from "./pages/DiscoverHub.jsx";
 import LearningHub from "./pages/LearningHub.jsx";
 import LearningCourseDetail from "./pages/LearningCourseDetail.jsx";
 import AdminConsole from "./pages/AdminConsole.jsx";
-import SuperAdminConsole from "./pages/SuperAdminConsole.jsx";
 import BeautyAssistant from "./pages/BeautyAssistant.jsx";
 import AIConsultation from "./components/AIConsultation.jsx";
 import Profile from "./pages/Profile.jsx";
@@ -70,15 +69,50 @@ function App() {
           <Route path="/learn/dashboard" element={<PrivateRoute><LearningHub /></PrivateRoute>} />
           <Route path="/learning/courses" element={<LearningHub />} />
           <Route path="/learning/courses/:courseCode" element={<LearningCourseDetail />} />
-          <Route path="/assistant" element={<BeautyAssistant />} />
+          <Route
+            path="/assistant"
+            element={
+              <PrivateRoute>
+                <BeautyAssistant />
+              </PrivateRoute>
+            }
+          />
           <Route path="/intelligence" element={<ProductIntelligence />} />
           <Route path="/haircare" element={<Haircare />} />
           <Route path="/haircare/overview" element={<Navigate to="/haircare/dashboard" replace />} />
-          <Route path="/haircare/assessment" element={<HairTypeAssessment />} />
-          <Route path="/haircare/assessment/manual" element={<ManualHairAssessment />} />
+          <Route
+            path="/haircare/assessment"
+            element={
+              <PrivateRoute>
+                <HairTypeAssessment />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/haircare/assessment/manual"
+            element={
+              <PrivateRoute>
+                <ManualHairAssessment />
+              </PrivateRoute>
+            }
+          />
           <Route path="/skin" element={<Navigate to="/skin/dashboard" replace />} />
-          <Route path="/skin/assessment" element={<SkinTypeAssessment />} />
-          <Route path="/skin/assessment/manual" element={<ManualSkinAssessment />} />
+          <Route
+            path="/skin/assessment"
+            element={
+              <PrivateRoute>
+                <SkinTypeAssessment />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/skin/assessment/manual"
+            element={
+              <PrivateRoute>
+                <ManualSkinAssessment />
+              </PrivateRoute>
+            }
+          />
           <Route
             path="/skin/dashboard"
             element={
@@ -190,14 +224,6 @@ function App() {
             element={
               <PrivateRoute>
                 <AdminConsole />
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="/super-admin"
-            element={
-              <PrivateRoute>
-                <SuperAdminConsole />
               </PrivateRoute>
             }
           />

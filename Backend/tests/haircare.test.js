@@ -319,30 +319,39 @@ test('Task 04A: Haircare HTTP API guest access, auth, ownership isolation & vali
   const tokenB = signToken(userB);
 
   try {
-    await t.test('allows guests to access education, questionnaire, catalog-status, and stateless preview', async () => {
+    await t.test('allows public access to education, questionnaire, and catalog-status while requiring auth for assessment preview', async () => {
       assert.equal((await requestJson(baseUrl, '/api/haircare/education')).status, 200);
       assert.equal((await requestJson(baseUrl, '/api/haircare/questionnaire')).status, 200);
       const cat = await requestJson(baseUrl, '/api/haircare/catalog-status');
       assert.equal(cat.status, 200);
       assert.equal(cat.data.productCatalogAvailable, false);
 
+      const previewBody = {
+        answers: {
+          hairPattern: 'wavy',
+          wettingSpeed: 'slow',
+          productResponse: 'sits_heavy',
+          dryFeelAfterWash: 'slow_dry_holds',
+          scalpOiliness: 'oily',
+          scalpReaction: 'calm',
+          concerns: ['Product buildup'],
+        },
+      };
+
+      const unauthPreview = await requestJson(baseUrl, '/api/haircare/assessment/preview', {
+        method: 'POST',
+        body: previewBody,
+      });
+      assert.equal(unauthPreview.status, 401);
+
       const preview = await requestJson(baseUrl, '/api/haircare/assessment/preview', {
         method: 'POST',
-        body: {
-          answers: {
-            hairPattern: 'wavy',
-            wettingSpeed: 'slow',
-            productResponse: 'sits_heavy',
-            dryFeelAfterWash: 'slow_dry_holds',
-            scalpOiliness: 'oily',
-            scalpReaction: 'calm',
-            concerns: ['Product buildup'],
-          },
-        },
+        token: tokenA,
+        body: previewBody,
       });
       assert.equal(preview.status, 200);
       assert.equal(preview.data.saved, false);
-      assert.equal(preview.data.guestTrial, true);
+      assert.equal(preview.data.guestTrial, undefined);
       assert.equal(profiles.length, 0);
     });
 

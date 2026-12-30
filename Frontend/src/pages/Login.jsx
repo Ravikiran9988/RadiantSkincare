@@ -52,9 +52,11 @@ const Login = () => {
         const target =
           explicitFrom && explicitFrom !== '/login'
             ? explicitFrom
-            : needsOnboarding
-              ? '/onboarding'
-              : '/dashboard';
+            : data.user?.role === 'admin'
+              ? '/admin'
+              : needsOnboarding
+                ? '/onboarding'
+                : '/dashboard';
 
         navigate(target, { replace: true });
       } else {
@@ -185,7 +187,10 @@ const Login = () => {
             <Link to="/forgot-password">Forgot your password?</Link>
           </p>
           <p>
-            New to Radiant Skincare? <Link to="/register">Create an account</Link>
+            New to Radiant Skincare?{' '}
+            <Link to="/register" state={explicitFrom ? { from: explicitFrom } : undefined}>
+              Create an account
+            </Link>
           </p>
         </div>
       </div>

@@ -84,10 +84,10 @@ async function listUsers({ q = '', role = '', limit = 50, offset = 0 } = {}) {
     .offset(Math.max(Number(offset) || 0, 0));
 }
 
-async function countActiveSuperAdmins(excludeUserId = null) {
+async function countActiveAdmins(excludeUserId = null) {
   const db = getDb();
   const conditions = [
-    eq(users.role, 'super_admin'),
+    eq(users.role, 'admin'),
     sql`${users.suspendedAt} IS NULL`,
   ];
   if (excludeUserId) {
@@ -190,7 +190,7 @@ module.exports = {
   createUser,
   updateUserById,
   listUsers,
-  countActiveSuperAdmins,
+  countActiveAdmins,
   bumpTokenVersion,
   deleteUserAccountCascade,
   saveOtpRecord,

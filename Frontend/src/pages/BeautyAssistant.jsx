@@ -14,7 +14,6 @@ import {
   listAssistantConversations,
   renameAssistantConversation,
   sendAssistantMessage,
-  sendGuestAssistantMessage,
   submitAssistantFeedback,
 } from '../services/api.js';
 import './RoutineHub.css';
@@ -73,7 +72,6 @@ function BeautyAssistant() {
   const [conversations, setConversations] = useState([]);
   const [activeId, setActiveId] = useState(null);
   const [activeConv, setActiveConv] = useState(null);
-  const [guestMessages, setGuestMessages] = useState([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [lastFailedPrompt, setLastFailedPrompt] = useState('');
@@ -123,8 +121,6 @@ function BeautyAssistant() {
 
   const handleNewChat = async () => {
     if (!isAuthenticated) {
-      setGuestMessages([]);
-      setLastFailedPrompt('');
       return;
     }
     try {
@@ -139,25 +135,12 @@ function BeautyAssistant() {
 
   const handleSend = async (rawPrompt) => {
     const text = (rawPrompt !== undefined ? rawPrompt : input).trim();
-    if (!text || sending) return;
+    if (!text || sending || !isAuthenticated) return;
     setSending(true);
     setLastFailedPrompt('');
     setInput('');
 
     try {
-      if (!isAuthenticated) {
-        const userEntry = {
-          messageId: `g-u-${Date.now()}`,
-          role: 'user',
-          content: text,
-          createdAt: new Date().toISOString(),
-        };
-        setGuestMessages((prev) => [...prev, userEntry]);
-        const { data } = await sendGuestAssistantMessage(text);
-        setGuestMessages((prev) => [...prev, data.message]);
-        return;
-      }
-
       let targetId = activeId;
       if (!targetId) {
         const { data: created } = await createAssistantConversation(text.slice(0, 60));
@@ -202,7 +185,7 @@ function BeautyAssistant() {
     }
   };
 
-  const messages = isAuthenticated ? activeConv?.messages || [] : guestMessages;
+  const messages = activeConv?.messages || [];
 
   return (
     <div className="dashboard-page rh-page">
@@ -210,27 +193,13 @@ function BeautyAssistant() {
         <WorkspaceHeader
           variant="lavender"
           breadcrumbs={[
-            { label: 'Home', to: isAuthenticated ? '/dashboard' : '/' },
+            { label: 'Home', to: '/dashboard' },
             { label: 'AI Assistant' },
           ]}
           eyebrow="AI Beauty Assistant"
           title="Your Personal Skincare & Haircare Companion"
           subtitle="Ask about skin and hair profiles, cosmetic ingredients, compatibility rules, routines, or product references — grounded in curated RadiantSkincare knowledge."
         />
-
-        {!isAuthenticated && (
-          <div className="rh-notice">
-            <Icon name="info" size={18} />
-            <div style={{ flex: 1 }}>
-              <strong>Public Preview Mode</strong>
-              <div className="rh-muted">
-                You can try educational questions right away.{' '}
-                <Link to="/login">Sign in</Link> or <Link to="/register">Sign up</Link> to save conversation history
-                and receive profile-aware suggestions.
-              </div>
-            </div>
-          </div>
-        )}
 
         {statusInfo && (
           <div className="rh-notice">

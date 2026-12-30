@@ -37,6 +37,7 @@ function AIConsultation() {
   const [loading, setLoading] = useState(false);
   const [progressStage, setProgressStage] = useState('');
   const [error, setError] = useState('');
+  const [unavailableNotices, setUnavailableNotices] = useState([]);
   const [result, setResult] = useState(null);
   const [explanation, setExplanation] = useState('');
   const [savedToHistory, setSavedToHistory] = useState(false);
@@ -63,6 +64,7 @@ function AIConsultation() {
     setPreviewUrl(URL.createObjectURL(file));
     setPhotoConsent(false);
     setError('');
+    setUnavailableNotices([]);
     setResult(null);
     setExplanation('');
     setSavedToHistory(false);
@@ -81,6 +83,7 @@ function AIConsultation() {
     }
 
     setError('');
+    setUnavailableNotices([]);
     setLoading(true);
     setResult(null);
     setExplanation('');
@@ -158,9 +161,12 @@ function AIConsultation() {
         }
       }
     } catch (err) {
+      const payload = err.response?.data || {};
       const msg =
-        err.response?.data?.message ||
+        payload.message ||
         'AI analysis service could not be reached. Please try again.';
+      const warnings = Array.isArray(payload?.data?.warnings) ? payload.data.warnings : [];
+      setUnavailableNotices(warnings);
       setError(msg);
     } finally {
       setLoading(false);
@@ -320,11 +326,25 @@ function AIConsultation() {
               </div>
 
               {error && (
-                <div className="alert alert-error" role="alert">
-                  <span className="alert-icon" aria-hidden="true">
-                    <Icon name="alert" size={17} />
-                  </span>
-                  <span>{error}</span>
+                <div className="alert alert-error" role="alert" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '0.5rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <span className="alert-icon" aria-hidden="true">
+                      <Icon name="alert" size={17} />
+                    </span>
+                    <span>{error}</span>
+                  </div>
+                  {unavailableNotices.length > 0 && (
+                    <ul style={{ margin: '0.2rem 0 0 1.4rem', fontSize: '0.88rem' }}>
+                      {unavailableNotices.map((w, idx) => (
+                        <li key={idx}>{w}</li>
+                      ))}
+                    </ul>
+                  )}
+                  <div style={{ marginTop: '0.25rem' }}>
+                    <Link to="/skin/assessment/manual" className="btn btn-secondary btn-sm">
+                      Try Manual Skin Assessment Instead
+                    </Link>
+                  </div>
                 </div>
               )}
 
@@ -372,9 +392,13 @@ function AIConsultation() {
                       ))}
                     </ul>
                   </div>
+                ) : result.status === 'UNAVAILABLE' || result.status === 'FAILED' ? (
+                  <p style={{ margin: 0 }}>
+                    AI screening could not be completed for your photo right now. No result was saved — please try the guided Manual Skin Assessment instead.
+                  </p>
                 ) : (
                   <p style={{ margin: 0 }}>
-                    No high-confidence visual concern flags were returned by the model.
+                    No supported cosmetic concern observations were returned by the active visual model.
                   </p>
                 )}
 

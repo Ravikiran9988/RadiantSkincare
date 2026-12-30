@@ -5,7 +5,7 @@ import { getCachedNavUser, hasValidAuthSession } from '../utils/navbarUi.js';
 import '../styles.css';
 
 function detectFooterVariant(pathname) {
-  if (pathname.startsWith('/admin') || pathname.startsWith('/super-admin')) {
+  if (pathname.startsWith('/admin')) {
     return 'admin';
   }
   if (hasValidAuthSession(localStorage)) {

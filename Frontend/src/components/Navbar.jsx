@@ -317,7 +317,7 @@ const Navbar = () => {
     `nav-menu-link${isActive ? ' active' : ''}`;
 
   const logoHomePath = user
-    ? user.role === 'admin' || user.role === 'super_admin'
+    ? user.role === 'admin'
       ? '/admin'
       : '/dashboard'
     : '/';
@@ -587,7 +587,7 @@ const Navbar = () => {
                         <Icon name="sparkle" size={16} />
                         <span>AI Assistant</span>
                       </NavLink>
-                      {(user.role === 'admin' || user.role === 'super_admin') && (
+                      {user.role === 'admin' && (
                         <NavLink
                           to="/admin"
                           role="menuitem"
@@ -596,17 +596,6 @@ const Navbar = () => {
                         >
                           <Icon name="shield" size={16} />
                           <span>Admin Console</span>
-                        </NavLink>
-                      )}
-                      {user.role === 'super_admin' && (
-                        <NavLink
-                          to="/super-admin"
-                          role="menuitem"
-                          className={menuLinkClass}
-                          onClick={closeMenus}
-                        >
-                          <Icon name="lock" size={16} />
-                          <span>Super-admin</span>
                         </NavLink>
                       )}
                       <NavLink

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { Icon } from '../components/GlowIcon.jsx';
 import { register } from '../services/api.js';
@@ -7,6 +7,8 @@ import './Login.css';
 
 function RegisterWithOTP() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const explicitFrom = location.state?.from;
   const [form, setForm] = useState({
     username: '',
     email: '',
@@ -54,7 +56,11 @@ function RegisterWithOTP() {
         window.dispatchEvent(new Event('storage'));
         window.dispatchEvent(new Event('profileUpdated'));
         toast.success('Account created! Welcome to RadiantSkincare.');
-        navigate('/dashboard', { replace: true });
+        const target =
+          explicitFrom && explicitFrom !== '/register' && explicitFrom !== '/login'
+            ? explicitFrom
+            : '/dashboard';
+        navigate(target, { replace: true });
         return;
       }
       toast.success('Account created! Please sign in.');

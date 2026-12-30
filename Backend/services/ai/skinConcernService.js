@@ -1,27 +1,51 @@
 const hfService = require('../hfService');
 const { getModelForRole } = require('./modelRegistry');
 
+// Strict cosmetic cues only; medical/disease classifications are rejected and never remapped.
+const BLOCKED_DISEASE_TERMS = [
+  'cancer',
+  'carcinoma',
+  'melanoma',
+  'eczema',
+  'psoriasis',
+  'dermatitis',
+  'rosacea',
+  'keratos',
+  'urticaria',
+  'fungal',
+  'infection',
+  'disease',
+  'lesion',
+  'tumor',
+  'wart',
+  'herpes',
+  'ringworm',
+];
+
 const CANONICAL_RULES = [
-  { canonical: 'Acne & Breakouts', matches: ['acne', 'rosacea', 'pimple'] },
-  { canonical: 'Dark Spots', matches: ['pigment', 'melasma', 'dark', 'spot'] },
-  { canonical: 'Dryness', matches: ['eczema', 'dermatitis', 'dry'] },
-  { canonical: 'Redness', matches: ['red', 'erythema', 'urticaria', 'hive'] },
+  { canonical: 'Acne & Breakouts', matches: ['acne', 'pimple', 'blemish', 'whitehead', 'blackhead'] },
+  { canonical: 'Dark Spots', matches: ['pigment', 'hyperpigment', 'dark spot', 'spot'] },
+  { canonical: 'Dryness', matches: ['dryness', 'dry skin', 'dry', 'flak'] },
+  { canonical: 'Redness', matches: ['redness', 'flush', 'red'] },
   { canonical: 'Sensitivity', matches: ['sensit', 'irritat'] },
   { canonical: 'Pores', matches: ['pore'] },
-  { canonical: 'Signs of Aging', matches: ['aging', 'wrinkle', 'keratos'] },
-  { canonical: 'Oiliness', matches: ['oil', 'sebum'] },
+  { canonical: 'Signs of Aging', matches: ['aging', 'wrinkle', 'fine line'] },
+  { canonical: 'Oiliness', matches: ['oil', 'sebum', 'shine'] },
   { canonical: 'Dehydration', matches: ['dehydrat'] },
   { canonical: 'Dullness', matches: ['dull'] },
-  { canonical: 'Uneven Texture', matches: ['texture', 'psoriasis', 'scar'] },
+  { canonical: 'Uneven Texture', matches: ['texture', 'rough', 'uneven'] },
 ];
 
 /**
- * Maps a visual model label to a cosmetic concern category.
- * Unknown labels return null (unclassified) and are never forced to Sensitivity.
+ * Maps a cosmetic visual model label to a supported cosmetic concern category.
+ * Medical/disease labels and unknown labels return null (unclassified) and are never forced into cosmetic categories.
  */
 function mapConcernToCanonical(rawLabel) {
   const lower = String(rawLabel || '').trim().toLowerCase();
   if (!lower) return null;
+  if (BLOCKED_DISEASE_TERMS.some((term) => lower.includes(term))) {
+    return null;
+  }
   for (const rule of CANONICAL_RULES) {
     if (rule.matches.some((needle) => lower.includes(needle))) {
       return rule.canonical;
@@ -44,6 +68,12 @@ function sanitizeLabel(value) {
 
 async function analyzeSkinConcerns(imageBuffer, mimeType) {
   const model = getModelForRole('skinConcern');
+  if (!model) {
+    const err = new Error('No validated cosmetic concern model is configured');
+    err.code = 'HF_MODEL_UNCONFIGURED';
+    err.unavailable = true;
+    throw err;
+  }
   const results = await hfService.inferImage(model, imageBuffer, mimeType);
 
   if (results === null || results === undefined) return [];

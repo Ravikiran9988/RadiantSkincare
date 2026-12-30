@@ -12,11 +12,12 @@ const Otp = require('../models/otp');
 const sendEmail = require('../utils/sendEmail');
 const {
   ADMIN_PERMISSIONS,
-  SUPER_ADMIN_PERMISSIONS,
+  ADMIN_GOVERNANCE_PERMISSIONS,
   DEFAULT_ADMIN_PERMISSIONS,
   ROLE_DEFINITIONS,
   sanitizeAdminPermissions,
   getEffectivePermissions,
+  hasPermission,
   requirePermission,
 } = require('../services/admin/permissions');
 const { recordAuditEvent } = require('../services/admin/auditService');
@@ -68,10 +69,10 @@ function projectPublicAdminUser(u) {
 }
 
 // ===========================================================================
-// SHARED ADMIN / SUPER-ADMIN IDENTITY ENDPOINT
+// ADMIN IDENTITY ENDPOINT (Strictly role='admin')
 // ===========================================================================
 
-router.get('/me/permissions', requireRole(ROLES.ADMIN, ROLES.SUPER_ADMIN), async (req, res) => {
+router.get('/me/permissions', requireRole(ROLES.ADMIN), async (req, res) => {
   try {
     const dbUser = await User.findById(req.user.id).select(
       'username email role isVerified isSuspended adminPermissions adminPermissionsConfigured lastLoginAt preferences createdAt'
@@ -193,9 +194,9 @@ router.patch('/users/:id/suspend', requirePermission('admin.users.suspend'), asy
         targetUserId: target._id,
         targetResourceId: String(target._id),
         result: 'denied',
-        reason: 'Attempted to suspend privileged account via Admin route',
+        reason: 'Attempted to suspend admin account via user-management route',
       });
-      return res.status(403).json({ message: 'Forbidden: Admins cannot suspend privileged accounts.' });
+      return res.status(403).json({ message: 'Forbidden: operational user route cannot suspend administrator accounts.' });
     }
 
     target.isSuspended = true;
@@ -264,52 +265,56 @@ router.patch('/users/:id/reactivate', requirePermission('admin.users.suspend'), 
 });
 
 // ===========================================================================
-// SUPER-ADMIN CONTROL PLANE (Strictly requireRole('super_admin'))
+// ADMIN GOVERNANCE SECTION (Granular permissions inside the 'admin' role)
 // ===========================================================================
 
-router.get('/super/dashboard', requireRole(ROLES.SUPER_ADMIN), requirePermission('superadmin.dashboard.view'), async (_req, res) => {
+router.get('/governance/dashboard', requireRole(ROLES.ADMIN), requirePermission('admin.admins.manage'), async (_req, res) => {
   try {
-    const [totalUsers, adminCount, superAdminCount, suspendedAdmins, recentAudit] = await Promise.all([
+    const [totalUsers, adminCount, suspendedAdmins, allAdmins, recentAudit] = await Promise.all([
       User.countDocuments({ role: ROLES.USER }),
       User.countDocuments({ role: ROLES.ADMIN }),
-      User.countDocuments({ role: ROLES.SUPER_ADMIN }),
-      User.countDocuments({ role: { $in: [ROLES.ADMIN, ROLES.SUPER_ADMIN] }, isSuspended: true }),
+      User.countDocuments({ role: ROLES.ADMIN, isSuspended: true }),
+      User.find({ role: ROLES.ADMIN }).select('adminPermissions adminPermissionsConfigured isSuspended'),
       AuditLog.find({}).sort({ createdAt: -1 }),
     ]);
+
+    const governanceAdminCount = (allAdmins || []).filter((a) =>
+      hasPermission(a, 'admin.admins.manage')
+    ).length;
 
     return res.json({
       success: true,
       summary: {
         totalUsers,
         adminCount,
-        superAdminCount,
+        governanceAdminCount,
         suspendedAdmins,
       },
       recentAudit: (recentAudit || []).slice(0, 12),
     });
   } catch (err) {
-    logger.error('GET /api/admin/super/dashboard failed', { message: err.message });
-    return res.status(500).json({ message: 'Failed to load super-admin dashboard.' });
+    logger.error('GET /api/admin/governance/dashboard failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load admin governance dashboard.' });
   }
 });
 
-router.get('/super/admins', requireRole(ROLES.SUPER_ADMIN), requirePermission('superadmin.admins.view'), async (req, res) => {
+router.get('/admins', requireRole(ROLES.ADMIN), requirePermission('admin.admins.manage'), async (req, res) => {
   try {
-    const docs = await User.find({ role: { $in: [ROLES.ADMIN, ROLES.SUPER_ADMIN] } })
+    const docs = await User.find({ role: ROLES.ADMIN })
       .select('username email role adminPermissions adminPermissionsConfigured isVerified isSuspended suspendedAt suspensionReason lastLoginAt preferences createdAt updatedAt')
-      .sort({ role: -1, createdAt: -1 });
+      .sort({ createdAt: -1 });
     const qLower = String(req.query.q || '').trim().toLowerCase();
     const items = (docs || [])
       .map(projectPublicAdminUser)
       .filter((a) => !qLower || a.username.toLowerCase().includes(qLower) || a.email.toLowerCase().includes(qLower));
     return res.json({ success: true, items });
   } catch (err) {
-    logger.error('GET /api/admin/super/admins failed', { message: err.message });
+    logger.error('GET /api/admin/admins failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to list administrative accounts.' });
   }
 });
 
-router.post('/super/admins', requireRole(ROLES.SUPER_ADMIN), requirePermission('superadmin.admins.create'), async (req, res) => {
+router.post('/admins', requireRole(ROLES.ADMIN), requirePermission('admin.admins.manage'), async (req, res) => {
   try {
     const { username, email, permissions } = req.body || {};
     const cleanName = typeof username === 'string' ? username.trim() : '';
@@ -326,9 +331,9 @@ router.post('/super/admins', requireRole(ROLES.SUPER_ADMIN), requirePermission('
       return res.status(409).json({ message: 'An account with this email already exists.' });
     }
 
-    // Never allow assigning superadmin.* permissions or super_admin role here.
+    // Never allow assigning governance permissions via standard admin provisioning API.
     const granted = Array.isArray(permissions)
-      ? sanitizeAdminPermissions(permissions)
+      ? sanitizeAdminPermissions(permissions, { allowGovernance: false })
       : [...DEFAULT_ADMIN_PERMISSIONS];
 
     // Generate an unguessable random placeholder password; the invited admin sets
@@ -389,12 +394,12 @@ router.post('/super/admins', requireRole(ROLES.SUPER_ADMIN), requirePermission('
       admin: projectPublicAdminUser(created),
     });
   } catch (err) {
-    logger.error('POST /api/admin/super/admins failed', { message: err.message });
+    logger.error('POST /api/admin/admins failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to provision Admin account.' });
   }
 });
 
-router.patch('/super/admins/:id/permissions', requireRole(ROLES.SUPER_ADMIN), requirePermission('superadmin.permissions.manage'), async (req, res) => {
+router.patch('/admins/:id/permissions', requireRole(ROLES.ADMIN), requirePermission('admin.permissions.manage'), async (req, res) => {
   if (!isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid admin id.' });
   try {
     const rawPerms = req.body?.permissions;
@@ -411,11 +416,14 @@ router.patch('/super/admins/:id/permissions', requireRole(ROLES.SUPER_ADMIN), re
     const target = await User.findById(req.params.id).select('username email role adminPermissions adminPermissionsConfigured isSuspended');
     if (!target) return res.status(404).json({ message: 'Admin account not found.' });
     if (target.role !== ROLES.ADMIN) {
-      return res.status(403).json({ message: 'Only Admin accounts can have delegated admin.* permissions modified.' });
+      return res.status(403).json({ message: 'Only Admin accounts can have delegated permissions modified.' });
+    }
+    if (hasPermission(target, 'admin.admins.manage')) {
+      return res.status(403).json({ message: 'Protected governance administrator permissions cannot be modified via this endpoint.' });
     }
 
     const previous = getEffectivePermissions(target);
-    const sanitized = sanitizeAdminPermissions(rawPerms);
+    const sanitized = sanitizeAdminPermissions(rawPerms, { allowGovernance: false });
     target.adminPermissions = sanitized;
     target.adminPermissionsConfigured = true;
     await target.save();
@@ -436,24 +444,27 @@ router.patch('/super/admins/:id/permissions', requireRole(ROLES.SUPER_ADMIN), re
       admin: projectPublicAdminUser(target),
     });
   } catch (err) {
-    logger.error('PATCH /api/admin/super/admins/:id/permissions failed', { message: err.message });
+    logger.error('PATCH /api/admin/admins/:id/permissions failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to update admin permissions.' });
   }
 });
 
-router.patch('/super/admins/:id/suspend', requireRole(ROLES.SUPER_ADMIN), requirePermission('superadmin.admins.suspend'), async (req, res) => {
+router.patch('/admins/:id/suspend', requireRole(ROLES.ADMIN), requirePermission('admin.admins.manage'), async (req, res) => {
   if (!isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid admin id.' });
   if (String(req.params.id) === String(req.user.id)) {
-    return res.status(400).json({ message: 'You cannot suspend your own Super-admin account.' });
+    return res.status(400).json({ message: 'You cannot suspend your own administrator account.' });
   }
   const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 300) : '';
   if (!reason) return res.status(400).json({ message: 'Suspension reason is required.' });
 
   try {
-    const target = await User.findById(req.params.id).select('username email role isSuspended tokenVersion');
+    const target = await User.findById(req.params.id).select('username email role adminPermissions adminPermissionsConfigured isSuspended tokenVersion');
     if (!target) return res.status(404).json({ message: 'Admin account not found.' });
     if (target.role !== ROLES.ADMIN) {
-      return res.status(403).json({ message: 'Super-admin accounts cannot be suspended from this endpoint.' });
+      return res.status(403).json({ message: 'Target account is not an Admin account.' });
+    }
+    if (hasPermission(target, 'admin.admins.manage')) {
+      return res.status(403).json({ message: 'Protected governance administrator accounts cannot be suspended from this endpoint.' });
     }
 
     target.isSuspended = true;
@@ -478,12 +489,12 @@ router.patch('/super/admins/:id/suspend', requireRole(ROLES.SUPER_ADMIN), requir
       admin: projectPublicAdminUser(target),
     });
   } catch (err) {
-    logger.error('PATCH /api/admin/super/admins/:id/suspend failed', { message: err.message });
+    logger.error('PATCH /api/admin/admins/:id/suspend failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to suspend Admin account.' });
   }
 });
 
-router.patch('/super/admins/:id/reactivate', requireRole(ROLES.SUPER_ADMIN), requirePermission('superadmin.admins.suspend'), async (req, res) => {
+router.patch('/admins/:id/reactivate', requireRole(ROLES.ADMIN), requirePermission('admin.admins.manage'), async (req, res) => {
   if (!isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid admin id.' });
   try {
     const target = await User.findById(req.params.id).select('username email role adminPermissions isSuspended suspendedAt suspensionReason');
@@ -512,21 +523,21 @@ router.patch('/super/admins/:id/reactivate', requireRole(ROLES.SUPER_ADMIN), req
       admin: projectPublicAdminUser(target),
     });
   } catch (err) {
-    logger.error('PATCH /api/admin/super/admins/:id/reactivate failed', { message: err.message });
+    logger.error('PATCH /api/admin/admins/:id/reactivate failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to reactivate Admin account.' });
   }
 });
 
-router.get('/super/roles', requireRole(ROLES.SUPER_ADMIN), requirePermission('superadmin.roles.view'), (_req, res) => {
+router.get('/roles', requireRole(ROLES.ADMIN), requirePermission('admin.roles.view'), (_req, res) => {
   return res.json({
     success: true,
     roles: ROLE_DEFINITIONS,
     assignableAdminPermissions: ADMIN_PERMISSIONS,
-    superAdminOnlyPermissions: SUPER_ADMIN_PERMISSIONS,
+    governancePermissions: ADMIN_GOVERNANCE_PERMISSIONS,
   });
 });
 
-router.get('/super/audit', requireRole(ROLES.SUPER_ADMIN), requirePermission('superadmin.audit.view'), async (req, res) => {
+router.get('/audit', requireRole(ROLES.ADMIN), requirePermission('admin.audit.view'), async (req, res) => {
   try {
     const { page, limit } = parsePageLimit(req.query || {});
     const docs = await AuditLog.find({}).sort({ createdAt: -1 });
@@ -541,7 +552,7 @@ router.get('/super/audit', requireRole(ROLES.SUPER_ADMIN), requirePermission('su
       items: all.slice(start, start + limit),
     });
   } catch (err) {
-    logger.error('GET /api/admin/super/audit failed', { message: err.message });
+    logger.error('GET /api/admin/audit failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to load administrative audit logs.' });
   }
 });

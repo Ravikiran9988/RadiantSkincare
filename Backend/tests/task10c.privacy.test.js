@@ -69,19 +69,19 @@ test('Task 10C: X-Request-Id, data export, account deletion, history CRUD/export
     },
   };
 
-  const superAdminDoc = {
+  const lastAdminDoc = {
     _id: adminId,
-    username: 'Last Super Admin',
-    email: 'super@example.com',
+    username: 'Last Admin',
+    email: 'admin@example.com',
     password: passwordHash,
-    role: 'super_admin',
+    role: 'admin',
     isVerified: true,
     tokenVersion: 0,
     suspendedAt: null,
   };
 
   const userToken = signAuthToken(userDoc);
-  const superAdminToken = signAuthToken(superAdminDoc);
+  const lastAdminToken = signAuthToken(lastAdminDoc);
 
   // Preserve originals
   const origUserFindById = User.findById;
@@ -98,7 +98,7 @@ test('Task 10C: X-Request-Id, data export, account deletion, history CRUD/export
   let deletedOtpQuery = null;
 
   User.findById = (id) => {
-    const target = String(id) === userId ? userDoc : String(id) === adminId ? superAdminDoc : null;
+    const target = String(id) === userId ? userDoc : String(id) === adminId ? lastAdminDoc : null;
     const obj = target ? { ...target } : null;
     return {
       select: async () => obj,
@@ -217,7 +217,7 @@ test('Task 10C: X-Request-Id, data export, account deletion, history CRUD/export
     assert.ok(csv.includes("'=SUM(1,2)"));
   });
 
-  await t.test('DELETE /api/user/account enforces password and protects last super_admin', async () => {
+  await t.test('DELETE /api/user/account enforces password and protects last active admin', async () => {
     const unauth = await fetch(`${baseUrl}/api/user/account`, { method: 'DELETE' });
     assert.equal(unauth.status, 401);
 
@@ -237,7 +237,7 @@ test('Task 10C: X-Request-Id, data export, account deletion, history CRUD/export
 
     const lastAdmin = await fetch(`${baseUrl}/api/user/account`, {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${superAdminToken}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${lastAdminToken}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ currentPassword: 'ValidPass123!' }),
     });
     assert.equal(lastAdmin.status, 409);
