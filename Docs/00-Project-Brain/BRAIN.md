@@ -1,6 +1,6 @@
 # RadiantSkincare — Project Brain
 
-> **Status:** `CURRENT` (Central Entry Point) | **Last Verified:** 2026-12-19  
+> **Status:** `CURRENT` (Central Entry Point) | **Last Verified:** 2026-12-31  
 > **Brand:** RadiantSkincare — *Your Personal Skincare & Beauty Companion*  
 > **Tagline:** *Understand your skin. Care for your hair. Build your beauty routine.*
 
@@ -54,10 +54,10 @@ The following are **STRICTLY EXCLUDED** (`DEPRECATED` if seen in Git history):
 
 ## Current Repository Snapshot (Quick Facts — `CURRENT`)
 
-- **Branch:** `feature/radiant-v2-functional-upgrade-v1-identity` (`173547e`); `origin/main` is at `01c0807`; legacy `master` / tag `v1.0.0` at `a8d8761`.
-- **Stack:** React 19 + Vite 6 + React Router 7 + Chart.js 4 (`Frontend/`) | Express 5 + Mongoose 8 + Multer 2 + Helmet 8 + `express-rate-limit` 7 (`Backend/`) | MongoDB | Hugging Face Router Inference API + Resend API (SMTP fallback) + OpenWeatherMap API.
-- **Catalog:** 132 non-branded skincare products (`PROD001`–`PROD132`), 8 `everydayEssentials`, 8 `beginnerTips`, 29 `skincareTips` profile keys + 5 defaults, 5 core `ingredientIntelligence` entries.
-- **Tests:** 12 Backend subtests (`node --test`, 13/13 pass including suite), 8 Frontend recommender/catalog assertions (`testRecommender.js`), catalog validator (`validateProducts.js`), ESLint (`0` errors/warnings), Vite production build (`0` warnings). No MongoDB integration tests, E2E tests, or CI/CD workflows exist yet.
+- **Branch:** `feat/products-dashboard-catalog-expansion` (branched from `80e2ee60`; `origin/main` updated via PR #44).
+- **Stack:** React 19 + Vite 6 + React Router 7 + Chart.js 4 (`Frontend/`) | Express 5 + `pg` + Drizzle ORM + Multer 2 + Helmet 8 + `express-rate-limit` 7 (`Backend/`) | Neon PostgreSQL 16 | Hugging Face Router Inference API + Resend API (SMTP fallback) + OpenWeatherMap API.
+- **Catalog:** 318 non-branded formulation references (`210` skincare `PROD001`–`PROD210`, `24` `everydayEssentials` `ess-001`–`ess-024`, `84` haircare `HAIR001`–`HAIR084`), `52` curated ingredients (`906` `product_ingredients` links seeded in Neon PG), 8 `beginnerTips`, 29 `skincareTips` profile keys + 5 defaults, 5 core legacy `ingredientIntelligence` entries.
+- **Tests:** All 22 Backend test files passed (including live Neon PostgreSQL 16 integration suite `5/5`), Frontend unit tests (`16/16`), catalog validator (`validateProducts.js`, 318 items), recommender checks (`testRecommender.js`), ESLint (`0` errors), Vite production build (`0` errors), and Playwright E2E (`39/39` across desktop/tablet/mobile for Products, Public, and A11y suites).
 - **Key Open Gaps:** See [`09-Audit-Reports/REPOSITORY_AUDIT.md`](../09-Audit-Reports/REPOSITORY_AUDIT.md) and [`06-Development/TECHNICAL_DEBT.md`](../06-Development/TECHNICAL_DEBT.md).
 
 ---

@@ -125,10 +125,12 @@
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| `GET` | `/api/product-intelligence/metadata` | Public | Categories (10 skincare, 9 haircare), 52 ingredient count, suitability/compatibility levels, 22 rules, catalog summary |
-| `GET` | `/api/product-intelligence/products` | `optionalAuth` | Search/filter/sort/paginate unified catalog (`140` non-branded `formulation_reference` records; `profileSuitability` when signed in) |
-| `GET` | `/api/product-intelligence/products/:productId` | `optionalAuth` | Detail view + ingredient analysis + internal pairing check + optional profile suitability |
-| `GET` | `/api/product-intelligence/products/:productId/alternatives` | `optionalAuth` | Category/formulation alternatives (strict matching-currency price delta only when verified prices exist) |
+| `GET` | `/api/product-intelligence/metadata` | Public | Categories, `subcategoriesByDomain`, `textures`, `routineTimings`, `topIngredients`, 52 ingredient count, suitability/compatibility levels, 22 rules, catalog summary (`318` total: `234` skincare incl. `24` essentials, `84` haircare) |
+| `GET` | `/api/product-intelligence/products` | `optionalAuth` | Search/filter/sort/paginate unified catalog (`domain=essentials`, `collection`, `subcategory`, `texture`, `formulationType`, `sort=relevance|recommended|name|newest|category|suitability|price_asc|price_desc`, honest `sortNotices`) |
+| `GET` | `/api/product-intelligence/recommendations` | `optionalAuth` | 5-tier grouped profile recommendations (`goodMatches`, `possibleMatches`, `useWithCare`, `notRecommended`, `insufficientInfo`), skin/hair profile isolation |
+| `GET` | `/api/product-intelligence/products/:productId` | `optionalAuth` | Detail view + `ingredientLinks` (reusing unified KB; flags unrecognized as `recognized: false`) + ingredient analysis + internal pairing check + optional profile suitability |
+| `GET` | `/api/product-intelligence/products/:productId/alternatives` | `optionalAuth` | Category/formulation `groupedAlternatives` (similar, simpler, different ingredients, different profiles, complementary steps, strict matching-currency budget deltas) |
+| `GET` / `POST` | `/api/product-intelligence/recently-viewed` | `auth` | Owner-scoped recently viewed product history (capped at 12 per user) |
 | `GET` | `/api/product-intelligence/ingredients` | Public | Search/filter curated `52`-ingredient knowledge base |
 | `GET` | `/api/product-intelligence/ingredients/:ingredientId` | Public | Single ingredient record with `evidenceLevel`, `sourceReference`, `lastReviewedAt` |
 | `POST` | `/api/product-intelligence/ingredients/analyze` | `optionalAuth` | Normalize & classify pasted list (`recognized` / `ambiguous` / `unknown`, `safetyScore: null`, exclusion alerts) |
@@ -200,7 +202,7 @@
 | Group | Routes | Required Permission |
 |---|---|---|
 | CMS Content & Versions | `GET /content`, `POST /content`, `PUT /content/:contentId`, `POST /content/:contentId/status`, `GET /versions/:resourceType/:resourceId` | `admin.content.view`/`create`/`update`/`publish` |
-| Product Management | `GET /products`, `POST /products` | `admin.products.view`/`create` |
+| Product Management | `GET /products` (`includeReference=true&q=...`), `POST /products`, `PUT /products/:productId`, `POST /products/:productId/verify` | `admin.products.view`/`create`/`update`/`publish` (brand + `dataSource` required to verify) |
 | Ingredient KB Management | `GET /ingredients`, `POST /ingredients` | `admin.ingredients.view`/`create` |
 | Challenges & Achievements | `GET /challenges`, `GET /achievements` (read-only) | `admin.challenges.manage`, `admin.content.view` |
 | Aggregate Analytics | `GET /analytics`, `GET /analytics/export` (formula-safe CSV, audited) | `admin.analytics.view`/`export` |

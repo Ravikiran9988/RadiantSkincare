@@ -1,6 +1,13 @@
 # Changelog
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-20
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-31
+
+## [Unreleased] — Products Dashboard & 318-Item Catalogue Expansion (`2026-12-31`)
+- Expanded canonical non-branded formulation catalogue from `167` → **`318`** entries (`210` skincare `PROD001`–`PROD210`, `24` everyday essentials `ess-001`–`ess-024`, `84` haircare `HAIR001`–`HAIR084`), adding `Toner`, `Exfoliant`, `Face Mask`, and `Lip Care` types and prohibited medical-claim / duplicate checks in `Frontend/scripts/validateProducts.js`.
+- Seeded live Neon PostgreSQL 16 idempotently (`318` `catalog_products`, `0` duplicates, `52` `ingredients`, `906` `product_ingredients` links) via `Backend/scripts/seedReferenceData.js`.
+- Added `RecentlyViewedProduct`, `GET /api/product-intelligence/recommendations` (5-tier grouping keeping skin/hair separate), `GET/POST /api/product-intelligence/recently-viewed`, `groupedAlternatives`, `ingredientLinks`, `domain=essentials`, texture/subcategory/sort filtering with honest `sortNotices`, hair porosity/scalp compatibility checks, 30s catalog cache invalidation, and `POST /api/admin/cms/products/:productId/verify` (requiring brand + `dataSource` and `admin.products.publish`).
+- Rebuilt `/products` as the full Products Discovery & Intelligence Dashboard (`Products.jsx`), `/products/:productId` with 12 sections (`ProductDetail.jsx`), expanded `ProductComparisonTab.jsx`, and upgraded Admin CMS product editing/preview/verification (`CmsManagementPanel.jsx`).
+- Verified: `validateProducts.js` (`318`), `testRecommender.js`, Frontend `npm test` (`16/16`), `npm run lint`, `npm run build`, all 22 Backend test files including live Neon PG integration (`5/5`), and Playwright E2E (`39/39` across desktop/tablet/mobile).
 
 ## [Unreleased] — Task 10B: MongoDB Integration Test Foundation (`2026-12-20`)
 - Added `Backend/tests/mongodb.integration.test.js` with real MongoDB-backed API tests for readiness, user-isolated dashboard reads, checklist/history persistence, and JWT revocation after `tokenVersion` changes.
