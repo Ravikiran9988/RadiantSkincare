@@ -67,7 +67,7 @@ jobs:
       - name: Start Backend and Frontend preview
         run: |
           (cd Backend && node server.js) > backend.log 2>&1 &
-          (cd Frontend && VITE_API_URL=http://127.0.0.1:5000 npm run build && npx vite preview --host 127.0.0.1 --port 4173) > frontend.log 2>&1 &
+          (cd Frontend && VITE_API_URL=http://127.0.0.1:5000/api npm run build && npx vite preview --host 127.0.0.1 --port 4173) > frontend.log 2>&1 &
           for i in $(seq 1 30); do
             if curl -sf http://127.0.0.1:5000/health > /dev/null && curl -sf http://127.0.0.1:4173 > /dev/null; then
               exit 0
