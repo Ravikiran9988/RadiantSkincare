@@ -326,7 +326,7 @@ router.post('/versions/:resourceType/:resourceId/:versionNumber/restore', requir
         ? [...new Set(snap.linkedProductIds.map((p) => String(p || '').trim().toUpperCase()).filter(Boolean))].slice(0, 30)
         : [];
       if (linkedProductIds.length > 0) {
-        const catalog = await getUnifiedCatalog({ includeDb: true });
+        const catalog = await getUnifiedCatalog({ includeDb: true, includeArchived: true });
         const validProductIds = new Set(catalog.map((p) => String(p.productId || '').toUpperCase()));
         const broken = linkedProductIds.filter((id) => !validProductIds.has(id));
         if (broken.length > 0) {
