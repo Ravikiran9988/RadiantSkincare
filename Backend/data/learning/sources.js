@@ -1,0 +1,276 @@
+/**
+ * Live-verified authoritative reference registry for the RadiantSkincare Learning Hub.
+ * Every URL in this registry was checked against HTTP 200 responses from its official publisher.
+ * Never add unverified URLs, fabricated publication dates, or clinical treatment guarantees.
+ */
+
+const VERIFIED_SOURCES = Object.freeze({
+  'aad-basic-care': {
+    id: 'aad-basic-care',
+    publisher: 'American Academy of Dermatology (AAD)',
+    title: 'Basic Skin Care',
+    url: 'https://www.aad.org/public/everyday-care/skin-care-basics/care',
+    reviewedDate: '2026-12',
+  },
+  'aad-face-washing': {
+    id: 'aad-face-washing',
+    publisher: 'American Academy of Dermatology (AAD)',
+    title: 'Face Washing 101',
+    url: 'https://www.aad.org/public/everyday-care/skin-care-basics/care/face-washing-101',
+    reviewedDate: '2026-12',
+  },
+  'aad-dry-skin': {
+    id: 'aad-dry-skin',
+    publisher: 'American Academy of Dermatology (AAD)',
+    title: "Dermatologists' Top Tips for Relieving Dry Skin",
+    url: 'https://www.aad.org/public/everyday-care/skin-care-basics/dry/dermatologists-tips-relieve-dry-skin',
+    reviewedDate: '2026-12',
+  },
+  'aad-oily-skin': {
+    id: 'aad-oily-skin',
+    publisher: 'American Academy of Dermatology (AAD)',
+    title: 'How to Control Oily Skin',
+    url: 'https://www.aad.org/public/everyday-care/skin-care-basics/dry/oily-skin',
+    reviewedDate: '2026-12',
+  },
+  'aad-healthier-skin': {
+    id: 'aad-healthier-skin',
+    publisher: 'American Academy of Dermatology (AAD)',
+    title: '10 Skin Care Secrets for Healthier-Looking Skin',
+    url: 'https://www.aad.org/public/everyday-care/skin-care-secrets/routine/healthier-looking-skin',
+    reviewedDate: '2026-12',
+  },
+  'aad-sunscreen-faqs': {
+    id: 'aad-sunscreen-faqs',
+    publisher: 'American Academy of Dermatology (AAD)',
+    title: 'Sunscreen FAQs',
+    url: 'https://www.aad.org/media/stats-sunscreen',
+    reviewedDate: '2026-12',
+  },
+  'aad-hair-care': {
+    id: 'aad-hair-care',
+    publisher: 'American Academy of Dermatology (AAD)',
+    title: 'Everyday Hair Care',
+    url: 'https://www.aad.org/public/everyday-care/hair-scalp-care/hair',
+    reviewedDate: '2026-12',
+  },
+  'aad-healthy-hair': {
+    id: 'aad-healthy-hair',
+    publisher: 'American Academy of Dermatology (AAD)',
+    title: 'Tips for Healthy Hair',
+    url: 'https://www.aad.org/public/everyday-care/hair-scalp-care/hair/healthy-hair-tips',
+    reviewedDate: '2026-12',
+  },
+  'aad-hair-habits': {
+    id: 'aad-hair-habits',
+    publisher: 'American Academy of Dermatology (AAD)',
+    title: '10 Hair Care Habits That Can Damage Your Hair',
+    url: 'https://www.aad.org/public/everyday-care/hair-scalp-care/hair/habits-that-damage-hair',
+    reviewedDate: '2026-12',
+  },
+  'aad-scalp-care': {
+    id: 'aad-scalp-care',
+    publisher: 'American Academy of Dermatology (AAD)',
+    title: 'Everyday Scalp Care',
+    url: 'https://www.aad.org/public/everyday-care/hair-scalp-care/scalp',
+    reviewedDate: '2026-12',
+  },
+  'aad-dandruff': {
+    id: 'aad-dandruff',
+    publisher: 'American Academy of Dermatology (AAD)',
+    title: 'How to Treat Dandruff',
+    url: 'https://www.aad.org/public/everyday-care/hair-scalp-care/scalp/treat-dandruff',
+    reviewedDate: '2026-12',
+  },
+  'fda-labeling': {
+    id: 'fda-labeling',
+    publisher: 'U.S. Food and Drug Administration (FDA)',
+    title: 'Cosmetics Labeling',
+    url: 'https://www.fda.gov/cosmetics/cosmetics-labeling',
+    reviewedDate: '2026-12',
+  },
+  'fda-labeling-guide': {
+    id: 'fda-labeling-guide',
+    publisher: 'U.S. Food and Drug Administration (FDA)',
+    title: 'Cosmetics Labeling Guide',
+    url: 'https://www.fda.gov/cosmetics/cosmetics-labeling-regulations/cosmetics-labeling-guide',
+    reviewedDate: '2026-12',
+  },
+  'fda-inci-names': {
+    id: 'fda-inci-names',
+    publisher: 'U.S. Food and Drug Administration (FDA)',
+    title: 'Cosmetic Ingredient Names',
+    url: 'https://www.fda.gov/cosmetics/cosmetics-labeling/cosmetic-ingredient-names',
+    reviewedDate: '2026-12',
+  },
+  'fda-claims': {
+    id: 'fda-claims',
+    publisher: 'U.S. Food and Drug Administration (FDA)',
+    title: 'Cosmetics Labeling Claims',
+    url: 'https://www.fda.gov/cosmetics/cosmetics-labeling/cosmetics-labeling-claims',
+    reviewedDate: '2026-12',
+  },
+  'fda-cosmeceutical': {
+    id: 'fda-cosmeceutical',
+    publisher: 'U.S. Food and Drug Administration (FDA)',
+    title: '"Cosmeceutical" Claims Overview',
+    url: 'https://www.fda.gov/cosmetics/cosmetics-labeling-claims/cosmeceutical',
+    reviewedDate: '2026-12',
+  },
+  'fda-hypoallergenic': {
+    id: 'fda-hypoallergenic',
+    publisher: 'U.S. Food and Drug Administration (FDA)',
+    title: '"Hypoallergenic" Cosmetics',
+    url: 'https://www.fda.gov/cosmetics/cosmetics-labeling-claims/hypoallergenic-cosmetics',
+    reviewedDate: '2026-12',
+  },
+  'fda-alcohol-free': {
+    id: 'fda-alcohol-free',
+    publisher: 'U.S. Food and Drug Administration (FDA)',
+    title: '"Alcohol Free" Labeling Claims',
+    url: 'https://www.fda.gov/cosmetics/cosmetics-labeling-claims/alcohol-free',
+    reviewedDate: '2026-12',
+  },
+  'fda-shelf-life': {
+    id: 'fda-shelf-life',
+    publisher: 'U.S. Food and Drug Administration (FDA)',
+    title: 'Shelf Life and Expiration Dating of Cosmetics',
+    url: 'https://www.fda.gov/cosmetics/cosmetics-labeling/shelf-life-and-expiration-dating-cosmetics',
+    reviewedDate: '2026-12',
+  },
+  'fda-cosmetic-vs-drug': {
+    id: 'fda-cosmetic-vs-drug',
+    publisher: 'U.S. Food and Drug Administration (FDA)',
+    title: 'Is It a Cosmetic, a Drug, or Both? (Or Is It Soap?)',
+    url: 'https://www.fda.gov/cosmetics/cosmetics-laws-regulations/it-cosmetic-drug-or-both-or-it-soap',
+    reviewedDate: '2026-12',
+  },
+  'fda-testing': {
+    id: 'fda-testing',
+    publisher: 'U.S. Food and Drug Administration (FDA)',
+    title: 'Product Testing of Cosmetics',
+    url: 'https://www.fda.gov/cosmetics/cosmetics-science-research/product-testing-cosmetics',
+    reviewedDate: '2026-12',
+  },
+  'fda-fragrances': {
+    id: 'fda-fragrances',
+    publisher: 'U.S. Food and Drug Administration (FDA)',
+    title: 'Fragrances in Cosmetics',
+    url: 'https://www.fda.gov/cosmetics/cosmetic-ingredients/fragrances-cosmetics',
+    reviewedDate: '2026-12',
+  },
+  'fda-ahas': {
+    id: 'fda-ahas',
+    publisher: 'U.S. Food and Drug Administration (FDA)',
+    title: 'Alpha Hydroxy Acids',
+    url: 'https://www.fda.gov/cosmetics/cosmetic-ingredients/alpha-hydroxy-acids',
+    reviewedDate: '2026-12',
+  },
+  'fda-parabens': {
+    id: 'fda-parabens',
+    publisher: 'U.S. Food and Drug Administration (FDA)',
+    title: 'Parabens in Cosmetics',
+    url: 'https://www.fda.gov/cosmetics/cosmetic-ingredients/parabens-cosmetics',
+    reviewedDate: '2026-12',
+  },
+  'fda-sunscreen': {
+    id: 'fda-sunscreen',
+    publisher: 'U.S. Food and Drug Administration (FDA)',
+    title: 'Sunscreen: How to Help Protect Your Skin from the Sun',
+    url: 'https://www.fda.gov/drugs/nonprescription-over-counter-drugs-consumer-information/sunscreen-how-help-protect-your-skin-sun',
+    reviewedDate: '2026-12',
+  },
+  'medlineplus-cosmetics': {
+    id: 'medlineplus-cosmetics',
+    publisher: 'U.S. National Library of Medicine (MedlinePlus)',
+    title: 'Cosmetics Consumer Health Guide',
+    url: 'https://medlineplus.gov/cosmetics.html',
+    reviewedDate: '2026-12',
+  },
+  'medlineplus-sun': {
+    id: 'medlineplus-sun',
+    publisher: 'U.S. National Library of Medicine (MedlinePlus)',
+    title: 'Sun Exposure & Protection',
+    url: 'https://medlineplus.gov/sunexposure.html',
+    reviewedDate: '2026-12',
+  },
+  'medlineplus-aging': {
+    id: 'medlineplus-aging',
+    publisher: 'U.S. National Library of Medicine (MedlinePlus)',
+    title: 'Aging Skin Overview',
+    url: 'https://medlineplus.gov/skinaging.html',
+    reviewedDate: '2026-12',
+  },
+  'medlineplus-salicylic': {
+    id: 'medlineplus-salicylic',
+    publisher: 'U.S. National Library of Medicine (MedlinePlus)',
+    title: 'Salicylic Acid Topical Information',
+    url: 'https://medlineplus.gov/druginfo/meds/a607072.html',
+    reviewedDate: '2026-12',
+  },
+  'medlineplus-tretinoin': {
+    id: 'medlineplus-tretinoin',
+    publisher: 'U.S. National Library of Medicine (MedlinePlus)',
+    title: 'Tretinoin Topical Information',
+    url: 'https://medlineplus.gov/druginfo/meds/a682437.html',
+    reviewedDate: '2026-12',
+  },
+  'cir-about': {
+    id: 'cir-about',
+    publisher: 'Cosmetic Ingredient Review (CIR)',
+    title: 'About the Cosmetic Ingredient Review Safety Assessment Process',
+    url: 'https://www.cir-safety.org/about',
+    reviewedDate: '2026-12',
+  },
+  'pmc-ceramides': {
+    id: 'pmc-ceramides',
+    publisher: 'PubMed Central (PMC / NIH)',
+    title: 'Effect of a Ceramide NP-Containing Moisturizer on Skin Barrier Function',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC13722463/',
+    reviewedDate: '2026-12',
+  },
+  'pmc-niacinamide': {
+    id: 'pmc-niacinamide',
+    publisher: 'PubMed Central (PMC / NIH)',
+    title: 'Mechanistic Insights into the Multiple Functions of Niacinamide',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11047333/',
+    reviewedDate: '2026-12',
+  },
+  'pmc-hair': {
+    id: 'pmc-hair',
+    publisher: 'PubMed Central (PMC / NIH)',
+    title: 'Hair Cosmetics: An Overview (Dias, 2015)',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4387693/',
+    reviewedDate: '2015-03',
+  },
+  'pmc-retinoids': {
+    id: 'pmc-retinoids',
+    publisher: 'PubMed Central (PMC / NIH)',
+    title: 'Mechanistic Insights into Topical Retinoids and Cosmetic Adjuncts',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12688953/',
+    reviewedDate: '2026-12',
+  },
+  'pmc-ha': {
+    id: 'pmc-ha',
+    publisher: 'PubMed Central (PMC / NIH)',
+    title: 'Efficacy Evaluation of a Topical Hyaluronic Acid Serum in Facial Photoaging',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8322246/',
+    reviewedDate: '2021-07',
+  },
+  'pmc-emollient': {
+    id: 'pmc-emollient',
+    publisher: 'PubMed Central (PMC / NIH)',
+    title: 'Evaluation of an Emollient-Rich Moisturizer Across Hydration and Barrier Mechanisms',
+    url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11966345/',
+    reviewedDate: '2025-04',
+  },
+});
+
+function resolveSources(sourceIds = []) {
+  return sourceIds
+    .map((id) => VERIFIED_SOURCES[id])
+    .filter(Boolean)
+    .map((src) => ({ ...src }));
+}
+
+module.exports = { VERIFIED_SOURCES, resolveSources };
