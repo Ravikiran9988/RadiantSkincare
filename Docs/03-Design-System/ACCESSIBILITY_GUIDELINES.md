@@ -1,27 +1,12 @@
 # Accessibility Guidelines (WCAG 2.2 AA)
 
-> **Status:** `CURRENT` (audited gaps) / `PLANNED` (WS 15 remediation) | **Last Verified:** 2026-12-19
+> **Status:** `CURRENT` (Playwright accessibility/layout checks verified across 3 viewports) | **Last Verified:** 2026-12-30 (main CI baseline from PR #40)
 
-## Implemented Patterns (`CURRENT`)
+## Implemented & Verified Patterns (`CURRENT`)
 
-- **Landmarks & Skip Link:** `<a className="skip-link" href="#main-content">`, `<header>`, `<nav aria-label="Primary navigation">`, `<main id="main-content">`, `<footer>`, section `aria-labelledby` attributes.
-- **Keyboard Focus:** Global `:focus-visible` (`3px solid #6b46c1`, `2px` offset); form controls use `4px` purple `--shadow-focus` ring.
-- **Reduced Motion:** Global `@media (prefers-reduced-motion: reduce)` rule (`styles.css:1468-1480`).
-- **ARIA & Toggles:** Filter chips use `role="group"` + `aria-pressed` (`Products.jsx`); password toggles expose `aria-label` + `aria-pressed` (`Login.jsx`, `RegisterWithOTP.jsx`, `Profile.jsx` new password); icons default to `aria-hidden="true"`.
-- **Navbar:** Mobile menu toggle exposes `aria-expanded`, `aria-controls`, `aria-label`; both the mobile drawer and the profile account dropdown close on route change, `Escape` (with focus restored to their trigger button), and outside click. The avatar is a semantic `<button>` with `aria-haspopup="menu"`, `aria-expanded`, `aria-controls`, and an accessible name (display name + "account menu"); the dropdown implements `role="menu"` / `role="menuitem"` with ArrowUp/ArrowDown/Home/End navigation. Session helpers (`utils/navbarUi.js`) keep expired tokens from rendering authenticated navigation.
-- **Modal:** Portal with `role="dialog"`, `aria-modal="true"`, body scroll lock, `Escape` close, backdrop close.
-
-## Verified Accessibility Gaps (Fix in WS 15 · `RS-143`)
-
-| Priority | Location | Issue | Fix |
-|---|---|---|---|
-| High | `Modal.jsx:14-32,44` | No Tab focus trap; uses global `document.querySelector('[data-modal-close]')`; inline `onClose` prop resets focus on parent re-render; uses `aria-label` instead of `aria-labelledby` | Add React ref, focus trap, stable `useEffect` ref for `onClose`, `useId()` + `aria-labelledby` |
-| High | `Dashboard.jsx:489-496, 652-658` | Custom routine step input and city search input lack `<label>` / `aria-label` | Add visible or `sr-only` `<label htmlFor>` |
-| High | `Dashboard.jsx:558-563` | Clickable `<img onClick>` preview is not keyboard-operable | Wrap inside `<button>` or rely on adjacent button |
-| Medium | `AIConsultation.jsx:364`, `Dashboard.jsx:481,600` | Raw Unicode `⚠️` and `✕` used as icons | Replace with `<Icon name="alert" />` and `<Icon name="close" />` |
-| Medium | `Dashboard.jsx:458,582,623,723` | Loading text lacks `role="status"`, AI result alert lacks `role="status"`/`aria-live`, product `.form-error` lacks `role="alert"` | Add proper live regions & `.loading-state` |
-| Medium | `AIConsultation.jsx:189`, `Dashboard.jsx:443`, `Products.jsx:408` | Chip containers missing `role="group"` / `aria-pressed` | Add `role="group"` + `aria-label` and `aria-pressed` where toggled |
-| Resolved | `Navbar.jsx` | Mobile menu didn't close on outside click or restore focus to `.menu-toggle` on Escape | **Fixed 2026-12-19 (navbar refinement):** outside-click close, `Escape` focus restore, and full avatar-menu keyboard navigation (`role="menu"`, ArrowUp/ArrowDown/Home/End) added |
-| Low | `Profile.jsx:188-198` | `current-password` lacks show/hide toggle | Match `new-password` toggle |
-| Low | `styles.css:355`, `HeroSection.css:504` | Placeholder `#9aa5b1` and `.feature-index` `#cbd5e0` have low contrast | Verify & darken text tokens if needed for WCAG AA |
-| Low | `Footer.jsx:75` | `aria-label="Radiant Skincare on Twitter"` pairs with `xSocial` icon | Update label to `X (Twitter)` |
+- **Landmarks & Skip Link:** `<a className="skip-link" href="#main-content">`, `<header>`, `<nav aria-label="Primary navigation">`, `<main id="main-content">`, `<footer>`, single `<h1>` per page (including Admin access-denied states), and section `aria-labelledby` attributes.
+- **Keyboard Focus & Modal Trap:** Global `:focus-visible` (`3px solid #6b46c1`, `2px` offset); form controls use `4px` purple `--shadow-focus` ring. [`Modal.jsx`](../../Frontend/src/components/Modal.jsx) uses a portal with `role="dialog"`, `aria-modal="true"`, `useId()` + `aria-labelledby`, React ref `onCloseRef`, `Tab`/`Shift+Tab` focus trapping, `Escape` closing, and trigger focus restoration.
+- **Reduced Motion & Contrast:** Global `@media (prefers-reduced-motion: reduce)` rule; form placeholders updated in `styles.css` to `#64748b` (`>= 4.5:1` on white).
+- **Accessible Controls & Live Regions:** Interactive filter/suggestion/observation chips expose `role="group"` and `aria-pressed` (`Products.jsx`, `AIConsultation.jsx`, `ManualSkinAssessment.jsx`, `ManualHairAssessment.jsx`); password toggles across `Login.jsx`, `RegisterWithOTP.jsx`, and `Profile.jsx` (`current-password` + `new-password`) expose `aria-label` + `aria-pressed`; filter & admin search inputs/selects in `AdminConsole.jsx`, `DiscoverHub.jsx`, and `JournalHub.jsx` expose explicit `aria-label`s; status & error alerts use `role="status"` / `role="alert"` and `<Icon name="alert" />` instead of raw emoji glyphs.
+- **Navbar:** Mobile menu toggle exposes `aria-expanded`, `aria-controls`, `aria-label`; mobile drawer and profile account dropdown close on route change, `Escape` (restoring trigger focus), and outside click, with `role="menu"` / `role="menuitem"` keyboard arrow/Home/End navigation.
+- **Automated Verification (`Frontend/e2e/a11y/accessibility-and-layout.spec.js`):** Playwright tests verify landmarks, single `<h1>`, accessible names on all visible buttons/links/inputs/selects/textareas, `Modal` Tab focus trap & Escape focus restoration, and zero horizontal overflow (`scrollWidth <= innerWidth + 2`) across desktop (`1280x720`), tablet (`768x1024`), and mobile (`390x844`) viewports for both public and authenticated pages.

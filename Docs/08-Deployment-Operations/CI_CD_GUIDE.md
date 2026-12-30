@@ -1,71 +1,68 @@
 # CI/CD Guide
 
-> **Status:** `CURRENT` (unit/regression and MongoDB-backed API integration checks implemented; browser E2E and deployment automation remain `PLANNED`) | **Last Verified:** 2026-12-20
+> **Status:** Active GitHub Actions validation workflows.  
+> **Last verified:** 30 December 2026.
 
-## GitHub Actions workflow
+## Workflows
 
-The active workflow is `.github/workflows/ci.yml` (`RadiantSkincare CI`).
+### 1. RadiantSkincare CI — .github/workflows/ci.yml
 
-### Triggers
+**Triggers**
+- Push to any branch.
+- Pull request targeting main.
 
-- Pushes to any branch.
-- Pull requests targeting `main`.
+**Backend job**
+- Runs on Node.js 22 with an ephemeral PostgreSQL 16 service.
+- Installs locked dependencies with npm ci.
+- Applies Drizzle migrations.
+- Seeds deterministic reference data.
+- Verifies PostgreSQL pool/readiness behavior.
+- Runs npm audit --omit=dev.
+- Runs backend unit, regression, and PostgreSQL integration tests.
 
-### Backend job
+**Frontend job**
+- Installs locked dependencies with npm ci.
+- Runs Frontend npm test.
+- Runs npm audit --omit=dev.
+- Runs ESLint.
+- Validates the product catalogue.
+- Runs recommendation regression checks.
+- Builds the production frontend bundle.
 
-Runs on Ubuntu with Node.js 22 and a disposable MongoDB 7 service container:
+### 2. Playwright E2E Release Gate — .github/workflows/e2e.yml
 
-1. Starts MongoDB 7 and waits for its health check.
-2. Sets `NODE_ENV=test`, a CI-only JWT secret, and a dedicated `radiant_skincare_test` database URI.
-3. Enables the MongoDB integration suite with `RUN_MONGO_INTEGRATION=1`.
-4. Installs locked dependencies with `npm ci` in `Backend/`.
-5. Runs `npm test` (`node --test tests/*.test.js`).
+**Triggers**
+- Pull request targeting main.
+- Manual workflow dispatch.
 
-The MongoDB integration suite (`Backend/tests/mongodb.integration.test.js`) verifies:
+The workflow provisions PostgreSQL 16, installs backend and frontend dependencies, applies migrations and deterministic seeds, bootstraps a CI-only Admin, starts the backend and Vite preview, installs Chromium, and runs the Playwright suite.
 
-- The `/ready` endpoint reports a connected database.
-- Dashboard reads are scoped to the authenticated account, even if a different `userId` query parameter is supplied.
-- Two accounts cannot read each other's dashboard history or routine checklist.
-- Checklist and screening-history changes persist in MongoDB only for the authenticated account.
-- Incrementing the stored `tokenVersion` revokes the existing JWT.
+The Playwright projects cover:
+- Desktop Chromium: 1440 × 900.
+- Tablet Chromium: 768 × 1024.
+- Mobile Chromium: 390 × 844.
 
-The integration test is skipped during ordinary local `npm test` runs unless `RUN_MONGO_INTEGRATION=1` is set. When enabled, it requires `MONGO_URI` and refuses to run unless the database name contains a `test` segment. It creates uniquely named test users and removes only those users during cleanup.
+The workflow uploads Playwright reports and traces when a run fails.
 
-To run it locally against a disposable test database:
+**Known automation gap:** the E2E workflow does not currently run on every push to main. The CI workflow does run on main pushes. A proposed trigger-only workflow change was not included; do not assume post-merge main pushes automatically re-run the E2E suite.
 
-```powershell
-$env:RUN_MONGO_INTEGRATION = "1"
-$env:MONGO_URI = "mongodb://127.0.0.1:27017/radiant_skincare_test"
-npm test
-```
+**Known dependency gap:** @playwright/test is currently installed in the workflow as a pinned temporary dependency (1.66.1). It is not yet declared in Frontend/package.json and Frontend/package-lock.json. This should be corrected by a normal package-manager install and lockfile update in an environment with npm registry access; do not hand-edit the lockfile.
 
-Never point this test at a production or shared development database.
+## Latest verified PR evidence
 
-### Frontend job
+On PR #40, merged into main on 30 December 2026:
+- Backend unit/regression and PostgreSQL 16 integration tests: 159 passed, 0 failed, 0 skipped.
+- Playwright E2E: 51 passed across desktop, tablet, and mobile projects.
+- Frontend tests, lint, catalogue validation, recommendation checks, and build: passed.
+- Production backend dependency audit: 0 vulnerabilities.
+- Vercel check for the PR head commit: success.
 
-Runs on Ubuntu with Node.js 22:
+These are results from the PR validation run, not a claim that every production integration has been smoke-tested.
 
-1. Installs locked dependencies with `npm ci` in `Frontend/`.
-2. Runs ESLint with `npm run lint`.
-3. Validates the product catalogue with `node scripts/validateProducts.js`.
-4. Runs recommendation regression checks with `node scripts/testRecommender.js`.
-5. Creates the production bundle with `npm run build`.
+## Security and deployment policy
 
-## Not yet included
-
-The following are not part of the current workflow and must not be reported as automated CI coverage:
-
-- Browser end-to-end tests (for example, Playwright).
-- Automated accessibility scans.
-- Dependency vulnerability blocking / `npm audit` gates.
-- Markdown link checks or dedicated secret scanning.
-- Preview or production deployments.
-- Live verification of Resend/SMTP, Hugging Face inference, or OpenWeatherMap.
-
-## Deployment policy
-
-The current workflow validates code only; it does not deploy.
-
-- Do not auto-deploy production from a branch push.
-- Add preview deployment only after a separate deployment design and environment review.
-- Promote to production only after a reviewed merge/release and the production readiness checklist.
+- The workflow uses ephemeral CI credentials and disposable test data only.
+- Do not put production secrets in workflow YAML, logs, or frontend environment variables.
+- The CI workflow validates code; it does not itself prove production readiness.
+- The Render blueprint sets autoDeploy to false. Deployment promotion must remain an explicit, reviewed release action.
+- Before public launch, verify production database connectivity, email, AI inference, weather, image retention, CORS, monitoring, accessibility, legal content, backups, and restore procedures.

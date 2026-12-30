@@ -22,9 +22,10 @@ test.describe('Admin RBAC isolation and operational governance console', () => {
     try {
       for (const adminEp of [
         '/api/admin/dashboard',
-        '/api/admin/permissions/me',
-        '/api/admin/cms/dashboard',
-        '/api/admin/governance/users',
+        '/api/admin/me/permissions',
+        '/api/admin/cms/content',
+        '/api/admin/governance/dashboard',
+        '/api/admin/users',
       ]) {
         const apiRes = await request.get(`${API_BASE}${adminEp}`, {
           headers: { Authorization: `Bearer ${token}` },
