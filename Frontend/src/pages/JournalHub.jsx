@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import {
@@ -113,6 +113,7 @@ function JournalHub({ defaultTab = 'journal' }) {
   // Insights state
   const [insightsDays, setInsightsDays] = useState(30);
   const [insights, setInsights] = useState(null);
+  const insightsRequestRef = useRef(0);
 
   const loadJournal = useCallback(async () => {
     try {
@@ -154,11 +155,16 @@ function JournalHub({ defaultTab = 'journal' }) {
   }, []);
 
   const loadInsights = useCallback(async () => {
+    const requestId = ++insightsRequestRef.current;
     try {
       const { data } = await getProgressInsights(insightsDays);
-      setInsights(data?.insights || null);
+      if (requestId === insightsRequestRef.current) {
+        setInsights(data?.insights || null);
+      }
     } catch {
-      toast.error('Unable to load progress insights.');
+      if (requestId === insightsRequestRef.current) {
+        toast.error('Unable to load progress insights.');
+      }
     }
   }, [insightsDays]);
 
@@ -224,6 +230,56 @@ function JournalHub({ defaultTab = 'journal' }) {
       await loadExperiences();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not save product experience.');
+    }
+  };
+
+  const handleDeleteJournalEntry = async (id) => {
+    try {
+      await deleteJournalEntry(id);
+      toast.success('Journal entry deleted.');
+      await loadJournal();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not delete journal entry.');
+    }
+  };
+
+  const handleDeleteCheckIn = async (id) => {
+    try {
+      await deleteDailyCheckIn(id);
+      toast.success('Check-in deleted.');
+      await loadCheckIns();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not delete check-in.');
+    }
+  };
+
+  const handleGoalStatus = async (id, status) => {
+    try {
+      await updatePersonalGoal(id, { status });
+      toast.success(status === 'completed' ? 'Goal completed.' : status === 'paused' ? 'Goal paused.' : 'Goal resumed.');
+      await loadGoals();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not update goal.');
+    }
+  };
+
+  const handleDeleteGoal = async (id) => {
+    try {
+      await deletePersonalGoal(id);
+      toast.success('Goal deleted.');
+      await loadGoals();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not delete goal.');
+    }
+  };
+
+  const handleDeleteExperience = async (id) => {
+    try {
+      await deleteProductExperience(id);
+      toast.success('Product experience deleted.');
+      await loadExperiences();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not delete product experience.');
     }
   };
 
@@ -385,10 +441,7 @@ function JournalHub({ defaultTab = 'journal' }) {
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
-                          onClick={async () => {
-                            await deleteJournalEntry(item.id);
-                            loadJournal();
-                          }}
+                          onClick={() => handleDeleteJournalEntry(item.id)}
                         >
                           Delete
                         </button>
@@ -499,10 +552,7 @@ function JournalHub({ defaultTab = 'journal' }) {
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm"
-                        onClick={async () => {
-                          await deleteDailyCheckIn(c.id);
-                          loadCheckIns();
-                        }}
+                        onClick={() => handleDeleteCheckIn(c.id)}
                       >
                         Delete
                       </button>
@@ -580,15 +630,15 @@ function JournalHub({ defaultTab = 'journal' }) {
                       </div>
                       <div className="rh-actions" style={{ marginTop: 'auto' }}>
                         {g.status === 'active' && (
-                          <button type="button" className="btn btn-primary btn-sm" onClick={async () => { await updatePersonalGoal(g.id, { status: 'completed' }); loadGoals(); }}>Complete</button>
+                          <button type="button" className="btn btn-primary btn-sm" onClick={() => handleGoalStatus(g.id, 'completed')}>Complete</button>
                         )}
                         {g.status === 'active' && (
-                          <button type="button" className="btn btn-secondary btn-sm" onClick={async () => { await updatePersonalGoal(g.id, { status: 'paused' }); loadGoals(); }}>Pause</button>
+                          <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleGoalStatus(g.id, 'paused')}>Pause</button>
                         )}
                         {g.status === 'paused' && (
-                          <button type="button" className="btn btn-secondary btn-sm" onClick={async () => { await updatePersonalGoal(g.id, { status: 'active' }); loadGoals(); }}>Resume</button>
+                          <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleGoalStatus(g.id, 'active')}>Resume</button>
                         )}
-                        <button type="button" className="btn btn-secondary btn-sm" onClick={async () => { await deletePersonalGoal(g.id); loadGoals(); }}>Delete</button>
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleDeleteGoal(g.id)}>Delete</button>
                       </div>
                     </article>
                   ))}
@@ -689,10 +739,7 @@ function JournalHub({ defaultTab = 'journal' }) {
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm"
-                        onClick={async () => {
-                          await deleteProductExperience(exp.id);
-                          loadExperiences();
-                        }}
+                        onClick={() => handleDeleteExperience(exp.id)}
                       >
                         Delete
                       </button>
