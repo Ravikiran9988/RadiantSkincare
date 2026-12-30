@@ -106,6 +106,7 @@ router.get('/courses/:courseCode', async (req, res) => {
       course: detail.course,
       chapters: detail.chapters,
       quiz: detail.quiz,
+      quizzes: detail.quiz ? [detail.quiz] : [],
       relatedCourses: detail.relatedCourses,
     });
   } catch (err) {
