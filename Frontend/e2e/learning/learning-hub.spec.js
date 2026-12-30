@@ -188,7 +188,7 @@ test.describe('Learning Hub Expansion End-to-End Verification', () => {
     }
   });
 
-  test('authorized admin uses Learning CMS workspace to create and publish draft course (and unpublishes/archives cleanly)', async ({
+  test('authorized admin uses Learning CMS workspace to create and publish draft course (and hides unpublished draft publicly)', async ({
     page,
     request,
   }) => {
@@ -207,5 +207,28 @@ test.describe('Learning Hub Expansion End-to-End Verification', () => {
     await page.getByRole('tab', { name: /Learning Hub/i }).click();
     await expect(page.getByRole('heading', { name: /Create Learning Hub Course Draft/i })).toBeVisible();
     await expect(page.getByText(/Managed Learning Courses/i)).toBeVisible();
+
+    const slug = `e2e-cms-${Date.now()}`;
+    const title = `E2E Draft Hydration Note ${Date.now()}`;
+    await page.getByPlaceholder(/course-slug/i).fill(slug);
+    await page.getByPlaceholder(/^Course Title$/i).fill(title);
+    await page.getByPlaceholder(/Educational cosmetic summary/i).fill('Ephemeral CMS workflow validation course.');
+    await page.getByRole('button', { name: /^Create Draft Course$/i }).click();
+    await expect(page.getByText(new RegExp(`Course Editor & Preview: ${title}`))).toBeVisible({ timeout: 10000 });
+
+    // Draft MUST stay hidden from public endpoint
+    const draftPublicRes = await request.get(`${API_BASE}/api/learning/courses/${slug}`);
+    expect(draftPublicRes.status()).toBe(404);
+
+    // Publish course -> now visible publicly -> archive cleanly afterward
+    await page.getByRole('button', { name: /^Publish Course$/i }).click();
+    await expect(page.getByRole('button', { name: /^Unpublish to Draft$/i })).toBeVisible({ timeout: 10000 });
+
+    const pubPublicRes = await request.get(`${API_BASE}/api/learning/courses/${slug}`);
+    expect(pubPublicRes.status()).toBe(200);
+
+    await page.getByRole('button', { name: /^Archive$/i }).click();
+    const archPublicRes = await request.get(`${API_BASE}/api/learning/courses/${slug}`);
+    expect(archPublicRes.status()).toBe(404);
   });
 });
