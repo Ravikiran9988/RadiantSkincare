@@ -1,4 +1,4 @@
-const { INGREDIENT_KB } = require('./ingredientKnowledgeBase');
+const { INGREDIENT_KB, getEvidenceMeta } = require('./ingredientKnowledgeBase');
 
 const MAX_RAW_LENGTH = 5000;
 const MAX_TOKENS = 120;
@@ -66,6 +66,11 @@ const ALIAS_INDEX = (() => {
   const pairs = [];
   for (const entry of INGREDIENT_KB) {
     pairs.push({ entry, term: normalizeToken(entry.name) });
+    if (entry.inciName) pairs.push({ entry, term: normalizeToken(entry.inciName) });
+    for (const cn of entry.commonNames || []) {
+      const t = normalizeToken(cn);
+      if (t) pairs.push({ entry, term: t });
+    }
     for (const alias of entry.aliases || []) {
       const t = normalizeToken(alias);
       if (t) pairs.push({ entry, term: t });
@@ -104,11 +109,13 @@ function matchIngredientToken(rawToken) {
     }
   }
 
-  // Catch partial/ambiguous mentions containing generic single words like "alcohol" without matching known fatty/denat forms.
+  // Fallback for Zinc Oxide if mineral-uv-filters vs zinc-oxide lookup ever differs.
   if (norm === 'zinc oxide' || norm.includes('zinc oxide')) {
-    const mineral = INGREDIENT_KB.find((i) => i.id === 'mineral-uv-filters');
-    if (mineral) {
-      return { status: 'recognized', rawInput: cleanedRaw, normalized: norm, ingredient: mineral };
+    const zox =
+      INGREDIENT_KB.find((i) => i.id === 'zinc-oxide') ||
+      INGREDIENT_KB.find((i) => i.id === 'mineral-uv-filters');
+    if (zox) {
+      return { status: 'recognized', rawInput: cleanedRaw, normalized: norm, ingredient: zox };
     }
   }
 
@@ -163,6 +170,8 @@ function analyzeIngredientList(rawInput, { domain = 'both', userExclusions = [] 
   const ambiguous = [];
   const unknown = [];
   const groupCounts = {};
+  const groupedByFunction = {};
+  const evidenceCounts = {};
   const exclusionMatches = [];
   const normalizedExclusions = (Array.isArray(userExclusions) ? userExclusions : [])
     .map((s) => ({ raw: String(s || '').trim(), norm: normalizeToken(s) }))
@@ -190,21 +199,35 @@ function analyzeIngredientList(rawInput, { domain = 'both', userExclusions = [] 
       const ing = res.ingredient;
       if (!recognizedIds.has(ing.id)) {
         recognizedIds.add(ing.id);
+        const evMeta = getEvidenceMeta(ing.evidenceLevel);
         groupCounts[ing.category] = (groupCounts[ing.category] || 0) + 1;
+        evidenceCounts[ing.evidenceLevel] = (evidenceCounts[ing.evidenceLevel] || 0) + 1;
+        for (const fn of ing.cosmeticFunctions || [ing.category]) {
+          if (!groupedByFunction[fn]) groupedByFunction[fn] = [];
+          groupedByFunction[fn].push({ id: ing.id, name: ing.name });
+        }
         recognized.push({
           id: ing.id,
+          slug: ing.id,
           name: ing.name,
+          inciName: ing.inciName || ing.name,
           matchedInput: res.rawInput,
           category: ing.category,
           domain: ing.domain,
+          ingredientType: ing.ingredientType || 'other',
+          cosmeticFunctions: ing.cosmeticFunctions || [ing.category],
+          simpleExplanation: ing.simpleExplanation || ing.generalFunction,
           generalFunction: ing.generalFunction,
           skincareRelevance: ing.skincareRelevance,
           haircareRelevance: ing.haircareRelevance,
+          scalpRelevance: ing.scalpRelevance || null,
           suitabilityConsiderations: ing.suitabilityConsiderations,
           irritationConsiderations: ing.irritationConsiderations,
           usageGuidance: ing.usageGuidance,
           precautions: ing.precautions,
+          limitations: ing.limitations || [],
           evidenceLevel: ing.evidenceLevel,
+          evidenceLabel: evMeta.label,
           sourceReference: ing.sourceReference,
           lastReviewedAt: ing.lastReviewedAt,
           isExfoliatingOrStrongActive: ing.isExfoliatingOrStrongActive,
@@ -261,9 +284,12 @@ function analyzeIngredientList(rawInput, { domain = 'both', userExclusions = [] 
       unknownCount: unknown.length,
       listComplete: unknown.length === 0 && ambiguous.length === 0,
       groupCounts,
+      groupedByFunction,
+      evidenceCounts,
       safetyScore: null,
     },
     recognized,
+    ingredientLinks: recognized.map((r) => ({ id: r.id, slug: r.id, name: r.name, category: r.category, evidenceLabel: r.evidenceLabel })),
     ambiguous,
     unknown,
     cautionHighlights,

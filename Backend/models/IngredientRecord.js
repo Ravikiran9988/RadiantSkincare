@@ -1,6 +1,12 @@
 const { createPgModel } = require('../db/pgModel');
 
-const EVIDENCE_LEVELS = ['established_cosmetic', 'common_practice', 'limited_or_uncertain'];
+const EVIDENCE_LEVELS = [
+  'established_cosmetic',
+  'supported_by_research',
+  'common_practice',
+  'limited_or_uncertain',
+  'insufficient_information',
+];
 const INGREDIENT_DOMAINS = ['skincare', 'haircare', 'both'];
 
 const Model = createPgModel('IngredientRecord', {"uniqueFields":["ingredientId"],"hiddenFields":[]});

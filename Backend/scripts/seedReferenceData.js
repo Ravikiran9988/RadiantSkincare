@@ -2,8 +2,8 @@
  * Idempotent reference-data seeder for Neon PostgreSQL (Task 10E).
  * Seeds ONLY verified repository reference data:
  *   - Unified non-branded formulation references (318+: 210 skincare + 24 everyday essentials + 84 haircare)
- *   - 52 curated ingredient records
- *   - M:N product_ingredients links for matched key ingredients
+ *   - 231+ curated ingredient records (skincare, haircare, scalp care, formulation chemistry)
+ *   - M:N product_ingredients links matched via collision-safe whole-term analyzer
  *   - 15 curated published educational content items
  *   - 8 optional curated challenges
  *
@@ -20,7 +20,11 @@ const {
   challengeDefinitions,
 } = require('../db/schema');
 const { getUnifiedCatalog } = require('../services/productIntelligence/catalogSchema');
-const { listIngredientRecords } = require('../services/productIntelligence/ingredientKnowledgeBase');
+const {
+  INGREDIENT_KB,
+  listIngredientRecords,
+} = require('../services/productIntelligence/ingredientKnowledgeBase');
+const { matchIngredientToken } = require('../services/productIntelligence/ingredientAnalyzerService');
 const { getPublishedContent } = require('../services/engagement/curatedContentCatalog');
 const { getPublishedChallenges } = require('../services/engagement/curatedChallenges');
 
@@ -43,23 +47,51 @@ async function seedReferenceData() {
   const conts = getPublishedContent();
   const chals = getPublishedChallenges();
 
-  // 1. Seed ingredients first so we can map slugs/names for M:N links
-  const ingredientIdByToken = new Map();
+  // 1. Seed ingredients first so we can map slugs -> UUIDs for M:N links
+  const ingredientIdBySlug = new Map();
   let seededIngredients = 0;
   for (const ing of ings) {
     const slug = String(ing.id || normalizeToken(ing.name)).slice(0, 120);
+    const skinMeta = {
+      relevance: ing.skincareRelevance || null,
+      skinTypeConsiderations: ing.skinTypeConsiderations || [],
+      simpleExplanation: ing.simpleExplanation || ing.generalFunction || '',
+      technicalDescription: ing.technicalDescription || '',
+      cosmeticFunctions: ing.cosmeticFunctions || [],
+      ingredientType: ing.ingredientType || 'other',
+      subcategory: ing.subcategory || ing.category || '',
+      domain: ing.domain || 'skincare',
+      commonNames: ing.commonNames || [],
+      commonUses: ing.commonUses || [],
+      formulationContext: ing.formulationContext || '',
+      usageGuidance: ing.usageGuidance || '',
+      limitations: ing.limitations || [],
+      sources: ing.sources || [],
+      relatedIngredients: ing.relatedIngredients || [],
+      verificationStatus: ing.verificationStatus || 'reference_curated',
+    };
+    const hairMeta = {
+      relevance: ing.haircareRelevance || null,
+      scalpRelevance: ing.scalpRelevance || null,
+      hairTypeConsiderations: ing.hairTypeConsiderations || [],
+      scalpTypeConsiderations: ing.scalpTypeConsiderations || [],
+    };
+    const cautionsText = Array.isArray(ing.precautions)
+      ? ing.precautions.join(' ')
+      : ing.precautions || ing.irritationConsiderations || null;
+
     const [row] = await db
       .insert(ingredients)
       .values({
         slug,
         name: String(ing.name || slug).slice(0, 160),
-        inciName: ing.name ? String(ing.name).slice(0, 200) : null,
+        inciName: ing.inciName ? String(ing.inciName).slice(0, 200) : String(ing.name || '').slice(0, 200),
         aliases: Array.isArray(ing.aliases) ? ing.aliases : [],
         category: ing.category ? String(ing.category).slice(0, 80) : null,
-        functionSummary: ing.generalFunction || null,
-        skincareRelevance: ing.skincareRelevance || {},
-        haircareRelevance: ing.haircareRelevance || {},
-        cautions: ing.precautions || ing.irritationConsiderations || null,
+        functionSummary: ing.simpleExplanation || ing.generalFunction || null,
+        skincareRelevance: skinMeta,
+        haircareRelevance: hairMeta,
+        cautions: cautionsText,
         evidenceLevel: ing.evidenceLevel ? String(ing.evidenceLevel).slice(0, 40) : null,
         sourceReference: ing.sourceReference || null,
         status: 'published',
@@ -69,22 +101,22 @@ async function seedReferenceData() {
         target: ingredients.slug,
         set: {
           name: String(ing.name || slug).slice(0, 160),
+          inciName: ing.inciName ? String(ing.inciName).slice(0, 200) : String(ing.name || '').slice(0, 200),
           aliases: Array.isArray(ing.aliases) ? ing.aliases : [],
           category: ing.category ? String(ing.category).slice(0, 80) : null,
-          functionSummary: ing.generalFunction || null,
-          cautions: ing.precautions || ing.irritationConsiderations || null,
+          functionSummary: ing.simpleExplanation || ing.generalFunction || null,
+          skincareRelevance: skinMeta,
+          haircareRelevance: hairMeta,
+          cautions: cautionsText,
           evidenceLevel: ing.evidenceLevel ? String(ing.evidenceLevel).slice(0, 40) : null,
           sourceReference: ing.sourceReference || null,
+          lastReviewedAt: ing.lastReviewedAt ? new Date(ing.lastReviewedAt) : null,
           updatedAt: new Date(),
         },
       })
       .returning({ id: ingredients.id });
 
-    ingredientIdByToken.set(normalizeToken(ing.name), row.id);
-    ingredientIdByToken.set(normalizeToken(slug), row.id);
-    for (const alias of ing.aliases || []) {
-      ingredientIdByToken.set(normalizeToken(alias), row.id);
-    }
+    ingredientIdBySlug.set(slug, row.id);
     seededIngredients += 1;
   }
 
@@ -165,9 +197,11 @@ async function seedReferenceData() {
 
     const matchedIds = new Set();
     for (const rawIng of p.keyIngredients || []) {
-      const token = normalizeToken(rawIng);
-      const ingId = ingredientIdByToken.get(token);
-      if (ingId) matchedIds.add(ingId);
+      const m = matchIngredientToken(rawIng);
+      if (m?.status === 'recognized' && m.ingredient?.id) {
+        const ingId = ingredientIdBySlug.get(m.ingredient.id);
+        if (ingId) matchedIds.add(ingId);
+      }
     }
     for (const ingId of matchedIds) {
       await db

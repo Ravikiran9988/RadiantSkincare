@@ -1,43 +1,52 @@
 const {
   INGREDIENT_KNOWLEDGE: EXISTING_SKIN_INGREDIENTS,
 } = require('../recommendations/ingredientKnowledge');
+const {
+  REVIEW_DATE,
+  EVIDENCE_LEVELS,
+  EVIDENCE_LEVEL_META,
+  buildSources,
+  makeIngredient,
+} = require('./data/ingredientSchemaHelpers');
+const { SKINCARE_AND_FORMULATION_INGREDIENTS } = require('./data/skincareIngredients');
+const { HAIRCARE_AND_SCALP_INGREDIENTS } = require('./data/haircareIngredients');
+const { ADDITIONAL_COSMETIC_INGREDIENTS } = require('./data/additionalCosmeticIngredients');
 
-const REVIEW_DATE = '2026-12-19';
-
+// Map legacy Task 03A categories to approachable, beginner-friendly canonical categories
 const CATEGORY_MAP = {
-  niacinamide: 'Barrier-supporting ingredients',
-  'salicylic-acid': 'Exfoliating acids',
-  'hyaluronic-acid': 'Humectants',
-  ceramides: 'Barrier-supporting ingredients',
+  niacinamide: 'Moisturizing and barrier-supporting ingredients',
+  'salicylic-acid': 'Exfoliating ingredients',
+  'hyaluronic-acid': 'Hydrating ingredients',
+  ceramides: 'Moisturizing and barrier-supporting ingredients',
   'vitamin-c': 'Antioxidants',
-  glycerin: 'Humectants',
-  panthenol: 'Humectants',
-  squalane: 'Emollients',
+  glycerin: 'Hydrating ingredients',
+  panthenol: 'Hydrating ingredients',
+  squalane: 'Moisturizing and barrier-supporting ingredients',
   'centella-asiatica': 'Soothing ingredients',
-  'azelaic-acid': 'Exfoliating acids',
-  'glycolic-acid': 'Exfoliating acids',
-  'lactic-acid': 'Exfoliating acids',
-  'mandelic-acid': 'Exfoliating acids',
-  pha: 'Exfoliating acids',
-  retinol: 'Retinoids',
-  bakuchiol: 'Antioxidants',
-  peptides: 'Barrier-supporting ingredients',
-  'alpha-arbutin': 'Antioxidants',
-  'tranexamic-acid': 'Soothing ingredients',
+  'azelaic-acid': 'Exfoliating ingredients',
+  'glycolic-acid': 'Exfoliating ingredients',
+  'lactic-acid': 'Exfoliating ingredients',
+  'mandelic-acid': 'Exfoliating ingredients',
+  pha: 'Exfoliating ingredients',
+  retinol: 'Retinoids and related ingredients',
+  bakuchiol: 'Retinoids and related ingredients',
+  peptides: 'Moisturizing and barrier-supporting ingredients',
+  'alpha-arbutin': 'Brightening ingredients',
+  'tranexamic-acid': 'Brightening ingredients',
   'licorice-root': 'Soothing ingredients',
   'colloidal-oatmeal': 'Soothing ingredients',
   allantoin: 'Soothing ingredients',
-  'aloe-vera': 'Humectants',
+  'aloe-vera': 'Hydrating ingredients',
   zinc: 'Soothing ingredients',
-  'benzoyl-peroxide': 'Exfoliating acids',
-  'tea-tree': 'Soothing ingredients',
-  'shea-butter': 'Emollients',
-  'cholesterol-fatty-acids': 'Barrier-supporting ingredients',
+  'benzoyl-peroxide': 'Exfoliating ingredients',
+  'tea-tree': 'Scalp-care ingredients',
+  'shea-butter': 'Moisturizing and barrier-supporting ingredients',
+  'cholesterol-fatty-acids': 'Moisturizing and barrier-supporting ingredients',
   'green-tea': 'Antioxidants',
-  kaolin: 'Soothing ingredients',
-  urea: 'Humectants',
-  'beta-glucan': 'Humectants',
-  sulfur: 'Exfoliating acids',
+  kaolin: 'Preservatives and formulation ingredients',
+  urea: 'Hydrating ingredients',
+  'beta-glucan': 'Hydrating ingredients',
+  sulfur: 'Scalp-care ingredients',
   'mineral-uv-filters': 'Sunscreen filters',
 };
 
@@ -55,421 +64,603 @@ const BOTH_DOMAIN_IDS = new Set([
   'allantoin',
   'green-tea',
   'urea',
+  'beta-glucan',
+  'peptides',
+  'sulfur',
 ]);
 
-// Reuse all 34 verified catalog ingredients from Task 03A instead of duplicating them.
+// Remove aliases that now belong to their own distinct canonical ingredient records
+// so we eliminate multi-ingredient collapsing and keep alias matching collision-free.
+const STRIPPED_ALIASES_BY_ID = {
+  'hyaluronic-acid': new Set(['sodium hyaluronate']),
+  'vitamin-c': new Set(['sodium ascorbyl phosphate', 'ethyl ascorbic']),
+  'centella-asiatica': new Set(['madecassoside']),
+  'mineral-uv-filters': new Set(['zinc oxide', 'titanium dioxide']),
+  'cholesterol-fatty-acids': new Set(['cholesterol']),
+  pha: new Set(['gluconolactone', 'lactobionic acid']),
+  retinol: new Set(['retinaldehyde']),
+  'colloidal-oatmeal': new Set(['oat extract']),
+  zinc: new Set(['zinc pca']),
+  peptides: new Set(['copper peptides', 'matrixyl']),
+  dimethicone: new Set(['amodimethicone', 'cyclopentasiloxane']),
+  'behentrimonium-chloride': new Set(['behentrimonium methosulfate', 'btms']),
+  'argan-oil': new Set(['jojoba oil', 'simmondsia chinensis seed oil', 'rosehip seed oil']),
+  'hydrolyzed-protein': new Set([
+    'hydrolyzed keratin',
+    'hydrolyzed wheat protein',
+    'hydrolyzed rice protein',
+    'hydrolyzed silk',
+    'hydrolyzed soy protein',
+  ]),
+  polyquaternium: new Set(['polyquaternium-7', 'polyquaternium-10', 'polyquaternium-11']),
+  'fragrance-parfum': new Set(['linalool', 'limonene', 'citronellol', 'geraniol']),
+};
+
+const INCI_OVERRIDE_BY_ID = {
+  'vitamin-c': 'Ascorbic Acid',
+  'centella-asiatica': 'Centella Asiatica Extract',
+  'licorice-root': 'Glycyrrhiza Glabra Root Extract',
+  'colloidal-oatmeal': 'Avena Sativa Kernel Flour',
+  'aloe-vera': 'Aloe Barbadensis Leaf Juice',
+  'tea-tree': 'Melaleuca Alternifolia Leaf Oil',
+  'shea-butter': 'Butyrospermum Parkii Butter',
+  'green-tea': 'Camellia Sinensis Leaf Extract',
+  'cholesterol-fatty-acids': 'Cholesterol / Fatty Acids (Lipid Blend)',
+  'mineral-uv-filters': 'Mineral UV Filter Blend (Overview)',
+  zinc: 'Zinc (General Mineral)',
+  'argan-oil': 'Argania Spinosa Kernel Oil',
+  'cetyl-stearyl-alcohol': 'Cetearyl Alcohol',
+  'behentrimonium-chloride': 'Behentrimonium Chloride',
+  'alcohol-denat': 'Alcohol Denat.',
+  'fragrance-parfum': 'Parfum (Fragrance)',
+  'hydrolyzed-protein': 'Hydrolyzed Protein (General Group)',
+  polyquaternium: 'Polyquaternium (General Family)',
+  peptides: 'Peptide Complex (General Group)',
+  pha: 'Polyhydroxy Acid (General Group)',
+};
+
+const COSMETIC_FUNCTIONS_BY_ID = {
+  niacinamide: ['Skin conditioning', 'Barrier support', 'Tone-evening cosmetic support'],
+  'salicylic-acid': ['Exfoliant', 'Skin conditioning', 'Scalp care'],
+  'hyaluronic-acid': ['Humectant', 'Skin conditioning', 'Hair conditioning'],
+  ceramides: ['Skin conditioning', 'Barrier support'],
+  'vitamin-c': ['Antioxidant', 'Skin brightening'],
+  glycerin: ['Humectant', 'Solvent', 'Skin conditioning', 'Hair conditioning'],
+  panthenol: ['Humectant', 'Soothing', 'Hair conditioning', 'Antistatic'],
+  squalane: ['Emollient', 'Skin conditioning', 'Hair conditioning'],
+  retinol: ['Skin conditioning'],
+  bakuchiol: ['Antioxidant', 'Skin conditioning'],
+  'benzoyl-peroxide': ['Blemish-care oxidizing active'],
+  'green-tea': ['Antioxidant', 'Soothing', 'Skin conditioning'],
+  urea: ['Humectant', 'Keratolytic (high %)'],
+  kaolin: ['Absorbent', 'Viscosity controlling'],
+  sulfur: ['Blemish-care / scalp cosmetic context'],
+};
+
+const SOURCE_KEYS_BY_ID = {
+  niacinamide: ['cosing', 'pubmed', 'aad'],
+  'salicylic-acid': ['cosing', 'fdaCosmetics', 'pubmed'],
+  'hyaluronic-acid': ['cosing', 'cir', 'pubmed'],
+  ceramides: ['cosing', 'cir', 'pubmed'],
+  'vitamin-c': ['cosing', 'pubmed', 'aad'],
+  retinol: ['cosing', 'cir', 'pubmed', 'aad'],
+  bakuchiol: ['cosing', 'pubmed'],
+  'benzoyl-peroxide': ['fdaCosmetics', 'aad', 'pubmed'],
+  'azelaic-acid': ['cosing', 'pubmed', 'aad'],
+  'glycolic-acid': ['cosing', 'cir', 'pubmed'],
+  'lactic-acid': ['cosing', 'cir', 'pubmed'],
+  'mandelic-acid': ['cosing', 'pubmed'],
+  urea: ['cosing', 'cir', 'pubmed'],
+  sulfur: ['cosing', 'fdaCosmetics'],
+  'tea-tree': ['cosing', 'cir', 'pubmed'],
+};
+
+// Reuse all 34 verified catalog ingredients from Task 03A without duplicating them.
 const ENRICHED_EXISTING = EXISTING_SKIN_INGREDIENTS.map((item) => {
   const isBoth = BOTH_DOMAIN_IDS.has(item.id);
-  const category = CATEGORY_MAP[item.id] || 'Cosmetic active';
-  return {
+  const category = CATEGORY_MAP[item.id] || 'Soothing ingredients';
+  const stripSet = STRIPPED_ALIASES_BY_ID[item.id] || new Set();
+  const cleanAliases = (item.aliases || []).filter(
+    (a) => !stripSet.has(String(a || '').trim().toLowerCase())
+  );
+  if (item.id === 'green-tea' && !cleanAliases.includes('green tea')) {
+    cleanAliases.push('green tea');
+  }
+  const sourceKeys = SOURCE_KEYS_BY_ID[item.id] || ['cosing', 'cir'];
+  return makeIngredient({
     id: item.id,
-    name: item.name,
-    aliases: [...item.aliases],
+    name:
+      item.id === 'behentrimonium-chloride'
+        ? 'Behentrimonium Chloride'
+        : item.id === 'zinc'
+          ? 'Zinc (Mineral Conditioning)'
+          : item.name,
+    inciName: INCI_OVERRIDE_BY_ID[item.id] || item.name,
+    aliases: cleanAliases,
     category,
     domain: isBoth ? 'both' : 'skincare',
-    generalFunction: item.cosmeticPurpose,
+    cosmeticFunctions: COSMETIC_FUNCTIONS_BY_ID[item.id] || [category],
+    simpleExplanation: item.cosmeticPurpose,
     commonUses: [...(item.associatedCategories || [])],
     skincareRelevance: item.cosmeticPurpose,
     haircareRelevance: isBoth
-      ? 'Also encountered in cosmetic haircare/scalp-care products depending on overall formulation and concentration.'
+      ? 'Also encountered in cosmetic haircare and scalp-care formulations depending on overall formula and concentration.'
       : null,
-    suitabilityConsiderations: item.requiresCautionForSensitive
-      ? 'May require gradual introduction and patch testing on sensitive or reactive skin/scalps.'
-      : 'Generally well tolerated across many cosmetic formulas; individual reactions still vary.',
-    irritationConsiderations: item.requiresCautionForSensitive
-      ? 'Higher concentrations, low pH, or stacking with other strong actives may increase irritation potential.'
-      : 'Low irritation risk on its own for most users, though complete finished formulations vary.',
+    scalpRelevance: ['salicylic-acid', 'tea-tree', 'sulfur', 'urea', 'panthenol', 'niacinamide', 'colloidal-oatmeal'].includes(item.id)
+      ? 'Used in select cosmetic scalp-care formulations; persistent or severe flaking/itching requires qualified medical evaluation.'
+      : null,
     usageGuidance: item.usageContext,
     precautions: [...(item.precautions || [])],
-    sourceReference: 'Curated RadiantSkincare formulation knowledge base (aligned with Task 03A catalog ingredients)',
-    evidenceLevel: 'established_cosmetic',
+    evidenceLevel: item.id === 'bakuchiol' || item.id === 'tranexamic-acid'
+      ? 'supported_by_research'
+      : 'established_cosmetic',
+    sourceKeys,
     lastReviewedAt: REVIEW_DATE,
     isExfoliatingOrStrongActive: Boolean(item.isExfoliatingOrStrongActive),
     requiresCautionForSensitive: Boolean(item.requiresCautionForSensitive),
-  };
+    relatedIngredients:
+      item.id === 'hyaluronic-acid'
+        ? ['sodium-hyaluronate', 'hydrolyzed-hyaluronic-acid', 'glycerin']
+        : item.id === 'vitamin-c'
+          ? ['sodium-ascorbyl-phosphate', 'ethyl-ascorbic-acid', 'ferulic-acid', 'tocopherol']
+          : item.id === 'retinol'
+            ? ['retinaldehyde', 'retinyl-palmitate', 'hydroxypinacolone-retinoate', 'bakuchiol']
+            : item.id === 'ceramides'
+              ? ['ceramide-np', 'ceramide-ap', 'ceramide-eop', 'cholesterol']
+              : [],
+  });
 });
 
-// Additional curated skincare & haircare group essentials requested by Task 05.
-const ADDITIONAL_INGREDIENTS = [
+// Reuse the 18 curated base records originally introduced in Task 05, enriched to canonical schema.
+const BASE_ADDITIONAL_RAW = [
   {
     id: 'aqua',
     name: 'Water (Aqua)',
-    aliases: ['aqua', 'water', 'eau'],
-    category: 'Solvent / Base',
+    inciName: 'Aqua',
+    aliases: ['aqua', 'water', 'eau', 'water aqua'],
+    category: 'Preservatives and formulation ingredients',
+    subcategory: 'Solvents & bases',
     domain: 'both',
-    generalFunction: 'Primary solvent that dissolves water-soluble ingredients and gives lotions, cleansers, and serums their fluid consistency.',
-    commonUses: ['Cleansers', 'Serums', 'Moisturizers', 'Shampoos', 'Conditioners'],
-    skincareRelevance: 'Carrier base in most water-based skincare formulas.',
-    haircareRelevance: 'Primary base in shampoos, conditioners, and leave-ins.',
-    suitabilityConsiderations: 'Universally used base solvent.',
-    irritationConsiderations: 'Minimal irritation potential on its own.',
-    usageGuidance: 'No special usage restrictions.',
-    precautions: [],
-    sourceReference: 'Standard cosmetic ingredient nomenclature (INCI)',
+    ingredientType: 'solvent',
+    cosmeticFunctions: ['Solvent'],
+    simpleExplanation: 'Primary solvent that dissolves water-soluble ingredients and gives lotions, cleansers, and serums their fluid consistency.',
+    commonUses: ['Cleanser', 'Serum', 'Moisturizer', 'Shampoo', 'Conditioner'],
     evidenceLevel: 'established_cosmetic',
-    lastReviewedAt: REVIEW_DATE,
-    isExfoliatingOrStrongActive: false,
-    requiresCautionForSensitive: false,
+    sourceKeys: ['cosing'],
   },
   {
     id: 'petrolatum',
     name: 'Petrolatum',
+    inciName: 'Petrolatum',
     aliases: ['petrolatum', 'petroleum jelly', 'white petrolatum'],
-    category: 'Occlusives',
+    category: 'Moisturizing and barrier-supporting ingredients',
+    subcategory: 'Occlusives',
     domain: 'skincare',
-    generalFunction: 'Rich occlusive barrier lipid that forms a protective surface film to slow transepidermal water loss.',
+    ingredientType: 'occlusive',
+    cosmeticFunctions: ['Occlusive', 'Emollient', 'Skin protectant'],
+    simpleExplanation: 'Rich occlusive barrier lipid that forms a protective surface film to slow transepidermal water loss.',
     commonUses: ['Moisturizer', 'Lip care', 'Body Care'],
-    skincareRelevance: 'Often used on very dry areas, lips, or compromised skin surfaces.',
-    haircareRelevance: null,
-    suitabilityConsiderations: 'Suited for very dry skin or lip care; may feel heavy on oily facial skin.',
-    irritationConsiderations: 'Cosmetic-grade petrolatum is generally inert and low-irritant.',
-    usageGuidance: 'Apply as a sealing final layer over hydrating products when desired.',
     precautions: ['Check label comfort if your skin feels congested under heavy occlusives.'],
-    sourceReference: 'Standard cosmetic ingredient reference (occlusive agents)',
     evidenceLevel: 'established_cosmetic',
-    lastReviewedAt: REVIEW_DATE,
-    isExfoliatingOrStrongActive: false,
-    requiresCautionForSensitive: false,
+    sourceKeys: ['cosing', 'cir', 'aad'],
+    relatedIngredients: ['mineral-oil', 'lanolin', 'shea-butter'],
   },
   {
     id: 'dimethicone',
     name: 'Dimethicone',
-    aliases: ['dimethicone', 'amodimethicone', 'cyclopentasiloxane'],
-    category: 'Silicones',
+    inciName: 'Dimethicone',
+    aliases: ['dimethicone'],
+    category: 'Hair-conditioning ingredients',
+    subcategory: 'Silicones & skin protectants',
     domain: 'both',
-    generalFunction: 'Silicone polymer providing silky slip, frizz/friction smoothing, light surface conditioning, and moisture-retention support.',
+    ingredientType: 'protein_polymer',
+    cosmeticFunctions: ['Emollient', 'Hair conditioning', 'Skin protectant', 'Antifoaming'],
+    simpleExplanation: 'Silicone polymer providing silky slip, frizz/friction smoothing, light surface conditioning, and moisture-retention support.',
     commonUses: ['Moisturizer', 'Sunscreen', 'Conditioner', 'Hair serum', 'Styling products'],
-    skincareRelevance: 'Creates smooth texture and helps reduce surface water loss without greasiness.',
     haircareRelevance: 'Boosts shine appearance, slip for detangling, and frizz management.',
-    suitabilityConsiderations: 'Widely tolerated; some haircare users prefer periodic gentle cleansing if buildup appears.',
-    irritationConsiderations: 'Low irritation potential in standard cosmetic grades.',
-    usageGuidance: 'Use per overall product label instructions.',
     precautions: ['Notice whether heavy silicone layering weighs down fine or low-porosity hair.'],
-    sourceReference: 'Standard cosmetic ingredient reference (silicones)',
     evidenceLevel: 'established_cosmetic',
-    lastReviewedAt: REVIEW_DATE,
-    isExfoliatingOrStrongActive: false,
-    requiresCautionForSensitive: false,
+    sourceKeys: ['cosing', 'cir'],
+    relatedIngredients: ['amodimethicone', 'dimethiconol', 'cyclopentasiloxane', 'phenyl-trimethicone'],
   },
   {
     id: 'tocopherol',
     name: 'Vitamin E (Tocopherol)',
-    aliases: ['tocopherol', 'tocopheryl acetate', 'vitamin e'],
+    inciName: 'Tocopherol',
+    aliases: ['tocopherol', 'tocopheryl acetate', 'vitamin e', 'vitamin e tocopherol'],
     category: 'Antioxidants',
+    subcategory: 'Oil-soluble antioxidants',
     domain: 'both',
-    generalFunction: 'Fat-soluble antioxidant and skin/hair conditioning lipid often used to help stabilize formulas and soften dryness.',
+    cosmeticFunctions: ['Antioxidant', 'Skin conditioning', 'Hair conditioning'],
+    simpleExplanation: 'Fat-soluble antioxidant and skin/hair conditioning lipid often used to help stabilize formulas and soften dryness.',
     commonUses: ['Serum', 'Moisturizer', 'Sunscreen', 'Hair oil'],
-    skincareRelevance: 'Frequently paired alongside Vitamin C and ferulic acid in antioxidant serums.',
     haircareRelevance: 'Conditioning lipid often present in cosmetic hair oils.',
-    suitabilityConsiderations: 'Common in dry-skin and oil blends; sensitive individuals occasionally react to high pure concentrations.',
-    irritationConsiderations: 'Generally mild in typical cosmetic amounts; patch test pure oils.',
-    usageGuidance: 'Follow finished product label directions.',
-    precautions: [],
-    sourceReference: 'Standard cosmetic ingredient reference (antioxidants)',
     evidenceLevel: 'established_cosmetic',
-    lastReviewedAt: REVIEW_DATE,
-    isExfoliatingOrStrongActive: false,
-    requiresCautionForSensitive: false,
+    sourceKeys: ['cosing', 'cir'],
+    relatedIngredients: ['vitamin-c', 'ferulic-acid', 'resveratrol'],
   },
   {
     id: 'ferulic-acid',
     name: 'Ferulic Acid',
+    inciName: 'Ferulic Acid',
     aliases: ['ferulic acid'],
     category: 'Antioxidants',
+    subcategory: 'Antioxidant stabilizers',
     domain: 'skincare',
-    generalFunction: 'Plant-derived antioxidant frequently used to support the stability of antioxidant blends such as Vitamin C and E.',
+    cosmeticFunctions: ['Antioxidant', 'Antioxidant stabilizer'],
+    simpleExplanation: 'Plant-derived antioxidant frequently used to support the stability of antioxidant blends such as Vitamin C and E.',
     commonUses: ['Serum'],
-    skincareRelevance: 'Common supporting antioxidant in morning brightening serums.',
-    haircareRelevance: null,
-    suitabilityConsiderations: 'Depends on overall serum pH and accompanying actives.',
-    irritationConsiderations: 'Low irritation on its own; accompanying low-pH acids may sting sensitive skin.',
-    usageGuidance: 'Often applied AM before moisturizer and sunscreen.',
     precautions: ['Store antioxidant serums capped away from heat and light.'],
-    sourceReference: 'Standard cosmetic ingredient reference (antioxidants)',
-    evidenceLevel: 'common_practice',
-    lastReviewedAt: REVIEW_DATE,
-    isExfoliatingOrStrongActive: false,
-    requiresCautionForSensitive: false,
+    evidenceLevel: 'supported_by_research',
+    sourceKeys: ['cosing', 'pubmed'],
+    relatedIngredients: ['vitamin-c', 'tocopherol', 'resveratrol'],
   },
   {
     id: 'kojic-acid',
     name: 'Kojic Acid',
+    inciName: 'Kojic Acid',
     aliases: ['kojic acid'],
-    category: 'Antioxidants',
+    category: 'Brightening ingredients',
+    subcategory: 'Tone-evening actives',
     domain: 'skincare',
-    generalFunction: 'Cosmetic brightening ingredient used in products targeting uneven-looking tone and dark spot appearance.',
+    cosmeticFunctions: ['Skin brightening', 'Antioxidant'],
+    simpleExplanation: 'Cosmetic brightening ingredient used in products targeting uneven-looking tone and dark spot appearance.',
     commonUses: ['Serum', 'Spot-care cosmetic products'],
-    skincareRelevance: 'Used cautiously in brightening routines with daily sunscreen.',
-    haircareRelevance: null,
-    suitabilityConsiderations: 'Introduce gradually, especially on sensitive or redness-prone skin.',
-    irritationConsiderations: 'Can cause dryness or contact irritation in some individuals.',
-    usageGuidance: 'Follow label frequency and wear daily broad-spectrum sunscreen.',
-    precautions: ['Patch test before use; discontinue if redness or itching develops.'],
-    sourceReference: 'Standard cosmetic ingredient reference',
-    evidenceLevel: 'common_practice',
-    lastReviewedAt: REVIEW_DATE,
+    precautions: ['Patch test before use; discontinue if redness or itching develops.', 'Pair with daily broad-spectrum sunscreen.'],
+    evidenceLevel: 'supported_by_research',
+    sourceKeys: ['cosing', 'cir', 'pubmed'],
     isExfoliatingOrStrongActive: true,
     requiresCautionForSensitive: true,
+    relatedIngredients: ['alpha-arbutin', 'tranexamic-acid', 'niacinamide'],
   },
   {
     id: 'caffeine',
     name: 'Caffeine',
+    inciName: 'Caffeine',
     aliases: ['caffeine'],
     category: 'Antioxidants',
+    subcategory: 'Eye & scalp cosmetic ingredients',
     domain: 'both',
-    generalFunction: 'Cosmetic ingredient commonly featured in eye creams/serums and cosmetic scalp care for refreshing surface appearance.',
+    cosmeticFunctions: ['Skin conditioning', 'Refreshing'],
+    simpleExplanation: 'Cosmetic ingredient commonly featured in eye creams/serums and cosmetic scalp care for refreshing surface appearance.',
     commonUses: ['Eye care', 'Serum', 'Cosmetic scalp-care products'],
-    skincareRelevance: 'Popular in under-eye formulas targeting tired-looking appearance.',
-    haircareRelevance: 'Included in some cosmetic scalp tonics; does not guarantee hair growth.',
-    suitabilityConsiderations: 'Temporary cosmetic surface appearance support only.',
-    irritationConsiderations: 'Generally well tolerated; avoid direct eye contact.',
-    usageGuidance: 'Follow product label directions.',
+    scalpRelevance: 'Included in some cosmetic scalp tonics; does not guarantee hair regrowth.',
     precautions: ['Do not rely on cosmetic caffeine to treat medical hair loss.'],
-    sourceReference: 'Standard cosmetic ingredient reference',
     evidenceLevel: 'limited_or_uncertain',
-    lastReviewedAt: REVIEW_DATE,
-    isExfoliatingOrStrongActive: false,
-    requiresCautionForSensitive: false,
+    sourceKeys: ['cosing', 'pubmed'],
+    relatedIngredients: ['rosemary-extract', 'green-tea'],
   },
   {
     id: 'sodium-laureth-sulfate',
     name: 'Sodium Laureth Sulfate (SLES)',
+    inciName: 'Sodium Laureth Sulfate',
     aliases: ['sodium laureth sulfate', 'sles'],
     category: 'Cleansing agents',
-    domain: 'haircare',
-    generalFunction: 'Effective anionic surfactant used to lift oil, sweat, and heavy styling buildup in shampoos and body washes.',
+    subcategory: 'Anionic foaming surfactants',
+    domain: 'both',
+    ingredientType: 'cleansing',
+    cosmeticFunctions: ['Surfactant', 'Cleansing', 'Foaming'],
+    simpleExplanation: 'Effective anionic surfactant used to lift oil, sweat, and heavy styling buildup in shampoos and body washes.',
     commonUses: ['Shampoo', 'Body Care'],
-    skincareRelevance: 'Occasionally found in body washes; can feel strong on dry facial skin.',
     haircareRelevance: 'Thorough cleansing agent useful for oily scalps or occasional clarifying.',
-    suitabilityConsiderations: 'Effectiveness and harshness depend heavily on co-surfactants and overall formulation.',
-    irritationConsiderations: 'Can feel drying on dry, reactive, or very coily/colored hair if used frequently.',
-    usageGuidance: 'Massage gently onto scalp and rinse thoroughly.',
     precautions: ['Pair with conditioner on mid-lengths/ends if hair feels dry.'],
-    sourceReference: 'Standard cosmetic surfactant reference',
-    evidenceLevel: 'established_cosmetic',
-    lastReviewedAt: REVIEW_DATE,
-    isExfoliatingOrStrongActive: false,
     requiresCautionForSensitive: true,
+    evidenceLevel: 'established_cosmetic',
+    sourceKeys: ['cosing', 'cir'],
+    relatedIngredients: ['sodium-lauryl-sulfate', 'cocamidopropyl-betaine', 'sodium-c14-16-olefin-sulfonate'],
   },
   {
     id: 'sodium-lauryl-sulfate',
     name: 'Sodium Lauryl Sulfate (SLS)',
+    inciName: 'Sodium Lauryl Sulfate',
     aliases: ['sodium lauryl sulfate', 'sls'],
     category: 'Cleansing agents',
+    subcategory: 'Strong anionic surfactants',
     domain: 'both',
-    generalFunction: 'Strong anionic foaming surfactant that removes heavy oil and residue.',
+    ingredientType: 'cleansing',
+    cosmeticFunctions: ['Surfactant', 'Cleansing', 'Foaming'],
+    simpleExplanation: 'Strong anionic foaming surfactant that removes heavy oil and residue; may feel drying on dry or sensitive skin/scalps.',
     commonUses: ['Shampoo', 'Cleanser'],
-    skincareRelevance: 'Often feels stripping on dry or sensitive facial skin.',
-    haircareRelevance: 'Sometimes used in clarifying shampoos to remove heavy buildup.',
-    suitabilityConsiderations: 'Formulation context matters, though sensitive or dry users often prefer milder blends.',
-    irritationConsiderations: 'Known potential to cause dryness or irritation with frequent exposure on sensitive skin/scalps.',
-    usageGuidance: 'Rinse promptly and thoroughly; follow with moisturizer or conditioner.',
     precautions: ['Patch test if you have a sensitive or easily irritated scalp.'],
-    sourceReference: 'Standard cosmetic surfactant reference',
-    evidenceLevel: 'established_cosmetic',
-    lastReviewedAt: REVIEW_DATE,
-    isExfoliatingOrStrongActive: false,
     requiresCautionForSensitive: true,
+    evidenceLevel: 'established_cosmetic',
+    sourceKeys: ['cosing', 'cir'],
+    relatedIngredients: ['sodium-laureth-sulfate', 'coco-glucoside'],
   },
   {
     id: 'cocamidopropyl-betaine',
-    name: 'Cocamidopropyl Betaine',
+    name: 'Cocamidopropyl Betaine (CAPB)',
+    inciName: 'Cocamidopropyl Betaine',
     aliases: ['cocamidopropyl betaine', 'capb'],
     category: 'Cleansing agents',
+    subcategory: 'Amphoteric co-surfactants',
     domain: 'both',
-    generalFunction: 'Mild amphoteric co-surfactant used to boost gentle foam and soften harsher primary cleansers.',
+    ingredientType: 'cleansing',
+    cosmeticFunctions: ['Surfactant', 'Cleansing', 'Foaming', 'Antistatic'],
+    simpleExplanation: 'Mild amphoteric co-surfactant used to boost gentle foam and soften harsher primary cleansers.',
     commonUses: ['Cleanser', 'Shampoo', 'Body Care'],
-    skincareRelevance: 'Common in gentle foaming facial cleansers.',
-    haircareRelevance: 'Common in sulfate-free and balanced shampoos.',
-    suitabilityConsiderations: 'Widely tolerated; rare contact sensitivities occur.',
-    irritationConsiderations: 'Generally gentler than SLS alone, though individual allergies exist.',
-    usageGuidance: 'Rinse thoroughly per product label.',
     precautions: ['Avoid if you have a known personal sensitivity to CAPB.'],
-    sourceReference: 'Standard cosmetic surfactant reference',
     evidenceLevel: 'established_cosmetic',
-    lastReviewedAt: REVIEW_DATE,
-    isExfoliatingOrStrongActive: false,
-    requiresCautionForSensitive: false,
+    sourceKeys: ['cosing', 'cir'],
+    relatedIngredients: ['coco-glucoside', 'sodium-laureth-sulfate'],
   },
   {
     id: 'behentrimonium-chloride',
-    name: 'Behentrimonium Chloride / Methosulfate',
-    aliases: ['behentrimonium chloride', 'behentrimonium methosulfate', 'btms'],
-    category: 'Conditioning agents',
+    name: 'Behentrimonium Chloride (BTAC)',
+    inciName: 'Behentrimonium Chloride',
+    aliases: ['behentrimonium chloride', 'btac'],
+    category: 'Hair-conditioning ingredients',
+    subcategory: 'Cationic conditioners',
     domain: 'haircare',
-    generalFunction: 'Cationic conditioning agent that lowers static, smooths the hair cuticle surface, and improves wet detangling slip.',
+    ingredientType: 'conditioning',
+    cosmeticFunctions: ['Antistatic', 'Hair conditioning', 'Preservative'],
+    simpleExplanation: 'Cationic conditioning agent that lowers static, smooths the hair cuticle surface, and improves wet detangling slip.',
     commonUses: ['Conditioner', 'Leave-in conditioner', 'Hair mask'],
-    skincareRelevance: null,
-    haircareRelevance: 'Core detangling/smoothing agent across many hair conditioners and masks.',
-    suitabilityConsiderations: 'Helpful for wavy, curly, coily, or dry lengths.',
-    irritationConsiderations: 'Keep rinse-out formulas mainly on lengths/ends if scalp is reactive.',
-    usageGuidance: 'Apply to lengths/ends and rinse per label (or use leave-in version as directed).',
-    precautions: ['Avoid direct eye contact.'],
-    sourceReference: 'Standard cosmetic hair-conditioning reference',
+    precautions: ['Avoid direct eye contact; rinse thoroughly for rinse-out formulas.'],
     evidenceLevel: 'established_cosmetic',
-    lastReviewedAt: REVIEW_DATE,
-    isExfoliatingOrStrongActive: false,
-    requiresCautionForSensitive: false,
+    sourceKeys: ['cosing', 'cir'],
+    relatedIngredients: ['behentrimonium-methosulfate', 'cetrimonium-chloride', 'dimethicone'],
   },
   {
     id: 'cetyl-stearyl-alcohol',
     name: 'Fatty Alcohols (Cetyl / Cetearyl / Stearyl Alcohol)',
-    aliases: ['cetearyl alcohol', 'cetyl alcohol', 'stearyl alcohol'],
-    category: 'Emollients',
+    inciName: 'Cetearyl Alcohol',
+    aliases: ['cetearyl alcohol', 'cetyl alcohol', 'stearyl alcohol', 'fatty alcohols'],
+    category: 'Moisturizing and barrier-supporting ingredients',
+    subcategory: 'Non-drying fatty alcohols',
     domain: 'both',
-    generalFunction: 'Non-drying waxy fatty alcohols that thicken emulsions, soften skin/hair, and support slip—distinct from drying denatured alcohols.',
+    ingredientType: 'emollient',
+    cosmeticFunctions: ['Emollient', 'Emulsion stabilizing', 'Viscosity controlling'],
+    simpleExplanation: 'Non-drying waxy fatty alcohols that thicken emulsions, soften skin/hair, and support slip—distinct from drying denatured alcohols.',
     commonUses: ['Moisturizer', 'Conditioner', 'Hair mask', 'Leave-in conditioner'],
-    skincareRelevance: 'Adds creamy cushion and emollient softness in moisturizers.',
-    haircareRelevance: 'Provides creamy slip and detangling body in conditioners.',
-    suitabilityConsiderations: 'Generally suitable even for dry or sensitive routines despite the word "alcohol" in the INCI name.',
-    irritationConsiderations: 'Low irritation risk compared to short-chain drying alcohols.',
-    usageGuidance: 'Use per overall product directions.',
-    precautions: [],
-    sourceReference: 'Standard cosmetic emulsion reference',
     evidenceLevel: 'established_cosmetic',
-    lastReviewedAt: REVIEW_DATE,
-    isExfoliatingOrStrongActive: false,
-    requiresCautionForSensitive: false,
+    sourceKeys: ['cosing', 'cir'],
+    relatedIngredients: ['behenyl-alcohol', 'alcohol-denat', 'glyceryl-stearate'],
   },
   {
     id: 'alcohol-denat',
     name: 'Denatured Alcohol (Alcohol Denat. / SD Alcohol)',
+    inciName: 'Alcohol Denat.',
     aliases: ['alcohol denat', 'sd alcohol', 'isopropyl alcohol', 'ethanol'],
-    category: 'Solvent / Base',
+    category: 'Preservatives and formulation ingredients',
+    subcategory: 'Volatile solvents',
     domain: 'both',
-    generalFunction: 'Volatile short-chain alcohol used to speed drying time, create lightweight finishes, or dissolve certain actives.',
+    ingredientType: 'solvent',
+    cosmeticFunctions: ['Solvent', 'Astringent', 'Viscosity controlling'],
+    simpleExplanation: 'Volatile short-chain alcohol used to speed drying time, create lightweight finishes, or dissolve certain actives.',
     commonUses: ['Sunscreen', 'Styling products', 'Toner'],
-    skincareRelevance: 'Can create weightless sunscreen finishes, though frequent use may feel drying on dry/sensitive skin.',
-    haircareRelevance: 'Sometimes used in quick-drying hairsprays/mousses; can feel drying on dry curls if heavy.',
-    suitabilityConsiderations: 'Distinct from non-drying fatty alcohols (like cetyl/cetearyl alcohol).',
-    irritationConsiderations: 'May cause dryness or stinging on compromised, dry, or reactive skin/scalps.',
-    usageGuidance: 'Evaluate overall product feel and moisturizing support.',
-    precautions: ['Patch test if you have dry, reactive, or eczema-prone skin.'],
-    sourceReference: 'Standard cosmetic formulation reference',
-    evidenceLevel: 'established_cosmetic',
-    lastReviewedAt: REVIEW_DATE,
-    isExfoliatingOrStrongActive: false,
+    precautions: ['Patch test if you have dry, reactive, or eczema-prone skin. Distinct from gentle fatty alcohols.'],
     requiresCautionForSensitive: true,
+    evidenceLevel: 'established_cosmetic',
+    sourceKeys: ['cosing', 'cir'],
+    relatedIngredients: ['cetyl-stearyl-alcohol', 'benzyl-alcohol'],
   },
   {
     id: 'argan-oil',
-    name: 'Argan / Jojoba / Rosehip Cosmetic Oils',
-    aliases: ['argan oil', 'argania spinosa kernel oil', 'jojoba oil', 'simmondsia chinensis seed oil', 'rosehip seed oil'],
-    category: 'Oils and emollients',
+    name: 'Argan Oil',
+    inciName: 'Argania Spinosa Kernel Oil',
+    aliases: ['argan oil', 'argania spinosa kernel oil'],
+    category: 'Hair oils',
+    subcategory: 'Emollient botanical oils',
     domain: 'both',
-    generalFunction: 'Plant-derived emollient oils that soften dry surfaces, boost shine appearance, and help slow moisture evaporation.',
+    ingredientType: 'emollient',
+    cosmeticFunctions: ['Emollient', 'Hair conditioning', 'Skin conditioning'],
+    simpleExplanation: 'Plant-derived emollient oil that softens dry hair ends, boosts shine appearance, and helps slow moisture evaporation.',
     commonUses: ['Hair oil', 'Hair mask', 'Moisturizer', 'Body Care'],
-    skincareRelevance: 'Softens dry skin appearance; heaviness varies by oil and formula.',
-    haircareRelevance: 'Smooths dry ends and adds surface sheen; not interchangeable with water-based moisturizers.',
-    suitabilityConsiderations: 'Start lightly on fine, oily, or low-porosity strands.',
-    irritationConsiderations: 'Natural plant oils can occasionally trigger sensitivities; patch test first.',
-    usageGuidance: 'Use sparingly on damp or dry ends/skin per label directions.',
     precautions: ['Does not guarantee hair growth or permanent repair of split ends.'],
-    sourceReference: 'Standard cosmetic botanical oil reference',
     evidenceLevel: 'common_practice',
-    lastReviewedAt: REVIEW_DATE,
-    isExfoliatingOrStrongActive: false,
-    requiresCautionForSensitive: false,
+    sourceKeys: ['cosing', 'cir'],
+    relatedIngredients: ['jojoba-oil', 'marula-oil', 'camellia-oil'],
   },
   {
     id: 'hydrolyzed-protein',
-    name: 'Hydrolyzed Proteins (Silk / Wheat / Rice / Keratin)',
-    aliases: ['hydrolyzed keratin', 'hydrolyzed wheat protein', 'hydrolyzed rice protein', 'hydrolyzed silk', 'hydrolyzed soy protein'],
-    category: 'Proteins',
+    name: 'Hydrolyzed Proteins (General Group)',
+    inciName: 'Hydrolyzed Protein',
+    aliases: ['hydrolyzed protein', 'hydrolyzed soy protein', 'hydrolyzed proteins'],
+    category: 'Hair-conditioning ingredients',
+    subcategory: 'Hydrolyzed protein group',
     domain: 'haircare',
-    generalFunction: 'Film-forming protein fragments that temporarily coat and condition the surface of weathered or color-treated strands.',
+    ingredientType: 'protein_polymer',
+    cosmeticFunctions: ['Hair conditioning', 'Film forming'],
+    simpleExplanation: 'Protein fragments that temporarily coat and condition the surface of weathered or color-treated strands.',
     commonUses: ['Conditioner', 'Hair mask', 'Leave-in conditioner', 'Styling products'],
-    skincareRelevance: null,
-    haircareRelevance: 'Supports temporary smoothness and resilience feel on porous or chemically processed hair.',
-    suitabilityConsiderations: 'Often balanced with moisturizing conditioners.',
-    irritationConsiderations: 'Rare sensitivities; check label for grain/soy sources if relevant.',
-    usageGuidance: 'Follow product label pacing.',
     precautions: ['Overuse without moisture can leave some hair types feeling stiff.', 'Does not permanently rebuild internal hair bonds.'],
-    sourceReference: 'Standard cosmetic hair-conditioning reference',
     evidenceLevel: 'common_practice',
-    lastReviewedAt: REVIEW_DATE,
-    isExfoliatingOrStrongActive: false,
-    requiresCautionForSensitive: false,
+    sourceKeys: ['cosing', 'cir'],
+    relatedIngredients: ['hydrolyzed-keratin', 'hydrolyzed-wheat-protein', 'hydrolyzed-rice-protein'],
   },
   {
     id: 'polyquaternium',
-    name: 'Polyquaterniums (Film-Forming Conditioners)',
-    aliases: ['polyquaternium-7', 'polyquaternium-10', 'polyquaternium-11', 'polyquaternium'],
-    category: 'Film-forming ingredients',
+    name: 'Polyquaterniums (General Family)',
+    inciName: 'Polyquaternium',
+    aliases: ['polyquaternium', 'polyquaterniums'],
+    category: 'Hair-conditioning ingredients',
+    subcategory: 'Film-forming conditioners',
     domain: 'haircare',
-    generalFunction: 'Lightweight conditioning polymers providing anti-static slip, humidity resistance, and flexible curl/wave hold.',
+    ingredientType: 'protein_polymer',
+    cosmeticFunctions: ['Antistatic', 'Film forming', 'Hair conditioning'],
+    simpleExplanation: 'Lightweight conditioning polymers providing anti-static slip, humidity resistance, and flexible curl/wave hold.',
     commonUses: ['Shampoo', 'Conditioner', 'Curl-care products', 'Styling products'],
-    skincareRelevance: null,
-    haircareRelevance: 'Improves detangling feel and frizz control in both rinse-out and styling products.',
-    suitabilityConsiderations: 'Helpful across wavy/curly/coily styling; monitor for buildup over time.',
-    irritationConsiderations: 'Low irritation risk overall.',
-    usageGuidance: 'Use per label instructions; clarify gently if buildup accumulates.',
-    precautions: [],
-    sourceReference: 'Standard cosmetic polymer reference',
     evidenceLevel: 'established_cosmetic',
-    lastReviewedAt: REVIEW_DATE,
-    isExfoliatingOrStrongActive: false,
-    requiresCautionForSensitive: false,
+    sourceKeys: ['cosing', 'cir'],
+    relatedIngredients: ['polyquaternium-7', 'polyquaternium-10', 'polyquaternium-11'],
   },
   {
     id: 'fragrance-parfum',
     name: 'Fragrance / Parfum',
-    aliases: ['fragrance', 'parfum', 'perfume', 'aroma', 'linalool', 'limonene', 'citronellol', 'geraniol'],
+    inciName: 'Parfum',
+    aliases: ['fragrance', 'parfum', 'perfume', 'aroma'],
     category: 'Fragrance-related ingredients',
+    subcategory: 'Fragrance blends',
     domain: 'both',
-    generalFunction: 'Added solely to give a product scent; provides no functional skincare or haircare benefit.',
+    ingredientType: 'fragrance_allergen',
+    cosmeticFunctions: ['Perfuming'],
+    simpleExplanation: 'Added solely to give a product scent; provides no functional skincare or haircare benefit.',
     commonUses: ['Cleanser', 'Moisturizer', 'Shampoo', 'Conditioner', 'Styling products'],
-    skincareRelevance: 'Common trigger for sensitivity or stinging in reactive users.',
-    haircareRelevance: 'Potential irritant on sensitive or easily irritated scalps.',
-    suitabilityConsiderations: 'Users with sensitive skin, sensitive scalps, or fragrance-free preferences generally avoid these.',
-    irritationConsiderations: 'Well-documented potential contact allergen/irritant in fragrance-sensitive individuals.',
-    usageGuidance: 'Check the full INCI list if seeking fragrance-free formulations.',
-    precautions: ['Note: unscented products may still contain masking fragrances—check the actual INCI list.'],
-    sourceReference: 'Standard dermatologic cosmetic contact-irritant education',
-    evidenceLevel: 'established_cosmetic',
-    lastReviewedAt: REVIEW_DATE,
-    isExfoliatingOrStrongActive: false,
     requiresCautionForSensitive: true,
+    precautions: ['Unscented products may still contain masking fragrances—check the actual INCI list.'],
+    evidenceLevel: 'established_cosmetic',
+    sourceKeys: ['cosing', 'euFragranceAllergens', 'aad'],
+    relatedIngredients: ['linalool', 'limonene', 'geraniol', 'citronellol'],
   },
   {
     id: 'phenoxyethanol',
     name: 'Phenoxyethanol',
+    inciName: 'Phenoxyethanol',
     aliases: ['phenoxyethanol'],
-    category: 'Preservative',
+    category: 'Preservatives and formulation ingredients',
+    subcategory: 'Preservatives',
     domain: 'both',
-    generalFunction: 'Common cosmetic preservative helping protect water-based products against microbial contamination during normal use.',
+    ingredientType: 'preservative',
+    cosmeticFunctions: ['Preservative'],
+    simpleExplanation: 'Common cosmetic preservative helping protect water-based products against microbial contamination during normal use.',
     commonUses: ['Cleanser', 'Serum', 'Moisturizer', 'Shampoo', 'Conditioner'],
-    skincareRelevance: 'Supports shelf stability and safe microbial control in water-based products.',
-    haircareRelevance: 'Supports shelf stability in shampoos, conditioners, and leave-ins.',
-    suitabilityConsiderations: 'Widely used within regulated cosmetic limits.',
-    irritationConsiderations: 'Rare sensitivities exist; avoid if you know you react personally.',
-    usageGuidance: 'Store products tightly closed per packaging instructions.',
-    precautions: ['Never assume "preservative-free" water-based products are safer—preservation helps prevent spoilage.'],
-    sourceReference: 'Standard cosmetic preservation reference',
+    precautions: ['Water-based products require preservation to prevent spoilage during normal use.'],
     evidenceLevel: 'established_cosmetic',
-    lastReviewedAt: REVIEW_DATE,
-    isExfoliatingOrStrongActive: false,
-    requiresCautionForSensitive: false,
+    sourceKeys: ['cosing', 'cir'],
+    relatedIngredients: ['ethylhexylglycerin', 'sodium-benzoate', 'potassium-sorbate'],
   },
+].map(makeIngredient);
+
+const INGREDIENT_KB = [
+  ...ENRICHED_EXISTING,
+  ...BASE_ADDITIONAL_RAW,
+  ...SKINCARE_AND_FORMULATION_INGREDIENTS,
+  ...HAIRCARE_AND_SCALP_INGREDIENTS,
+  ...ADDITIONAL_COSMETIC_INGREDIENTS,
 ];
 
-const INGREDIENT_KB = [...ENRICHED_EXISTING, ...ADDITIONAL_INGREDIENTS];
 const INGREDIENT_KB_BY_ID = new Map(INGREDIENT_KB.map((item) => [item.id, item]));
-
 const INGREDIENT_CATEGORIES = [...new Set(INGREDIENT_KB.map((item) => item.category))].sort();
+const INGREDIENT_FUNCTIONS = [
+  ...new Set(INGREDIENT_KB.flatMap((item) => item.cosmeticFunctions || [])),
+].sort();
+const INGREDIENT_TYPES = [
+  ...new Set(INGREDIENT_KB.map((item) => item.ingredientType).filter(Boolean)),
+].sort();
 
-function listIngredientRecords({ q = '', category = '', domain = '', evidenceLevel = '' } = {}) {
+const FEATURED_SPOTLIGHT_IDS = [
+  'niacinamide',
+  'ceramide-np',
+  'salicylic-acid',
+  'sodium-hyaluronate',
+  'retinaldehyde',
+  'zinc-oxide',
+  'behentrimonium-methosulfate',
+  'amodimethicone',
+  'jojoba-oil',
+  'hydrolyzed-keratin',
+  'piroctone-olamine',
+  'coco-glucoside',
+];
+
+function getEvidenceMeta(level) {
+  return (
+    EVIDENCE_LEVEL_META[level] || {
+      key: level || 'insufficient_information',
+      label: 'Insufficient information',
+      shortLabel: 'Insufficient info',
+      description: 'Reference metadata unavailable.',
+    }
+  );
+}
+
+function getIngredientStats(records = INGREDIENT_KB) {
+  const categoryCounts = {};
+  const evidenceCounts = {};
+  const typeCounts = {};
+  let skincareCount = 0;
+  let haircareCount = 0;
+  let bothCount = 0;
+
+  for (const item of records) {
+    const dom = item.domain || 'skincare';
+    if (dom === 'skincare') skincareCount += 1;
+    else if (dom === 'haircare') haircareCount += 1;
+    else {
+      bothCount += 1;
+      skincareCount += 1;
+      haircareCount += 1;
+    }
+    const cat = item.category || 'Other';
+    categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
+    const ev = item.evidenceLevel || 'insufficient_information';
+    evidenceCounts[ev] = (evidenceCounts[ev] || 0) + 1;
+    const tp = item.ingredientType || 'other';
+    typeCounts[tp] = (typeCounts[tp] || 0) + 1;
+  }
+
+  return {
+    totalIngredients: records.length,
+    skincareCount,
+    haircareCount,
+    bothCount,
+    domainCounts: {
+      all: records.length,
+      skincare: skincareCount,
+      haircare: haircareCount,
+      both: bothCount,
+    },
+    categoryCounts,
+    evidenceCounts,
+    typeCounts,
+  };
+}
+
+function listIngredientRecords({
+  q = '',
+  category = '',
+  domain = '',
+  evidenceLevel = '',
+  fn = '',
+  ingredientType = '',
+  hasCaution = '',
+} = {}) {
   const query = String(q || '').trim().toLowerCase();
   const cat = String(category || '').trim().toLowerCase();
   const dom = String(domain || '').trim().toLowerCase();
   const ev = String(evidenceLevel || '').trim().toLowerCase();
+  const fnLower = String(fn || '').trim().toLowerCase();
+  const typeLower = String(ingredientType || '').trim().toLowerCase();
+  const cautionBool =
+    hasCaution === true || hasCaution === 'true'
+      ? true
+      : hasCaution === false || hasCaution === 'false'
+        ? false
+        : null;
 
   return INGREDIENT_KB.filter((item) => {
     if (cat && item.category.toLowerCase() !== cat) return false;
-    if (dom && dom !== 'all' && item.domain !== dom && item.domain !== 'both') return false;
+    if (dom && dom !== 'all') {
+      if (dom === 'both') {
+        if (item.domain !== 'both') return false;
+      } else if (item.domain !== dom && item.domain !== 'both') {
+        return false;
+      }
+    }
     if (ev && item.evidenceLevel.toLowerCase() !== ev) return false;
+    if (fnLower && !(item.cosmeticFunctions || []).some((f) => f.toLowerCase().includes(fnLower))) {
+      return false;
+    }
+    if (typeLower && String(item.ingredientType || '').toLowerCase() !== typeLower) return false;
+    if (cautionBool === true && !item.requiresCautionForSensitive && !(item.precautions || []).length) {
+      return false;
+    }
+    if (cautionBool === false && item.requiresCautionForSensitive) return false;
     if (query) {
-      const hay = [item.name, item.category, item.generalFunction, ...(item.aliases || [])]
+      const hay = [
+        item.name,
+        item.inciName,
+        item.category,
+        item.subcategory,
+        item.simpleExplanation,
+        item.generalFunction,
+        ...(item.aliases || []),
+        ...(item.commonNames || []),
+        ...(item.cosmeticFunctions || []),
+        ...(item.commonUses || []),
+      ]
+        .filter(Boolean)
         .join(' ')
         .toLowerCase();
       if (!hay.includes(query)) return false;
@@ -485,8 +676,16 @@ function getIngredientRecordById(id) {
 
 module.exports = {
   REVIEW_DATE,
+  EVIDENCE_LEVELS,
+  EVIDENCE_LEVEL_META,
+  FEATURED_SPOTLIGHT_IDS,
   INGREDIENT_KB,
   INGREDIENT_CATEGORIES,
+  INGREDIENT_FUNCTIONS,
+  INGREDIENT_TYPES,
+  buildSources,
+  getEvidenceMeta,
+  getIngredientStats,
   listIngredientRecords,
   getIngredientRecordById,
 };
