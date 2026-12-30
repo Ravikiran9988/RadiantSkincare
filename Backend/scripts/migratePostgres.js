@@ -29,7 +29,11 @@ async function runMigrations() {
     const migrationsFolder = path.join(__dirname, '..', 'drizzle');
     await migrate(db, { migrationsFolder });
     // Apply incremental idempotent SQL extensions in order
-    for (const file of ['0001_app_records.sql', '0002_prompt2_domains.sql']) {
+    for (const file of [
+      '0001_app_records.sql',
+      '0002_prompt2_domains.sql',
+      '0003_learning_hub_expansion.sql',
+    ]) {
       const sqlPath = path.join(migrationsFolder, file);
       if (fs.existsSync(sqlPath)) {
         await client.query(fs.readFileSync(sqlPath, 'utf8'));

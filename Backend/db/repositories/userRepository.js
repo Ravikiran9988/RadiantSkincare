@@ -1,6 +1,14 @@
 const { eq, and, sql, gt, desc, ilike, or } = require('drizzle-orm');
 const { getDb } = require('../pool');
-const { users, otpVerifications } = require('../schema');
+const {
+  users,
+  otpVerifications,
+  learningQuizAttempts,
+  userLessonProgress,
+  userCourseProgress,
+  learningBookmarks,
+  userLessonNotes,
+} = require('../schema');
 
 function normalizeEmail(email) {
   return String(email || '').trim().toLowerCase();
@@ -119,6 +127,11 @@ async function deleteUserAccountCascade(userId, email) {
     if (email) {
       await tx.delete(otpVerifications).where(eq(otpVerifications.email, normalizeEmail(email)));
     }
+    await tx.delete(learningBookmarks).where(eq(learningBookmarks.userId, userId));
+    await tx.delete(userLessonNotes).where(eq(userLessonNotes.userId, userId));
+    await tx.delete(userCourseProgress).where(eq(userCourseProgress.userId, userId));
+    await tx.delete(userLessonProgress).where(eq(userLessonProgress.userId, userId));
+    await tx.delete(learningQuizAttempts).where(eq(learningQuizAttempts.userId, userId));
     const [deleted] = await tx.delete(users).where(eq(users.id, userId)).returning({ id: users.id });
     return Boolean(deleted);
   });
