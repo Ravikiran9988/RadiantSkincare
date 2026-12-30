@@ -27,6 +27,7 @@ import {
   updateCmsIngredient,
   updateCmsProduct,
 } from '../../services/api.js';
+import LearningCmsPanel from './LearningCmsPanel.jsx';
 
 function triggerDownload(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -1059,6 +1060,10 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
         </form>
       </section>
     );
+  }
+
+  if (mode === 'learning') {
+    return <LearningCmsPanel />;
   }
 
   return null;

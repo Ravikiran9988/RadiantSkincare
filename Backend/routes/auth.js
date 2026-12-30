@@ -1070,6 +1070,29 @@ router.delete('/user/account', auth, async (req, res) => {
       })
     );
 
+    // Clean up PostgreSQL relational Learning Hub records owned by req.user.id (graceful if DB unconfigured)
+    try {
+      const { getDb } = require('../db/pool');
+      const { eq } = require('drizzle-orm');
+      const {
+        learningBookmarks,
+        userLessonNotes,
+        userCourseProgress,
+        userLessonProgress,
+        learningQuizAttempts,
+      } = require('../db/schema');
+      const db = getDb();
+      if (process.env.DATABASE_URL) {
+        await db.delete(learningBookmarks).where(eq(learningBookmarks.userId, req.user.id)).catch(() => {});
+        await db.delete(userLessonNotes).where(eq(userLessonNotes.userId, req.user.id)).catch(() => {});
+        await db.delete(userCourseProgress).where(eq(userCourseProgress.userId, req.user.id)).catch(() => {});
+        await db.delete(userLessonProgress).where(eq(userLessonProgress.userId, req.user.id)).catch(() => {});
+        await db.delete(learningQuizAttempts).where(eq(learningQuizAttempts.userId, req.user.id)).catch(() => {});
+      }
+    } catch {
+      // Non-fatal in unit/mock environments without PostgreSQL pool
+    }
+
     // Delete any pending OTP documents for the user's email
     if (Otp && typeof Otp.deleteMany === 'function' && user.email) {
       await Otp.deleteMany({ email: user.email }).catch(() => {});

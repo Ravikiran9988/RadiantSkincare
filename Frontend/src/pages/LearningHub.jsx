@@ -1,157 +1,1156 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import { Icon } from '../components/GlowIcon.jsx';
-import { getLearningCourses, getLearningProgress } from '../services/api.js';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import {
+  addLearningBookmark,
+  getLearningCourses,
+  getLearningOverview,
+  getLearningProgress,
+  getLearningQuizById,
+  getLearningQuizzes,
+  removeLearningBookmark,
+  submitLearningQuiz,
+} from '../services/api.js';
+import {
+  buildCourseBookmarkLookup,
+  computePathProgress,
+  formatMinutesLabel,
+  getAcademyMeta,
+} from '../utils/learningUtils.js';
 import './RoutineHub.css';
+import './LearningHub.css';
 
-const ACADEMIES = [
-  { id: '', label: 'All Academies' },
-  { id: 'skincare', label: 'Skincare Academy' },
-  { id: 'haircare', label: 'Haircare Academy' },
-  { id: 'ingredients', label: 'Ingredient School' },
-  { id: 'products', label: 'Product Education' },
+const SUBVIEWS = [
+  { id: 'overview', label: 'Overview & Academies', icon: 'sparkle' },
+  { id: 'paths', label: 'Learning Paths', icon: 'target' },
+  { id: 'browse', label: 'Browse All Courses', icon: 'bulb' },
+  { id: 'quizzes', label: 'Knowledge Checks', icon: 'checkCircle' },
+  { id: 'my-learning', label: 'My Learning', icon: 'user' },
 ];
 
-function LearningHub() {
-  const isAuthenticated =
-    localStorage.getItem('isLoggedIn') === 'true' && Boolean(localStorage.getItem('token'));
+function LearningHub({ initialTab = null }) {
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isLoggedIn = Boolean(localStorage.getItem('token'));
 
-  const [academy, setAcademy] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [courses, setCourses] = useState([]);
-  const [completedCount, setCompletedCount] = useState(null);
-  const [attemptCount, setAttemptCount] = useState(null);
+  const resolvedInitialView = useMemo(() => {
+    if (initialTab) return initialTab;
+    if (location.pathname.includes('/learn/dashboard')) return 'my-learning';
+    if (location.pathname.includes('/learning/courses')) return 'browse';
+    const paramTab = searchParams.get('tab');
+    if (SUBVIEWS.some((s) => s.id === paramTab)) return paramTab;
+    return 'overview';
+  }, [initialTab, location.pathname, searchParams]);
+
+  const [activeView, setActiveView] = useState(resolvedInitialView);
+  const [loadingOverview, setLoadingOverview] = useState(true);
+  const [loadingCourses, setLoadingCourses] = useState(false);
+
+  // Overview payload (academies, paths, featured, live totals)
+  const [overview, setOverview] = useState({
+    totals: {
+      academiesCount: 6,
+      pathsCount: 6,
+      coursesCount: 0,
+      lessonsCount: 0,
+      quizzesCount: 0,
+      questionsCount: 0,
+    },
+    academies: [],
+    paths: [],
+    featuredCourses: [],
+  });
+
+  // Catalog filter state
+  const [academy, setAcademy] = useState(() => searchParams.get('academy') || 'all');
+  const [searchInput, setSearchInput] = useState(() => searchParams.get('q') || '');
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
+  const [difficulty, setDifficulty] = useState('all');
+  const [topic, setTopic] = useState('all');
+  const [maxMinutes, setMaxMinutes] = useState('all');
+  const [sortBy, setSortBy] = useState('curriculum');
+  const [page, setPage] = useState(1);
+
+  const [catalogData, setCatalogData] = useState({
+    items: [],
+    pagination: { page: 1, limit: 12, total: 0, totalPages: 1 },
+    facets: { topics: [], difficulties: [] },
+  });
+
+  // Standalone Knowledge Checks view
+  const [quizzesList, setQuizzesList] = useState([]);
+  const [activeQuiz, setActiveQuiz] = useState(null);
+  const [quizAnswers, setQuizAnswers] = useState({});
+  const [quizResult, setQuizResult] = useState(null);
+  const [submittingQuiz, setSubmittingQuiz] = useState(false);
+
+  // Authenticated progress / bookmarks / notes / milestones
+  const [progressData, setProgressData] = useState(null);
+  const catalogSectionRef = useRef(null);
 
   useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError('');
-    getLearningCourses(academy || undefined)
-      .then(({ data }) => {
-        if (!active) return;
-        setCourses(Array.isArray(data?.items) ? data.items : []);
-      })
-      .catch((err) => {
-        if (!active) return;
-        setError(err?.response?.data?.message || 'Unable to load learning courses.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
+    setActiveView(resolvedInitialView);
+  }, [resolvedInitialView]);
+
+  const loadOverviewAndProgress = useCallback(async () => {
+    setLoadingOverview(true);
+    try {
+      const ovRes = await getLearningOverview();
+      if (ovRes?.data) {
+        setOverview({
+          totals: ovRes.data.totals || {},
+          academies: ovRes.data.academies || [],
+          paths: ovRes.data.paths || [],
+          featuredCourses: ovRes.data.featuredCourses || [],
+        });
+      }
+      if (isLoggedIn) {
+        const prRes = await getLearningProgress().catch(() => null);
+        setProgressData(prRes?.data || null);
+      } else {
+        setProgressData(null);
+      }
+    } catch {
+      toast.error('Unable to load Learning Hub curriculum.');
+    } finally {
+      setLoadingOverview(false);
+    }
+  }, [isLoggedIn]);
+
+  const loadCatalogCourses = useCallback(async () => {
+    setLoadingCourses(true);
+    try {
+      const res = await getLearningCourses({
+        academy: academy !== 'all' ? academy : undefined,
+        search: searchQuery || undefined,
+        difficulty: difficulty !== 'all' ? difficulty : undefined,
+        topic: topic !== 'all' ? topic : undefined,
+        maxMinutes: maxMinutes !== 'all' ? maxMinutes : undefined,
+        sort: sortBy,
+        page,
+        limit: 12,
       });
-    return () => {
-      active = false;
-    };
-  }, [academy]);
+      setCatalogData({
+        items: res?.data?.items || res?.data?.courses || [],
+        pagination: res?.data?.pagination || { page: 1, limit: 12, total: 0, totalPages: 1 },
+        facets: res?.data?.facets || { topics: [], difficulties: [] },
+      });
+    } catch {
+      toast.error('Unable to filter courses right now.');
+    } finally {
+      setLoadingCourses(false);
+    }
+  }, [academy, searchQuery, difficulty, topic, maxMinutes, sortBy, page]);
+
+  const loadQuizzes = useCallback(async () => {
+    try {
+      const res = await getLearningQuizzes({
+        academy: academy !== 'all' ? academy : undefined,
+        difficulty: difficulty !== 'all' ? difficulty : undefined,
+        limit: 24,
+      });
+      setQuizzesList(res?.data?.items || []);
+    } catch {
+      setQuizzesList([]);
+    }
+  }, [academy, difficulty]);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
-    let active = true;
-    getLearningProgress()
-      .then(({ data }) => {
-        if (!active) return;
-        setCompletedCount(Array.isArray(data?.completedLessonIds) ? data.completedLessonIds.length : 0);
-        setAttemptCount(Array.isArray(data?.attempts) ? data.attempts.length : 0);
-      })
-      .catch(() => {
-        if (!active) return;
-        setCompletedCount(null);
-        setAttemptCount(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [isAuthenticated]);
+    loadOverviewAndProgress();
+  }, [loadOverviewAndProgress]);
 
-  return (
-    <div className="dashboard-page rh-page">
-      <div className="dashboard-container">
-        <WorkspaceHeader
-          variant="lavender"
-          breadcrumbs={[
-            { label: 'Home', to: '/' },
-            { label: 'Learning Hub' },
-          ]}
-          eyebrow="Learning Hub"
-          title="Skincare, Haircare, Ingredient & Product Academies"
-          subtitle="Build your personal-care knowledge with structured courses, practical lessons, and server-graded knowledge checks."
-          actions={
-            <>
-              <Link to="/discover" className="btn btn-secondary btn-sm">
-                Daily Tips &amp; Discover →
-              </Link>
-              <Link to="/skin/assessment" className="btn btn-secondary btn-sm">
-                Skin Detection
-              </Link>
-              <Link to="/haircare/assessment" className="btn btn-secondary btn-sm">
-                Hair Detection
-              </Link>
-            </>
-          }
-          meta={
-            isAuthenticated && completedCount !== null ? (
-              <>
-                <span className="rh-badge rh-badge--purple">Lessons completed: {completedCount}</span>
-                <span className="rh-badge">Quiz attempts: {attemptCount ?? 0}</span>
-              </>
-            ) : !isAuthenticated ? (
-              <span className="rh-muted" style={{ fontSize: '0.88rem' }}>
-                All public lessons are open to read. <Link to="/login">Sign in</Link> or <Link to="/register">Sign up</Link> to save progress.
-              </span>
-            ) : null
-          }
-        />
+  useEffect(() => {
+    loadCatalogCourses();
+  }, [loadCatalogCourses]);
 
-        <div className="rh-tabs" role="tablist" aria-label="Filter courses by academy">
-          {ACADEMIES.map((a) => (
-            <button
-              key={a.id || 'all'}
-              type="button"
-              role="tab"
-              aria-selected={academy === a.id}
-              className={`rh-tab-btn${academy === a.id ? ' is-active' : ''}`}
-              onClick={() => setAcademy(a.id)}
-            >
-              <span>{a.label}</span>
-            </button>
-          ))}
+  useEffect(() => {
+    if (activeView === 'quizzes') {
+      loadQuizzes();
+    }
+  }, [activeView, loadQuizzes]);
+
+  const bookmarkMaps = useMemo(
+    () => buildCourseBookmarkLookup(progressData?.bookmarks || []),
+    [progressData]
+  );
+
+  const courseStatusLookup = useMemo(() => {
+    const map = new Map();
+    for (const c of progressData?.coursesInProgress || []) map.set(c.courseCode, c);
+    for (const c of progressData?.completedCourses || []) map.set(c.courseCode, c);
+    return map;
+  }, [progressData]);
+
+  const handleToggleCourseBookmark = async (course) => {
+    if (!isLoggedIn) {
+      toast.info('Sign in to bookmark courses to My Learning.');
+      return;
+    }
+    const existingBookmarkId = bookmarkMaps.courseBookmarks.get(course.id);
+    try {
+      if (existingBookmarkId) {
+        await removeLearningBookmark(existingBookmarkId);
+        toast.info(`Removed bookmark for "${course.title}".`);
+      } else {
+        await addLearningBookmark({ itemType: 'course', courseId: course.id });
+        toast.success(`Saved "${course.title}" to bookmarks.`);
+      }
+      const prRes = await getLearningProgress();
+      setProgressData(prRes?.data || null);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not update bookmark.');
+    }
+  };
+
+  const handleSelectAcademy = (slug) => {
+    setAcademy(slug);
+    setPage(1);
+    setActiveView('browse');
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('tab', 'browse');
+      if (slug && slug !== 'all') next.set('academy', slug);
+      else next.delete('academy');
+      return next;
+    });
+    if (catalogSectionRef.current) {
+      catalogSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleHeroSearch = (e) => {
+    e.preventDefault();
+    setSearchQuery(searchInput.trim());
+    setPage(1);
+    setActiveView('browse');
+  };
+
+  const handleOpenQuiz = async (quizItem) => {
+    try {
+      const { data } = await getLearningQuizById(quizItem.id);
+      setActiveQuiz(data?.quiz || null);
+      setQuizAnswers({});
+      setQuizResult(null);
+    } catch {
+      toast.error('Could not load knowledge check.');
+    }
+  };
+
+  const handleSubmitStandaloneQuiz = async (e) => {
+    e.preventDefault();
+    if (!activeQuiz || !isLoggedIn) return;
+    setSubmittingQuiz(true);
+    try {
+      const answers = activeQuiz.questions.map((q) => ({
+        questionId: q.id,
+        selectedOptionIndex: Number(quizAnswers[q.id] ?? -1),
+      }));
+      const { data } = await submitLearningQuiz(activeQuiz.id, answers);
+      setQuizResult(data);
+      const prRes = await getLearningProgress();
+      setProgressData(prRes?.data || null);
+      if (data?.passed) toast.success(`Passed with ${data.scorePct}%!`);
+      else toast.info(`Scored ${data?.scorePct || 0}%. Review the explanations and retry.`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to grade quiz.');
+    } finally {
+      setSubmittingQuiz(false);
+    }
+  };
+
+  const renderCourseCard = (c, { isFeatured = false } = {}) => {
+    const meta = getAcademyMeta(c.academy);
+    const prog = courseStatusLookup.get(c.courseCode);
+    const isBookmarked = bookmarkMaps.courseBookmarks.has(c.id);
+    const pct = prog?.completionPct || 0;
+
+    return (
+      <article
+        key={c.courseCode}
+        className={`lh-course-card${isFeatured ? ' lh-course-card--featured' : ''}`}
+      >
+        <div>
+          <div className="lh-course-meta" style={{ justifyContent: 'space-between', marginBottom: '0.55rem' }}>
+            <div className="lh-course-meta">
+              <span className={`rh-badge ${meta.badgeClass}`}>{meta.shortLabel}</span>
+              <span className="rh-badge rh-badge--muted">{c.difficulty}</span>
+              {c.featured && <span className="rh-badge rh-badge--pink">Featured</span>}
+            </div>
+            {isLoggedIn && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                aria-label={isBookmarked ? `Remove bookmark for ${c.title}` : `Bookmark ${c.title}`}
+                onClick={() => handleToggleCourseBookmark(c)}
+              >
+                <Icon name="heart" size={14} /> {isBookmarked ? 'Saved' : 'Save'}
+              </button>
+            )}
+          </div>
+
+          <h3 className="lh-course-title">{c.title}</h3>
+          <p className="rh-muted" style={{ fontSize: '0.88rem', margin: '0.45rem 0 0.7rem' }}>
+            {c.summary}
+          </p>
         </div>
 
-        {loading && <div className="rh-card">Loading published courses…</div>}
-        {error && <div className="rh-card" role="alert">{error}</div>}
+        <div>
+          <div className="rh-course-meta" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', fontSize: '0.8rem', color: 'var(--color-muted)', marginBottom: '0.65rem' }}>
+            <span>{c.lessonCount || 5} lessons</span>
+            <span>· {formatMinutesLabel(c.estimatedMinutes)}</span>
+            {c.quizQuestionCount > 0 && <span>· {c.quizQuestionCount}-Q quiz</span>}
+          </div>
 
-        {!loading && !error && courses.length === 0 && (
-          <div className="rh-card">No published courses are available in this academy yet.</div>
+          {prog && (
+            <div style={{ marginBottom: '0.65rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', marginBottom: '0.25rem' }}>
+                <span>
+                  {prog.certificateCode
+                    ? 'Completed + Verified'
+                    : `${prog.completedLessonsCount || 0}/${prog.totalLessonsCount || c.lessonCount || 5} lessons`}
+                </span>
+                <strong>{pct}%</strong>
+              </div>
+              <div className="lh-progress-track">
+                <div className="lh-progress-fill" style={{ width: `${pct}%` }} />
+              </div>
+            </div>
+          )}
+
+          <Link to={`/learning/courses/${encodeURIComponent(c.courseCode)}`} className="btn btn-primary btn-sm">
+            {prog ? (pct >= 100 && prog.quizPassed ? 'Review Course' : 'Continue Course') : 'Open Course'}
+          </Link>
+        </div>
+      </article>
+    );
+  };
+
+  return (
+    <div className="rh-page">
+      <section className="rh-hero">
+        <div className="rh-hero-inner">
+          <WorkspaceHeader
+            breadcrumbs={[{ label: 'Home', to: isLoggedIn ? '/dashboard' : '/' }, { label: 'Learning Hub' }]}
+            eyebrow="RADIANTSKINCARE · LEARNING HUB"
+            title="Personal Care Education & Academies"
+            subtitle="Structured, evidence-grounded lessons covering skin biology, curl porosity, INCI decoding, label literacy, calm routine design, and cosmetic safety."
+            meta={
+              <span className="rh-badge rh-badge--info">
+                Educational cosmetic literacy — never medical diagnosis
+              </span>
+            }
+            actions={
+              isLoggedIn ? (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setActiveView('my-learning')}
+                >
+                  <Icon name="user" size={15} /> My Learning Dashboard
+                </button>
+              ) : (
+                <Link to="/register" className="btn btn-primary btn-sm">
+                  Create Free Account to Save Progress
+                </Link>
+              )
+            }
+          />
+
+          <form className="lh-search-bar" onSubmit={handleHeroSearch} role="search" aria-label="Search courses">
+            <div className="lh-search-input-wrap">
+              <Icon name="search" size={16} className="lh-search-icon" />
+              <input
+                type="search"
+                className="lh-search-input"
+                placeholder="Search 50 courses (e.g. niacinamide, porosity, SPF, barrier, INCI)..."
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                aria-label="Search Learning Hub courses"
+              />
+            </div>
+            <button type="submit" className="btn btn-primary btn-sm">
+              Search Curriculum
+            </button>
+            {searchQuery && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  setSearchInput('');
+                  setSearchQuery('');
+                  setPage(1);
+                }}
+              >
+                Clear Search
+              </button>
+            )}
+          </form>
+        </div>
+      </section>
+
+      <div className="rh-shell" ref={catalogSectionRef}>
+        <nav className="lh-subnav" aria-label="Learning Hub sections">
+          {SUBVIEWS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              className={`lh-subnav-btn${activeView === tab.id ? ' active' : ''}`}
+              onClick={() => setActiveView(tab.id)}
+            >
+              <Icon name={tab.icon} size={15} />
+              {tab.label}
+              {tab.id === 'my-learning' && isLoggedIn && progressData?.summary?.lessonsCompleted > 0 && (
+                <span className="rh-badge rh-badge--success" style={{ marginLeft: '0.2rem' }}>
+                  {progressData.summary.lessonsCompleted}
+                </span>
+              )}
+            </button>
+          ))}
+        </nav>
+
+        {/* SECTION A: Live Curriculum Stats */}
+        <section className="lh-stat-strip" aria-label="Live curriculum totals">
+          <div className="lh-stat-tile">
+            <span className="lh-stat-value">{overview.totals?.academiesCount ?? 6}</span>
+            <span className="lh-stat-label">Structured Academies</span>
+          </div>
+          <div className="lh-stat-tile">
+            <span className="lh-stat-value">{overview.totals?.coursesCount ?? 0}</span>
+            <span className="lh-stat-label">Published Courses</span>
+          </div>
+          <div className="lh-stat-tile">
+            <span className="lh-stat-value">{overview.totals?.lessonsCount ?? 0}</span>
+            <span className="lh-stat-label">Structured Lessons</span>
+          </div>
+          <div className="lh-stat-tile">
+            <span className="lh-stat-value">{overview.totals?.quizzesCount ?? 0}</span>
+            <span className="lh-stat-label">Knowledge Check Quizzes</span>
+          </div>
+          <div className="lh-stat-tile">
+            <span className="lh-stat-value">
+              {isLoggedIn ? progressData?.summary?.coursesCompleted ?? 0 : overview.totals?.pathsCount ?? 6}
+            </span>
+            <span className="lh-stat-label">
+              {isLoggedIn ? 'Your Completed Courses' : 'Guided Learning Paths'}
+            </span>
+          </div>
+        </section>
+
+        {/* SECTION B: Continue Learning Banner for Signed-In Learners */}
+        {isLoggedIn && progressData?.recentCourse && (
+          <section className="lh-continue-banner" aria-label="Continue learning">
+            <div>
+              <span className="rh-badge rh-badge--purple" style={{ marginBottom: '0.35rem' }}>
+                Continue Learning · {getAcademyMeta(progressData.recentCourse.academy).shortLabel}
+              </span>
+              <h2 style={{ margin: '0 0 0.25rem', fontSize: '1.15rem' }}>
+                {progressData.recentCourse.title}
+              </h2>
+              <p className="rh-muted" style={{ margin: 0 }}>
+                {progressData.recentCourse.completedLessonsCount} of{' '}
+                {progressData.recentCourse.totalLessonsCount} lessons completed ({progressData.recentCourse.completionPct}%)
+                {progressData.recentCourse.nextLessonTitle
+                  ? ` · Next: ${progressData.recentCourse.nextLessonTitle}`
+                  : ''}
+              </p>
+            </div>
+            <Link
+              to={`/learning/courses/${encodeURIComponent(progressData.recentCourse.courseCode)}${
+                progressData.recentCourse.nextLessonId
+                  ? `?lesson=${encodeURIComponent(progressData.recentCourse.nextLessonId)}`
+                  : ''
+              }`}
+              className="btn btn-primary btn-sm"
+            >
+              Resume Course →
+            </Link>
+          </section>
         )}
 
-        {!loading && !error && courses.length > 0 && (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))',
-              gap: '1rem',
-            }}
-          >
-            {courses.map((course) => (
-              <article key={course.id} className="rh-card" style={{ display: 'grid', gap: '0.6rem' }}>
-                <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                  <span className="rh-badge">{course.academy}</span>
-                  <span className="rh-badge">{course.difficulty}</span>
-                </div>
-                <h2 style={{ margin: 0, fontSize: '1.15rem' }}>{course.title}</h2>
-                <p className="rh-muted" style={{ margin: 0, fontSize: '0.92rem' }}>{course.summary}</p>
-                <div style={{ marginTop: '0.35rem' }}>
-                  <Link
-                    to={`/learning/courses/${encodeURIComponent(course.courseCode)}`}
-                    className="btn btn-primary btn-sm"
+        {/* OVERVIEW TAB: Academies + Featured Courses + Learning Paths Preview */}
+        {activeView === 'overview' && (
+          <>
+            <div className="lh-section-header">
+              <div>
+                <h2 className="lh-section-title">Explore Six Academies</h2>
+                <p className="lh-section-subtitle">
+                  Each academy offers a structured beginner-to-advanced curriculum written from verified public health and cosmetic literature.
+                </p>
+              </div>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setActiveView('browse')}>
+                View All {overview.totals?.coursesCount || 50} Courses →
+              </button>
+            </div>
+
+            {loadingOverview ? (
+              <section className="rh-panel"><p className="rh-muted">Loading Learning Hub academies…</p></section>
+            ) : (
+              <section className="lh-academy-grid" aria-label="Learning academies">
+                {overview.academies.map((a) => {
+                  const meta = getAcademyMeta(a.slug);
+                  return (
+                    <article key={a.slug} className="lh-academy-card">
+                      <div className="lh-academy-head">
+                        <span className="lh-academy-icon">
+                          <Icon name={meta.icon} size={18} />
+                        </span>
+                        <span className={`rh-badge ${meta.badgeClass}`}>{a.difficultyRange}</span>
+                      </div>
+                      <div>
+                        <h3 style={{ margin: '0 0 0.25rem', fontSize: '1.1rem' }}>{a.title}</h3>
+                        <p className="rh-muted" style={{ margin: 0, fontSize: '0.88rem' }}>{a.description}</p>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: '0.4rem' }}>
+                        <span className="rh-muted" style={{ fontSize: '0.8rem' }}>
+                          {a.courseCount} courses · {a.lessonCount} lessons
+                        </span>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={() => handleSelectAcademy(a.slug)}
+                        >
+                          Open Academy →
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </section>
+            )}
+
+            <div className="lh-section-header">
+              <div>
+                <h2 className="lh-section-title">Featured Starter Courses</h2>
+                <p className="lh-section-subtitle">Recommended foundational modules for anyone starting calm personal care.</p>
+              </div>
+            </div>
+            <section className="lh-course-grid" style={{ marginBottom: '2rem' }} aria-label="Featured courses">
+              {overview.featuredCourses.map((c) => renderCourseCard(c, { isFeatured: true }))}
+            </section>
+
+            <div className="lh-section-header">
+              <div>
+                <h2 className="lh-section-title">Guided Learning Paths</h2>
+                <p className="lh-section-subtitle">Follow ordered multi-course tracks matched to your goals.</p>
+              </div>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setActiveView('paths')}>
+                Explore All {overview.paths.length} Paths →
+              </button>
+            </div>
+            <section className="lh-path-grid" aria-label="Learning paths preview">
+              {overview.paths.slice(0, 3).map((p) => {
+                const pathProg = computePathProgress(p, progressData);
+                return (
+                  <article key={p.pathCode} className="lh-path-card">
+                    <div>
+                      <span className="rh-badge rh-badge--purple" style={{ marginBottom: '0.45rem' }}>
+                        {p.difficulty} · {p.courseCount} courses
+                      </span>
+                      <h3 style={{ margin: '0 0 0.35rem', fontSize: '1.08rem' }}>{p.title}</h3>
+                      <p className="rh-muted" style={{ margin: 0, fontSize: '0.88rem' }}>{p.summary}</p>
+                    </div>
+                    <div>
+                      {isLoggedIn && (
+                        <div style={{ marginBottom: '0.6rem' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', marginBottom: '0.25rem' }}>
+                            <span>Path progress</span>
+                            <span>{pathProg.completedCourses}/{pathProg.totalCourses}</span>
+                          </div>
+                          <div className="lh-progress-track">
+                            <div className="lh-progress-fill" style={{ width: `${pathProg.pct}%` }} />
+                          </div>
+                        </div>
+                      )}
+                      {pathProg.nextCourseCode && (
+                        <Link
+                          to={`/learning/courses/${encodeURIComponent(pathProg.nextCourseCode)}`}
+                          className="btn btn-primary btn-sm"
+                        >
+                          {pathProg.completedCourses > 0 ? 'Continue Path →' : 'Start Learning Path →'}
+                        </Link>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </section>
+          </>
+        )}
+
+        {/* LEARNING PATHS TAB */}
+        {activeView === 'paths' && (
+          <section aria-label="Guided Learning Paths">
+            <div className="lh-section-header">
+              <div>
+                <h2 className="lh-section-title">Guided Learning Paths ({overview.paths.length})</h2>
+                <p className="lh-section-subtitle">
+                  Step-by-step ordered tracks taking you smoothly from foundational science to real personal-care routines.
+                </p>
+              </div>
+            </div>
+            <div className="lh-path-grid">
+              {overview.paths.map((p) => {
+                const pathProg = computePathProgress(p, progressData);
+                return (
+                  <article key={p.pathCode} className="lh-path-card">
+                    <div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.5rem' }}>
+                        <span className="rh-badge rh-badge--purple">{p.difficulty}</span>
+                        <span className="rh-badge rh-badge--info">{p.courseCount} courses</span>
+                        <span className="rh-badge rh-badge--muted">{formatMinutesLabel(p.estimatedMinutes)}</span>
+                      </div>
+                      <h3 style={{ margin: '0 0 0.35rem' }}>{p.title}</h3>
+                      <p className="rh-muted" style={{ margin: '0 0 0.6rem', fontSize: '0.88rem' }}>{p.summary}</p>
+                      <p style={{ margin: '0 0 0.6rem', fontSize: '0.8rem', color: 'var(--color-primary)' }}>
+                        Best for: {p.targetAudience}
+                      </p>
+                      <ol style={{ margin: 0, paddingLeft: '1.15rem', fontSize: '0.83rem', color: 'var(--color-body)' }}>
+                        {p.courses.map((pc) => (
+                          <li key={pc.courseCode} style={{ marginBottom: '0.2rem' }}>
+                            <Link to={`/learning/courses/${encodeURIComponent(pc.courseCode)}`}>
+                              {pc.title}
+                            </Link>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                    <div style={{ paddingTop: '0.5rem' }}>
+                      {isLoggedIn && (
+                        <div style={{ marginBottom: '0.6rem' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', marginBottom: '0.25rem' }}>
+                            <span>Completed {pathProg.completedCourses} of {pathProg.totalCourses}</span>
+                            <strong>{pathProg.pct}%</strong>
+                          </div>
+                          <div className="lh-progress-track">
+                            <div className="lh-progress-fill" style={{ width: `${pathProg.pct}%` }} />
+                          </div>
+                        </div>
+                      )}
+                      {pathProg.nextCourseCode && (
+                        <Link
+                          to={`/learning/courses/${encodeURIComponent(pathProg.nextCourseCode)}`}
+                          className="btn btn-primary btn-sm"
+                        >
+                          {pathProg.completedCourses > 0 ? 'Continue Track →' : 'Begin Track →'}
+                        </Link>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* BROWSE ALL COURSES TAB */}
+        {activeView === 'browse' && (
+          <section aria-label="Browse all courses">
+            <div className="lh-filter-panel">
+              <div className="lh-filter-row">
+                <div>
+                  <label className="form-label" htmlFor="lh-filter-academy">Academy</label>
+                  <select
+                    id="lh-filter-academy"
+                    className="form-select"
+                    value={academy}
+                    onChange={(e) => { setAcademy(e.target.value); setPage(1); }}
                   >
-                    <Icon name="clipboard" size={14} /> Open Course
-                  </Link>
+                    <option value="all">All 6 Academies</option>
+                    {overview.academies.map((a) => (
+                      <option key={a.slug} value={a.slug}>{a.title} ({a.courseCount})</option>
+                    ))}
+                  </select>
                 </div>
-              </article>
-            ))}
-          </div>
+                <div>
+                  <label className="form-label" htmlFor="lh-filter-diff">Difficulty</label>
+                  <select
+                    id="lh-filter-diff"
+                    className="form-select"
+                    value={difficulty}
+                    onChange={(e) => { setDifficulty(e.target.value); setPage(1); }}
+                  >
+                    <option value="all">All Levels</option>
+                    <option value="beginner">Beginner</option>
+                    <option value="intermediate">Intermediate</option>
+                    <option value="advanced">Advanced</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="form-label" htmlFor="lh-filter-time">Study Duration</label>
+                  <select
+                    id="lh-filter-time"
+                    className="form-select"
+                    value={maxMinutes}
+                    onChange={(e) => { setMaxMinutes(e.target.value); setPage(1); }}
+                  >
+                    <option value="all">Any Length</option>
+                    <option value="25">25 min or less</option>
+                    <option value="30">30 min or less</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="form-label" htmlFor="lh-filter-sort">Sort By</label>
+                  <select
+                    id="lh-filter-sort"
+                    className="form-select"
+                    value={sortBy}
+                    onChange={(e) => { setSortBy(e.target.value); setPage(1); }}
+                  >
+                    <option value="curriculum">Recommended Order</option>
+                    <option value="shortest">Shortest First</option>
+                    <option value="longest">In-Depth Longest</option>
+                    <option value="newest">Newest Added</option>
+                    <option value="popular">Most Learners Started</option>
+                  </select>
+                </div>
+              </div>
+
+              {catalogData.facets?.topics?.length > 0 && (
+                <div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--color-muted)', marginBottom: '0.35rem' }}>
+                    Topic Tags:
+                  </div>
+                  <div className="lh-topic-pills">
+                    <button
+                      type="button"
+                      className={`lh-topic-chip${topic === 'all' ? ' active' : ''}`}
+                      onClick={() => { setTopic('all'); setPage(1); }}
+                    >
+                      All Topics
+                    </button>
+                    {catalogData.facets.topics.slice(0, 14).map((t) => (
+                      <button
+                        key={t.name}
+                        type="button"
+                        className={`lh-topic-chip${topic === t.name ? ' active' : ''}`}
+                        onClick={() => { setTopic(t.name); setPage(1); }}
+                      >
+                        #{t.name} ({t.count})
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="lh-section-header">
+              <div>
+                <h2 className="lh-section-title">
+                  Course Catalog ({catalogData.pagination.total} matching courses)
+                </h2>
+                {searchQuery && (
+                  <p className="lh-section-subtitle">Filtering by search query “{searchQuery}”.</p>
+                )}
+              </div>
+              {(academy !== 'all' || difficulty !== 'all' || topic !== 'all' || maxMinutes !== 'all' || searchQuery) && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    setAcademy('all');
+                    setDifficulty('all');
+                    setTopic('all');
+                    setMaxMinutes('all');
+                    setSearchInput('');
+                    setSearchQuery('');
+                    setPage(1);
+                  }}
+                >
+                  Reset Filters
+                </button>
+              )}
+            </div>
+
+            {loadingCourses ? (
+              <section className="rh-panel"><p className="rh-muted">Loading matching courses…</p></section>
+            ) : catalogData.items.length === 0 ? (
+              <section className="rh-panel">
+                <p className="rh-muted">No courses match your current search or filters.</p>
+              </section>
+            ) : (
+              <>
+                <div className="lh-course-grid">
+                  {catalogData.items.map((c) => renderCourseCard(c))}
+                </div>
+                {catalogData.pagination.totalPages > 1 && (
+                  <div className="lh-pagination">
+                    <span className="rh-muted">
+                      Page {catalogData.pagination.page} of {catalogData.pagination.totalPages} ({catalogData.pagination.total} courses)
+                    </span>
+                    <div className="rh-actions">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={catalogData.pagination.page <= 1}
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      >
+                        ← Previous
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={catalogData.pagination.page >= catalogData.pagination.totalPages}
+                        onClick={() => setPage((p) => p + 1)}
+                      >
+                        Next →
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        )}
+
+        {/* KNOWLEDGE CHECKS TAB */}
+        {activeView === 'quizzes' && (
+          <section aria-label="Interactive Knowledge Checks">
+            <div className="lh-section-header">
+              <div>
+                <h2 className="lh-section-title">Interactive Knowledge Checks ({quizzesList.length})</h2>
+                <p className="lh-section-subtitle">
+                  Practice with server-graded cosmetic quizzes. Sign in to record scores toward course graduation.
+                </p>
+              </div>
+            </div>
+
+            {activeQuiz && (
+              <div className="lh-quiz-card" style={{ marginBottom: '1.5rem' }}>
+                <div className="rh-header">
+                  <div>
+                    <h3 style={{ margin: 0 }}>{activeQuiz.title}</h3>
+                    <p className="rh-muted" style={{ margin: '0.2rem 0 0' }}>
+                      Passing threshold: {activeQuiz.passingScorePct}% · {activeQuiz.questions.length} questions
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => { setActiveQuiz(null); setQuizResult(null); }}
+                  >
+                    Close Quiz
+                  </button>
+                </div>
+
+                {!isLoggedIn && (
+                  <p className="rh-muted">
+                    <Link to="/login">Sign in</Link> or <Link to="/register">create a free account</Link> to submit answers for server grading.
+                  </p>
+                )}
+
+                <form onSubmit={handleSubmitStandaloneQuiz}>
+                  {activeQuiz.questions.map((q, idx) => (
+                    <div key={q.id} style={{ marginBottom: '1rem' }}>
+                      <p style={{ fontWeight: 600, marginBottom: '0.45rem' }}>
+                        {idx + 1}. {q.prompt}
+                      </p>
+                      {q.options.map((opt, oi) => (
+                        <label
+                          key={`${q.id}-${oi}`}
+                          className={`lh-quiz-option${quizAnswers[q.id] === oi ? ' selected' : ''}`}
+                        >
+                          <input
+                            type="radio"
+                            name={`standalone-${q.id}`}
+                            checked={quizAnswers[q.id] === oi}
+                            onChange={() => setQuizAnswers((p) => ({ ...p, [q.id]: oi }))}
+                            disabled={!isLoggedIn}
+                          />
+                          <span>{opt}</span>
+                        </label>
+                      ))}
+                      {quizResult?.feedback && (() => {
+                        const fb = quizResult.feedback.find((f) => f.questionId === q.id);
+                        if (!fb) return null;
+                        return (
+                          <div className={`lh-callout ${fb.correct ? 'lh-callout--takeaway' : 'lh-callout--mistake'}`} style={{ marginTop: '0.35rem' }}>
+                            <strong>{fb.correct ? 'Correct:' : 'Review note:'}</strong> {fb.explanation}
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  ))}
+                  <div className="rh-actions">
+                    <button
+                      type="submit"
+                      className="btn btn-primary btn-sm"
+                      disabled={!isLoggedIn || submittingQuiz}
+                    >
+                      {submittingQuiz ? 'Grading…' : quizResult ? 'Retake Quiz' : 'Submit Answers'}
+                    </button>
+                    {quizResult && (
+                      <span className={`rh-badge ${quizResult.passed ? 'rh-badge--success' : 'rh-badge--warning'}`}>
+                        Score: {quizResult.scorePct}% ({quizResult.correctCount}/{quizResult.totalCount})
+                      </span>
+                    )}
+                  </div>
+                </form>
+              </div>
+            )}
+
+            <div className="lh-course-grid">
+              {quizzesList.map((q) => (
+                <article key={q.id} className="lh-course-card">
+                  <div>
+                    <div className="lh-course-meta" style={{ marginBottom: '0.45rem' }}>
+                      <span className={`rh-badge ${getAcademyMeta(q.academy).badgeClass}`}>
+                        {getAcademyMeta(q.academy).shortLabel}
+                      </span>
+                      <span className="rh-badge rh-badge--muted">{q.difficulty}</span>
+                    </div>
+                    <h3 className="lh-course-title">{q.title}</h3>
+                    <p className="rh-muted" style={{ fontSize: '0.86rem', margin: '0.35rem 0' }}>
+                      Course: {q.courseTitle} · {q.questionCount} questions (Pass ≥ {q.passingScorePct}%)
+                    </p>
+                  </div>
+                  <div className="rh-actions">
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => handleOpenQuiz(q)}
+                    >
+                      Take Quiz
+                    </button>
+                    <Link
+                      to={`/learning/courses/${encodeURIComponent(q.courseCode)}`}
+                      className="btn btn-secondary btn-sm"
+                    >
+                      Study Course
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* MY LEARNING DASHBOARD TAB */}
+        {activeView === 'my-learning' && (
+          <section aria-label="My Learning Personal Workspace">
+            {!isLoggedIn ? (
+              <div className="rh-panel">
+                <h2 style={{ marginTop: 0 }}>Sign in to unlock your personal Learning Workspace</h2>
+                <p className="rh-muted">
+                  Save lesson progress, earn verified completion records cleanly after finishing quizzes, bookmark courses or lessons, and keep private personal study notes.
+                </p>
+                <div className="rh-actions">
+                  <Link to="/login" className="btn btn-primary btn-sm">Sign In</Link>
+                  <Link to="/register" className="btn btn-secondary btn-sm">Create Free Account</Link>
+                </div>
+              </div>
+            ) : !progressData ? (
+              <div className="rh-panel"><p className="rh-muted">Loading your personal learning metrics…</p></div>
+            ) : (
+              <div className="rh-stack">
+                <div className="lh-stat-strip">
+                  <div className="lh-stat-tile">
+                    <span className="lh-stat-value">{progressData.summary?.lessonsCompleted ?? 0}</span>
+                    <span className="lh-stat-label">Lessons Completed</span>
+                  </div>
+                  <div className="lh-stat-tile">
+                    <span className="lh-stat-value">{progressData.summary?.coursesCompleted ?? 0}</span>
+                    <span className="lh-stat-label">Completed Courses</span>
+                  </div>
+                  <div className="lh-stat-tile">
+                    <span className="lh-stat-value">{progressData.summary?.certificatesEarned ?? 0}</span>
+                    <span className="lh-stat-label">Completion Certificates</span>
+                  </div>
+                  <div className="lh-stat-tile">
+                    <span className="lh-stat-value">
+                      {progressData.summary?.averageQuizScorePct !== null
+                        ? `${progressData.summary.averageQuizScorePct}%`
+                        : '—'}
+                    </span>
+                    <span className="lh-stat-label">Avg Quiz Score ({progressData.summary?.quizzesPassed ?? 0} passed)</span>
+                  </div>
+                  <div className="lh-stat-tile">
+                    <span className="lh-stat-value">{progressData.summary?.bookmarksCount ?? 0}</span>
+                    <span className="lh-stat-label">Saved Bookmarks</span>
+                  </div>
+                  <div className="lh-stat-tile">
+                    <span className="lh-stat-value">{progressData.summary?.notesCount ?? 0}</span>
+                    <span className="lh-stat-label">Personal Notes</span>
+                  </div>
+                </div>
+
+                {/* Courses in Progress */}
+                <section className="rh-panel">
+                  <h2 style={{ marginTop: 0 }}>In-Progress Courses ({progressData.coursesInProgress?.length || 0})</h2>
+                  {(progressData.coursesInProgress || []).length === 0 ? (
+                    <p className="rh-muted">No courses currently in progress — pick any starter course in Explore Academies!</p>
+                  ) : (
+                    <div className="lh-course-grid">
+                      {progressData.coursesInProgress.map((cp) => (
+                        <article key={cp.courseCode} className="lh-course-card">
+                          <div>
+                            <span className={`rh-badge ${getAcademyMeta(cp.academy).badgeClass}`}>
+                              {getAcademyMeta(cp.academy).shortLabel}
+                            </span>
+                            <h3 className="lh-course-title" style={{ marginTop: '0.45rem' }}>{cp.title}</h3>
+                            <p className="rh-muted" style={{ fontSize: '0.84rem' }}>
+                              {cp.completedLessonsCount}/{cp.totalLessonsCount} lessons · {cp.completionPct}%
+                            </p>
+                            <div className="lh-progress-track">
+                              <div className="lh-progress-fill" style={{ width: `${cp.completionPct}%` }} />
+                            </div>
+                          </div>
+                          <Link
+                            to={`/learning/courses/${encodeURIComponent(cp.courseCode)}`}
+                            className="btn btn-primary btn-sm"
+                          >
+                            Continue →
+                          </Link>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                {/* Completed Courses & Certificates */}
+                <section className="rh-panel">
+                  <h2 style={{ marginTop: 0 }}>Completed Courses &amp; Recognition ({progressData.completedCourses?.length || 0})</h2>
+                  {(progressData.completedCourses || []).length === 0 ? (
+                    <p className="rh-muted">Complete every lesson in a course and pass its knowledge check to earn a verified completion certificate ID.</p>
+                  ) : (
+                    <div className="lh-course-grid">
+                      {progressData.completedCourses.map((cc) => (
+                        <article key={cc.courseCode} className="lh-course-card">
+                          <div>
+                            <span className="rh-badge rh-badge--success">Completed ✓</span>
+                            <h3 className="lh-course-title" style={{ marginTop: '0.45rem' }}>{cc.title}</h3>
+                            <p className="rh-muted" style={{ fontSize: '0.84rem' }}>
+                              Best Quiz Score: {cc.bestScorePct ?? 100}% · Verification ID: <code>{cc.certificateCode}</code>
+                            </p>
+                          </div>
+                          <Link
+                            to={`/learning/courses/${encodeURIComponent(cc.courseCode)}`}
+                            className="btn btn-secondary btn-sm"
+                          >
+                            Revisit Course
+                          </Link>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                {/* Saved Bookmarks */}
+                <section className="rh-panel">
+                  <h2 style={{ marginTop: 0 }}>Saved Bookmarks ({progressData.bookmarks?.length || 0})</h2>
+                  {(progressData.bookmarks || []).length === 0 ? (
+                    <p className="rh-muted">Bookmark courses or specific lessons to revisit quick safety checklists.</p>
+                  ) : (
+                    <div className="rh-stack">
+                      {progressData.bookmarks.map((bm) => (
+                        <div key={bm.id} className="rh-step-row">
+                          <div>
+                            <span className="rh-badge rh-badge--info" style={{ marginRight: '0.45rem' }}>
+                              {bm.itemType}
+                            </span>
+                            <strong>{bm.lessonTitle || bm.courseTitle}</strong>
+                            <div className="rh-muted" style={{ fontSize: '0.82rem' }}>
+                              Course: {bm.courseTitle} ({getAcademyMeta(bm.academy).shortLabel})
+                            </div>
+                          </div>
+                          <div className="rh-actions">
+                            <Link
+                              to={`/learning/courses/${encodeURIComponent(bm.courseCode)}${bm.lessonId ? `?lesson=${encodeURIComponent(bm.lessonId)}` : ''}`}
+                              className="btn btn-secondary btn-sm"
+                            >
+                              Open
+                            </Link>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={async () => {
+                                await removeLearningBookmark(bm.id);
+                                const prRes = await getLearningProgress();
+                                setProgressData(prRes?.data || null);
+                              }}
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                {/* Personal Notes */}
+                <section className="rh-panel">
+                  <h2 style={{ marginTop: 0 }}>My Private Study Notes ({progressData.notes?.length || 0})</h2>
+                  {(progressData.notes || []).length === 0 ? (
+                    <p className="rh-muted">Jot personal observations or shelf reminders inside any lesson reader.</p>
+                  ) : (
+                    <div className="rh-stack">
+                      {progressData.notes.map((n) => (
+                        <div key={n.id} className="rh-step-row">
+                          <div>
+                            <strong>{n.lessonTitle}</strong> · <span className="rh-muted">{n.courseTitle}</span>
+                            <p style={{ margin: '0.35rem 0 0', fontSize: '0.88rem' }}>{n.content}</p>
+                          </div>
+                          <Link
+                            to={`/learning/courses/${encodeURIComponent(n.courseCode)}?lesson=${encodeURIComponent(n.lessonId)}`}
+                            className="btn btn-secondary btn-sm"
+                          >
+                            Edit Note
+                          </Link>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                {/* Recent Quiz Attempts */}
+                <section className="rh-panel">
+                  <h2 style={{ marginTop: 0 }}>Quiz Attempt History ({progressData.attempts?.length || 0})</h2>
+                  {(progressData.attempts || []).length === 0 ? (
+                    <p className="rh-muted">Complete a knowledge check quiz to inspect your score history.</p>
+                  ) : (
+                    <div className="rh-stack">
+                      {progressData.attempts.slice(0, 12).map((a) => (
+                        <div key={a.id} className="rh-step-row">
+                          <div>
+                            <strong>{a.quizTitle}</strong>
+                            <div className="rh-muted" style={{ fontSize: '0.82rem' }}>
+                              {a.courseTitle} · {a.attemptedAt ? new Date(a.attemptedAt).toLocaleString() : ''}
+                            </div>
+                          </div>
+                          <span className={`rh-badge ${a.passed ? 'rh-badge--success' : 'rh-badge--warning'}`}>
+                            {a.scorePct}% ({a.passed ? 'Passed' : 'Needs Review'})
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                {/* Server-Computed Milestones */}
+                <section className="rh-panel">
+                  <h2 style={{ marginTop: 0 }}>Learning Milestones &amp; Achievements</h2>
+                  <div className="lh-milestone-grid">
+                    {(progressData.milestones || []).map((m) => (
+                      <article
+                        key={m.id}
+                        className={`lh-milestone-card${m.unlocked ? ' lh-milestone-card--unlocked' : ''}`}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+                          <strong>{m.title}</strong>
+                          <span className={`rh-badge ${m.unlocked ? 'rh-badge--success' : 'rh-badge--muted'}`}>
+                            {m.unlocked ? 'Earned ✓' : m.progressText}
+                          </span>
+                        </div>
+                        <p className="rh-muted" style={{ margin: 0, fontSize: '0.84rem' }}>{m.description}</p>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              </div>
+            )}
+          </section>
         )}
       </div>
     </div>

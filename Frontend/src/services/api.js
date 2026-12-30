@@ -216,16 +216,42 @@ export const getRoutineHistory = () => api.get('/routine-hub/history');
 export const getRoutineTemplates = (domain) =>
   api.get('/routine-templates', { params: domain ? { domain } : undefined });
 
-// Learning Hub API helpers (Prompt 8)
-export const getLearningCourses = (academy) =>
-  api.get('/learning/courses', { params: academy ? { academy } : undefined });
+// Learning Hub API helpers (Prompt 8 + Learning Hub Expansion)
+export const getLearningOverview = () => api.get('/learning/overview');
+export const getLearningAcademies = () => api.get('/learning/academies');
+export const getLearningPaths = () => api.get('/learning/paths');
+export const getLearningCourses = (arg) => {
+  const params =
+    typeof arg === 'string'
+      ? arg
+        ? { academy: arg }
+        : undefined
+      : arg && typeof arg === 'object'
+        ? arg
+        : undefined;
+  return api.get('/learning/courses', { params });
+};
 export const getLearningCourseDetail = (courseCode) =>
   api.get(`/learning/courses/${encodeURIComponent(courseCode)}`);
+export const getLearningQuizzes = (params) => api.get('/learning/quizzes', { params });
+export const getLearningQuizById = (quizId) =>
+  api.get(`/learning/quizzes/${encodeURIComponent(quizId)}`);
 export const getLearningProgress = () => api.get('/learning/progress');
+export const recordCourseVisit = (courseCode, lessonId = null) =>
+  api.post(`/learning/courses/${encodeURIComponent(courseCode)}/visit`, { lessonId });
 export const completeLearningLesson = (lessonId) =>
   api.post(`/learning/lessons/${encodeURIComponent(lessonId)}/complete`);
 export const submitLearningQuiz = (quizId, answers) =>
   api.post(`/learning/quizzes/${encodeURIComponent(quizId)}/attempt`, { answers });
+export const listLearningBookmarks = () => api.get('/learning/bookmarks');
+export const addLearningBookmark = (payload) => api.post('/learning/bookmarks', payload);
+export const removeLearningBookmark = (bookmarkId) =>
+  api.delete(`/learning/bookmarks/${encodeURIComponent(bookmarkId)}`);
+export const listLearningNotes = (params) => api.get('/learning/notes', { params });
+export const saveLearningLessonNote = (lessonId, content) =>
+  api.put(`/learning/lessons/${encodeURIComponent(lessonId)}/note`, { content });
+export const deleteLearningNote = (noteId) =>
+  api.delete(`/learning/notes/${encodeURIComponent(noteId)}`);
 export const listShelfProducts = (status) =>
   api.get('/routine-hub/shelf', { params: status ? { status } : undefined });
 export const getShelfExpiryOverview = () => api.get('/routine-hub/shelf/expiry-overview');
@@ -364,6 +390,28 @@ export const queryAuditExplorer = (params) => api.get('/admin/cms/audit', { para
 export const exportAuditCsv = () => api.get('/admin/cms/audit/export', { responseType: 'blob' });
 export const getPlatformSettings = () => api.get('/admin/cms/settings');
 export const savePlatformSettings = (payload) => api.put('/admin/cms/settings', payload);
+
+// Admin Learning Hub CMS (Neon PostgreSQL + ContentVersion)
+export const listCmsLearningCourses = (params) =>
+  api.get('/admin/cms/learning/courses', { params });
+export const getCmsLearningCourseFull = (courseIdOrCode) =>
+  api.get(`/admin/cms/learning/courses/${encodeURIComponent(courseIdOrCode)}`);
+export const createCmsLearningCourse = (payload) =>
+  api.post('/admin/cms/learning/courses', payload);
+export const updateCmsLearningCourse = (courseIdOrCode, payload) =>
+  api.put(`/admin/cms/learning/courses/${encodeURIComponent(courseIdOrCode)}`, payload);
+export const updateCmsLearningCourseStatus = (courseIdOrCode, status) =>
+  api.post(`/admin/cms/learning/courses/${encodeURIComponent(courseIdOrCode)}/status`, { status });
+export const saveCmsLearningChapter = (courseIdOrCode, payload) =>
+  api.post(`/admin/cms/learning/courses/${encodeURIComponent(courseIdOrCode)}/chapters`, payload);
+export const reorderCmsLearningChapters = (courseIdOrCode, chapterIds) =>
+  api.put(`/admin/cms/learning/courses/${encodeURIComponent(courseIdOrCode)}/chapters/reorder`, { chapterIds });
+export const createCmsLearningLesson = (payload) =>
+  api.post('/admin/cms/learning/lessons', payload);
+export const updateCmsLearningLesson = (lessonIdOrCode, payload) =>
+  api.put(`/admin/cms/learning/lessons/${encodeURIComponent(lessonIdOrCode)}`, payload);
+export const saveCmsLearningQuiz = (courseIdOrCode, payload) =>
+  api.put(`/admin/cms/learning/courses/${encodeURIComponent(courseIdOrCode)}/quiz`, payload);
 
 // AI Beauty Assistant (Task 09 - Authenticated)
 export const getAssistantStatus = () => api.get('/assistant/status');

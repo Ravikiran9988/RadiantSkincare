@@ -28,6 +28,7 @@ const TABS = [
   { id: 'admins', label: 'Admin Accounts', icon: 'user', perm: 'admin.admins.manage' },
   { id: 'roles', label: 'Roles & Permissions', icon: 'shield', perm: 'admin.roles.view' },
   { id: 'content', label: 'CMS Content', icon: 'clipboard', perm: 'admin.content.view' },
+  { id: 'learning', label: 'Learning Hub', icon: 'bulb', perm: 'admin.content.view' },
   { id: 'products', label: 'Products', icon: 'bottle', perm: 'admin.products.view' },
   { id: 'ingredients', label: 'Ingredients', icon: 'leaf', perm: 'admin.ingredients.view' },
   { id: 'challenges', label: 'Challenges', icon: 'checkCircle', perm: 'admin.challenges.manage' },
@@ -460,7 +461,7 @@ function AdminConsole() {
           </section>
         )}
 
-        {['content', 'products', 'ingredients', 'challenges', 'achievements', 'analytics', 'settings'].includes(activeTab) && (
+        {['content', 'learning', 'products', 'ingredients', 'challenges', 'achievements', 'analytics', 'settings'].includes(activeTab) && (
           <CmsManagementPanel mode={activeTab} canManageSettings={permissions.includes('admin.settings.manage')} />
         )}
 

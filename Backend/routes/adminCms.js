@@ -34,6 +34,7 @@ const {
 } = require('../services/productIntelligence/ingredientKnowledgeBase');
 const { CURATED_CHALLENGES } = require('../services/engagement/curatedChallenges');
 const { ACHIEVEMENT_DEFINITIONS } = require('../services/engagement/achievementRules');
+const learningRepo = require('../db/repositories/learningRepository');
 
 const router = express.Router();
 const cmsLimiter = rateLimit({
@@ -237,6 +238,8 @@ router.post('/versions/:resourceType/:resourceId/:versionNumber/restore', requir
     }
     const permByType = {
       content: 'admin.content.update',
+      learning_course: 'admin.content.update',
+      learning_lesson: 'admin.content.update',
       product: 'admin.products.update',
       ingredient: 'admin.ingredients.update',
       challenge: 'admin.challenges.manage',
@@ -322,6 +325,51 @@ router.post('/versions/:resourceType/:resourceId/:versionNumber/restore', requir
         : 'draft';
       await doc.save();
       restored = toPlain(doc);
+    } else if (resourceType === 'learning_course') {
+      const updated = await learningRepo.adminUpdateCourse(resourceId, {
+        title: snap.title,
+        academy: snap.academy,
+        summary: snap.summary,
+        overview: snap.overview,
+        category: snap.category,
+        difficulty: snap.difficulty,
+        estimatedMinutes: snap.estimatedMinutes,
+        learningObjectives: snap.learningObjectives,
+        topicTags: snap.topicTags,
+        sources: snap.sources,
+        relatedCourseCodes: snap.relatedCourseCodes,
+        featured: snap.featured,
+      });
+      if (updated.notFound) return res.status(404).json({ message: 'Learning course not found.' });
+      if (snap.status && ['draft', 'review_needed', 'published', 'archived'].includes(snap.status)) {
+        const nextStatus =
+          snap.status === 'published' && !perms.includes('admin.content.publish')
+            ? 'review_needed'
+            : snap.status;
+        const statusRes = await learningRepo.adminSetCourseStatus(resourceId, nextStatus);
+        restored = statusRes.course || updated.course;
+      } else {
+        restored = updated.course;
+      }
+    } else if (resourceType === 'learning_lesson') {
+      const updated = await learningRepo.adminCreateOrUpdateLesson(
+        {
+          title: snap.title,
+          summary: snap.summary,
+          body: snap.body,
+          sections: snap.sections,
+          sources: snap.sources,
+          glossaryTerms: snap.glossaryTerms,
+          estimatedMinutes: snap.estimatedMinutes,
+          status:
+            snap.status === 'published' && !perms.includes('admin.content.publish')
+              ? 'draft'
+              : snap.status,
+        },
+        resourceId
+      );
+      if (updated.notFound) return res.status(404).json({ message: 'Learning lesson not found.' });
+      restored = updated.lesson;
     }
 
     await saveVersion(
@@ -969,6 +1017,308 @@ router.put('/settings', requireRole(ROLES.ADMIN), requirePermission('admin.setti
   } catch (err) {
     logger.error('PUT /api/admin/cms/settings failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to save platform settings.' });
+  }
+});
+
+// ===========================================================================
+// 8. LEARNING HUB CURRICULUM MANAGEMENT (Neon PostgreSQL + ContentVersion)
+// ===========================================================================
+
+router.get('/learning/courses', requirePermission('admin.content.view'), async (req, res) => {
+  try {
+    const result = await learningRepo.adminListLearningCourses({
+      status: req.query.status || 'all',
+      academy: req.query.academy || 'all',
+      search: req.query.search || '',
+    });
+    return res.json({ success: true, academies: result.academies, items: result.items });
+  } catch (err) {
+    logger.error('GET /api/admin/cms/learning/courses failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load Learning Hub courses.' });
+  }
+});
+
+router.get('/learning/courses/:courseIdOrCode', requirePermission('admin.content.view'), async (req, res) => {
+  try {
+    const detail = await learningRepo.adminGetCourseFull(req.params.courseIdOrCode);
+    if (!detail) return res.status(404).json({ message: 'Course not found.' });
+    return res.json({ success: true, ...detail });
+  } catch (err) {
+    logger.error('GET /api/admin/cms/learning/courses/:id failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load full course preview.' });
+  }
+});
+
+router.post('/learning/courses', requirePermission('admin.content.create'), async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const resObj = await learningRepo.adminCreateCourse({
+      courseCode: sanitizeCmsText(body.courseCode || '', 72),
+      academy: sanitizeCmsText(body.academy || 'skincare', 40),
+      title: sanitizeCmsText(body.title || '', 200),
+      summary: sanitizeCmsText(body.summary || '', 2000),
+      overview: sanitizeCmsText(body.overview || body.summary || '', 4000),
+      category: sanitizeCmsText(body.category || '', 80),
+      difficulty: body.difficulty,
+      estimatedMinutes: body.estimatedMinutes,
+      learningObjectives: Array.isArray(body.learningObjectives)
+        ? body.learningObjectives.map((x) => sanitizeCmsText(x, 300)).filter(Boolean)
+        : [],
+      topicTags: Array.isArray(body.topicTags)
+        ? body.topicTags.map((x) => sanitizeCmsText(x, 40)).filter(Boolean)
+        : [],
+      sources: Array.isArray(body.sources) ? body.sources : [],
+      featured: Boolean(body.featured),
+    });
+    if (resObj.badRequest) return res.status(400).json({ message: resObj.badRequest });
+    if (resObj.conflict) return res.status(409).json({ message: resObj.conflict });
+
+    await saveVersion(
+      'learning_course',
+      resObj.course.courseCode,
+      resObj.course,
+      req,
+      'Initial course draft created',
+      'draft'
+    );
+    await recordAuditEvent({
+      eventType: 'cms.learning.course.created',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'learning_course',
+      targetResourceId: resObj.course.courseCode,
+      result: 'success',
+    });
+    return res.status(201).json({ success: true, course: resObj.course });
+  } catch (err) {
+    logger.error('POST /api/admin/cms/learning/courses failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to create course.' });
+  }
+});
+
+router.put('/learning/courses/:courseIdOrCode', requirePermission('admin.content.update'), async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const result = await learningRepo.adminUpdateCourse(req.params.courseIdOrCode, {
+      title: body.title !== undefined ? sanitizeCmsText(body.title, 200) : undefined,
+      academy: body.academy !== undefined ? sanitizeCmsText(body.academy, 40) : undefined,
+      summary: body.summary !== undefined ? sanitizeCmsText(body.summary, 2000) : undefined,
+      overview: body.overview !== undefined ? sanitizeCmsText(body.overview, 4000) : undefined,
+      category: body.category !== undefined ? sanitizeCmsText(body.category, 80) : undefined,
+      difficulty: body.difficulty,
+      estimatedMinutes: body.estimatedMinutes,
+      learningObjectives: Array.isArray(body.learningObjectives)
+        ? body.learningObjectives.map((x) => sanitizeCmsText(x, 300)).filter(Boolean)
+        : undefined,
+      topicTags: Array.isArray(body.topicTags)
+        ? body.topicTags.map((x) => sanitizeCmsText(x, 40)).filter(Boolean)
+        : undefined,
+      sources: Array.isArray(body.sources) ? body.sources : undefined,
+      featured: body.featured,
+    });
+    if (result.notFound) return res.status(404).json({ message: 'Course not found.' });
+
+    await saveVersion(
+      'learning_course',
+      result.course.courseCode,
+      result.course,
+      req,
+      sanitizeCmsText(body.changeSummary || 'Updated learning course', 200),
+      result.course.status
+    );
+    await recordAuditEvent({
+      eventType: 'cms.learning.course.updated',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'learning_course',
+      targetResourceId: result.course.courseCode,
+      result: 'success',
+    });
+    return res.json({ success: true, course: result.course });
+  } catch (err) {
+    logger.error('PUT /api/admin/cms/learning/courses/:id failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to update course.' });
+  }
+});
+
+router.post('/learning/courses/:courseIdOrCode/status', requirePermission('admin.content.view'), async (req, res) => {
+  try {
+    const status = String(req.body?.status || '').trim();
+    const perms = req.user.effectivePermissions || [];
+    if (status === 'published' && !perms.includes('admin.content.publish')) {
+      return res.status(403).json({ message: 'Forbidden: admin.content.publish permission required to publish.' });
+    }
+    if (status === 'archived' && !perms.includes('admin.content.archive') && !perms.includes('admin.content.update')) {
+      return res.status(403).json({ message: 'Forbidden: admin.content.archive permission required to archive.' });
+    }
+    const result = await learningRepo.adminSetCourseStatus(req.params.courseIdOrCode, status);
+    if (result.badRequest) return res.status(400).json({ message: result.badRequest });
+    if (result.notFound) return res.status(404).json({ message: 'Course not found.' });
+
+    await saveVersion(
+      'learning_course',
+      result.course.courseCode,
+      result.course,
+      req,
+      `Status → ${status}`,
+      status
+    );
+    await recordAuditEvent({
+      eventType: `cms.learning.course.${status}`,
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'learning_course',
+      targetResourceId: result.course.courseCode,
+      result: 'success',
+    });
+    return res.json({ success: true, course: result.course });
+  } catch (err) {
+    logger.error('POST /api/admin/cms/learning/courses/:id/status failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to update course publication status.' });
+  }
+});
+
+router.post('/learning/courses/:courseIdOrCode/chapters', requirePermission('admin.content.update'), async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const result = await learningRepo.adminUpsertChapter(req.params.courseIdOrCode, {
+      chapterId: body.chapterId || null,
+      title: body.title !== undefined ? sanitizeCmsText(body.title, 200) : undefined,
+      summary: body.summary !== undefined ? sanitizeCmsText(body.summary, 1000) : undefined,
+      sortOrder: body.sortOrder,
+    });
+    if (result.notFound) return res.status(404).json({ message: 'Course or chapter not found.' });
+    await recordAuditEvent({
+      eventType: 'cms.learning.chapter.saved',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'learning_chapter',
+      targetResourceId: result.chapter.id,
+      result: 'success',
+    });
+    return res.json({ success: true, chapter: result.chapter });
+  } catch (err) {
+    logger.error('POST /api/admin/cms/learning/courses/:id/chapters failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to save chapter.' });
+  }
+});
+
+router.put('/learning/courses/:courseIdOrCode/chapters/reorder', requirePermission('admin.content.update'), async (req, res) => {
+  try {
+    const orderedIds = Array.isArray(req.body?.chapterIds) ? req.body.chapterIds : [];
+    const result = await learningRepo.adminReorderChapters(req.params.courseIdOrCode, orderedIds);
+    if (result.notFound) return res.status(404).json({ message: 'Course not found.' });
+    return res.json({ success: true, chapters: result.chapters });
+  } catch (err) {
+    logger.error('PUT /api/admin/cms/learning/courses/:id/chapters/reorder failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to reorder chapters.' });
+  }
+});
+
+router.post('/learning/lessons', requirePermission('admin.content.create'), async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const result = await learningRepo.adminCreateOrUpdateLesson({
+      chapterId: body.chapterId,
+      courseCode: body.courseCode,
+      lessonCode: sanitizeCmsText(body.lessonCode || '', 72),
+      title: sanitizeCmsText(body.title || '', 200),
+      summary: sanitizeCmsText(body.summary || '', 2000),
+      body: sanitizeCmsText(body.body || '', 16000),
+      sections: body.sections,
+      sources: body.sources,
+      estimatedMinutes: body.estimatedMinutes,
+      status: 'draft',
+    });
+    if (result.badRequest) return res.status(400).json({ message: result.badRequest });
+    if (result.conflict) return res.status(409).json({ message: result.conflict });
+
+    await saveVersion(
+      'learning_lesson',
+      result.lesson.lessonCode,
+      result.lesson,
+      req,
+      'Lesson draft created',
+      result.lesson.status
+    );
+    await recordAuditEvent({
+      eventType: 'cms.learning.lesson.created',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'learning_lesson',
+      targetResourceId: result.lesson.lessonCode,
+      result: 'success',
+    });
+    return res.status(201).json({ success: true, lesson: result.lesson });
+  } catch (err) {
+    logger.error('POST /api/admin/cms/learning/lessons failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to create lesson.' });
+  }
+});
+
+router.put('/learning/lessons/:lessonIdOrCode', requirePermission('admin.content.update'), async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const perms = req.user.effectivePermissions || [];
+    if (body.status === 'published' && !perms.includes('admin.content.publish')) {
+      return res.status(403).json({ message: 'Forbidden: admin.content.publish permission required to publish lessons.' });
+    }
+    const result = await learningRepo.adminCreateOrUpdateLesson(
+      {
+        title: body.title !== undefined ? sanitizeCmsText(body.title, 200) : undefined,
+        summary: body.summary !== undefined ? sanitizeCmsText(body.summary, 2000) : undefined,
+        body: body.body !== undefined ? sanitizeCmsText(body.body, 16000) : undefined,
+        sections: body.sections,
+        sources: body.sources,
+        estimatedMinutes: body.estimatedMinutes,
+        status: body.status,
+      },
+      req.params.lessonIdOrCode
+    );
+    if (result.notFound) return res.status(404).json({ message: 'Lesson not found.' });
+
+    await saveVersion(
+      'learning_lesson',
+      result.lesson.lessonCode,
+      result.lesson,
+      req,
+      sanitizeCmsText(body.changeSummary || 'Lesson updated', 200),
+      result.lesson.status
+    );
+    await recordAuditEvent({
+      eventType: 'cms.learning.lesson.updated',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'learning_lesson',
+      targetResourceId: result.lesson.lessonCode,
+      result: 'success',
+    });
+    return res.json({ success: true, lesson: result.lesson });
+  } catch (err) {
+    logger.error('PUT /api/admin/cms/learning/lessons/:id failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to update lesson.' });
+  }
+});
+
+router.put('/learning/courses/:courseIdOrCode/quiz', requirePermission('admin.content.update'), async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const result = await learningRepo.adminUpsertCourseQuiz(req.params.courseIdOrCode, body);
+    if (result.notFound) return res.status(404).json({ message: 'Course not found.' });
+    if (result.badRequest) return res.status(400).json({ message: result.badRequest });
+
+    await recordAuditEvent({
+      eventType: 'cms.learning.quiz.saved',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'learning_quiz',
+      targetResourceId: result.quiz.quizCode || result.quiz.id,
+      result: 'success',
+    });
+    return res.json({ success: true, quiz: result.quiz });
+  } catch (err) {
+    logger.error('PUT /api/admin/cms/learning/courses/:id/quiz failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to save course quiz.' });
   }
 });
 
