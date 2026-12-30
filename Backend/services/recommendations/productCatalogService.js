@@ -75,6 +75,129 @@ function detectFragranceClaim(rawProduct) {
   };
 }
 
+function inferTextureAndSubcategory(rawProduct, productType, isHaircare) {
+  const nameLower = String(rawProduct.product_name || '').toLowerCase();
+  const explicitSub = typeof rawProduct.subcategory === 'string' && rawProduct.subcategory.trim()
+    ? rawProduct.subcategory.trim()
+    : '';
+  const explicitForm = typeof rawProduct.formulation_type === 'string' && rawProduct.formulation_type.trim()
+    ? rawProduct.formulation_type.trim()
+    : '';
+  const explicitTexture = typeof rawProduct.texture === 'string' && rawProduct.texture.trim()
+    ? rawProduct.texture.trim()
+    : '';
+
+  let texture = explicitTexture;
+  if (!texture) {
+    if (productType === 'Complete Routine') texture = 'Routine outline';
+    else if (nameLower.includes('balm') || nameLower.includes('salve') || nameLower.includes('ointment')) texture = 'Balm';
+    else if (nameLower.includes('oil') || nameLower.includes('drops') || nameLower.includes('elixir')) texture = 'Oil';
+    else if (nameLower.includes('powder')) texture = 'Powder';
+    else if (nameLower.includes('patch') || nameLower.includes('stick') || nameLower.includes('bar')) texture = 'Stick / Solid';
+    else if (nameLower.includes('clay') || nameLower.includes('kaolin') || nameLower.includes('paste')) texture = 'Clay / Paste';
+    else if (nameLower.includes('mist') || nameLower.includes('spray')) texture = 'Spray / Mist';
+    else if (nameLower.includes('foam') || nameLower.includes('mousse')) texture = 'Foam';
+    else if (nameLower.includes('gel-cream')) texture = 'Gel';
+    else if (nameLower.includes('gel') || nameLower.includes('jelly')) texture = 'Gel';
+    else if (nameLower.includes('fluid')) texture = 'Fluid';
+    else if (nameLower.includes('serum') || nameLower.includes('concentrate')) texture = 'Serum';
+    else if (nameLower.includes('toner') || nameLower.includes('micellar') || nameLower.includes('essence') || nameLower.includes('water') || nameLower.includes('tonic')) texture = 'Liquid';
+    else if (nameLower.includes('lotion') || nameLower.includes('milk')) texture = 'Lotion';
+    else if (nameLower.includes('cream') || nameLower.includes('custard') || nameLower.includes('mask')) texture = 'Cream';
+    else if (isHaircare && productType === 'Shampoo') texture = 'Liquid';
+    else texture = 'Cream';
+  }
+
+  let subcategory = explicitSub;
+  if (!subcategory) {
+    if (productType === 'Complete Routine') subcategory = 'Routine Outline';
+    else if (productType === 'Cleanser') {
+      if (nameLower.includes('balm')) subcategory = 'Cleansing Balm';
+      else if (nameLower.includes('oil cleanser') || nameLower.includes('cleansing oil')) subcategory = 'Oil Cleanser';
+      else if (nameLower.includes('micellar')) subcategory = 'Micellar Water';
+      else if (nameLower.includes('cream')) subcategory = 'Cream Cleanser';
+      else if (nameLower.includes('foam')) subcategory = 'Foaming Cleanser';
+      else if (nameLower.includes('clay')) subcategory = 'Clay Cleanser';
+      else if (nameLower.includes('gel')) subcategory = 'Gel Cleanser';
+      else subcategory = 'Gentle Cleanser';
+    } else if (productType === 'Body Care') {
+      if (nameLower.includes('wash')) subcategory = 'Body Wash';
+      else if (nameLower.includes('hand')) subcategory = 'Hand Cream';
+      else if (nameLower.includes('foot')) subcategory = 'Foot Care';
+      else if (nameLower.includes('scrub')) subcategory = 'Body Exfoliant';
+      else subcategory = 'Body Lotion & Balm';
+    } else if (productType === 'Lip Care' || nameLower.includes('lip')) {
+      subcategory = nameLower.includes('spf') ? 'Sunscreen Lip Balm' : nameLower.includes('mask') ? 'Overnight Lip Mask' : 'Barrier Lip Balm';
+    } else if (productType === 'Sunscreen') {
+      if (nameLower.includes('tinted')) subcategory = 'Tinted Sunscreen';
+      else if (nameLower.includes('mineral')) subcategory = 'Mineral Sunscreen';
+      else if (nameLower.includes('matte') || nameLower.includes('oil-control')) subcategory = 'Matte Sunscreen';
+      else if (nameLower.includes('gel')) subcategory = 'Gel Sunscreen';
+      else subcategory = 'Daily Broad-Spectrum Sunscreen';
+    } else if (productType === 'Treatment' || productType === 'Exfoliant' || productType === 'Face Mask') {
+      if (nameLower.includes('overnight') || nameLower.includes('sleep mask')) subcategory = 'Overnight Mask';
+      else if (nameLower.includes('mask') || nameLower.includes('clay')) subcategory = 'Wash-Off Mask';
+      else if (nameLower.includes('spot') || nameLower.includes('blemish') || nameLower.includes('patch')) subcategory = 'Targeted Spot Care';
+      else if (nameLower.includes('aha') || nameLower.includes('bha') || nameLower.includes('pha') || nameLower.includes('acid') || nameLower.includes('exfoli') || nameLower.includes('peel') || nameLower.includes('enzyme')) subcategory = 'Leave-On Exfoliant';
+      else subcategory = 'Targeted Treatment';
+    } else if (productType === 'Essence' || productType === 'Toner') {
+      subcategory = nameLower.includes('toner') ? 'Hydrating / Balancing Toner' : 'Soothing Essence';
+    } else if (isHaircare && productType === 'Shampoo') {
+      subcategory = nameLower.includes('clarifying') ? 'Clarifying Shampoo' : nameLower.includes('co-wash') ? 'Co-Wash Cleanser' : 'Gentle Shampoo';
+    } else {
+      subcategory = productType || 'Formulation';
+    }
+  }
+
+  const formulationType = explicitForm || `${texture} ${productType || 'Formulation'}`.trim();
+  return { subcategory, formulationType, texture };
+}
+
+function inferUsageAndSafetyMetadata(rawProduct, productType, keyIngredients, isCompleteRoutine, isHaircare) {
+  const nameAndSafety = `${rawProduct.product_name || ''} ${rawProduct.safety_notes || ''} ${keyIngredients.join(' ')}`.toLowerCase();
+  const isStrongActive = /retinol|retinal|salicylic|glycolic|lactic|mandelic|benzoyl peroxide|urea 20%|sulfur/i.test(nameAndSafety);
+
+  const usageFrequency =
+    typeof rawProduct.usage_frequency === 'string' && rawProduct.usage_frequency.trim()
+      ? rawProduct.usage_frequency.trim()
+      : isCompleteRoutine
+        ? 'Daily AM/PM framework'
+        : isHaircare
+          ? String(rawProduct.routine || '').includes('Between Washes')
+            ? 'Wash days & between washes as needed'
+            : 'Wash days (or per hair schedule)'
+          : isStrongActive
+            ? 'Introduce gradually (1–3 evenings/week)'
+            : String(rawProduct.routine || '') === 'AM'
+              ? 'Daily morning'
+              : 'Daily AM/PM as tolerated';
+
+  const patchTestGuidance =
+    typeof rawProduct.patch_test_guidance === 'string' && rawProduct.patch_test_guidance.trim()
+      ? rawProduct.patch_test_guidance.trim()
+      : isHaircare
+        ? 'Patch test on the inner forearm or behind the ear for 24–48 hours before widespread scalp or hairline application.'
+        : isStrongActive
+          ? 'Patch test a small jawline area for 24–48 hours before full-face application, introduce gradually, and wear morning broad-spectrum SPF 30+.'
+          : 'Patch test new formulas on a small discreet area for 24–48 hours before integrating into your full daily routine.';
+
+  const limitations = Array.isArray(rawProduct.limitations) && rawProduct.limitations.length > 0
+    ? rawProduct.limitations
+    : [
+        'Non-branded educational formulation reference — retail brands, prices, and commercial availability are not assigned.',
+        isCompleteRoutine
+          ? 'Routine outline steps only — ingredient suitability depends on the individual products chosen for each step.'
+          : 'Lists key featured ingredients rather than a complete retail INCI formula deck.',
+        'Exact ingredient percentages, pH values, and formal clinical or allergy certifications are unavailable and never inferred.',
+      ];
+
+  const ingredientListNote = isCompleteRoutine
+    ? 'Routine bundle outlines step roles rather than itemized INCI formulation ingredients.'
+    : 'Key featured ingredients shown for education—always inspect the full retail bottle INCI list before purchasing.';
+
+  return { usageFrequency, patchTestGuidance, limitations, ingredientListNote };
+}
+
 function normalizeCatalogEntry(rawProduct, source) {
   const productType = typeof rawProduct.product_type === 'string' ? rawProduct.product_type.trim() : '';
   const isCompleteRoutine = productType === 'Complete Routine';
@@ -96,12 +219,34 @@ function normalizeCatalogEntry(rawProduct, source) {
   }
 
   const isHaircare = source === 'haircare';
+  const isEverydayEssential = source === 'everyday_essentials';
+  const collection = isHaircare
+    ? 'haircare'
+    : isEverydayEssential
+      ? 'everyday_essentials'
+      : 'skincare';
+  const { subcategory, formulationType, texture } = inferTextureAndSubcategory(
+    rawProduct,
+    productType,
+    isHaircare
+  );
+  const {
+    usageFrequency,
+    patchTestGuidance,
+    limitations,
+    ingredientListNote,
+  } = inferUsageAndSafetyMetadata(rawProduct, productType, rawIngredients, isCompleteRoutine, isHaircare);
 
   return {
     productId: rawProduct.product_id,
     productName: rawProduct.product_name,
     productType,
+    subcategory,
+    formulationType,
+    texture,
     domain: isHaircare ? 'haircare' : 'skincare',
+    collection,
+    isEverydayEssential,
     source,
     beginnerFriendly: Boolean(rawProduct.beginner_friendly),
     isCompleteRoutine,
@@ -117,16 +262,20 @@ function normalizeCatalogEntry(rawProduct, source) {
     porosities: isHaircare && Array.isArray(rawProduct.porosities) ? [...rawProduct.porosities] : [],
     scalpTypes: isHaircare && Array.isArray(rawProduct.scalp_types) ? [...rawProduct.scalp_types] : [],
     concerns: Array.isArray(rawProduct.concerns) ? [...rawProduct.concerns] : [],
-    // Routine bundles in PROD128-PROD132 list step names inside key_ingredients rather than single verified actives.
+    // Routine bundles in PROD128-PROD132 & PROD207-PROD210 list step names inside key_ingredients rather than single verified actives.
     keyIngredients: isCompleteRoutine ? [] : [...rawIngredients],
     routineStepLabels: isCompleteRoutine ? [...rawIngredients] : [],
     ingredientDataQuality,
+    ingredientListNote,
     description: typeof rawProduct.description === 'string' ? rawProduct.description : '',
     whyRecommended: typeof rawProduct.why_recommended === 'string' ? rawProduct.why_recommended : '',
     howToUse: typeof rawProduct.how_to_use === 'string' ? rawProduct.how_to_use : null,
+    usageFrequency,
     routine: typeof rawProduct.routine === 'string' ? rawProduct.routine : null,
     tips: typeof rawProduct.tips === 'string' ? rawProduct.tips : null,
     safetyNotes: typeof rawProduct.safety_notes === 'string' ? rawProduct.safety_notes : null,
+    patchTestGuidance,
+    limitations,
     claims: {
       fragranceFree: fragranceClaim,
       nonComedogenic: { value: null, basis: 'unavailable', note: 'Not certified in catalog data.' },

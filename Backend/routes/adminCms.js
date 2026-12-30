@@ -26,6 +26,7 @@ const { buildPlatformAnalytics } = require('../services/admin/analyticsService')
 const {
   getUnifiedCatalog,
   getUnifiedProductById,
+  invalidateCatalogCache,
   validateProductRecord,
 } = require('../services/productIntelligence/catalogSchema');
 const {
@@ -289,15 +290,25 @@ router.post('/versions/:resourceType/:resourceId/:versionNumber/restore', requir
       doc.productName = sanitizeCmsText(snap.productName || doc.productName || prodCode, 180);
       doc.description = sanitizeCmsText(snap.description || '', 1500);
       doc.category = sanitizeCmsText(snap.category || doc.category || 'General', 80);
+      doc.subcategory = sanitizeCmsText(snap.subcategory || doc.subcategory || '', 80) || null;
+      doc.formulationType = sanitizeCmsText(snap.formulationType || doc.formulationType || '', 80) || null;
+      doc.texture = sanitizeCmsText(snap.texture || doc.texture || '', 40) || null;
       doc.domain = ['skincare', 'haircare'].includes(snap.domain) ? snap.domain : doc.domain || 'skincare';
       if (Array.isArray(snap.keyIngredients)) doc.keyIngredients = snap.keyIngredients.slice(0, 25);
       if (Array.isArray(snap.skinTypes)) doc.skinTypes = snap.skinTypes;
       if (Array.isArray(snap.hairTypes)) doc.hairTypes = snap.hairTypes;
+      if (Array.isArray(snap.porosities)) doc.porosities = snap.porosities;
+      if (Array.isArray(snap.scalpTypes)) doc.scalpTypes = snap.scalpTypes;
       if (Array.isArray(snap.concerns)) doc.concerns = snap.concerns;
       if (snap.usageInstructions !== undefined) doc.usageInstructions = snap.usageInstructions;
+      if (snap.usageFrequency !== undefined) doc.usageFrequency = snap.usageFrequency;
       if (snap.precautions !== undefined) doc.precautions = snap.precautions;
+      if (snap.patchTestGuidance !== undefined) doc.patchTestGuidance = snap.patchTestGuidance;
+      if (Array.isArray(snap.limitations)) doc.limitations = snap.limitations;
+      if (snap.dataSource !== undefined) doc.dataSource = snap.dataSource;
       doc.archived = Boolean(snap.archived);
       await doc.save();
+      invalidateCatalogCache();
       restored = toPlain(doc);
     } else if (resourceType === 'ingredient') {
       const ingId = resourceId.toLowerCase();
@@ -411,9 +422,20 @@ router.get('/products', requirePermission('admin.products.view'), async (req, re
       CatalogProduct.find(filter).sort({ updatedAt: -1 }),
       getUnifiedCatalog({ includeArchived: true }).catch(() => []),
     ]);
+
+    const qLower = String(req.query.q || '').trim().toLowerCase();
+    let referenceItems = [];
+    if (req.query.includeReference === 'true') {
+      referenceItems = unified
+        .filter((p) => (!filter.domain || p.domain === filter.domain) && (!filter.verificationStatus || p.verificationStatus === filter.verificationStatus))
+        .filter((p) => !qLower || `${p.productId} ${p.productName} ${p.category} ${p.subcategory || ''} ${(p.keyIngredients || []).join(' ')}`.toLowerCase().includes(qLower))
+        .slice(0, 40);
+    }
+
     return res.json({
       success: true,
       items: (docs || []).map(toPlain),
+      referenceItems,
       unifiedCatalogCount: unified.length,
     });
   } catch (err) {
@@ -440,9 +462,23 @@ router.post('/products', requirePermission('admin.products.create'), async (req,
       productId: body.productId.trim().toUpperCase(),
       productName: sanitizeCmsText(body.productName, 180),
       description: sanitizeCmsText(body.description || '', 1500),
+      subcategory: body.subcategory ? sanitizeCmsText(body.subcategory, 80) : sanitizeCmsText(body.category || '', 80),
+      formulationType: body.formulationType ? sanitizeCmsText(body.formulationType, 80) : 'Formulation reference',
+      texture: body.texture ? sanitizeCmsText(body.texture, 40) : 'Formulation',
+      usageInstructions: body.usageInstructions ? sanitizeCmsText(body.usageInstructions, 800) : null,
+      usageFrequency: body.usageFrequency ? sanitizeCmsText(body.usageFrequency, 80) : null,
+      routineTiming: body.routineTiming ? sanitizeCmsText(body.routineTiming, 60) : null,
+      precautions: body.precautions ? sanitizeCmsText(body.precautions, 800) : null,
+      patchTestGuidance: body.patchTestGuidance ? sanitizeCmsText(body.patchTestGuidance, 400) : null,
+      limitations: Array.isArray(body.limitations)
+        ? body.limitations.map((l) => sanitizeCmsText(l, 240)).filter(Boolean).slice(0, 8)
+        : [],
+      dataSource: sanitizeCmsText(body.dataSource || 'Admin CMS / Unified Catalogue', 240),
+      brand: body.brand ? sanitizeCmsText(body.brand, 140) : null,
       verificationStatus: body.verificationStatus === 'verified' ? 'unverified' : body.verificationStatus || 'formulation_reference',
       archived: false,
     });
+    invalidateCatalogCache();
 
     await saveVersion('product', created.productId, toPlain(created), req, 'Product created', created.verificationStatus);
     await recordAuditEvent({
@@ -488,9 +524,20 @@ router.put('/products/:productId', requirePermission('admin.products.update'), a
     if (body.description !== undefined) doc.description = sanitizeCmsText(body.description, 1500);
     if (body.domain !== undefined && ['skincare', 'haircare'].includes(body.domain)) doc.domain = body.domain;
     if (body.category !== undefined) doc.category = sanitizeCmsText(body.category, 80) || doc.category;
+    if (body.subcategory !== undefined) doc.subcategory = sanitizeCmsText(body.subcategory || '', 80) || null;
+    if (body.formulationType !== undefined) doc.formulationType = sanitizeCmsText(body.formulationType || '', 80) || null;
+    if (body.texture !== undefined) doc.texture = sanitizeCmsText(body.texture || '', 40) || null;
     if (body.routineTiming !== undefined) doc.routineTiming = sanitizeCmsText(body.routineTiming || '', 60) || null;
+    if (body.usageFrequency !== undefined) doc.usageFrequency = sanitizeCmsText(body.usageFrequency || '', 80) || null;
     if (body.usageInstructions !== undefined) doc.usageInstructions = sanitizeCmsText(body.usageInstructions || '', 800) || null;
     if (body.precautions !== undefined) doc.precautions = sanitizeCmsText(body.precautions || '', 800) || null;
+    if (body.patchTestGuidance !== undefined) doc.patchTestGuidance = sanitizeCmsText(body.patchTestGuidance || '', 400) || null;
+    if (Array.isArray(body.limitations)) {
+      doc.limitations = body.limitations.map((l) => sanitizeCmsText(l, 240)).filter(Boolean).slice(0, 8);
+    }
+    if (body.dataSource !== undefined) doc.dataSource = sanitizeCmsText(body.dataSource || '', 240) || doc.dataSource;
+    if (body.brand !== undefined) doc.brand = body.brand ? sanitizeCmsText(body.brand, 140) : null;
+    if (body.isEverydayEssential !== undefined) doc.isEverydayEssential = Boolean(body.isEverydayEssential);
     if (body.tips !== undefined) doc.tips = sanitizeCmsText(body.tips || '', 600) || null;
     if (body.beginnerFriendly !== undefined) doc.beginnerFriendly = Boolean(body.beginnerFriendly);
     if (Array.isArray(body.keyIngredients)) {
@@ -502,6 +549,12 @@ router.put('/products/:productId', requirePermission('admin.products.update'), a
     if (Array.isArray(body.hairTypes)) {
       doc.hairTypes = body.hairTypes.map((s) => sanitizeCmsText(s, 40)).filter(Boolean).slice(0, 10);
     }
+    if (Array.isArray(body.porosities)) {
+      doc.porosities = body.porosities.map((s) => sanitizeCmsText(s, 24)).filter(Boolean).slice(0, 5);
+    }
+    if (Array.isArray(body.scalpTypes)) {
+      doc.scalpTypes = body.scalpTypes.map((s) => sanitizeCmsText(s, 40)).filter(Boolean).slice(0, 10);
+    }
     if (Array.isArray(body.concerns)) {
       doc.concerns = body.concerns.map((s) => sanitizeCmsText(s, 80)).filter(Boolean).slice(0, 20);
     }
@@ -510,6 +563,7 @@ router.put('/products/:productId', requirePermission('admin.products.update'), a
     }
 
     await doc.save();
+    invalidateCatalogCache();
     await saveVersion('product', prodCode, toPlain(doc), req, sanitizeCmsText(body.changeSummary || 'Updated product record', 200), doc.verificationStatus);
     await recordAuditEvent({
       eventType: 'cms.product.updated',
@@ -526,6 +580,51 @@ router.put('/products/:productId', requirePermission('admin.products.update'), a
   }
 });
 
+router.post('/products/:productId/verify', requirePermission('admin.products.publish'), async (req, res) => {
+  try {
+    const prodCode = String(req.params.productId || '').trim().toUpperCase();
+    const { verificationStatus = 'formulation_reference', verificationNote = '', dataSource } = req.body || {};
+    if (!['formulation_reference', 'verified', 'unverified'].includes(verificationStatus)) {
+      return res.status(400).json({ message: 'Invalid verificationStatus value.' });
+    }
+    let doc = await CatalogProduct.findOne({ productId: prodCode });
+    if (!doc) {
+      const refProd = await getUnifiedProductById(prodCode, { includeArchived: true, includeDb: false });
+      if (!refProd) return res.status(404).json({ message: 'Product not found.' });
+      doc = await CatalogProduct.create({ ...refProd, productId: prodCode });
+    }
+    if (verificationStatus === 'verified' && !doc.brand) {
+      return res.status(400).json({ message: 'Retail verified status requires a brand name on the product record.' });
+    }
+    const resolvedSource = sanitizeCmsText(dataSource || doc.dataSource || '', 240);
+    if (!resolvedSource) {
+      return res.status(400).json({ message: 'Verification requires a non-empty dataSource attribution.' });
+    }
+    doc.verificationStatus = verificationStatus;
+    doc.dataSource = resolvedSource;
+    doc.verificationNote = sanitizeCmsText(verificationNote || 'Reviewed and verified by administrator.', 300);
+    doc.verifiedBy = req.user.id;
+    doc.lastVerifiedAt = new Date().toISOString().slice(0, 10);
+    await doc.save();
+    invalidateCatalogCache();
+
+    await saveVersion('product', prodCode, toPlain(doc), req, doc.verificationNote, verificationStatus);
+    await recordAuditEvent({
+      eventType: 'cms.product.verified',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'product',
+      targetResourceId: prodCode,
+      result: 'success',
+      reason: doc.verificationNote,
+    });
+    return res.json({ success: true, item: toPlain(doc) });
+  } catch (err) {
+    logger.error('POST /api/admin/cms/products/:id/verify failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to verify product record.' });
+  }
+});
+
 router.post('/products/:productId/archive', requirePermission('admin.products.archive'), async (req, res) => {
   try {
     const prodCode = String(req.params.productId || '').trim().toUpperCase();
@@ -539,6 +638,7 @@ router.post('/products/:productId/archive', requirePermission('admin.products.ar
     doc.archived = Boolean(archived);
     doc.status = doc.archived ? 'archived' : 'published';
     await doc.save();
+    invalidateCatalogCache();
 
     await saveVersion('product', prodCode, toPlain(doc), req, sanitizeCmsText(reason || (doc.archived ? 'Product archived' : 'Product restored'), 200), doc.status);
     await recordAuditEvent({

@@ -109,7 +109,7 @@ test('Phase 2 Haircare Catalog & Category Aliasing (Engine + Planner)', () => {
     },
   });
   assert.equal(recs.productCatalogAvailable, true);
-  assert.equal(recs.haircareProductCount, 27);
+  assert.equal(recs.haircareProductCount, 84);
   assert.ok(recs.productRecommendations.some((p) => p.productId.startsWith('HAIR')));
 
   const plan = generateHaircarePlan({
@@ -362,7 +362,7 @@ test('Phase 2 Unified Catalog Overlay, Complete CMS Workflows & Unified Dashboar
     // 1. Haircare browsing in unified catalog API
     const hairRes = await requestJson(baseUrl, '/api/product-intelligence/products?domain=haircare&limit=60');
     assert.equal(hairRes.status, 200);
-    assert.equal(hairRes.data.pagination.total, 27);
+    assert.equal(hairRes.data.pagination.total, 84);
     assert.ok(hairRes.data.items.every((p) => p.domain === 'haircare' && p.price === null));
 
     // 2. CMS Product create -> visible in unified catalog -> edit -> archive hides it
@@ -388,10 +388,50 @@ test('Phase 2 Unified Catalog Overlay, Complete CMS Workflows & Unified Dashboar
     const pEdit = await requestJson(baseUrl, '/api/admin/cms/products/CMS-REF-99', {
       method: 'PUT',
       token: adminToken,
-      body: { productName: 'Updated Barrier Cream Ref' },
+      body: {
+        productName: 'Updated Barrier Cream Ref',
+        subcategory: 'Night Barrier Cream',
+        texture: 'Cream',
+        usageFrequency: 'Nightly',
+        patchTestGuidance: 'Patch test 24h behind ear.',
+      },
     });
     assert.equal(pEdit.status, 200);
     assert.equal(pEdit.data.item.productName, 'Updated Barrier Cream Ref');
+    assert.equal(pEdit.data.item.texture, 'Cream');
+
+    // Retail verified requires brand & admin.products.publish permission
+    const deniedVerify = await requestJson(baseUrl, '/api/admin/cms/products/CMS-REF-99/verify', {
+      method: 'POST',
+      token: limitedToken,
+      body: { verificationStatus: 'formulation_reference', dataSource: 'Internal review' },
+    });
+    assert.equal(deniedVerify.status, 403);
+
+    const noBrandVerify = await requestJson(baseUrl, '/api/admin/cms/products/CMS-REF-99/verify', {
+      method: 'POST',
+      token: adminToken,
+      body: { verificationStatus: 'verified', dataSource: 'Official brand label' },
+    });
+    assert.equal(noBrandVerify.status, 400);
+
+    const refVerify = await requestJson(baseUrl, '/api/admin/cms/products/CMS-REF-99/verify', {
+      method: 'POST',
+      token: adminToken,
+      body: {
+        verificationStatus: 'formulation_reference',
+        dataSource: 'Curated editorial check',
+        verificationNote: 'Checked ingredients & non-clinical language.',
+      },
+    });
+    assert.equal(refVerify.status, 200);
+    assert.equal(refVerify.data.item.verificationNote, 'Checked ingredients & non-clinical language.');
+
+    const cmsRefSearch = await requestJson(baseUrl, '/api/admin/cms/products?includeReference=true&q=PROD134', {
+      token: adminToken,
+    });
+    assert.equal(cmsRefSearch.status, 200);
+    assert.ok(cmsRefSearch.data.referenceItems.some((r) => r.productId === 'PROD134'));
 
     const pArch = await requestJson(baseUrl, '/api/admin/cms/products/CMS-REF-99/archive', {
       method: 'POST',

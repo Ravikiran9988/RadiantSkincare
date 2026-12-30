@@ -498,7 +498,7 @@ function AIConsultation() {
                   Open Dashboard
                 </Link>
                 <Link to="/products" className="btn btn-secondary">
-                  Browse 132 Formulations
+                  Browse 318+ Formulations
                 </Link>
               </div>
             </div>

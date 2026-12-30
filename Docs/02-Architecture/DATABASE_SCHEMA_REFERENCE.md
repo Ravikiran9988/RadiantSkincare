@@ -37,7 +37,7 @@
 
 - **`SkinProfile` (`Backend/models/SkinProfile.js`):** Unique `userId`, per-field origin metadata (`self_reported`, `manual_estimated`, `ai_estimated`, `unknown`) on `skinType`, `concerns[]`, `sensitivity`, `fitzpatrickType`, `undertone`, `climate`, plus `notes` and `history[]`. Read by `Backend/routes/recommendations.js` strictly using `req.user.id`.
 - **`SkinAssessment` (`Backend/models/SkinAssessment.js`):** Tracks `userId`, `method` (`manual` / `ai`), `status` (`PENDING`, `PROCESSING`, `COMPLETED`, `PARTIAL`, `UNAVAILABLE`, `FAILED`, `REQUIRES_REVIEW`), `certainty` (`clear`, `uncertain`, `insufficient`, `unknown`), `result` (incl. `sensitivity` subdoc), `image`, and `consent`. Read by `Backend/routes/recommendations.js` via latest `createdAt` per `req.user.id`.
-- **No schema migrations required by Task 03A:** Product catalog remains sourced from `Frontend/src/data/products.js` (132 items) and `everydayEssentials.js` (8 items) via cached dynamic ESM import. Persistent user-level `ingredientExclusions[]` storage is not yet added to `User1` / `SkinProfile` (currently enforced via `User1.preferences.fragrancePreference`, `SkinProfile.sensitivity`, and request-scoped `exclusions[]`).
+- **Canonical catalog seeding (`Backend/scripts/seedReferenceData.js`):** Product catalog is sourced from `Frontend/src/data/products.js` (`210` skincare), `everydayEssentials.js` (`24` essentials), and `haircareCatalog.json` (`84` haircare) = **`318`** total, upserted idempotently into Neon PostgreSQL `catalog_products` with **`906`** M:N `product_ingredients` links against `52` curated `ingredients`.
 
 ## 4. `SkincarePlan` (`Backend/models/SkincarePlan.js`, collection: `skincareplans`, `timestamps: true` — Task 03B)
 
@@ -102,6 +102,7 @@
 | `SavedProductItem` (`Backend/models/SavedProductItem.js`) | `savedproductitems` | Unique compound index `{ userId, productId }`, `domain`, `note` (max 300) |
 | `SavedIngredientAnalysis` (`Backend/models/SavedIngredientAnalysis.js`) | `savedingredientanalyses` | `userId`, `label`, `domain`, `rawIngredientList` (max 5000), `analysisSnapshot` |
 | `SavedProductComparison` (`Backend/models/SavedProductComparison.js`) | `savedproductcomparisons` | `userId`, `label`, `productIds[]` (validated 2–4), `domain` |
+| `RecentlyViewedProduct` (`Backend/models/RecentlyViewedProduct.js`) | `app_records` (PG model `RecentlyViewedProduct`) | `userId`, `productId`, `viewedAt` (capped at 12 per authenticated user; owner-scoped) |
 
 ## 8. Routine & Product Management Collections (Task 06)
 

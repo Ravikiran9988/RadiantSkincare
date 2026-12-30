@@ -12,6 +12,7 @@ const IngredientRecord = require('../models/IngredientRecord');
 const SavedProductItem = require('../models/SavedProductItem');
 const SavedIngredientAnalysis = require('../models/SavedIngredientAnalysis');
 const SavedProductComparison = require('../models/SavedProductComparison');
+const RecentlyViewedProduct = require('../models/RecentlyViewedProduct');
 const {
   SKINCARE_CATEGORIES,
   HAIRCARE_CATEGORIES,
@@ -25,7 +26,10 @@ const {
   listIngredientRecords,
   getIngredientRecordById,
 } = require('../services/productIntelligence/ingredientKnowledgeBase');
-const { analyzeIngredientList } = require('../services/productIntelligence/ingredientAnalyzerService');
+const {
+  analyzeIngredientList,
+  matchIngredientToken,
+} = require('../services/productIntelligence/ingredientAnalyzerService');
 const {
   COMPATIBILITY_LEVELS,
   checkIngredientsCompatibility,
@@ -116,18 +120,23 @@ router.get('/metadata', async (_req, res) => {
       getUnifiedCatalog(),
       getUnifiedIngredients(),
     ]);
+    const catalogSummary = getCatalogSummary(catalog);
     return res.json({
       success: true,
       categories: {
         skincare: SKINCARE_CATEGORIES,
         haircare: HAIRCARE_CATEGORIES,
       },
+      subcategoriesByDomain: catalogSummary.subcategoriesByDomain,
+      textures: catalogSummary.textures,
+      routineTimings: catalogSummary.routineTimings,
+      topIngredients: catalogSummary.topIngredients,
       ingredientCategories: [...new Set(unifiedIngredients.map((i) => i.category).filter(Boolean))].sort(),
       ingredientCount: unifiedIngredients.length,
       suitabilityLabels: Object.values(PRODUCT_SUITABILITY_LABELS),
       compatibilityLevels: Object.values(COMPATIBILITY_LEVELS),
       compatibilityRuleCount: getCompatibilityRulesCatalog().length,
-      catalogSummary: getCatalogSummary(catalog),
+      catalogSummary,
       nonCommerceNotice:
         'RadiantSkincare is an educational recommendation platform—never an online store, shopping cart, or checkout service.',
     });
@@ -137,13 +146,41 @@ router.get('/metadata', async (_req, res) => {
   }
 });
 
+const SUITABILITY_SORT_RANK = {
+  [PRODUCT_SUITABILITY_LABELS.GOOD_MATCH]: 0,
+  [PRODUCT_SUITABILITY_LABELS.POSSIBLE_MATCH]: 1,
+  [PRODUCT_SUITABILITY_LABELS.USE_WITH_CARE]: 2,
+  [PRODUCT_SUITABILITY_LABELS.INSUFFICIENT_INFO]: 3,
+  [PRODUCT_SUITABILITY_LABELS.NOT_RECOMMENDED]: 4,
+};
+
+function hasUsableProfileSignals(sources) {
+  if (!sources) return false;
+  const skinVal = sources.skinProfile?.skinType?.value;
+  const skinConcerns = Array.isArray(sources.skinProfile?.concerns) ? sources.skinProfile.concerns : [];
+  const hairVal = sources.hairProfile?.hairType?.value;
+  const scalpVal = sources.hairProfile?.scalpType?.value;
+  const hairConcerns = Array.isArray(sources.hairProfile?.concerns) ? sources.hairProfile.concerns : [];
+  return (
+    (skinVal && skinVal !== 'Unknown' && skinVal !== 'Uncertain') ||
+    skinConcerns.length > 0 ||
+    (hairVal && hairVal !== 'Unknown') ||
+    (scalpVal && scalpVal !== 'Unknown') ||
+    hairConcerns.length > 0
+  );
+}
+
 // GET /api/product-intelligence/products
 router.get('/products', optionalAuth, async (req, res) => {
   try {
     const {
       q = '',
       domain = 'all',
+      collection = '',
       category = '',
+      subcategory = '',
+      texture = '',
+      formulationType = '',
       skinType = '',
       skinConcern = '',
       hairType = '',
@@ -159,9 +196,21 @@ router.get('/products', optionalAuth, async (req, res) => {
       sort = 'relevance',
     } = req.query || {};
 
-    const validSorts = new Set(['relevance', 'name', 'price_asc', 'price_desc']);
+    const validSorts = new Set([
+      'relevance',
+      'recommended',
+      'name',
+      'newest',
+      'category',
+      'suitability',
+      'price_asc',
+      'price_desc',
+    ]);
     if (!validSorts.has(String(sort))) {
-      return res.status(400).json({ message: 'sort must be one of: relevance, name, price_asc, price_desc' });
+      return res.status(400).json({
+        message:
+          'sort must be one of: relevance, recommended, name, newest, category, suitability, price_asc, price_desc',
+      });
     }
 
     const { page, limit } = parsePagination(req.query || {});
@@ -171,12 +220,32 @@ router.get('/products', optionalAuth, async (req, res) => {
     const qLower = String(q || '').trim().toLowerCase();
     const ingLower = String(ingredient || '').trim().toLowerCase();
     const domLower = String(domain || 'all').trim().toLowerCase();
+    const colLower = String(collection || '').trim().toLowerCase();
     const catLower = String(category || '').trim().toLowerCase();
+    const subLower = String(subcategory || '').trim().toLowerCase();
+    const texLower = String(texture || '').trim().toLowerCase();
+    const formLower = String(formulationType || '').trim().toLowerCase();
     const verLower = String(verificationStatus || '').trim().toLowerCase();
 
     let filtered = catalog.filter((item) => {
-      if (domLower && domLower !== 'all' && item.domain !== domLower) return false;
+      if (domLower === 'essentials' || colLower === 'everyday_essentials') {
+        if (!item.isEverydayEssential) return false;
+      } else if (domLower && domLower !== 'all' && item.domain !== domLower) {
+        return false;
+      }
+      if (colLower && colLower !== 'all' && colLower !== 'everyday_essentials' && String(item.collection || '').toLowerCase() !== colLower) {
+        return false;
+      }
       if (catLower && catLower !== 'all' && item.category.toLowerCase() !== catLower && String(item.legacyProductType || '').toLowerCase() !== catLower) {
+        return false;
+      }
+      if (subLower && subLower !== 'all' && String(item.subcategory || '').toLowerCase() !== subLower) {
+        return false;
+      }
+      if (texLower && texLower !== 'all' && String(item.texture || '').toLowerCase() !== texLower) {
+        return false;
+      }
+      if (formLower && formLower !== 'all' && !String(item.formulationType || '').toLowerCase().includes(formLower)) {
         return false;
       }
       if (verLower && verLower !== 'all' && item.verificationStatus.toLowerCase() !== verLower) return false;
@@ -198,8 +267,9 @@ router.get('/products', optionalAuth, async (req, res) => {
       if (hairConcern && hairConcern !== 'All' && (item.domain !== 'haircare' || !(item.concerns || []).some((c) => c.toLowerCase() === String(hairConcern).toLowerCase()))) {
         return false;
       }
-      if (ingLower && !(item.keyIngredients || []).some((i) => i.toLowerCase().includes(ingLower))) {
-        return false;
+      if (ingLower) {
+        const ings = [...(item.keyIngredients || []), ...(item.fullIngredientList || [])];
+        if (!ings.some((i) => i.toLowerCase().includes(ingLower))) return false;
       }
       if (String(fragranceFreeOnly) === 'true' && item.claims?.fragranceFree?.value !== true) {
         return false;
@@ -218,13 +288,21 @@ router.get('/products', optionalAuth, async (req, res) => {
       }
       if (qLower) {
         const hay = [
+          item.productId,
           item.productName,
           item.brand || '',
           item.category,
+          item.subcategory || '',
+          item.formulationType || '',
+          item.texture || '',
           item.legacyProductType || '',
           item.description,
+          item.intendedPurpose || '',
           ...(item.keyIngredients || []),
           ...(item.concerns || []),
+          ...(item.skinTypes || []),
+          ...(item.hairTypes || []),
+          ...(item.scalpTypes || []),
         ]
           .join(' ')
           .toLowerCase();
@@ -234,8 +312,46 @@ router.get('/products', optionalAuth, async (req, res) => {
     });
 
     const sortNotices = [];
+    const computeSuitabilityForItem = (item) => (sources ? evaluateProductCompatibility(item, sources) : null);
+
     if (sort === 'name') {
       filtered.sort((a, b) => a.productName.localeCompare(b.productName));
+    } else if (sort === 'category') {
+      filtered.sort(
+        (a, b) =>
+          a.domain.localeCompare(b.domain) ||
+          a.category.localeCompare(b.category) ||
+          a.productName.localeCompare(b.productName)
+      );
+    } else if (sort === 'newest') {
+      filtered.sort((a, b) => {
+        const ta = Date.parse(a.lastVerifiedAt || '') || 0;
+        const tb = Date.parse(b.lastVerifiedAt || '') || 0;
+        if (tb !== ta) return tb - ta;
+        return String(b.productId).localeCompare(String(a.productId));
+      });
+    } else if (sort === 'recommended' || sort === 'suitability') {
+      if (!sources || !hasUsableProfileSignals(sources)) {
+        sortNotices.push(
+          'No completed skin or hair profile was found yet; showing beginner-friendly gentle staples first without inventing suitability rankings.'
+        );
+        filtered.sort(
+          (a, b) => Number(Boolean(b.beginnerFriendly)) - Number(Boolean(a.beginnerFriendly))
+        );
+      } else {
+        const suitCache = new Map();
+        for (const item of filtered) {
+          suitCache.set(item.productId, computeSuitabilityForItem(item));
+        }
+        filtered.sort((a, b) => {
+          const sa = suitCache.get(a.productId);
+          const sb = suitCache.get(b.productId);
+          const ra = SUITABILITY_SORT_RANK[sa?.suitability] ?? 3;
+          const rb = SUITABILITY_SORT_RANK[sb?.suitability] ?? 3;
+          if (ra !== rb) return ra - rb;
+          return Number(Boolean(b.beginnerFriendly)) - Number(Boolean(a.beginnerFriendly));
+        });
+      }
     } else if (sort === 'price_asc' || sort === 'price_desc') {
       const anyPriced = filtered.some((p) => typeof p.price === 'number' && p.currency);
       if (!anyPriced) {
@@ -257,7 +373,7 @@ router.get('/products', optionalAuth, async (req, res) => {
     const start = (safePage - 1) * limit;
     const items = filtered.slice(start, start + limit).map((product) => ({
       ...product,
-      profileSuitability: sources ? evaluateProductCompatibility(product, sources) : null,
+      profileSuitability: computeSuitabilityForItem(product),
     }));
 
     return res.json({
@@ -274,6 +390,146 @@ router.get('/products', optionalAuth, async (req, res) => {
   }
 });
 
+// GET /api/product-intelligence/recommendations
+router.get('/recommendations', optionalAuth, async (req, res) => {
+  try {
+    const {
+      domain = 'all',
+      category = '',
+      skinType = '',
+      skinConcern = '',
+      hairType = '',
+      porosity = '',
+      scalpType = '',
+      hairConcern = '',
+      fragranceFreeOnly = '',
+      limit = 6,
+    } = req.query || {};
+
+    const perGroupLimit = Math.min(12, Math.max(1, Number(limit) || 6));
+    const catalog = await getUnifiedCatalog();
+    const dbSources = await loadOptionalUserSources(req);
+
+    // Optional manual fallback overrides when visitor or incomplete profile supplies manual criteria
+    const manualSources = {
+      userPreferences: dbSources?.userPreferences || null,
+      skinProfile: dbSources?.skinProfile || (skinType || skinConcern
+        ? {
+            skinType: skinType ? { value: skinType, origin: 'self_reported' } : undefined,
+            concerns: skinConcern ? [{ value: skinConcern }] : [],
+          }
+        : null),
+      hairProfile: dbSources?.hairProfile || (hairType || porosity || scalpType || hairConcern
+        ? {
+            hairType: hairType ? { value: hairType, origin: 'self_reported' } : undefined,
+            porosity: porosity ? { value: porosity, origin: 'self_reported' } : undefined,
+            scalpType: scalpType ? { value: scalpType, origin: 'self_reported' } : undefined,
+            concerns: hairConcern ? [{ value: hairConcern }] : [],
+            preferences: fragranceFreeOnly === 'true' ? { fragrancePreference: 'fragrance_free' } : {},
+          }
+        : null),
+      skincarePlan: dbSources?.skincarePlan || null,
+      haircarePlan: dbSources?.haircarePlan || null,
+      explicitExclusions: [],
+    };
+    if (fragranceFreeOnly === 'true') {
+      manualSources.userPreferences = {
+        ...(manualSources.userPreferences || {}),
+        fragrancePreference: 'fragrance_free',
+      };
+    }
+
+    const skinReady = Boolean(
+      (manualSources.skinProfile?.skinType?.value && manualSources.skinProfile.skinType.value !== 'Uncertain') ||
+      (Array.isArray(manualSources.skinProfile?.concerns) && manualSources.skinProfile.concerns.length > 0)
+    );
+    const hairReady = Boolean(
+      (manualSources.hairProfile?.hairType?.value && manualSources.hairProfile.hairType.value !== 'Unknown') ||
+      (manualSources.hairProfile?.scalpType?.value && manualSources.hairProfile.scalpType.value !== 'Unknown') ||
+      (Array.isArray(manualSources.hairProfile?.concerns) && manualSources.hairProfile.concerns.length > 0)
+    );
+
+    const domLower = String(domain || 'all').trim().toLowerCase();
+    const catLower = String(category || '').trim().toLowerCase();
+    const candidates = catalog.filter((p) => {
+      if (domLower === 'essentials') {
+        if (!p.isEverydayEssential) return false;
+      } else if (domLower !== 'all' && p.domain !== domLower) {
+        return false;
+      }
+      if (catLower && catLower !== 'all' && p.category.toLowerCase() !== catLower) return false;
+      return true;
+    });
+
+    const groups = {
+      goodMatches: [],
+      possibleMatches: [],
+      useWithCare: [],
+      notRecommended: [],
+      insufficientInfo: [],
+    };
+
+    for (const product of candidates) {
+      const domainReady = product.domain === 'haircare' ? hairReady : skinReady;
+      const evalRes = domainReady
+        ? evaluateProductCompatibility(product, manualSources)
+        : {
+            suitability: PRODUCT_SUITABILITY_LABELS.INSUFFICIENT_INFO,
+            domain: product.domain,
+            reasons: [
+              product.domain === 'haircare'
+                ? 'Complete your Hair Profile or use manual Hair filters for personalized haircare matches.'
+                : 'Complete your Skin Profile or use manual Skin filters for personalized skincare matches.',
+            ],
+            cautions: ['Always check the full product packaging and patch test new items.'],
+            missingInformation: product.unavailableFields || [],
+            profileInputsUsed: [],
+          };
+
+      const entry = { product, evaluation: evalRes };
+      if (evalRes?.suitability === PRODUCT_SUITABILITY_LABELS.GOOD_MATCH) groups.goodMatches.push(entry);
+      else if (evalRes?.suitability === PRODUCT_SUITABILITY_LABELS.POSSIBLE_MATCH) groups.possibleMatches.push(entry);
+      else if (evalRes?.suitability === PRODUCT_SUITABILITY_LABELS.USE_WITH_CARE) groups.useWithCare.push(entry);
+      else if (String(evalRes?.suitability || '').startsWith('Not recommended')) groups.notRecommended.push(entry);
+      else groups.insufficientInfo.push(entry);
+    }
+
+    const counts = {
+      goodMatches: groups.goodMatches.length,
+      possibleMatches: groups.possibleMatches.length,
+      useWithCare: groups.useWithCare.length,
+      notRecommended: groups.notRecommended.length,
+      insufficientInfo: groups.insufficientInfo.length,
+    };
+
+    return res.json({
+      success: true,
+      authenticated: Boolean(dbSources),
+      profileCompleteness: {
+        authenticated: Boolean(dbSources),
+        skincareReady: skinReady,
+        haircareReady: hairReady,
+        hasAnyProfile: skinReady || hairReady,
+      },
+      counts,
+      groups: {
+        goodMatches: groups.goodMatches.slice(0, perGroupLimit),
+        possibleMatches: groups.possibleMatches.slice(0, perGroupLimit),
+        useWithCare: groups.useWithCare.slice(0, perGroupLimit),
+        notRecommended: groups.notRecommended.slice(0, perGroupLimit),
+        insufficientInfo: groups.insufficientInfo.slice(0, perGroupLimit),
+      },
+      notices: [
+        'Recommendations use transparent rule matching across your skin profile (for skincare) and separate hair profile (for haircare)—never fabricated percentage scores.',
+        'Cosmetic educational guidance only; seek professional medical evaluation for persistent skin or scalp concerns.',
+      ],
+    });
+  } catch (err) {
+    logger.error('GET /api/product-intelligence/recommendations failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to generate product recommendations' });
+  }
+});
+
 // GET /api/product-intelligence/products/:productId
 router.get('/products/:productId', optionalAuth, async (req, res) => {
   const productId = String(req.params.productId || '').trim();
@@ -281,16 +537,55 @@ router.get('/products/:productId', optionalAuth, async (req, res) => {
     return res.status(400).json({ message: 'Invalid productId format' });
   }
   try {
-    const product = await getUnifiedProductById(productId);
+    const [product, unifiedIngredients] = await Promise.all([
+      getUnifiedProductById(productId),
+      getUnifiedIngredients().catch(() => INGREDIENT_KB),
+    ]);
     if (!product) {
       return res.status(404).json({ message: 'Product not found in catalogue' });
     }
+    const kbMap = new Map(unifiedIngredients.map((i) => [String(i.id).toLowerCase(), i]));
     const sources = await loadOptionalUserSources(req);
     const exclusions = getCombinedExclusions(sources);
     const ingredientAnalysis =
       !product.isCompleteRoutine && product.keyIngredients.length > 0
         ? analyzeIngredientList(product.keyIngredients, { domain: product.domain, userExclusions: exclusions })
         : null;
+    const ingredientLinks = !product.isCompleteRoutine
+      ? (product.keyIngredients || []).map((rawName) => {
+          const match = matchIngredientToken(rawName);
+          const rec = match?.ingredient?.id ? kbMap.get(String(match.ingredient.id).toLowerCase()) || match.ingredient : null;
+          if (rec && match?.status === 'recognized') {
+            return {
+              rawName,
+              recognized: true,
+              status: 'recognized',
+              id: rec.id,
+              slug: rec.id,
+              name: rec.name,
+              category: rec.category || null,
+              generalFunction: rec.generalFunction || null,
+              precautions: Array.isArray(rec.precautions) ? rec.precautions : rec.precautions ? [rec.precautions] : [],
+              evidenceLevel: rec.evidenceLevel || null,
+            };
+          }
+          return {
+            rawName,
+            recognized: false,
+            status: match?.status || 'unknown',
+            id: null,
+            slug: null,
+            name: rawName,
+            category: null,
+            generalFunction: null,
+            precautions: [],
+            note:
+              match?.reason ||
+              'Not present in the current curated ingredient knowledge base—details are never invented.',
+          };
+        })
+      : [];
+
     const compatibility =
       !product.isCompleteRoutine && product.keyIngredients.length >= 2
         ? checkIngredientsCompatibility(product.keyIngredients, {
@@ -306,6 +601,7 @@ router.get('/products/:productId', optionalAuth, async (req, res) => {
       success: true,
       authenticated: Boolean(sources),
       product,
+      ingredientLinks,
       ingredientAnalysis,
       compatibility,
       profileSuitability,
@@ -709,6 +1005,69 @@ router.delete('/saved-comparisons/:id', auth, async (req, res) => {
   } catch (err) {
     logger.error('DELETE /saved-comparisons failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to delete saved comparison' });
+  }
+});
+
+router.get('/recently-viewed', auth, async (req, res) => {
+  try {
+    const docs = await RecentlyViewedProduct.find({ userId: req.user.id }).sort({ viewedAt: -1 });
+    const catalog = await getUnifiedCatalog();
+    const byId = new Map(catalog.map((p) => [p.productId.toUpperCase(), p]));
+    const items = [];
+    for (const d of Array.isArray(docs) ? docs.slice(0, 12) : []) {
+      const plain = toPlain(d);
+      const product = byId.get(String(plain.productId || '').toUpperCase());
+      if (product) {
+        items.push({
+          productId: product.productId,
+          viewedAt: plain.viewedAt || plain.createdAt || null,
+          product,
+        });
+      }
+    }
+    return res.json({ success: true, items });
+  } catch (err) {
+    logger.error('GET /recently-viewed failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load recently viewed products' });
+  }
+});
+
+router.post('/recently-viewed', auth, async (req, res) => {
+  try {
+    const prodId = String(req.body?.productId || '').trim().toUpperCase();
+    if (!/^[A-Z0-9-]{3,40}$/.test(prodId)) {
+      return res.status(400).json({ message: 'Valid productId is required' });
+    }
+    const product = await getUnifiedProductById(prodId);
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found in catalogue' });
+    }
+    const existing = await RecentlyViewedProduct.findOne({ userId: req.user.id, productId: prodId });
+    const now = new Date();
+    if (existing) {
+      existing.viewedAt = now;
+      await existing.save();
+    } else {
+      await RecentlyViewedProduct.create({
+        userId: req.user.id,
+        productId: prodId,
+        viewedAt: now,
+      });
+    }
+    // Keep capped at 12 most recent entries per user
+    const all = await RecentlyViewedProduct.find({ userId: req.user.id }).sort({ viewedAt: -1 });
+    if (Array.isArray(all) && all.length > 12) {
+      for (const stale of all.slice(12)) {
+        const plainStale = toPlain(stale);
+        if (plainStale?._id) {
+          await RecentlyViewedProduct.deleteOne({ _id: plainStale._id, userId: req.user.id }).catch(() => {});
+        }
+      }
+    }
+    return res.status(200).json({ success: true, productId: prodId, viewedAt: now });
+  } catch (err) {
+    logger.error('POST /recently-viewed failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to record recently viewed product' });
   }
 });
 

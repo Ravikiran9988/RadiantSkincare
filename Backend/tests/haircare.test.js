@@ -132,14 +132,14 @@ test('Task 04A: Hair types, subcategories, porosity, scalp, concerns & ingredien
     assert.match(dandruff.details, /does not diagnose dandruff/i);
   });
 
-  await t.test('loads 27 non-branded haircare formulation references and preserves empty-override fallback', () => {
+  await t.test('loads 84 non-branded haircare formulation references and preserves empty-override fallback', () => {
     const hairProducts = getVerifiedHaircareProducts();
-    assert.equal(hairProducts.length, 27);
+    assert.equal(hairProducts.length, 84);
     assert.ok(hairProducts.every((p) => p.verificationStatus === 'formulation_reference' && p.price === null && p.brand === null));
 
     const res = generateHairRecommendations({ overrides: { hairType: 'Curly', porosity: 'High' } });
     assert.equal(res.productCatalogAvailable, true);
-    assert.equal(res.haircareProductCount, 27);
+    assert.equal(res.haircareProductCount, 84);
     assert.ok(res.productRecommendations.length > 0);
     assert.equal(res.runtime.independentFromSkinProfile, true);
 
@@ -336,7 +336,7 @@ test('Task 04A: Haircare HTTP API guest access, auth, ownership isolation & vali
       const cat = await requestJson(baseUrl, '/api/haircare/catalog-status');
       assert.equal(cat.status, 200);
       assert.equal(cat.data.productCatalogAvailable, true);
-      assert.equal(cat.data.haircareProductCount, 27);
+      assert.equal(cat.data.haircareProductCount, 84);
 
       const previewBody = {
         answers: {

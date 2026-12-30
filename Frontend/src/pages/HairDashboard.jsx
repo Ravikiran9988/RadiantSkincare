@@ -14,7 +14,7 @@ import '../components/ui/BeginnerUI.css';
 import './Dashboard.css';
 
 const DISCOVERY_CARDS = [
-  { to: '/products?domain=haircare', icon: 'bottle', title: 'Hair Products', desc: 'Browse 27 haircare formulation references.' },
+  { to: '/products?domain=haircare', icon: 'bottle', title: 'Hair Products', desc: 'Browse 84 haircare formulation references.' },
   { to: '/ingredients', icon: 'shield', title: 'Hair Ingredients', desc: 'Understand cosmetic functions and cautions.' },
   { to: '/learn', icon: 'bulb', title: 'Haircare Academy', desc: 'Structured lessons and knowledge checks.' },
   { to: '/shelf', icon: 'checkCircle', title: 'My Shelf', desc: 'Track products you own and opening dates.' },

@@ -22,8 +22,7 @@ async function assertPageAccessibilityAndLayout(page) {
   await expect(page.locator('main#main-content')).toBeVisible();
   await expect(page.locator('footer')).toBeVisible();
 
-  const h1Count = await page.locator('main h1').count();
-  expect(h1Count).toBe(1);
+  await expect(page.locator('main h1')).toHaveCount(1, { timeout: 10000 });
 
   const audit = await page.evaluate(() => {
     const isVisible = (el) => {

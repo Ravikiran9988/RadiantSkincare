@@ -1,6 +1,6 @@
 # AI Recommendation Rules (Deterministic Engine)
 
-> **Status:** `CURRENT` | **Last Verified:** 2026-12-19 | **Sources:** `Backend/services/recommendations/*`, `Frontend/src/data/skincareRecommender.js`
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-31 | **Sources:** `Backend/services/recommendations/*`, `Frontend/src/data/skincareRecommender.js`
 
 Unlike legacy `model2` (removed), product recommendations are **100% deterministic, auditable, non-branded, and require zero LLM/external AI availability**.
 
@@ -8,7 +8,7 @@ Unlike legacy `model2` (removed), product recommendations are **100% determinist
 
 | Module | Responsibility |
 |---|---|
-| `productCatalogService.js` | Cached dynamic `import()` of genuine `Frontend/src/data/products.js` (132 items) and `everydayEssentials.js` (8 items). Sets unavailable fields (`brand`, `price`, `budgetTier`, `externalUrl`, `rating`, `reviewCount`, `availability`, `ingredientConcentrations`, `hypoallergenic`, `nonComedogenic`, `clinicallyTested`) to `null` / `unavailableFields[]`. Marks `PROD128`–`PROD132` (`Complete Routine`) as `routine_steps_only` (`keyIngredients: []`) and confirms `fragranceFree: true` only for `PROD019`, `PROD034`, `PROD037`, `PROD052`, `PROD099`, `PROD116` (`PROD124` stays `unverified`). |
+| `productCatalogService.js` | Cached dynamic `import()` of genuine `Frontend/src/data/products.js` (`210` items) and `everydayEssentials.js` (`24` items), plus `texture`, `subcategory`, `formulationType`, `usageFrequency`, `patchTestGuidance`, `limitations`, and `ingredientListNote`. Sets unavailable retail fields (`brand`, `price`, `budgetTier`, `externalUrl`, `rating`, `reviewCount`, `availability`, `ingredientConcentrations`, `hypoallergenic`, `nonComedogenic`, `clinicallyTested`) to `null` / `unavailableFields[]`. Marks `Complete Routine` entries (`PROD128`–`PROD132`, `PROD207`–`PROD210`) as `routine_steps_only` (`keyIngredients: []`). |
 | `skinTypeRules.js` | Reusable rules for `Oily`, `Dry`, `Normal`, `Combination`, `Sensitive`, and `Uncertain` (`Not Sure` / missing). Includes plain-language summary, care principles, preferred categories/textures/ingredients, caution traits, and platform limitations. |
 | `concernRules.js` | Non-diagnostic intelligence for 12 catalog concerns (`Oiliness`, `Dryness`, `Dehydration`, `Dullness`, `Dark Spots`, `Pores`, `Uneven Texture`, `Acne & Breakouts`, `Redness`, `Sensitivity`, `Signs of Aging`, `Barrier Support`) covering aliases, **negation guards** (e.g., `"not dry"` → `null`), **multi-concern extraction**, care guidance, suitable categories, relevant verified ingredients, precautions, and explicit `cannotDetermine` limits. |
 | `ingredientKnowledge.js` | 34 verified catalog-backed cosmetic ingredients with **whole-term, longest-alias-first matching** (`"pha"` never matches `"Alpha Arbutin"`; generic `"zinc"` never blocks `"Zinc Oxide"`). Records `cosmeticPurpose`, `associatedCategories`, `usageContext`, `precautions`, `requiresCautionForSensitive`, and `isExfoliatingOrStrongActive`. Never infers concentration. |
@@ -70,6 +70,6 @@ Built strictly on top of Task 03A (`generateRecommendations`, `explainSingleProd
 ## 5. Hair Intelligence & Weekly Haircare Plans (`Backend/services/haircare/*`, `haircarePlan/*` — Tasks 04A & 04B)
 
 - **Strict Separation:** `HairProfile` never reads or inherits `SkinProfile.skinType`. Four layers stay distinct: (1) `HairProfile` data (self-reported / manual estimated), (2) Task 04A deterministic category/future-product recommendations (`Good match`, `Possible match`, `Insufficient information`, `Not recommended based on known preferences or exclusions` — no percentage scores), (3) Task 04B suggested wash-day/between-wash/weekly `HaircarePlan` (flexible washing schedule, 15 beginner modules, usage education separating general guidance from unavailable manufacturer directions), and (4) future Task 06 tracked daily routines (`haircare-plan-to-routine-v1`, `trackingCreated: false`).
-- **Catalog Honesty:** `getVerifiedHaircareProducts()` returns `[]` because the current catalog has `132 + 8` skincare-only items. Recommendations never fabricate brands, products, prices, ratings, or links.
+- **Catalog Honesty:** Unified non-branded catalogue now holds **`318`** entries (`210` skincare + `24` everyday essentials + `84` haircare across all 9 haircare categories in `haircareCatalog.json`). Zero fake brands, prices, ratings, URLs, or concentrations are invented.
 - **Manual Assessment (`hairManualAssessmentService.js`):** Flags low-vs-high porosity conflicts and `oily + reactive` scalp combinations as `uncertain` instead of forcing definitive labels; marks sparse inputs `insufficient`.
 - **Non-Medical Boundary:** Dandruff is strictly educational (never diagnosed via questionnaire/photo; no prescription advice; refers persistent/severe symptoms to a professional). Straight hair blocks automatic `Curl-care products` addition (`400`).
