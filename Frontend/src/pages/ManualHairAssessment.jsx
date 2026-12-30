@@ -262,13 +262,14 @@ function ManualHairAssessment() {
             <p className="rh-muted" style={{ margin: 0 }}>
               Select any cosmetic observations you notice (optional), review your summary, and save to your Hair Profile.
             </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div role="group" aria-label="Hair condition observations" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
               {HAIR_CONCERNS.map((c) => {
                 const active = concerns.includes(c);
                 return (
                   <button
                     key={c}
                     type="button"
+                    aria-pressed={active}
                     className={`btn btn-sm ${active ? 'btn-primary' : 'btn-secondary'}`}
                     onClick={() => toggleConcern(c)}
                   >

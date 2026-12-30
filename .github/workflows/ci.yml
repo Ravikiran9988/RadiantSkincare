@@ -59,6 +59,8 @@ jobs:
         run: npm run db:seed
       - name: Verify schema, pool & rollback smoke test
         run: npm run db:verify
+      - name: Run production dependency security audit
+        run: npm audit --omit=dev
       - name: Run backend unit, regression & PostgreSQL integration suite
         run: npm test
 
@@ -79,6 +81,10 @@ jobs:
           cache-dependency-path: Frontend/package-lock.json
       - name: Install frontend dependencies
         run: npm ci
+      - name: Run frontend unit tests
+        run: npm test
+      - name: Run frontend dependency security audit
+        run: npm audit --omit=dev
       - name: Run frontend ESLint checks
         run: npm run lint
       - name: Validate product catalogue

@@ -58,11 +58,16 @@ jobs:
 
       - name: Run PostgreSQL migrations and deterministic seeds
         working-directory: Backend
+        env:
+          ADMIN_EMAIL: ci.admin@example.com
+          ADMIN_USERNAME: CI Admin
+          ADMIN_PASSWORD: CiAdminTestPassword!2026
         run: |
           node scripts/migratePostgres.js
           node scripts/seedReferenceData.js
           node scripts/seedRoutineTemplates.js
           node scripts/seedLearningHub.js
+          node scripts/bootstrapSuperAdmin.js
 
       - name: Start Backend and Frontend preview
         run: |
@@ -80,6 +85,9 @@ jobs:
 
       - name: Run Playwright E2E suite
         working-directory: Frontend
+        env:
+          PLAYWRIGHT_ADMIN_EMAIL: ci.admin@example.com
+          PLAYWRIGHT_ADMIN_PASSWORD: CiAdminTestPassword!2026
         run: npx playwright test
 
       - name: Upload Playwright report and traces on failure

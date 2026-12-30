@@ -352,7 +352,7 @@ button {
 .form-input::placeholder,
 .form-textarea::placeholder,
 .form-field > input::placeholder {
-  color: #9aa5b1;
+  color: #64748b;
 }
 
 .form-input:hover,

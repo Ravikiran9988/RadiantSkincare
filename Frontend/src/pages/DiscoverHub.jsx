@@ -268,11 +268,13 @@ function DiscoverHub() {
                     type="search"
                     className="form-input rh-filter-input"
                     placeholder="Search guides & tips..."
+                    aria-label="Search educational guides and tips"
                     value={feedQuery}
                     onChange={(e) => setFeedQuery(e.target.value)}
                   />
                   <select
                     className="form-select rh-filter-select"
+                    aria-label="Filter feed by topic"
                     value={feedDomain}
                     onChange={(e) => setFeedDomain(e.target.value)}
                   >
@@ -352,6 +354,7 @@ function DiscoverHub() {
                 type="search"
                 className="form-input rh-filter-input"
                 placeholder="Search spotlight ingredient..."
+                aria-label="Search spotlight ingredient"
                 value={spotQuery}
                 onChange={(e) => setSpotQuery(e.target.value)}
               />
@@ -535,6 +538,7 @@ function DiscoverHub() {
                     <select
                       className="form-select"
                       style={{ width: '170px' }}
+                      aria-label="Preferred climate"
                       value={prefs.climatePreference || ''}
                       onChange={(e) => setPrefs((p) => ({ ...p, climatePreference: e.target.value }))}
                     >
