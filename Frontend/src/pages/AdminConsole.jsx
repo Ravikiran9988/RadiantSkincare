@@ -195,6 +195,7 @@ function AdminConsole() {
       <div className="dashboard-page rh-page">
         <div className="dashboard-container">
           <section className="card">
+            <h1 style={{ marginTop: 0 }}>Admin Access Restricted</h1>
             <div className="rh-notice rh-notice--error" role="alert">
               <Icon name="lock" size={20} />
               <span>{authError}</span>
@@ -287,11 +288,13 @@ function AdminConsole() {
                   type="search"
                   className="form-input rh-filter-input"
                   placeholder="Search name or email..."
+                  aria-label="Search users by name or email"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
                 <select
                   className="form-select rh-filter-select"
+                  aria-label="Filter users by account status"
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
                 >
@@ -354,6 +357,7 @@ function AdminConsole() {
                   type="text"
                   className="form-input"
                   placeholder="Admin username"
+                  aria-label="Admin username"
                   required
                   value={newAdmin.username}
                   onChange={(e) => setNewAdmin((p) => ({ ...p, username: e.target.value }))}
@@ -362,6 +366,7 @@ function AdminConsole() {
                   type="email"
                   className="form-input"
                   placeholder="admin@example.com"
+                  aria-label="Admin email address"
                   required
                   value={newAdmin.email}
                   onChange={(e) => setNewAdmin((p) => ({ ...p, email: e.target.value }))}

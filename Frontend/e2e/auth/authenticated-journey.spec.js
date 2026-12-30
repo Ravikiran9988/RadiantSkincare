@@ -1,0 +1,116 @@
+/* global process */
+import { test, expect } from '@playwright/test';
+
+const API_BASE = process.env.PLAYWRIGHT_API_URL || 'http://127.0.0.1:5000';
+
+function uniqueEmail(prefix = 'e2e.user') {
+  const rand = Math.floor(Math.random() * 100000);
+  return `${prefix}.${Date.now()}.${rand}@example.com`;
+}
+
+async function deleteAccountBestEffort(request, token, currentPassword) {
+  if (!token) return;
+  try {
+    await request.delete(`${API_BASE}/api/user/account`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { currentPassword },
+    });
+  } catch {
+    // Best-effort teardown
+  }
+}
+
+test.describe('Authenticated user end-to-end journey', () => {
+  test('registers via UI, completes manual skin & hair assessments, explores protected modules, signs out & cleans up', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(90000);
+
+    const email = uniqueEmail('e2e.journey');
+    const password = 'E2EPassword!2026';
+    const fullName = 'E2E Skin Care Tester';
+    let capturedToken = '';
+
+    try {
+      // 1. Register cleanly through UI -> auto-redirect to /dashboard
+      await page.goto('/register');
+      await page.locator('#reg-name').fill(fullName);
+      await page.locator('#reg-email').fill(email);
+      await page.locator('#reg-password').fill(password);
+      await page.locator('#reg-confirm').fill(password);
+      await page.getByRole('button', { name: /Create Account/i }).click();
+
+      await expect(page).toHaveURL(/\/dashboard$/, { timeout: 15000 });
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+      capturedToken = await page.evaluate(() => localStorage.getItem('token') || '');
+      expect(capturedToken.length).toBeGreaterThan(20);
+
+      // Authenticated navbar exposes Notifications and account avatar menu
+      const header = page.locator('header.navbar');
+      const mobileToggle = header.getByRole('button', { name: 'Open navigation menu' });
+      if (await mobileToggle.isVisible()) {
+        await mobileToggle.click();
+      }
+      await expect(header.getByRole('link', { name: /^Notifications/i })).toBeVisible();
+      const accountBtn = header.getByRole('button', { name: /account menu/i });
+      await expect(accountBtn).toBeVisible();
+
+      // 2. Complete guided Manual Skin Assessment & persist to profile
+      await page.goto('/skin/dashboard');
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(/Your Skin, Your Care/i);
+
+      await page.goto('/skin/assessment/manual');
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(/Wash-and-Wait Skin Assessment/i);
+      await page.getByRole('button', { name: /I'm Ready/i }).click();
+      await page.getByRole('button', { name: /^Continue/i }).click();
+      await page.getByRole('button', { name: /^Continue/i }).click();
+      await page.locator('select').nth(0).selectOption('comfortable');
+      await page.getByRole('button', { name: /^Continue/i }).click();
+      await page.getByRole('button', { name: /^Redness$/i }).click();
+      await page.getByRole('button', { name: /^View Result/i }).click();
+      await expect(page.getByRole('heading', { name: /Suggested Skin Type:/i })).toBeVisible();
+      await page.getByRole('button', { name: /Confirm & Save to Profile/i }).click();
+      await expect(page.getByRole('button', { name: /Saved to History/i })).toBeVisible({ timeout: 15000 });
+
+      // 3. Complete guided Manual Hair Assessment & persist Hair Profile
+      await page.goto('/haircare/dashboard');
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(/Your Hair/i);
+
+      await page.goto('/haircare/assessment/manual');
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(/Discover Your Hair Characteristics/i);
+      await page.locator('input[name="curlPattern"][value="Wavy"], label:has-text("Type 2")').first().click();
+      await page.getByRole('button', { name: /^Continue/i }).click();
+      await page.getByRole('button', { name: /^Continue/i }).click();
+      await page.getByRole('button', { name: /^Continue/i }).click();
+      await page.getByRole('button', { name: /^Continue/i }).click();
+      await page.getByRole('button', { name: /Review & Confirm/i }).click();
+      await page.getByRole('button', { name: /Confirm & Save Hair Profile/i }).click();
+      await expect(page).toHaveURL(/\/haircare\/dashboard$/, { timeout: 15000 });
+
+      // 4. Verify core protected personal workspaces render cleanly
+      for (const route of ['/routines', '/shelf', '/planner', '/journal', '/assistant', '/notifications', '/profile']) {
+        await page.goto(route);
+        await expect(page.locator('#main-content')).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      }
+
+      // 5. Sign out via avatar account menu and verify protected route guard re-engages
+      if (await mobileToggle.isVisible()) {
+        const isExpanded = await mobileToggle.getAttribute('aria-expanded');
+        if (isExpanded !== 'true') {
+          await mobileToggle.click();
+        }
+      }
+      await header.getByRole('button', { name: /account menu/i }).click();
+      await page.getByRole('menuitem', { name: /^Sign out$/i }).click();
+      await expect(page).toHaveURL(/\/($|login)/, { timeout: 15000 });
+
+      await page.goto('/dashboard');
+      await expect(page).toHaveURL(/\/login/);
+    } finally {
+      await deleteAccountBestEffort(request, capturedToken, password);
+    }
+  });
+});

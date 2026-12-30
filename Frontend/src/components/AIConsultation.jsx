@@ -214,12 +214,13 @@ function AIConsultation() {
               </span>
             </div>
 
-            <div className="concern-chips" aria-label="Quick concern suggestions">
+            <div className="concern-chips" role="group" aria-label="Quick concern suggestions">
               {quickConcerns.map((concern) => (
                 <button
                   key={concern}
                   type="button"
                   className="chip"
+                  aria-pressed={notes === concern}
                   onClick={() => {
                     setNotes(concern);
                     setError('');
@@ -441,8 +442,9 @@ function AIConsultation() {
                   </details>
                 )}
 
-                <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: 500 }}>
-                  ⚠️ {result.disclaimer || 'AI screening is informational only and is not a medical diagnosis. Consult a qualified dermatologist for medical concerns.'}
+                <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: 500, display: 'flex', alignItems: 'flex-start', gap: '0.4rem' }}>
+                  <Icon name="alert" size={16} />
+                  <span>{result.disclaimer || 'AI screening is informational only and is not a medical diagnosis. Consult a qualified dermatologist for medical concerns.'}</span>
                 </p>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.25rem' }}>

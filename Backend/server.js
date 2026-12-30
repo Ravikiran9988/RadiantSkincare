@@ -87,6 +87,14 @@ function createApp() {
     message: { message: 'Too many AI analysis requests. Please wait a few minutes.' },
   });
 
+  const weatherLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 60,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'Too many weather requests. Please wait a few minutes or use manual climate selection.' },
+  });
+
   // Liveness & readiness probes
   app.get('/', (_req, res) => {
     res.send('Radiant Skincare API is running');
@@ -131,7 +139,7 @@ function createApp() {
   app.use('/api/submit', submissionRoutes);
   app.use('/api/routine', routineRoutes);
   app.use('/api/ai', aiLimiter, aiRoutes);
-  app.use('/api/weather', weatherRoutes);
+  app.use('/api/weather', weatherLimiter, weatherRoutes);
   app.use('/api/recommendations', recommendationRoutes);
   app.use('/api/skincare-plan', skincarePlanRoutes);
   app.use('/api/haircare', haircareRoutes);

@@ -454,13 +454,14 @@ function ManualSkinAssessment() {
                 any signs you frequently experience:
               </p>
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>
+            <div role="group" aria-label="Sensitivity signs" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem' }}>
               {SENSITIVITY_SIGNS.map((sign) => {
                 const active = sensitivitySigns.includes(sign);
                 return (
                   <button
                     key={sign}
                     type="button"
+                    aria-pressed={active}
                     className={`btn btn-sm ${active ? 'btn-primary' : 'btn-secondary'}`}
                     onClick={() => toggleSensitivity(sign)}
                   >

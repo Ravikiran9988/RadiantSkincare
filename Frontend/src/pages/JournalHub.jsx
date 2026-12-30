@@ -350,11 +350,13 @@ function JournalHub({ defaultTab = 'journal' }) {
                     type="search"
                     className="form-input rh-filter-input"
                     placeholder="Search entries..."
+                    aria-label="Search journal entries"
                     value={jSearch}
                     onChange={(e) => setJSearch(e.target.value)}
                   />
                   <select
                     className="form-select rh-filter-select"
+                    aria-label="Filter journal entries by type"
                     value={jType}
                     onChange={(e) => setJType(e.target.value)}
                   >
