@@ -46,6 +46,8 @@ function getEnv() {
       .trim()
       .replace(/\/+$/, ''),
     model1Url: (process.env.MODEL1_URL || '').trim().replace(/\/+$/, ''),
+    skinImageRetentionDays: Math.max(0, Number(process.env.SKIN_IMAGE_RETENTION_DAYS) || 0),
+    skinImageStorageDriver: (process.env.SKIN_IMAGE_STORAGE_DRIVER || 'auto').trim().toLowerCase(),
   };
 }
 

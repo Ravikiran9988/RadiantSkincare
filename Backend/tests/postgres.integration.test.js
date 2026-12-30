@@ -17,6 +17,11 @@ const assistantRepo = require('../db/repositories/assistantRepository');
 const adminRepo = require('../db/repositories/adminRepository');
 const guestRepo = require('../db/repositories/guestSessionRepository');
 const learningRepo = require('../db/repositories/learningRepository');
+const {
+  storePrivateImage,
+  readStoredImage,
+  deleteStoredImage,
+} = require('../services/skin/imageStorageService');
 
 test(
   'PostgreSQL 16 full repository integration suite (Auth, Isolation, Cascade, Catalog, Routines, Journal, AI, Admin)',
@@ -228,6 +233,45 @@ test(
       const { learningCourses } = require('../db/schema');
       const { eq } = require('drizzle-orm');
       await getDb().delete(learningCourses).where(eq(learningCourses.id, course.id));
+
+      // Phase 3: Durable PostgreSQL private skin-image storage scoped by UUID user ID
+      const prevRet = process.env.SKIN_IMAGE_RETENTION_DAYS;
+      const prevDriver = process.env.SKIN_IMAGE_STORAGE_DRIVER;
+      process.env.SKIN_IMAGE_RETENTION_DAYS = '3';
+      process.env.SKIN_IMAGE_STORAGE_DRIVER = 'database';
+      try {
+        const fakePhoto = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0xff, 0xd9]);
+        const storedImg = await storePrivateImage({
+          userId: userA.id,
+          buffer: fakePhoto,
+          format: 'jpeg',
+        });
+        assert.equal(storedImg.retained, true);
+        assert.equal(storedImg.driver, 'database');
+        assert.deepEqual(
+          await readStoredImage({ userId: userA.id, storageKey: storedImg.storageKey }),
+          fakePhoto
+        );
+        assert.equal(
+          await readStoredImage({ userId: userB.id, storageKey: storedImg.storageKey }),
+          null,
+          'Other user cannot read private image blob'
+        );
+        const delImg = await deleteStoredImage({
+          userId: userA.id,
+          storageKey: storedImg.storageKey,
+        });
+        assert.equal(delImg.deleted, true);
+        assert.equal(
+          await readStoredImage({ userId: userA.id, storageKey: storedImg.storageKey }),
+          null
+        );
+      } finally {
+        if (prevRet === undefined) delete process.env.SKIN_IMAGE_RETENTION_DAYS;
+        else process.env.SKIN_IMAGE_RETENTION_DAYS = prevRet;
+        if (prevDriver === undefined) delete process.env.SKIN_IMAGE_STORAGE_DRIVER;
+        else process.env.SKIN_IMAGE_STORAGE_DRIVER = prevDriver;
+      }
 
       const deleted = await userRepo.deleteUserAccountCascade(userA.id, emailA);
       assert.equal(deleted, true);

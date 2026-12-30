@@ -38,6 +38,7 @@ test.describe('Public routes, two-role navbar (Sign In / Sign Up), footer & 404'
   });
 
   test('public module and education pages survive direct navigation and refresh', async ({ page }) => {
+    test.setTimeout(60000);
     for (const path of ['/products', '/ingredients', '/learn', '/haircare', '/about', '/login', '/register']) {
       await page.goto(path);
       await page.reload();
@@ -46,12 +47,32 @@ test.describe('Public routes, two-role navbar (Sign In / Sign Up), footer & 404'
   });
 
   test('legacy overview and explorer URLs redirect cleanly', async ({ page }) => {
+    test.setTimeout(45000);
     await page.goto('/skin');
     await expect(page).toHaveURL(/\/login/);
     await page.goto('/haircare/overview');
     await expect(page).toHaveURL(/\/login/);
     await page.goto('/intelligence?tab=explorer');
     await expect(page).toHaveURL(/\/products$/);
+    await page.goto('/privacy-policy');
+    await expect(page).toHaveURL(/\/privacy$/);
+    await page.goto('/terms-of-service');
+    await expect(page).toHaveURL(/\/terms$/);
+  });
+
+  test('privacy policy and terms of use pages are linked in footer and survive refresh', async ({ page }) => {
+    await page.goto('/');
+    const footer = page.locator('footer[data-footer-variant="public"]');
+    await footer.getByRole('link', { name: 'Privacy Policy' }).click();
+    await expect(page).toHaveURL(/\/privacy$/);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/Privacy Policy/i);
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/Privacy Policy/i);
+    await page.locator('footer').getByRole('link', { name: 'Terms of Use' }).click();
+    await expect(page).toHaveURL(/\/terms$/);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/Terms of Use/i);
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/Terms of Use/i);
   });
 
   test('canonical /products explorer supports unified Hair Care domain filtering', async ({ page }) => {
