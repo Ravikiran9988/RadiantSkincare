@@ -3,6 +3,7 @@ import { toast } from 'react-toastify';
 import {
   createCmsLearningCourse,
   createCmsLearningLesson,
+  flagCmsLearningCourseReview,
   getCmsLearningCourseFull,
   getCmsVersions,
   listCmsLearningCourses,
@@ -13,8 +14,23 @@ import {
   updateCmsLearningCourseStatus,
   updateCmsLearningLesson,
 } from '../../services/api.js';
+import {
+  CmsAcademiesPathsTab,
+  CmsBadgesTab,
+  CmsFlashcardsTab,
+  CmsLearningAnalyticsTab,
+} from './LearningCmsExtraTabs.jsx';
+
+const CMS_SUBTABS = [
+  { id: 'courses', label: 'Courses, Lessons & Quizzes' },
+  { id: 'paths', label: 'Academies & Paths' },
+  { id: 'flashcards', label: 'Flashcards' },
+  { id: 'badges', label: 'Badge Rules' },
+  { id: 'analytics', label: 'Analytics & Review Queue' },
+];
 
 function LearningCmsPanel() {
+  const [subTab, setSubTab] = useState('courses');
   const [courses, setCourses] = useState([]);
   const [academies, setAcademies] = useState([]);
   const [filterAcademy, setFilterAcademy] = useState('all');
@@ -46,6 +62,8 @@ function LearningCmsPanel() {
   const [newChapterTitle, setNewChapterTitle] = useState('');
   const [versionsTarget, setVersionsTarget] = useState(null);
   const [versions, setVersions] = useState([]);
+  const [reviewNote, setReviewNote] = useState('');
+  const [previewLesson, setPreviewLesson] = useState(null);
 
   const loadCourses = useCallback(async () => {
     setLoading(true);
@@ -165,6 +183,28 @@ function LearningCmsPanel() {
 
   return (
     <div className="rh-stack">
+      <div className="lh-subnav" role="tablist" aria-label="Learning CMS Sections" style={{ marginBottom: '0.5rem' }}>
+        {CMS_SUBTABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={subTab === t.id}
+            className={`lh-subnav-btn${subTab === t.id ? ' active' : ''}`}
+            onClick={() => setSubTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {subTab === 'paths' && <CmsAcademiesPathsTab />}
+      {subTab === 'flashcards' && <CmsFlashcardsTab />}
+      {subTab === 'badges' && <CmsBadgesTab />}
+      {subTab === 'analytics' && <CmsLearningAnalyticsTab />}
+
+      {subTab === 'courses' && (
+      <>
       {/* Create Course Draft */}
       <section className="rh-panel">
         <h2 style={{ marginTop: 0 }}>Create Learning Hub Course Draft</h2>
@@ -369,6 +409,30 @@ function LearningCmsPanel() {
                 Archive
               </button>
             </div>
+            <div className="rh-actions" style={{ marginTop: '0.6rem', flexWrap: 'wrap' }}>
+              <input
+                type="text"
+                className="form-input rh-filter-input"
+                placeholder="Review note (optional)"
+                value={reviewNote}
+                onChange={(e) => setReviewNote(e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={async () => {
+                  await flagCmsLearningCourseReview(selectedDetail.course.courseCode, {
+                    needsReview: !selectedDetail.course.needsReview,
+                    reviewNote,
+                  });
+                  toast.success(selectedDetail.course.needsReview ? 'Marked reviewed.' : 'Flagged for editorial review.');
+                  setReviewNote('');
+                  await openCourseDetail(selectedDetail.course.courseCode);
+                }}
+              >
+                {selectedDetail.course.needsReview ? 'Mark Reviewed' : 'Flag Needs Review'}
+              </button>
+            </div>
           </form>
 
           {/* Add Chapter */}
@@ -410,6 +474,13 @@ function LearningCmsPanel() {
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
+                          onClick={() => setPreviewLesson(previewLesson?.id === l.id ? null : l)}
+                        >
+                          {previewLesson?.id === l.id ? 'Hide Preview' : 'Preview'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
                           onClick={() => setEditingLesson({ ...l })}
                         >
                           Edit Lesson
@@ -427,6 +498,19 @@ function LearningCmsPanel() {
                 </div>
               </div>
             ))}
+
+            {previewLesson && (
+              <div className="lh-callout lh-callout--takeaway" style={{ marginBottom: '0.85rem' }}>
+                <div className="rh-header">
+                  <strong>Preview: {previewLesson.title} ({previewLesson.status})</strong>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPreviewLesson(null)}>Close Preview</button>
+                </div>
+                <p style={{ margin: '0.4rem 0 0', fontSize: '0.86rem' }}>{previewLesson.summary}</p>
+                {previewLesson.sections?.detailedExplanation && (
+                  <p style={{ margin: '0.4rem 0 0', fontSize: '0.84rem' }}>{previewLesson.sections.detailedExplanation}</p>
+                )}
+              </div>
+            )}
 
             {editingLesson && (
               <form
@@ -506,6 +590,73 @@ function LearningCmsPanel() {
                   />
                 </div>
                 <button type="submit" className="btn btn-secondary btn-sm">Save Quiz Settings</button>
+                <div className="rh-stack" style={{ marginTop: '0.7rem' }}>
+                  {(selectedDetail.quiz.questions || []).map((q, qi) => (
+                    <div key={q.id || qi} className="rh-step-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: '0.4rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <strong>Q{qi + 1} ({q.format || 'multiple_choice'} · #{q.topic || 'general'})</strong>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() =>
+                            setSelectedDetail((p) => ({
+                              ...p,
+                              quiz: {
+                                ...p.quiz,
+                                questions: p.quiz.questions.filter((_, idx) => idx !== qi),
+                              },
+                            }))
+                          }
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        className="form-input"
+                        value={q.prompt || ''}
+                        onChange={(e) =>
+                          setSelectedDetail((p) => ({
+                            ...p,
+                            quiz: {
+                              ...p.quiz,
+                              questions: p.quiz.questions.map((item, idx) =>
+                                idx === qi ? { ...item, prompt: e.target.value } : item
+                              ),
+                            },
+                          }))
+                        }
+                      />
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() =>
+                      setSelectedDetail((p) => ({
+                        ...p,
+                        quiz: {
+                          ...p.quiz,
+                          questions: [
+                            ...(p.quiz.questions || []),
+                            {
+                              id: `q${(p.quiz.questions?.length || 0) + 1}`,
+                              format: 'multiple_choice',
+                              topic: p.course?.academy || 'general',
+                              difficulty: p.course?.difficulty || 'beginner',
+                              prompt: 'New scenario or recall question',
+                              options: ['Option A', 'Option B', 'Option C'],
+                              correctOptionIndex: 0,
+                              explanation: 'Explanation shown after submission.',
+                            },
+                          ],
+                        },
+                      }))
+                    }
+                  >
+                    + Add Quiz Question
+                  </button>
+                </div>
               </form>
             )}
           </div>
@@ -585,6 +736,8 @@ function LearningCmsPanel() {
           </div>
         )}
       </section>
+      </>
+      )}
     </div>
   );
 }

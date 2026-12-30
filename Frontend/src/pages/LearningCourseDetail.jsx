@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { Icon } from '../components/GlowIcon.jsx';
 import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import VisualAidBlock from '../components/learning/VisualAidBlock.jsx';
 import {
   addLearningBookmark,
   completeLearningLesson,
@@ -143,7 +144,7 @@ function LearningCourseDetail() {
       completed: completedInCourse,
       total,
       pct,
-      certificateCode: serverRecord?.certificateCode || null,
+      isCompleted: Boolean(serverRecord?.isCompleted || (total > 0 && completedInCourse >= total && serverRecord?.quizPassed)),
       quizPassed: Boolean(serverRecord?.quizPassed),
     };
   }, [detail, orderedLessons, completedSet, progressData]);
@@ -180,8 +181,10 @@ function LearningCourseDetail() {
     try {
       const { data } = await completeLearningLesson(lessonId);
       await refreshProgress();
-      if (data?.courseProgress?.certificateCode) {
-        toast.success('Course completed and verified! Completion certificate ID recorded.');
+      if (data?.newlyAwardedBadges?.length > 0) {
+        data.newlyAwardedBadges.forEach((b) => toast.success(`Badge earned: ${b.title}!`));
+      } else if (data?.courseProgress?.newlyCompletedCourse) {
+        toast.success('Course completed! Check My Learning for your progress and badges.');
       } else {
         toast.success('Lesson marked complete!');
       }
@@ -253,6 +256,16 @@ function LearningCourseDetail() {
     }
   };
 
+  const handleToggleMultiAnswer = (questionId, optionIndex) => {
+    setAnswers((prev) => {
+      const curr = Array.isArray(prev[questionId]) ? prev[questionId] : [];
+      const next = curr.includes(optionIndex)
+        ? curr.filter((x) => x !== optionIndex)
+        : [...curr, optionIndex].sort((a, b) => a - b);
+      return { ...prev, [questionId]: next };
+    });
+  };
+
   const handleSubmitQuiz = async (e) => {
     e.preventDefault();
     if (!detail?.quiz?.id) return;
@@ -262,14 +275,23 @@ function LearningCourseDetail() {
     }
     setSubmittingQuiz(true);
     try {
-      const payload = detail.quiz.questions.map((q) => ({
-        questionId: q.id,
-        selectedOptionIndex: Number(answers[q.id] ?? -1),
-      }));
+      const payload = detail.quiz.questions.map((q) =>
+        q.format === 'multi_select'
+          ? {
+              questionId: q.id,
+              selectedOptionIndices: Array.isArray(answers[q.id]) ? answers[q.id] : [],
+            }
+          : {
+              questionId: q.id,
+              selectedOptionIndex: Number(answers[q.id] ?? -1),
+            }
+      );
       const { data } = await submitLearningQuiz(detail.quiz.id, payload);
       setQuizResult(data);
       await refreshProgress();
-      if (data?.passed) {
+      if (data?.newlyAwardedBadges?.length > 0) {
+        data.newlyAwardedBadges.forEach((b) => toast.success(`Badge earned: ${b.title}!`));
+      } else if (data?.passed) {
         toast.success(`Quiz passed (${data.scorePct}%)!`);
       } else {
         toast.info(`Quiz score: ${data?.scorePct || 0}%. Review feedback and try again.`);
@@ -333,9 +355,9 @@ function LearningCourseDetail() {
                 <span className="rh-badge rh-badge--info">
                   {orderedLessons.length} lessons · {formatMinutesLabel(course.estimatedMinutes)}
                 </span>
-                {courseProgressSummary?.certificateCode && (
+                {courseProgressSummary?.isCompleted && (
                   <span className="rh-badge rh-badge--success">
-                    Completed ✓ ({courseProgressSummary.certificateCode})
+                    Course Completed ✓
                   </span>
                 )}
               </div>
@@ -386,13 +408,13 @@ function LearningCourseDetail() {
                 <div className="lh-progress-track">
                   <div className="lh-progress-fill" style={{ width: `${courseProgressSummary.pct}%` }} />
                 </div>
-                {courseProgressSummary.certificateCode ? (
+                {courseProgressSummary.isCompleted ? (
                   <div style={{ marginTop: '0.45rem', fontSize: '0.82rem', color: 'var(--color-success)' }}>
-                    Verified Completion ID: <strong>{courseProgressSummary.certificateCode}</strong>
+                    Course completed — see <strong>My Learning</strong> for milestone badges and revision links.
                   </div>
                 ) : (
                   <div className="rh-muted" style={{ marginTop: '0.35rem', fontSize: '0.78rem' }}>
-                    Complete all lessons and pass the quiz below to earn completion recognition.
+                    Complete all lessons and pass the quiz below to mark this course complete and unlock learning milestone badges.
                   </div>
                 )}
               </div>
@@ -571,6 +593,11 @@ function LearningCourseDetail() {
                       </div>
                     )}
 
+                    {/* Visual Learning Guide (Non-Video Diagrams, Tables, Routine Flows, Myths vs Facts) */}
+                    {activeLesson.visualAid && (
+                      <VisualAidBlock visualAid={activeLesson.visualAid} />
+                    )}
+
                     {/* 9. Related Topics */}
                     {Array.isArray(sections.relatedTopics) && sections.relatedTopics.length > 0 && (
                       <div className="lh-section-block">
@@ -707,24 +734,46 @@ function LearningCourseDetail() {
                 <form onSubmit={handleSubmitQuiz} style={{ marginTop: '1rem' }}>
                   {(quiz.questions || []).map((q, qi) => (
                     <div key={q.id} style={{ marginBottom: '1.1rem' }}>
+                      <div className="lh-course-meta" style={{ marginBottom: '0.35rem' }}>
+                        <span className="rh-badge rh-badge--muted">
+                          {q.format === 'multi_select'
+                            ? 'Select all that apply'
+                            : q.format === 'true_false'
+                              ? 'True / False'
+                              : q.format === 'scenario'
+                                ? 'Scenario'
+                                : 'Multiple Choice'}
+                        </span>
+                        {q.topic && <span className="rh-badge rh-badge--info">Topic: {q.topic}</span>}
+                      </div>
                       <p style={{ fontWeight: 600, marginBottom: '0.45rem' }}>
                         {qi + 1}. {q.prompt}
                       </p>
-                      {(q.options || []).map((opt, oi) => (
-                        <label
-                          key={`${q.id}-${oi}`}
-                          className={`lh-quiz-option${answers[q.id] === oi ? ' selected' : ''}`}
-                        >
-                          <input
-                            type="radio"
-                            name={`quiz-${q.id}`}
-                            checked={answers[q.id] === oi}
-                            onChange={() => setAnswers((p) => ({ ...p, [q.id]: oi }))}
-                            disabled={!isLoggedIn}
-                          />
-                          <span>{opt}</span>
-                        </label>
-                      ))}
+                      {(q.options || []).map((opt, oi) => {
+                        const isMulti = q.format === 'multi_select';
+                        const checked = isMulti
+                          ? Array.isArray(answers[q.id]) && answers[q.id].includes(oi)
+                          : answers[q.id] === oi;
+                        return (
+                          <label
+                            key={`${q.id}-${oi}`}
+                            className={`lh-quiz-option${checked ? ' selected' : ''}`}
+                          >
+                            <input
+                              type={isMulti ? 'checkbox' : 'radio'}
+                              name={`quiz-${q.id}`}
+                              checked={checked}
+                              onChange={() =>
+                                isMulti
+                                  ? handleToggleMultiAnswer(q.id, oi)
+                                  : setAnswers((p) => ({ ...p, [q.id]: oi }))
+                              }
+                              disabled={!isLoggedIn}
+                            />
+                            <span>{opt}</span>
+                          </label>
+                        );
+                      })}
                       {quizResult?.feedback && (() => {
                         const fb = quizResult.feedback.find((f) => f.questionId === q.id);
                         if (!fb) return null;
@@ -736,6 +785,38 @@ function LearningCourseDetail() {
                       })()}
                     </div>
                   ))}
+
+                  {quizResult?.topicBreakdown && (
+                    <div style={{ marginBottom: '0.85rem', display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                      {Object.entries(quizResult.topicBreakdown).map(([tName, stats]) => (
+                        <span key={tName} className={`rh-badge ${stats.pct >= 75 ? 'rh-badge--success' : 'rh-badge--warning'}`}>
+                          {tName}: {stats.pct}% ({stats.correct}/{stats.total})
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {(quizResult?.recommendedRevisionLessons || []).length > 0 && (
+                    <div className="lh-callout lh-callout--takeaway" style={{ marginBottom: '0.85rem' }}>
+                      <strong>Recommended Lessons to Revisit:</strong>{' '}
+                      {quizResult.recommendedRevisionLessons.map((rl, i) => (
+                        <span key={rl.lessonId}>
+                          {i > 0 ? ' · ' : ''}
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            style={{ marginLeft: '0.25rem' }}
+                            onClick={() => {
+                              const match = orderedLessons.find((l) => l.id === rl.lessonId);
+                              if (match) selectLesson(match);
+                            }}
+                          >
+                            {rl.title}
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
 
                   <div className="rh-actions" style={{ alignItems: 'center' }}>
                     <button

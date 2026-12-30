@@ -1539,6 +1539,9 @@ router.put('/learning/courses/:courseIdOrCode/chapters/reorder', requirePermissi
 router.post('/learning/lessons', requirePermission('admin.content.create'), async (req, res) => {
   try {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
+    if (body.contentType === 'video') {
+      return res.status(400).json({ message: 'Video lessons are not supported in RadiantSkincare Learning Hub.' });
+    }
     const result = await learningRepo.adminCreateOrUpdateLesson({
       chapterId: body.chapterId,
       courseCode: body.courseCode,
@@ -1547,6 +1550,7 @@ router.post('/learning/lessons', requirePermission('admin.content.create'), asyn
       summary: sanitizeCmsText(body.summary || '', 2000),
       body: sanitizeCmsText(body.body || '', 16000),
       sections: body.sections,
+      visualAid: body.visualAid,
       sources: body.sources,
       estimatedMinutes: body.estimatedMinutes,
       status: 'draft',
@@ -1590,12 +1594,15 @@ router.put('/learning/lessons/:lessonIdOrCode', requirePermission('admin.content
         summary: body.summary !== undefined ? sanitizeCmsText(body.summary, 2000) : undefined,
         body: body.body !== undefined ? sanitizeCmsText(body.body, 16000) : undefined,
         sections: body.sections,
+        visualAid: body.visualAid,
+        contentType: body.contentType,
         sources: body.sources,
         estimatedMinutes: body.estimatedMinutes,
         status: body.status,
       },
       req.params.lessonIdOrCode
     );
+    if (result.badRequest) return res.status(400).json({ message: result.badRequest });
     if (result.notFound) return res.status(404).json({ message: 'Lesson not found.' });
 
     await saveVersion(
@@ -1640,6 +1647,376 @@ router.put('/learning/courses/:courseIdOrCode/quiz', requirePermission('admin.co
   } catch (err) {
     logger.error('PUT /api/admin/cms/learning/courses/:id/quiz failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to save course quiz.' });
+  }
+});
+
+// Course review flag
+router.post('/learning/courses/:courseIdOrCode/review-flag', requirePermission('admin.content.review'), async (req, res) => {
+  try {
+    const result = await learningRepo.adminFlagCourseReview(req.params.courseIdOrCode, {
+      needsReview: Boolean(req.body?.needsReview),
+      reviewNote: sanitizeCmsText(req.body?.reviewNote || '', 600),
+    });
+    if (result.notFound) return res.status(404).json({ message: 'Course not found.' });
+    await recordAuditEvent({
+      eventType: 'cms.learning.course.review_flagged',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'learning_course',
+      targetResourceId: result.course.courseCode,
+      result: 'success',
+    });
+    return res.json({ success: true, course: result.course });
+  } catch (err) {
+    logger.error('POST /api/admin/cms/learning/courses/:id/review-flag failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to update course review flag.' });
+  }
+});
+
+// Academies management
+router.get('/learning/academies', requirePermission('admin.content.view'), async (_req, res) => {
+  try {
+    const items = await learningRepo.adminListAcademies();
+    return res.json({ success: true, items });
+  } catch (err) {
+    logger.error('GET /api/admin/cms/learning/academies failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load academies.' });
+  }
+});
+
+router.post('/learning/academies', requirePermission('admin.content.create'), async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const resObj = await learningRepo.adminUpsertAcademy({
+      slug: sanitizeCmsText(body.slug || '', 40),
+      title: sanitizeCmsText(body.title || '', 160),
+      tagline: sanitizeCmsText(body.tagline || '', 240),
+      description: sanitizeCmsText(body.description || '', 2000),
+      difficultyRange: sanitizeCmsText(body.difficultyRange || 'Beginner to Advanced', 64),
+      status: body.status === 'published' && !(req.user.effectivePermissions || []).includes('admin.content.publish')
+        ? 'draft'
+        : body.status,
+    });
+    if (resObj.badRequest) return res.status(400).json({ message: resObj.badRequest });
+    await recordAuditEvent({
+      eventType: resObj.created ? 'cms.learning.academy.created' : 'cms.learning.academy.updated',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'learning_academy',
+      targetResourceId: resObj.academy.slug,
+      result: 'success',
+    });
+    return res.status(resObj.created ? 201 : 200).json({ success: true, academy: resObj.academy });
+  } catch (err) {
+    logger.error('POST /api/admin/cms/learning/academies failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to save academy.' });
+  }
+});
+
+router.put('/learning/academies/:slug', requirePermission('admin.content.update'), async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const resObj = await learningRepo.adminUpsertAcademy(
+      {
+        title: body.title !== undefined ? sanitizeCmsText(body.title, 160) : undefined,
+        tagline: body.tagline !== undefined ? sanitizeCmsText(body.tagline, 240) : undefined,
+        description: body.description !== undefined ? sanitizeCmsText(body.description, 2000) : undefined,
+        difficultyRange: body.difficultyRange !== undefined ? sanitizeCmsText(body.difficultyRange, 64) : undefined,
+        status: body.status === 'published' && !(req.user.effectivePermissions || []).includes('admin.content.publish')
+          ? undefined
+          : body.status,
+      },
+      req.params.slug
+    );
+    if (resObj.badRequest) return res.status(400).json({ message: resObj.badRequest });
+    await recordAuditEvent({
+      eventType: 'cms.learning.academy.updated',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'learning_academy',
+      targetResourceId: resObj.academy.slug,
+      result: 'success',
+    });
+    return res.json({ success: true, academy: resObj.academy });
+  } catch (err) {
+    logger.error('PUT /api/admin/cms/learning/academies/:slug failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to update academy.' });
+  }
+});
+
+// Learning Paths management
+router.get('/learning/paths', requirePermission('admin.content.view'), async (_req, res) => {
+  try {
+    const items = await learningRepo.adminListPaths();
+    return res.json({ success: true, items });
+  } catch (err) {
+    logger.error('GET /api/admin/cms/learning/paths failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load learning paths.' });
+  }
+});
+
+router.post('/learning/paths', requirePermission('admin.content.create'), async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const resObj = await learningRepo.adminUpsertPath({
+      ...body,
+      title: sanitizeCmsText(body.title || '', 200),
+      summary: sanitizeCmsText(body.summary || '', 2000),
+      targetAudience: sanitizeCmsText(body.targetAudience || '', 160),
+      completionCriteria: sanitizeCmsText(body.completionCriteria || '', 600),
+      status: body.status === 'published' && !(req.user.effectivePermissions || []).includes('admin.content.publish')
+        ? 'draft'
+        : body.status,
+    });
+    if (resObj.badRequest) return res.status(400).json({ message: resObj.badRequest });
+    await recordAuditEvent({
+      eventType: 'cms.learning.path.created',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'learning_path',
+      targetResourceId: resObj.path.pathCode,
+      result: 'success',
+    });
+    return res.status(resObj.created ? 201 : 200).json({ success: true, path: resObj.path });
+  } catch (err) {
+    logger.error('POST /api/admin/cms/learning/paths failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to create learning path.' });
+  }
+});
+
+router.put('/learning/paths/:pathCode', requirePermission('admin.content.update'), async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const resObj = await learningRepo.adminUpsertPath(
+      {
+        ...body,
+        title: body.title !== undefined ? sanitizeCmsText(body.title, 200) : undefined,
+        summary: body.summary !== undefined ? sanitizeCmsText(body.summary, 2000) : undefined,
+        status: body.status === 'published' && !(req.user.effectivePermissions || []).includes('admin.content.publish')
+          ? undefined
+          : body.status,
+      },
+      req.params.pathCode
+    );
+    if (resObj.badRequest) return res.status(400).json({ message: resObj.badRequest });
+    await recordAuditEvent({
+      eventType: 'cms.learning.path.updated',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'learning_path',
+      targetResourceId: resObj.path.pathCode,
+      result: 'success',
+    });
+    return res.json({ success: true, path: resObj.path });
+  } catch (err) {
+    logger.error('PUT /api/admin/cms/learning/paths/:pathCode failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to update learning path.' });
+  }
+});
+
+// Flashcard Decks & Cards management
+router.get('/learning/flashcards', requirePermission('admin.content.view'), async (_req, res) => {
+  try {
+    const items = await learningRepo.adminListFlashcardDecks();
+    return res.json({ success: true, items });
+  } catch (err) {
+    logger.error('GET /api/admin/cms/learning/flashcards failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load flashcard decks.' });
+  }
+});
+
+router.post('/learning/flashcards/decks', requirePermission('admin.content.create'), async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const resObj = await learningRepo.adminUpsertFlashcardDeck({
+      ...body,
+      title: sanitizeCmsText(body.title || '', 200),
+      description: sanitizeCmsText(body.description || '', 1000),
+      topic: sanitizeCmsText(body.topic || 'general', 80),
+    });
+    if (resObj.badRequest) return res.status(400).json({ message: resObj.badRequest });
+    await recordAuditEvent({
+      eventType: 'cms.learning.flashcard_deck.saved',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'learning_flashcard_deck',
+      targetResourceId: resObj.deck.deckCode,
+      result: 'success',
+    });
+    return res.status(resObj.created ? 201 : 200).json({ success: true, deck: resObj.deck });
+  } catch (err) {
+    logger.error('POST /api/admin/cms/learning/flashcards/decks failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to save flashcard deck.' });
+  }
+});
+
+router.put('/learning/flashcards/decks/:deckCode', requirePermission('admin.content.update'), async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const resObj = await learningRepo.adminUpsertFlashcardDeck(
+      {
+        ...body,
+        title: body.title !== undefined ? sanitizeCmsText(body.title, 200) : undefined,
+        description: body.description !== undefined ? sanitizeCmsText(body.description, 1000) : undefined,
+      },
+      req.params.deckCode
+    );
+    if (resObj.badRequest) return res.status(400).json({ message: resObj.badRequest });
+    return res.json({ success: true, deck: resObj.deck });
+  } catch (err) {
+    logger.error('PUT /api/admin/cms/learning/flashcards/decks/:deckCode failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to update flashcard deck.' });
+  }
+});
+
+router.post('/learning/flashcards/decks/:deckCode/cards', requirePermission('admin.content.create'), async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const resObj = await learningRepo.adminUpsertFlashcard(req.params.deckCode, {
+      ...body,
+      frontQuestion: sanitizeCmsText(body.frontQuestion || '', 800),
+      backAnswer: sanitizeCmsText(body.backAnswer || '', 1500),
+      hint: body.hint ? sanitizeCmsText(body.hint, 300) : null,
+      topic: body.topic ? sanitizeCmsText(body.topic, 80) : undefined,
+    });
+    if (resObj.badRequest) return res.status(400).json({ message: resObj.badRequest });
+    if (resObj.notFound) return res.status(404).json({ message: 'Flashcard deck not found.' });
+    await recordAuditEvent({
+      eventType: 'cms.learning.flashcard.created',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'learning_flashcard',
+      targetResourceId: resObj.card.cardCode,
+      result: 'success',
+    });
+    return res.status(201).json({ success: true, card: resObj.card });
+  } catch (err) {
+    logger.error('POST /api/admin/cms/learning/flashcards/decks/:deckCode/cards failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to add flashcard.' });
+  }
+});
+
+router.put('/learning/flashcards/decks/:deckCode/cards/:cardCode', requirePermission('admin.content.update'), async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const resObj = await learningRepo.adminUpsertFlashcard(
+      req.params.deckCode,
+      {
+        ...body,
+        frontQuestion: body.frontQuestion !== undefined ? sanitizeCmsText(body.frontQuestion, 800) : undefined,
+        backAnswer: body.backAnswer !== undefined ? sanitizeCmsText(body.backAnswer, 1500) : undefined,
+        hint: body.hint !== undefined ? sanitizeCmsText(body.hint || '', 300) : undefined,
+      },
+      req.params.cardCode
+    );
+    if (resObj.notFound) return res.status(404).json({ message: 'Deck or card not found.' });
+    return res.json({ success: true, card: resObj.card });
+  } catch (err) {
+    logger.error('PUT /api/admin/cms/learning/flashcards/decks/:deckCode/cards/:cardCode failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to update flashcard.' });
+  }
+});
+
+// Badge definitions management (awarding remains strictly server-computed!)
+router.get('/learning/badges', requirePermission('admin.content.view'), async (_req, res) => {
+  try {
+    const items = await learningRepo.adminListBadgeDefinitions();
+    return res.json({
+      success: true,
+      note: 'Badge awards remain strictly server-computed from verified learner activity. Certificates and manual badge awards are excluded.',
+      items,
+    });
+  } catch (err) {
+    logger.error('GET /api/admin/cms/learning/badges failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load badge definitions.' });
+  }
+});
+
+router.post('/learning/badges', requirePermission('admin.content.create'), async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const resObj = await learningRepo.adminUpsertBadgeDefinition({
+      ...body,
+      title: sanitizeCmsText(body.title || '', 160),
+      description: sanitizeCmsText(body.description || '', 600),
+      criteriaText: sanitizeCmsText(body.criteriaText || '', 300),
+    });
+    if (resObj.badRequest) return res.status(400).json({ message: resObj.badRequest });
+    await recordAuditEvent({
+      eventType: 'cms.learning.badge.saved',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'learning_badge',
+      targetResourceId: resObj.badge.badgeCode,
+      result: 'success',
+    });
+    return res.status(resObj.created ? 201 : 200).json({ success: true, badge: resObj.badge });
+  } catch (err) {
+    logger.error('POST /api/admin/cms/learning/badges failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to save badge definition.' });
+  }
+});
+
+router.put('/learning/badges/:badgeCode', requirePermission('admin.content.update'), async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const resObj = await learningRepo.adminUpsertBadgeDefinition(
+      {
+        ...body,
+        title: body.title !== undefined ? sanitizeCmsText(body.title, 160) : undefined,
+        description: body.description !== undefined ? sanitizeCmsText(body.description, 600) : undefined,
+        criteriaText: body.criteriaText !== undefined ? sanitizeCmsText(body.criteriaText, 300) : undefined,
+      },
+      req.params.badgeCode
+    );
+    if (resObj.badRequest) return res.status(400).json({ message: resObj.badRequest });
+    await recordAuditEvent({
+      eventType: 'cms.learning.badge.updated',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'learning_badge',
+      targetResourceId: resObj.badge.badgeCode,
+      result: 'success',
+    });
+    return res.json({ success: true, badge: resObj.badge });
+  } catch (err) {
+    logger.error('PUT /api/admin/cms/learning/badges/:badgeCode failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to update badge definition.' });
+  }
+});
+
+// Learning Analytics & CSV Export
+router.get('/learning/analytics', requirePermission('admin.analytics.view'), async (_req, res) => {
+  try {
+    const analytics = await learningRepo.adminGetLearningAnalytics();
+    return res.json({ success: true, analytics });
+  } catch (err) {
+    logger.error('GET /api/admin/cms/learning/analytics failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load Learning Hub analytics.' });
+  }
+});
+
+router.get('/learning/analytics/export', requirePermission('admin.analytics.export'), async (req, res) => {
+  try {
+    const analytics = await learningRepo.adminGetLearningAnalytics();
+    const rows = Object.entries(analytics.totals).map(([metric, value]) => ({
+      metric: `learning.${metric}`,
+      value: value ?? '',
+    }));
+    const csv = buildSafeCsv(['metric', 'value'], rows);
+    await recordAuditEvent({
+      eventType: 'admin.learning.analytics.exported',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'learning_analytics',
+      result: 'success',
+    });
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="radiantskincare-learning-analytics.csv"');
+    return res.send(csv);
+  } catch (err) {
+    logger.error('GET /api/admin/cms/learning/analytics/export failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to export Learning Hub analytics.' });
   }
 });
 

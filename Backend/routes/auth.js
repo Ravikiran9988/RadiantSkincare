@@ -980,6 +980,27 @@ router.get('/user/export', auth, async (req, res) => {
       })
     );
 
+    // Include relational Learning Hub data when PostgreSQL is configured (strictly no certificate fields)
+    try {
+      if (process.env.DATABASE_URL) {
+        const { getUserLearningDashboard } = require('../db/repositories/learningRepository');
+        const learn = await getUserLearningDashboard(req.user.id, { includeRecommendations: false });
+        exportPayload.records.learningHub = {
+          profile: learn.profile,
+          summary: learn.summary,
+          streak: learn.streak,
+          earnedBadges: learn.earnedBadges,
+          completedLessonIds: learn.completedLessonIds,
+          coursesInProgress: learn.coursesInProgress,
+          completedCourses: learn.completedCourses,
+          bookmarks: learn.bookmarks,
+          notes: learn.notes,
+        };
+      }
+    } catch {
+      // Non-fatal in unit/mock environments without PostgreSQL pool
+    }
+
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader(
       'Content-Disposition',
@@ -1080,6 +1101,10 @@ router.delete('/user/account', auth, async (req, res) => {
         userCourseProgress,
         userLessonProgress,
         learningQuizAttempts,
+        learningUserProfiles,
+        userFlashcardProgress,
+        userLearningBadges,
+        learningActivityEvents,
       } = require('../db/schema');
       const db = getDb();
       if (process.env.DATABASE_URL) {
@@ -1088,6 +1113,10 @@ router.delete('/user/account', auth, async (req, res) => {
         await db.delete(userCourseProgress).where(eq(userCourseProgress.userId, req.user.id)).catch(() => {});
         await db.delete(userLessonProgress).where(eq(userLessonProgress.userId, req.user.id)).catch(() => {});
         await db.delete(learningQuizAttempts).where(eq(learningQuizAttempts.userId, req.user.id)).catch(() => {});
+        await db.delete(learningUserProfiles).where(eq(learningUserProfiles.userId, req.user.id)).catch(() => {});
+        await db.delete(userFlashcardProgress).where(eq(userFlashcardProgress.userId, req.user.id)).catch(() => {});
+        await db.delete(userLearningBadges).where(eq(userLearningBadges.userId, req.user.id)).catch(() => {});
+        await db.delete(learningActivityEvents).where(eq(learningActivityEvents.userId, req.user.id)).catch(() => {});
       }
     } catch {
       // Non-fatal in unit/mock environments without PostgreSQL pool

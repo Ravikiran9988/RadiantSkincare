@@ -33,10 +33,19 @@ test.describe('Learning Hub Expansion End-to-End Verification', () => {
     expect(ovRes.status()).toBe(200);
     const ovJson = await ovRes.json();
     expect(ovJson.totals.academiesCount).toBe(6);
-    expect(ovJson.totals.pathsCount).toBe(6);
-    expect(ovJson.totals.coursesCount).toBeGreaterThanOrEqual(50);
-    expect(ovJson.totals.lessonsCount).toBeGreaterThanOrEqual(250);
-    expect(ovJson.totals.quizzesCount).toBeGreaterThanOrEqual(50);
+    expect(ovJson.totals.pathsCount).toBe(9);
+    expect(ovJson.totals.coursesCount).toBeGreaterThanOrEqual(56);
+    expect(ovJson.totals.lessonsCount).toBeGreaterThanOrEqual(280);
+    expect(ovJson.totals.quizzesCount).toBeGreaterThanOrEqual(56);
+    expect(ovJson.totals.flashcardDecksCount).toBeGreaterThanOrEqual(12);
+    expect(ovJson.totals.badgesCount).toBeGreaterThanOrEqual(14);
+
+    // Global search returns courses, lessons, AND relevant ingredients
+    const searchRes = await request.get(`${API_BASE}/api/learning/search?q=niacinamide`);
+    expect(searchRes.status()).toBe(200);
+    const searchJson = await searchRes.json();
+    expect(searchJson.courses.length).toBeGreaterThanOrEqual(1);
+    expect(searchJson.ingredients.length).toBeGreaterThanOrEqual(1);
 
     const detailRes = await request.get(`${API_BASE}/api/learning/courses/ingredient-school`);
     expect(detailRes.status()).toBe(200);
@@ -44,23 +53,36 @@ test.describe('Learning Hub Expansion End-to-End Verification', () => {
     expect(detailJson.quiz?.questions?.length).toBeGreaterThanOrEqual(5);
     for (const q of detailJson.quiz.questions) {
       expect(Object.prototype.hasOwnProperty.call(q, 'correctOptionIndex')).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(q, 'correctOptionIndices')).toBe(false);
     }
 
-    // 2. Public UI /learn displays live stats, 6 academies, search & course reader
+    // 2. Public UI /learn displays live stats, 6 academies, global search, visual aid & flashcards
     await page.goto('/learn');
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/Personal Care Education & Academies/i);
     await expect(page.getByText(/Explore Six Academies/i)).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Cosmetic Safety & Evidence Literacy' })).toBeVisible();
+    await expect(page.getByText(/Completion Certificates/i)).toHaveCount(0);
 
-    // Filter search via hero bar -> switches to Browse tab showing matching course
+    // Filter search via hero bar -> switches to Browse tab showing global search + ingredients
     await page.getByLabel('Search Learning Hub courses').fill('niacinamide');
     await page.getByRole('button', { name: 'Search Curriculum' }).click();
+    await expect(page.getByText(/Global Search Results/i)).toBeVisible({ timeout: 10000 });
     await expect(page.getByRole('heading', { name: /Niacinamide/i }).first()).toBeVisible({ timeout: 10000 });
 
-    // Open structured course reader cleanly
+    // Flip a public flashcard without login
+    await page.getByRole('tab', { name: /Flashcards/i }).click();
+    await expect(page.getByRole('heading', { name: /Interactive Flashcards/i })).toBeVisible();
+    await page.getByRole('button', { name: /Practice Deck/i }).first().click();
+    const cardBtn = page.getByRole('button', { name: /Flashcard question shown/i });
+    await expect(cardBtn).toBeVisible({ timeout: 10000 });
+    await cardBtn.click();
+    await expect(page.getByRole('button', { name: /Flashcard answer shown/i })).toBeVisible();
+
+    // Open structured course reader cleanly + verify visual aid renders
     await page.goto('/learning/courses/skincare-fundamentals');
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/Skincare Fundamentals/i);
     await expect(page.getByRole('heading', { name: /1\. Introduction/i })).toBeVisible();
+    await expect(page.getByText(/Visual Learning Guide/i)).toBeVisible();
     await expect(page.getByRole('heading', { name: /7\. Safety & Practical Precautions/i })).toBeVisible();
     await expect(page.getByRole('heading', { name: /10\. Verified Authoritative References/i })).toBeVisible();
 
@@ -69,7 +91,7 @@ test.describe('Learning Hub Expansion End-to-End Verification', () => {
     await expect(page.getByRole('heading', { level: 2, name: /Introducing New Products Calmly/i })).toBeVisible();
   });
 
-  test('student progress, quiz grading, certificate, bookmarks, notes persistence & cross-user isolation', async ({
+  test('student progress, quiz grading, badges, streaks, flashcards, revision, bookmarks, notes persistence & cross-user isolation', async ({
     page,
     request,
   }) => {
@@ -146,12 +168,20 @@ test.describe('Learning Hub Expansion End-to-End Verification', () => {
       await page.getByRole('button', { name: /Submit Quiz/i }).click();
       await expect(page.getByText(/Needs ≥|Passed ✓/i).first()).toBeVisible({ timeout: 10000 });
 
-      // Leave -> open My Learning dashboard -> confirm persisted lessons, bookmarks, note, attempts & reload
+      // Leave -> open My Learning dashboard -> confirm persisted lessons, badges, streak, bookmarks, note & NO certificates
       await page.goto('/learn/dashboard');
+      await expect(page.getByRole('heading', { name: /Achievement Badges & Milestones/i })).toBeVisible();
+      await expect(page.getByText(/Completion Certificates/i)).toHaveCount(0);
       await expect(page.getByRole('heading', { name: /Saved Bookmarks/i })).toBeVisible();
       await expect(page.getByText(noteText)).toBeVisible();
       await page.reload();
       await expect(page.getByText(noteText)).toBeVisible();
+
+      // Verify zero horizontal overflow
+      const hasOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 2
+      );
+      expect(hasOverflow).toBe(false);
 
       // Verify Student B has ZERO visibility into Student A's bookmarks/notes/progress and cannot delete them
       const prA = await (
@@ -161,6 +191,8 @@ test.describe('Learning Hub Expansion End-to-End Verification', () => {
       ).json();
       expect(prA.bookmarks.length).toBeGreaterThanOrEqual(2);
       expect(prA.notes.length).toBeGreaterThanOrEqual(1);
+      expect(prA.summary.badgesEarned).toBeGreaterThanOrEqual(1);
+      expect(Object.prototype.hasOwnProperty.call(prA.summary, 'certificatesEarned')).toBe(false);
 
       const prB = await (
         await request.get(`${API_BASE}/api/learning/progress`, {

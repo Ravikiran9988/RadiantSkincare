@@ -8,11 +8,16 @@ const {
   learningChapters,
   learningLessons,
   learningQuizzes,
+  learningFlashcardDecks,
+  learningFlashcards,
+  learningBadgeDefinitions,
 } = require('../db/schema');
 const {
   LEARNING_ACADEMIES,
   LEARNING_PATHS,
   LEARNING_COURSES,
+  LEARNING_FLASHCARD_DECKS,
+  LEARNING_BADGE_DEFINITIONS,
   validateLearningEcosystem,
 } = require('../data/learning');
 
@@ -36,6 +41,9 @@ async function seedLearningHub({ quiet = false } = {}) {
   let chaptersUpserted = 0;
   let lessonsUpserted = 0;
   let quizzesUpserted = 0;
+  let decksUpserted = 0;
+  let flashcardsUpserted = 0;
+  let badgesUpserted = 0;
 
   for (const academy of LEARNING_ACADEMIES) {
     await db
@@ -81,6 +89,11 @@ async function seedLearningHub({ quiet = false } = {}) {
         difficulty: path.difficulty,
         estimatedMinutes: path.estimatedMinutes,
         courseCodes: path.courseCodes,
+        learningObjectives: path.learningObjectives || [],
+        prerequisites: path.prerequisites || [],
+        completionCriteria: path.completionCriteria || null,
+        nextPathCodes: path.nextPathCodes || [],
+        domainTags: path.domainTags || [],
         sortOrder: path.sortOrder,
         status: path.status || 'published',
         metadata: { nonClinical: true },
@@ -95,6 +108,11 @@ async function seedLearningHub({ quiet = false } = {}) {
           difficulty: path.difficulty,
           estimatedMinutes: path.estimatedMinutes,
           courseCodes: path.courseCodes,
+          learningObjectives: path.learningObjectives || [],
+          prerequisites: path.prerequisites || [],
+          completionCriteria: path.completionCriteria || null,
+          nextPathCodes: path.nextPathCodes || [],
+          domainTags: path.domainTags || [],
           sortOrder: path.sortOrder,
           status: path.status || 'published',
           updatedAt: now,
@@ -202,6 +220,7 @@ async function seedLearningHub({ quiet = false } = {}) {
             sections: lesson.sections,
             sources: lesson.sources,
             glossaryTerms: lesson.glossaryTerms || [],
+            visualAid: lesson.visualAid || null,
             mediaMeta: { nonClinical: true },
             estimatedMinutes: lesson.estimatedMinutes || 5,
             sortOrder: lesson.sortOrder,
@@ -219,6 +238,7 @@ async function seedLearningHub({ quiet = false } = {}) {
               sections: lesson.sections,
               sources: lesson.sources,
               glossaryTerms: lesson.glossaryTerms || [],
+              visualAid: lesson.visualAid || null,
               estimatedMinutes: lesson.estimatedMinutes || 5,
               sortOrder: lesson.sortOrder,
               status: lesson.status || 'published',
@@ -271,6 +291,112 @@ async function seedLearningHub({ quiet = false } = {}) {
     }
   }
 
+  for (const deck of LEARNING_FLASHCARD_DECKS) {
+    const [deckRow] = await db
+      .insert(learningFlashcardDecks)
+      .values({
+        deckCode: deck.deckCode,
+        title: deck.title,
+        description: deck.description,
+        academy: deck.academy,
+        topic: deck.topic,
+        difficulty: deck.difficulty || 'beginner',
+        courseCode: deck.courseCode || null,
+        sortOrder: deck.sortOrder || 0,
+        status: deck.status || 'published',
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: learningFlashcardDecks.deckCode,
+        set: {
+          title: deck.title,
+          description: deck.description,
+          academy: deck.academy,
+          topic: deck.topic,
+          difficulty: deck.difficulty || 'beginner',
+          courseCode: deck.courseCode || null,
+          sortOrder: deck.sortOrder || 0,
+          status: deck.status || 'published',
+          updatedAt: now,
+        },
+      })
+      .returning({ id: learningFlashcardDecks.id });
+    decksUpserted += 1;
+
+    for (let ci = 0; ci < (deck.cards || []).length; ci += 1) {
+      const card = deck.cards[ci];
+      await db
+        .insert(learningFlashcards)
+        .values({
+          cardCode: card.cardCode,
+          deckId: deckRow.id,
+          frontQuestion: card.frontQuestion,
+          backAnswer: card.backAnswer,
+          hint: card.hint || null,
+          topic: card.topic || deck.topic,
+          difficulty: card.difficulty || deck.difficulty || 'beginner',
+          lessonCode: card.lessonCode || null,
+          sortOrder: ci + 1,
+          status: card.status || 'published',
+          updatedAt: now,
+        })
+        .onConflictDoUpdate({
+          target: learningFlashcards.cardCode,
+          set: {
+            deckId: deckRow.id,
+            frontQuestion: card.frontQuestion,
+            backAnswer: card.backAnswer,
+            hint: card.hint || null,
+            topic: card.topic || deck.topic,
+            difficulty: card.difficulty || deck.difficulty || 'beginner',
+            lessonCode: card.lessonCode || null,
+            sortOrder: ci + 1,
+            status: card.status || 'published',
+            updatedAt: now,
+          },
+        });
+      flashcardsUpserted += 1;
+    }
+  }
+
+  for (const badge of LEARNING_BADGE_DEFINITIONS) {
+    await db
+      .insert(learningBadgeDefinitions)
+      .values({
+        badgeCode: badge.badgeCode,
+        title: badge.title,
+        description: badge.description,
+        criteriaText: badge.criteriaText,
+        category: badge.category || 'milestone',
+        iconName: badge.iconName || 'award',
+        accentTone: badge.accentTone || 'purple',
+        ruleType: badge.ruleType,
+        threshold: badge.threshold || 1,
+        ruleMeta: badge.ruleMeta || {},
+        sortOrder: badge.sortOrder || 0,
+        status: badge.status || 'active',
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: learningBadgeDefinitions.badgeCode,
+        set: {
+          title: badge.title,
+          description: badge.description,
+          criteriaText: badge.criteriaText,
+          category: badge.category || 'milestone',
+          iconName: badge.iconName || 'award',
+          accentTone: badge.accentTone || 'purple',
+          ruleType: badge.ruleType,
+          threshold: badge.threshold || 1,
+          ruleMeta: badge.ruleMeta || {},
+          sortOrder: badge.sortOrder || 0,
+          status: badge.status || 'active',
+          updatedAt: now,
+        },
+      });
+    badgesUpserted += 1;
+  }
+
   const [{ count: dbAcademies }] = await db
     .select({ count: sql`count(*)::int` })
     .from(learningAcademies);
@@ -289,6 +415,15 @@ async function seedLearningHub({ quiet = false } = {}) {
   const [{ count: dbQuizzes }] = await db
     .select({ count: sql`count(*)::int` })
     .from(learningQuizzes);
+  const [{ count: dbDecks }] = await db
+    .select({ count: sql`count(*)::int` })
+    .from(learningFlashcardDecks);
+  const [{ count: dbFlashcards }] = await db
+    .select({ count: sql`count(*)::int` })
+    .from(learningFlashcards);
+  const [{ count: dbBadges }] = await db
+    .select({ count: sql`count(*)::int` })
+    .from(learningBadgeDefinitions);
 
   const summary = {
     academiesUpserted,
@@ -297,6 +432,9 @@ async function seedLearningHub({ quiet = false } = {}) {
     chaptersUpserted,
     lessonsUpserted,
     quizzesUpserted,
+    decksUpserted,
+    flashcardsUpserted,
+    badgesUpserted,
     totalsInDatabase: {
       academies: dbAcademies,
       paths: dbPaths,
@@ -304,6 +442,9 @@ async function seedLearningHub({ quiet = false } = {}) {
       chapters: dbChapters,
       lessons: dbLessons,
       quizzes: dbQuizzes,
+      flashcardDecks: dbDecks,
+      flashcards: dbFlashcards,
+      badgeDefinitions: dbBadges,
     },
   };
 

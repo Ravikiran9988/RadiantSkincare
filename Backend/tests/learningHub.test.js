@@ -11,6 +11,8 @@ const {
   LEARNING_ACADEMIES,
   LEARNING_PATHS,
   LEARNING_COURSES,
+  LEARNING_FLASHCARD_DECKS,
+  LEARNING_BADGE_DEFINITIONS,
   VERIFIED_SOURCES,
   validateLearningEcosystem,
 } = require('../data/learning');
@@ -59,12 +61,15 @@ test('Learning Curriculum Ecosystem meets volume, 10-part structure, citation, a
   const integrity = validateLearningEcosystem();
   assert.equal(integrity.ok, true, `Curriculum errors: ${integrity.errors.join('; ')}`);
   assert.equal(LEARNING_ACADEMIES.length, 6);
-  assert.equal(LEARNING_PATHS.length, 6);
-  assert.equal(integrity.counts.courses, 50);
-  assert.equal(integrity.counts.chapters, 100);
-  assert.equal(integrity.counts.lessons, 250);
-  assert.equal(integrity.counts.quizzes, 50);
-  assert.equal(integrity.counts.questions, 250);
+  assert.equal(LEARNING_PATHS.length, 9);
+  assert.equal(integrity.counts.courses, 56);
+  assert.equal(integrity.counts.chapters, 112);
+  assert.equal(integrity.counts.lessons, 280);
+  assert.equal(integrity.counts.quizzes, 56);
+  assert.equal(integrity.counts.questions, 280);
+  assert.equal(LEARNING_FLASHCARD_DECKS.length, 12);
+  assert.equal(integrity.flashcardsCount, 96);
+  assert.equal(LEARNING_BADGE_DEFINITIONS.length, 14);
 
   for (const academy of LEARNING_ACADEMIES) {
     assert.ok(integrity.academyCounts[academy.slug] >= 8, `Academy ${academy.slug} < 8 courses`);
@@ -129,9 +134,10 @@ test('sanitizeQuizForPublic never exposes answer keys or grading feedback prior 
   assert.equal(publicQuiz.questions.length, sampleCourse.quiz.questions.length);
   for (const q of publicQuiz.questions) {
     assert.equal('correctOptionIndex' in q, false);
+    assert.equal('correctOptionIndices' in q, false);
     assert.equal('explanation' in q, false);
     assert.equal('incorrectExplanation' in q, false);
-    assert.ok(Array.isArray(q.options) && q.options.length >= 3);
+    assert.ok(Array.isArray(q.options) && q.options.length >= 2);
   }
 });
 
@@ -156,6 +162,16 @@ test('Protected Learning routes enforce auth (401), admin RBAC (403), UUID valid
   // 1. Unauthenticated private endpoints MUST return 401
   for (const [method, endpoint] of [
     ['GET', '/api/learning/progress'],
+    ['GET', '/api/learning/preferences'],
+    ['PUT', '/api/learning/preferences'],
+    ['GET', '/api/learning/recommendations'],
+    ['GET', '/api/learning/flashcards/progress'],
+    ['POST', `/api/learning/flashcards/${sampleLessonId}/review`],
+    ['GET', '/api/learning/revision'],
+    ['POST', '/api/learning/revision/session'],
+    ['GET', '/api/learning/badges/mine'],
+    ['POST', '/api/learning/badges/mark-seen'],
+    ['GET', '/api/learning/recently-viewed'],
     ['GET', '/api/learning/bookmarks'],
     ['POST', '/api/learning/bookmarks'],
     ['GET', '/api/learning/notes'],
@@ -209,6 +225,17 @@ test('Protected Learning routes enforce auth (401), admin RBAC (403), UUID valid
     body: { content: '   ' },
   });
   assert.equal(emptyNote.status, 400);
+
+  const badFlashcardStatus = await callRoute(
+    baseUrl,
+    'POST',
+    `/api/learning/flashcards/${sampleLessonId}/review`,
+    {
+      headers: { Authorization: `Bearer ${userToken}` },
+      body: { status: 'invalid' },
+    }
+  );
+  assert.equal(badFlashcardStatus.status, 400);
 });
 
 test('Admin CMS rejects publish by admin lacking admin.content.publish and rejects invalid version restore requests', async (t) => {
@@ -286,4 +313,21 @@ test('Admin CMS rejects publish by admin lacking admin.content.publish and rejec
     }
   );
   assert.equal(badTypeRestore.status, 400);
+
+  // Explicit video lesson exclusion enforced by CMS API
+  const videoLessonDenied = await callRoute(
+    baseUrl,
+    'POST',
+    '/api/admin/cms/learning/lessons',
+    {
+      headers: { Authorization: `Bearer ${signToken(fullAdminId, 'admin')}` },
+      body: {
+        courseCode: 'skincare-fundamentals',
+        title: 'Blocked Video Lesson',
+        contentType: 'video',
+        body: 'Should be rejected.',
+      },
+    }
+  );
+  assert.equal(videoLessonDenied.status, 400);
 });

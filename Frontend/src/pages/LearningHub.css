@@ -476,3 +476,361 @@
   padding: var(--space-4);
   margin-top: var(--space-5);
 }
+
+/* ============================================================
+   Learning Hub Upgrade — Visual Aids, Flashcards, Revision & Dashboard
+   ============================================================ */
+
+.lh-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.lh-dual-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-4);
+}
+
+.lh-badge-alert {
+  background: linear-gradient(135deg, #f3effc 0%, #fdf2f8 100%);
+  border: 1px solid rgba(107, 70, 193, 0.35);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4) var(--space-5);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.lh-week-chart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.5rem;
+  align-items: end;
+  height: 120px;
+}
+
+.lh-week-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  height: 100%;
+}
+
+.lh-week-count {
+  font-size: 0.72rem;
+  color: var(--color-muted);
+}
+
+.lh-week-bar-track {
+  width: 100%;
+  max-width: 34px;
+  flex: 1;
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.lh-week-bar {
+  width: 100%;
+  background: var(--color-primary);
+  border-radius: var(--radius-sm);
+  transition: height 0.25s ease;
+}
+
+.lh-week-bar--met {
+  background: var(--gradient-brand);
+}
+
+.lh-week-label {
+  font-size: 0.72rem;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-body);
+}
+
+.lh-reason-list {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.82rem;
+  color: var(--color-body);
+}
+
+/* Visual Learning Aids */
+.lh-visual-card {
+  margin-top: var(--space-5);
+  padding: var(--space-5);
+  background: var(--color-surface-subtle);
+  border: 1px solid rgba(107, 70, 193, 0.2);
+  border-radius: var(--radius-xl, 1rem);
+}
+
+.lh-visual-head {
+  margin-bottom: var(--space-3);
+}
+
+.lh-diagram-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+}
+
+.lh-visual-caption {
+  margin: 0.65rem 0 0;
+  font-size: 0.85rem;
+}
+
+.lh-callout-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.lh-visual-callout {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+
+.lh-flow-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--space-3);
+}
+
+.lh-flow-step {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+
+.lh-flow-num {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-full);
+  background: var(--gradient-brand);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: var(--font-weight-bold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lh-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.lh-compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  font-size: 0.86rem;
+}
+
+.lh-compare-table th,
+.lh-compare-table td {
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.lh-compare-table th {
+  background: var(--color-primary-soft);
+  color: var(--color-heading);
+  font-weight: var(--font-weight-semibold);
+}
+
+.lh-myth-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-3);
+}
+
+.lh-myth-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.lh-myth-part {
+  padding: var(--space-3);
+  background: var(--color-soft-pink);
+  border-bottom: 1px solid var(--color-blush-pink);
+}
+
+.lh-fact-part {
+  padding: var(--space-3);
+  background: var(--color-success-bg);
+  flex: 1;
+}
+
+.lh-myth-part p,
+.lh-fact-part p {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+}
+
+.lh-scenario-box {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+}
+
+.lh-scenario-prompt {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-heading);
+}
+
+/* Flashcards */
+.lh-flash-stage {
+  background: var(--color-surface);
+  border: 1px solid rgba(107, 70, 193, 0.25);
+  border-radius: var(--radius-xl, 1rem);
+  padding: var(--space-5);
+  margin-bottom: var(--space-5);
+  box-shadow: var(--shadow-card);
+}
+
+.lh-flashcard {
+  width: 100%;
+  min-height: 210px;
+  border-radius: var(--radius-xl, 1rem);
+  border: 2px solid rgba(107, 70, 193, 0.25);
+  background: var(--gradient-spotlight);
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-4);
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.lh-flashcard:hover {
+  border-color: var(--color-primary);
+  transform: translateY(-2px);
+}
+
+.lh-flashcard.flipped {
+  background: linear-gradient(155deg, #ffffff 0%, #f0fff4 100%);
+  border-color: var(--color-success-border);
+}
+
+.lh-flashcard-tag {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-primary);
+}
+
+.lh-flashcard-body {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-heading);
+  max-width: 640px;
+  line-height: 1.5;
+}
+
+.lh-flashcard-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: var(--font-size-xs);
+  color: var(--color-muted);
+}
+
+.lh-flash-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+/* Topic scores & global search */
+.lh-topic-score-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.lh-topic-score-card {
+  background: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+
+.lh-search-results {
+  background: var(--color-surface);
+  border: 1px solid rgba(107, 70, 193, 0.25);
+  border-radius: var(--radius-xl, 1rem);
+  padding: var(--space-5);
+  margin-bottom: var(--space-5);
+}
+
+.lh-search-group {
+  margin-top: var(--space-4);
+}
+
+.lh-search-group h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.94rem;
+  color: var(--color-primary);
+}
+
+@media (max-width: 640px) {
+  .lh-lesson-article,
+  .lh-quiz-card,
+  .lh-flash-stage,
+  .lh-visual-card {
+    padding: var(--space-4);
+  }
+  .lh-subnav-btn {
+    padding: 0.48rem 0.78rem;
+    font-size: 0.8rem;
+  }
+  .lh-flashcard-body {
+    font-size: var(--font-size-base);
+  }
+}

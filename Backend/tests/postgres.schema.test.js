@@ -4,9 +4,9 @@ const schema = require('../db/schema');
 const { shouldUseSsl, checkPostgresReady } = require('../db/pool');
 
 test('Task 10E: Drizzle PostgreSQL schema exports all domain tables & SSL helper works', async (t) => {
-  await t.test('exports all 55 normalized relational tables', () => {
+  await t.test('exports all 62 normalized relational tables', () => {
     const tableNames = Object.keys(schema);
-    assert.equal(tableNames.length, 55);
+    assert.equal(tableNames.length, 62);
     for (const required of [
       'users',
       'otpVerifications',
@@ -46,6 +46,13 @@ test('Task 10E: Drizzle PostgreSQL schema exports all domain tables & SSL helper
       'userCourseProgress',
       'learningBookmarks',
       'userLessonNotes',
+      'learningUserProfiles',
+      'learningFlashcardDecks',
+      'learningFlashcards',
+      'userFlashcardProgress',
+      'learningBadgeDefinitions',
+      'userLearningBadges',
+      'learningActivityEvents',
       'featureFlags',
       'migrationAuditRecords',
     ]) {
