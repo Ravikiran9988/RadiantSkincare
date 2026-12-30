@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import Modal from '../components/Modal.jsx';
 import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
+import HelpTooltip from '../components/ui/HelpTooltip.jsx';
 import { BrandSparkle, Icon, ProductGlyph } from '../components/GlowIcon.jsx';
 import { SKIN_CONCERNS, SKIN_TYPES } from '../data/products.js';
 import beginnerTips from '../data/beginnerTips.js';
@@ -10,12 +11,22 @@ import { normalizeConcern, normalizeSkinType } from '../data/skincareRecommender
 import { getSkincareTips } from '../data/skincareTips.js';
 import INGREDIENT_GUIDE, { checkIngredientInteractions } from '../data/ingredientIntelligence.js';
 import {
+  DEFAULT_PRODUCT_FILTERS,
+  buildActiveFilterChips,
+  buildApiProductParams,
+  buildProductSearchParams,
+  parseProductSearchParams,
+} from '../utils/productQueryUtils.js';
+import {
   addChecklistItem,
+  addShelfProduct,
   explainProductRecommendation,
   getPIMetadata,
   getPIProductDetail,
-  getPersonalizedRecommendations,
+  getPIRecommendations,
+  getRecentlyViewedProducts,
   getSavedProducts,
+  recordRecentlyViewedProduct,
   removeSavedProduct,
   saveProduct,
   searchPIProducts,
@@ -34,6 +45,7 @@ const TYPE_TO_GLYPH = {
   Serum: { variant: 'daily', tone: 'pink' },
   Treatment: { variant: 'mattifying', tone: 'purple' },
   Exfoliant: { variant: 'mattifying', tone: 'purple' },
+  'Face Mask': { variant: 'cream', tone: 'pink' },
   'Face mask': { variant: 'cream', tone: 'pink' },
   'Spot-care cosmetic products': { variant: 'mattifying', tone: 'purple' },
   'Eye Care': { variant: 'lipbalm', tone: 'pink' },
@@ -56,6 +68,41 @@ const TYPE_TO_GLYPH = {
 const HAIR_TYPES = ['Straight', 'Wavy', 'Curly', 'Coily'];
 const HAIR_POROSITIES = ['Low', 'Medium', 'High'];
 const HAIR_SCALPS = ['Oily', 'Dry', 'Balanced', 'Combination', 'Sensitive'];
+const HAIR_CONCERNS = [
+  'Dryness',
+  'Frizz',
+  'Lack of shine',
+  'Tangling',
+  'Rough texture',
+  'Breakage appearance',
+  'Split ends',
+  'Oily scalp appearance',
+  'Dry-feeling scalp',
+  'Hair manageability',
+  'Curl definition',
+  'Lack of volume',
+  'Difficulty maintaining moisture',
+  'Product buildup',
+];
+
+const SORT_OPTIONS = [
+  { value: 'relevance', label: 'Best relevance' },
+  { value: 'recommended', label: 'Recommended for my profile' },
+  { value: 'name', label: 'Name (A–Z)' },
+  { value: 'newest', label: 'Recently added / updated' },
+  { value: 'category', label: 'Category' },
+  { value: 'suitability', label: 'Relevant suitability' },
+  { value: 'price_asc', label: 'Verified price (Low → High)' },
+  { value: 'price_desc', label: 'Verified price (High → Low)' },
+];
+
+const REC_GROUP_TABS = [
+  { id: 'goodMatches', label: 'Good matches', badgeClass: 'badge-green' },
+  { id: 'possibleMatches', label: 'Possible matches', badgeClass: 'badge-purple' },
+  { id: 'useWithCare', label: 'Use with care', badgeClass: 'badge-pink' },
+  { id: 'notRecommended', label: 'Not recommended', badgeClass: 'badge-neutral' },
+  { id: 'insufficientInfo', label: 'Insufficient info', badgeClass: 'badge-neutral' },
+];
 
 const PRODUCT_TOOLS = [
   { to: '/ingredients', icon: 'leaf', title: 'Ingredient Analyzer', desc: 'Paste any INCI list to decode cosmetic functions.' },
@@ -77,36 +124,42 @@ function Products() {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [isAuthenticated, setIsAuthenticated] = useState(readAuthFlag);
+  const recSectionRef = useRef(null);
+  const catalogSectionRef = useRef(null);
 
-  const initialDomainParam = searchParams.get('domain');
-  const [domain, setDomain] = useState(
-    ['all', 'skincare', 'haircare'].includes(initialDomainParam) ? initialDomainParam : 'all'
-  );
-  const [activeSkinType, setActiveSkinType] = useState('All');
-  const [activeConcern, setActiveConcern] = useState('All');
-  const [activeCategory, setActiveCategory] = useState(() => searchParams.get('category') || '');
-  const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') || '');
-  const [hairType, setHairType] = useState('');
-  const [porosity, setPorosity] = useState('');
-  const [scalpType, setScalpType] = useState('');
-  const [fragranceFreeOnly, setFragranceFreeOnly] = useState(false);
-  const [beginnerOnly, setBeginnerOnly] = useState(false);
-  const [sort, setSort] = useState('relevance');
-  const [page, setPage] = useState(1);
+  const [isAuthenticated, setIsAuthenticated] = useState(readAuthFlag);
+  const [filters, setFilters] = useState(() => parseProductSearchParams(searchParams));
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(() => {
+    const init = parseProductSearchParams(searchParams);
+    return Boolean(
+      init.subcategory ||
+        init.texture ||
+        init.ingredient ||
+        init.routineTiming ||
+        init.verificationStatus ||
+        init.hasVerifiedPrice
+    );
+  });
 
   const [metadata, setMetadata] = useState(null);
   const [items, setItems] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 24, total: 0, totalPages: 1 });
+  const [sortNotices, setSortNotices] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState('');
   const [reloadNonce, setReloadNonce] = useState(0);
 
-  const [personalizedMatches, setPersonalizedMatches] = useState([]);
+  const [recData, setRecData] = useState(null);
+  const [recLoading, setRecLoading] = useState(false);
+  const [activeRecTab, setActiveRecTab] = useState('goodMatches');
+
+  const [savedItems, setSavedItems] = useState([]);
   const [savedProductIds, setSavedProductIds] = useState(() => new Set());
+  const [recentlyViewed, setRecentlyViewed] = useState([]);
   const [compareIds, setCompareIds] = useState([]);
   const [savingId, setSavingId] = useState('');
   const [addingId, setAddingId] = useState(null);
+  const [shelfAddingId, setShelfAddingId] = useState(null);
 
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [detailData, setDetailData] = useState(null);
@@ -127,27 +180,76 @@ function Products() {
     };
   }, []);
 
-  useEffect(() => {
-    const domParam = searchParams.get('domain');
-    if (domParam && ['all', 'skincare', 'haircare'].includes(domParam)) {
-      setDomain(domParam);
-    }
-  }, [searchParams]);
-
+  // Honor external navigation state (e.g., from Skin Analysis results handoff)
   useEffect(() => {
     const state = location.state;
     if (!state) return;
     const normSkin = normalizeSkinType(state.skinType);
     const normConcern = normalizeConcern(state.concern);
-    if (normSkin) {
-      setDomain('skincare');
-      setActiveSkinType(normSkin);
-    }
-    if (normConcern) {
-      setDomain('skincare');
-      setActiveConcern(normConcern);
+    if (normSkin || normConcern) {
+      setFilters((prev) => ({
+        ...prev,
+        domain: 'skincare',
+        skinType: normSkin || prev.skinType,
+        skinConcern: normConcern || prev.skinConcern,
+        page: 1,
+      }));
     }
   }, [location.state]);
+
+  // Keep filters in sync when URL query changes from Navbar or Links
+  useEffect(() => {
+    const parsed = parseProductSearchParams(searchParams);
+    setFilters((prev) => {
+      const prevStr = buildProductSearchParams(prev).toString();
+      const nextStr = buildProductSearchParams(parsed).toString();
+      return prevStr === nextStr ? prev : parsed;
+    });
+  }, [searchParams]);
+
+  const updateFilters = useCallback(
+    (patch, { resetPage = true } = {}) => {
+      setFilters((prev) => {
+        const next = {
+          ...prev,
+          ...patch,
+          page: resetPage ? 1 : patch.page ?? prev.page,
+        };
+        const nextParams = buildProductSearchParams(next);
+        setSearchParams(nextParams, { replace: true });
+        return next;
+      });
+    },
+    [setSearchParams]
+  );
+
+  const removeSingleFilter = (key) => {
+    const resetMap = {
+      domain: { domain: 'all', category: '', subcategory: '', hairType: '', porosity: '', scalpType: '', hairConcern: '' },
+      q: { q: '' },
+      category: { category: '' },
+      subcategory: { subcategory: '' },
+      texture: { texture: '' },
+      skinType: { skinType: 'All' },
+      skinConcern: { skinConcern: 'All' },
+      hairType: { hairType: '' },
+      porosity: { porosity: '' },
+      scalpType: { scalpType: '' },
+      hairConcern: { hairConcern: '' },
+      ingredient: { ingredient: '' },
+      routineTiming: { routineTiming: '' },
+      verificationStatus: { verificationStatus: '' },
+      fragranceFreeOnly: { fragranceFreeOnly: false },
+      beginnerOnly: { beginnerOnly: false },
+      hasVerifiedPrice: { hasVerifiedPrice: false },
+    };
+    updateFilters(resetMap[key] || {});
+  };
+
+  const clearFilters = () => {
+    setFilters({ ...DEFAULT_PRODUCT_FILTERS });
+    setSearchParams({}, { replace: true });
+  };
 
   useEffect(() => {
     let active = true;
@@ -163,202 +265,139 @@ function Products() {
     };
   }, []);
 
-  const refreshSavedProducts = useCallback(async () => {
+  const refreshPersonalCollections = useCallback(async () => {
     if (!readAuthFlag()) {
+      setSavedItems([]);
       setSavedProductIds(new Set());
+      setRecentlyViewed([]);
       return;
     }
     try {
-      const { data } = await getSavedProducts();
-      setSavedProductIds(
-        new Set((data?.items || []).map((item) => String(item.productId || '').toUpperCase()))
-      );
+      const [savedRes, recentRes] = await Promise.all([
+        getSavedProducts().catch(() => ({ data: { items: [] } })),
+        getRecentlyViewedProducts().catch(() => ({ data: { items: [] } })),
+      ]);
+      const list = savedRes?.data?.items || [];
+      setSavedItems(list);
+      setSavedProductIds(new Set(list.map((i) => String(i.productId || '').toUpperCase())));
+      setRecentlyViewed(recentRes?.data?.items || []);
     } catch {
-      // keep existing set
+      // keep existing state
     }
   }, []);
 
   useEffect(() => {
-    if (isAuthenticated) refreshSavedProducts();
-    else setSavedProductIds(new Set());
-  }, [isAuthenticated, refreshSavedProducts]);
+    refreshPersonalCollections();
+  }, [isAuthenticated, refreshPersonalCollections]);
 
-  const isBeginnerMode =
-    beginnerOnly || activeSkinType === 'Not Sure' || activeConcern === 'Not Sure';
-
-  const hasMatcherInput =
-    domain !== 'haircare' &&
-    !isBeginnerMode &&
-    (activeSkinType !== 'All' || activeConcern !== 'All');
-
-  useEffect(() => {
-    setPage(1);
-  }, [
-    domain,
-    activeSkinType,
-    activeConcern,
-    activeCategory,
-    searchQuery,
-    hairType,
-    porosity,
-    scalpType,
-    fragranceFreeOnly,
-    beginnerOnly,
-    sort,
-  ]);
-
-  // Unified canonical catalog fetch (Single Source of Truth)
+  // Unified canonical catalog fetch
   useEffect(() => {
     let active = true;
     const timer = setTimeout(async () => {
       setCatalogLoading(true);
       setCatalogError('');
       try {
-        const params = { domain, sort, page, limit: 24 };
-        if (activeCategory) params.category = activeCategory;
-        if (searchQuery.trim()) params.q = searchQuery.trim();
-        if (domain !== 'haircare') {
-          if (activeSkinType !== 'All' && activeSkinType !== 'Not Sure') {
-            params.skinType = activeSkinType;
-          }
-          if (activeConcern !== 'All' && activeConcern !== 'Not Sure') {
-            params.skinConcern = activeConcern;
-          }
-        }
-        if (domain !== 'skincare') {
-          if (hairType) params.hairType = hairType;
-          if (porosity) params.porosity = porosity;
-          if (scalpType) params.scalpType = scalpType;
-        }
-        if (fragranceFreeOnly) params.fragranceFreeOnly = 'true';
-        if (isBeginnerMode) params.beginnerOnly = 'true';
-
+        const params = buildApiProductParams(filters, 24);
         const { data } = await searchPIProducts(params);
         if (!active) return;
         setItems(data?.items || []);
         setPagination(data?.pagination || { page: 1, limit: 24, total: 0, totalPages: 1 });
+        setSortNotices(Array.isArray(data?.sortNotices) ? data.sortNotices : []);
       } catch (err) {
         if (active) {
           setItems([]);
+          setSortNotices([]);
           setCatalogError(err.response?.data?.message || 'Unable to load the unified product catalogue right now.');
         }
       } finally {
         if (active) setCatalogLoading(false);
       }
-    }, 140);
+    }, 150);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [filters, reloadNonce]);
+
+  // 5-tier profile/manual recommendation groups
+  useEffect(() => {
+    let active = true;
+    const timer = setTimeout(async () => {
+      setRecLoading(true);
+      try {
+        const params = { domain: filters.domain, limit: 6 };
+        if (filters.category) params.category = filters.category;
+        if (filters.domain !== 'haircare') {
+          if (filters.skinType !== 'All' && filters.skinType !== 'Not Sure') params.skinType = filters.skinType;
+          if (filters.skinConcern !== 'All' && filters.skinConcern !== 'Not Sure') params.skinConcern = filters.skinConcern;
+        }
+        if (filters.domain !== 'skincare' && filters.domain !== 'essentials') {
+          if (filters.hairType) params.hairType = filters.hairType;
+          if (filters.porosity) params.porosity = filters.porosity;
+          if (filters.scalpType) params.scalpType = filters.scalpType;
+          if (filters.hairConcern) params.hairConcern = filters.hairConcern;
+        }
+        if (filters.fragranceFreeOnly) params.fragranceFreeOnly = 'true';
+
+        const { data } = await getPIRecommendations(params);
+        if (!active) return;
+        setRecData(data || null);
+        // Auto-select first populated group if current tab is empty
+        const counts = data?.counts || {};
+        if ((counts.goodMatches || 0) > 0) setActiveRecTab('goodMatches');
+        else if ((counts.possibleMatches || 0) > 0) setActiveRecTab('possibleMatches');
+        else if ((counts.useWithCare || 0) > 0) setActiveRecTab('useWithCare');
+      } catch {
+        if (active) setRecData(null);
+      } finally {
+        if (active) setRecLoading(false);
+      }
+    }, 200);
     return () => {
       active = false;
       clearTimeout(timer);
     };
   }, [
-    domain,
-    activeSkinType,
-    activeConcern,
-    activeCategory,
-    searchQuery,
-    hairType,
-    porosity,
-    scalpType,
-    fragranceFreeOnly,
-    isBeginnerMode,
-    sort,
-    page,
-    reloadNonce,
+    isAuthenticated,
+    filters.domain,
+    filters.category,
+    filters.skinType,
+    filters.skinConcern,
+    filters.hairType,
+    filters.porosity,
+    filters.scalpType,
+    filters.hairConcern,
+    filters.fragranceFreeOnly,
   ]);
 
-  // Authenticated profile-backed recommendations preview when criteria selected
-  useEffect(() => {
-    if (!isAuthenticated || !hasMatcherInput) {
-      setPersonalizedMatches([]);
-      return undefined;
-    }
-    let active = true;
-    const params = { limit: 6 };
-    if (activeSkinType !== 'All') params.skinType = activeSkinType;
-    if (activeConcern !== 'All') params.concerns = activeConcern;
-    if (activeCategory) params.productType = activeCategory;
-
-    getPersonalizedRecommendations(params)
-      .then(({ data }) => {
-        if (!active) return;
-        setPersonalizedMatches(Array.isArray(data?.recommendations) ? data.recommendations : []);
-      })
-      .catch(() => {
-        if (active) setPersonalizedMatches([]);
-      });
-    return () => {
-      active = false;
-    };
-  }, [isAuthenticated, hasMatcherInput, activeSkinType, activeConcern, activeCategory]);
+  const isBeginnerMode =
+    filters.beginnerOnly || filters.skinType === 'Not Sure' || filters.skinConcern === 'Not Sure';
 
   const routineTips = useMemo(() => {
-    if (!hasMatcherInput || activeSkinType === 'All') return [];
-    const concernArg = activeConcern === 'All' ? '' : activeConcern;
-    return getSkincareTips(activeSkinType, concernArg);
-  }, [hasMatcherInput, activeSkinType, activeConcern]);
+    if (filters.domain === 'haircare' || isBeginnerMode || filters.skinType === 'All') return [];
+    const concernArg = filters.skinConcern === 'All' ? '' : filters.skinConcern;
+    return getSkincareTips(filters.skinType, concernArg);
+  }, [filters.domain, filters.skinType, filters.skinConcern, isBeginnerMode]);
 
   const availableCategories = useMemo(() => {
     const sk = metadata?.categories?.skincare || [];
     const hr = metadata?.categories?.haircare || [];
-    if (domain === 'skincare') return [...sk, 'Complete Routine'];
-    if (domain === 'haircare') return hr;
-    return [...new Set([...sk, 'Complete Routine', ...hr])];
-  }, [metadata, domain]);
-
-  const matchedIdSet = useMemo(
-    () => new Set(personalizedMatches.map((m) => String(m.product?.productId || m.productId || '').toUpperCase())),
-    [personalizedMatches]
-  );
-
-  const browseItems = useMemo(() => {
-    if (matchedIdSet.size === 0) return items;
-    return items.filter((p) => !matchedIdSet.has(String(p.productId || '').toUpperCase()));
-  }, [items, matchedIdSet]);
-
-  const handleDomainChange = (nextDomain) => {
-    setDomain(nextDomain);
-    setActiveCategory('');
-    if (nextDomain === 'haircare') {
-      setActiveSkinType('All');
-      setActiveConcern('All');
-    } else if (nextDomain === 'skincare') {
-      setHairType('');
-      setPorosity('');
-      setScalpType('');
+    if (filters.domain === 'skincare' || filters.domain === 'essentials') {
+      return [...new Set([...sk, 'Complete Routine'])];
     }
-    const nextParams = new URLSearchParams(searchParams);
-    if (nextDomain === 'all') nextParams.delete('domain');
-    else nextParams.set('domain', nextDomain);
-    setSearchParams(nextParams, { replace: true });
-  };
+    if (filters.domain === 'haircare') return hr;
+    return [...new Set([...sk, 'Complete Routine', ...hr])];
+  }, [metadata, filters.domain]);
 
-  const clearFilters = () => {
-    setDomain('all');
-    setActiveSkinType('All');
-    setActiveConcern('All');
-    setActiveCategory('');
-    setSearchQuery('');
-    setHairType('');
-    setPorosity('');
-    setScalpType('');
-    setFragranceFreeOnly(false);
-    setBeginnerOnly(false);
-    setSort('relevance');
-    setPage(1);
-    setSearchParams({}, { replace: true });
-  };
+  const availableSubcategories = useMemo(() => {
+    const byDom = metadata?.subcategoriesByDomain;
+    if (!byDom) return [];
+    return byDom[filters.domain] || byDom.all || [];
+  }, [metadata, filters.domain]);
 
-  const hasActiveFilters =
-    domain !== 'all' ||
-    activeSkinType !== 'All' ||
-    activeConcern !== 'All' ||
-    Boolean(activeCategory) ||
-    Boolean(searchQuery.trim()) ||
-    Boolean(hairType) ||
-    Boolean(porosity) ||
-    Boolean(scalpType) ||
-    fragranceFreeOnly ||
-    beginnerOnly;
+  const activeChips = useMemo(() => buildActiveFilterChips(filters), [filters]);
+  const summary = metadata?.catalogSummary;
+  const totalLabel = summary?.totalProducts ?? (pagination.total || '—');
 
   const handleOpenProductModal = async (product) => {
     const prodId = product.productId || product.product_id;
@@ -372,6 +411,11 @@ function Products() {
     try {
       const { data } = await getPIProductDetail(prodId);
       setDetailData(data || null);
+      if (readAuthFlag()) {
+        recordRecentlyViewedProduct(prodId)
+          .then(() => refreshPersonalCollections())
+          .catch(() => {});
+      }
     } catch {
       setDetailData(null);
     } finally {
@@ -415,8 +459,8 @@ function Products() {
         return;
       }
       const params = {};
-      if (activeSkinType !== 'All' && activeSkinType !== 'Not Sure') params.skinType = activeSkinType;
-      if (activeConcern !== 'All' && activeConcern !== 'Not Sure') params.concerns = activeConcern;
+      if (filters.skinType !== 'All' && filters.skinType !== 'Not Sure') params.skinType = filters.skinType;
+      if (filters.skinConcern !== 'All' && filters.skinConcern !== 'Not Sure') params.concerns = filters.skinConcern;
       const { data } = await explainProductRecommendation(prodId, params);
       setProductExplanation(data?.evaluation || null);
     } catch (err) {
@@ -453,6 +497,32 @@ function Products() {
     }
   };
 
+  const handleAddToShelf = async (product) => {
+    if (!readAuthFlag()) {
+      setShowAuthModal(true);
+      return;
+    }
+    const prodId = product.productId || product.product_id;
+    const prodName = product.productName || product.product_name;
+    setShelfAddingId(prodId);
+    try {
+      await addShelfProduct({
+        sourceType: 'catalog',
+        catalogProductId: prodId,
+        name: prodName,
+        brand: product.brand || '',
+        domain: product.domain || 'skincare',
+        category: product.category || 'Other',
+        status: 'using',
+      });
+      toast.success(`Added ${prodName} to My Shelf.`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not add product to My Shelf.');
+    } finally {
+      setShelfAddingId(null);
+    }
+  };
+
   const handleToggleSave = async (productId) => {
     if (!readAuthFlag()) {
       setShowAuthModal(true);
@@ -468,7 +538,7 @@ function Products() {
         await saveProduct(upper);
         toast.success('Saved to your Product Intelligence list.');
       }
-      await refreshSavedProducts();
+      await refreshPersonalCollections();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Unable to update saved status.');
     } finally {
@@ -498,11 +568,7 @@ function Products() {
     [activeKeyIngredients]
   );
 
-  const summary = metadata?.catalogSummary;
-  const totalLabel = summary?.totalProducts ?? (pagination.total || '—');
-
-  const renderProductCard = (rawItem, recMeta = null) => {
-    const product = rawItem?.product ? rawItem.product : rawItem;
+  const renderProductCard = (product, evaluationOverride = null) => {
     const prodId = product.productId || product.product_id;
     const prodName = product.productName || product.product_name;
     const prodType = product.category || product.legacyProductType || product.product_type || 'Formulation';
@@ -511,7 +577,8 @@ function Products() {
     const upperId = String(prodId || '').toUpperCase();
     const isSaved = savedProductIds.has(upperId);
     const isCompared = compareIds.includes(upperId);
-    const suitLabel = recMeta?.suitability || product.profileSuitability?.suitability || null;
+    const suitLabel = evaluationOverride?.suitability || product.profileSuitability?.suitability || null;
+    const suitReasons = evaluationOverride?.reasons || product.profileSuitability?.reasons || [];
 
     return (
       <article key={prodId} className="card-hover catalog-card">
@@ -520,11 +587,15 @@ function Products() {
             <ProductGlyph variant={glyph.variant} tone={glyph.tone} />
           </div>
           <div className="catalog-heading-meta">
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.25rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.32rem', marginBottom: '0.25rem' }}>
               <span className="badge badge-neutral">
                 {product.domain === 'haircare' ? 'Hair Care' : 'Skin Care'}
               </span>
-              <span className="badge badge-neutral">{prodType}</span>
+              {product.isEverydayEssential && <span className="badge badge-green">Essential</span>}
+              <span className="badge badge-neutral">{product.subcategory || prodType}</span>
+              {product.texture && product.texture !== 'Formulation' && product.texture !== 'Routine outline' && (
+                <span className="badge badge-neutral">{product.texture}</span>
+              )}
               {(product.routineTiming || product.routine) && (
                 <span className="badge badge-pink">{product.routineTiming || product.routine}</span>
               )}
@@ -536,17 +607,33 @@ function Products() {
 
         <div className="catalog-body">
           <p className="catalog-description">{product.description}</p>
+          {suitReasons.length > 0 ? (
+            <p className="catalog-purpose">
+              <strong>Match note:</strong> {suitReasons[0]}
+            </p>
+          ) : (
+            product.intendedPurpose && (
+              <p className="catalog-purpose">
+                <strong>Purpose:</strong> {product.intendedPurpose}
+              </p>
+            )
+          )}
 
           {keyIngs.length > 0 && (
             <div className="catalog-tags" aria-label="Key ingredients">
               {keyIngs.slice(0, 3).map((ing) => (
-                <span key={ing} className="badge badge-purple">
+                <button
+                  key={ing}
+                  type="button"
+                  className="badge badge-purple"
+                  style={{ border: 'none', cursor: 'pointer' }}
+                  title={`Filter catalogue by ${ing}`}
+                  onClick={() => updateFilters({ ingredient: ing })}
+                >
                   {ing}
-                </span>
+                </button>
               ))}
-              {keyIngs.length > 3 && (
-                <span className="badge badge-neutral">+{keyIngs.length - 3}</span>
-              )}
+              {keyIngs.length > 3 && <span className="badge badge-neutral">+{keyIngs.length - 3}</span>}
             </div>
           )}
 
@@ -558,6 +645,9 @@ function Products() {
                   {(product.hairTypes || []).join(' · ')}
                   {Array.isArray(product.porosities) && product.porosities.length > 0
                     ? ` · ${product.porosities.join('/')} porosity`
+                    : ''}
+                  {Array.isArray(product.scalpTypes) && product.scalpTypes.length > 0
+                    ? ` · ${product.scalpTypes.slice(0, 2).join('/')} scalp`
                     : ''}
                 </span>
               </>
@@ -615,54 +705,224 @@ function Products() {
     );
   };
 
+  const activeRecItems = recData?.groups?.[activeRecTab] || [];
+  const recCounts = recData?.counts || {};
+
   return (
     <div className="dashboard-page">
       <div className="dashboard-container" style={{ display: 'grid', gap: '1.5rem' }}>
         <Breadcrumbs
           items={[
             { label: 'Home', to: isAuthenticated ? '/dashboard' : '/' },
-            { label: 'Products' },
+            { label: 'Products Dashboard' },
           ]}
         />
 
-        {/* 1. Canonical Workspace Hero */}
+        {/* A. Dashboard Overview Hero */}
         <header className="workspace-hero-card workspace-hero-card--skin">
-          <div style={{ maxWidth: '640px' }}>
+          <div style={{ maxWidth: '660px' }}>
             <span className="eyebrow" style={{ marginBottom: '0.45rem', display: 'inline-flex' }}>
-              <BrandSparkle size={13} /> Canonical Product Explorer · {totalLabel} formulations
+              <BrandSparkle size={13} /> Glow with AI · Products Discovery Dashboard
             </span>
-            <h1 style={{ margin: '0 0 0.35rem', fontSize: 'clamp(1.65rem, 3vw, 2.2rem)' }}>
-              Your Products, Your Routine
+            <h1 style={{ margin: '0 0 0.35rem', fontSize: 'clamp(1.65rem, 3vw, 2.25rem)' }}>
+              Products Discovery &amp; Intelligence
             </h1>
             <p style={{ margin: 0, color: 'var(--color-body)' }}>
-              One unified skincare &amp; haircare reference catalogue synced with Product Intelligence — non-branded formulation references, never a store.
+              Explore {totalLabel} non-branded skincare, haircare, and everyday formulation references. Compare ingredients, check profile suitability, and save favorites—educational discovery only, never a store.
             </p>
           </div>
           <div className="dashboard-header-actions">
-            <Link to="/ingredients" className="btn btn-primary btn-sm">
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => recSectionRef.current?.scrollIntoView({ behavior: 'smooth' })}
+            >
+              For My Profile
+            </button>
+            <Link to="/ingredients" className="btn btn-secondary btn-sm">
               Ingredient Analyzer
             </Link>
-            <Link to="/intelligence?tab=compatibility" className="btn btn-secondary btn-sm">
-              Compatibility Checker
-            </Link>
             <Link to="/intelligence?tab=compare" className="btn btn-secondary btn-sm">
-              Compare Formulations
+              Compare Tool
             </Link>
           </div>
         </header>
 
-        {/* 2. Domain Switcher + Filter Card */}
-        <section className="card products-toolbar" aria-label="Filter and match products">
+        {/* Overview Catalogue Stats Strip (Interactive Domain Switchers) */}
+        <section className="products-stats-grid" aria-label="Catalogue overview counts">
+          <button
+            type="button"
+            className={`products-stat-card${filters.domain === 'all' ? ' is-active' : ''}`}
+            onClick={() => updateFilters({ domain: 'all', category: '', subcategory: '' })}
+          >
+            <span className="products-stat-icon" aria-hidden="true">
+              <Icon name="sparkle" size={20} />
+            </span>
+            <div>
+              <div className="products-stat-label">All Formulations</div>
+              <div className="products-stat-value">{summary?.totalProducts ?? '—'}</div>
+              <div className="products-stat-sub">Non-branded references</div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            className={`products-stat-card${filters.domain === 'skincare' ? ' is-active' : ''}`}
+            onClick={() =>
+              updateFilters({
+                domain: 'skincare',
+                category: '',
+                subcategory: '',
+                hairType: '',
+                porosity: '',
+                scalpType: '',
+                hairConcern: '',
+              })
+            }
+          >
+            <span className="products-stat-icon products-stat-icon--pink" aria-hidden="true">
+              <Icon name="drop" size={20} />
+            </span>
+            <div>
+              <div className="products-stat-label">Skin Care</div>
+              <div className="products-stat-value">{summary?.skincareCount ?? '—'}</div>
+              <div className="products-stat-sub">Cleansers, serums, SPF &amp; more</div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            className={`products-stat-card${filters.domain === 'haircare' ? ' is-active' : ''}`}
+            onClick={() =>
+              updateFilters({
+                domain: 'haircare',
+                category: '',
+                subcategory: '',
+                skinType: 'All',
+                skinConcern: 'All',
+              })
+            }
+          >
+            <span className="products-stat-icon products-stat-icon--green" aria-hidden="true">
+              <Icon name="leaf" size={20} />
+            </span>
+            <div>
+              <div className="products-stat-label">Hair Care</div>
+              <div className="products-stat-value">{summary?.haircareCount ?? '—'}</div>
+              <div className="products-stat-sub">All 9 hair &amp; scalp categories</div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            className={`products-stat-card${filters.domain === 'essentials' ? ' is-active' : ''}`}
+            onClick={() =>
+              updateFilters({
+                domain: 'essentials',
+                category: '',
+                subcategory: '',
+                hairType: '',
+                porosity: '',
+                scalpType: '',
+                hairConcern: '',
+              })
+            }
+          >
+            <span className="products-stat-icon" aria-hidden="true">
+              <Icon name="checkCircle" size={20} />
+            </span>
+            <div>
+              <div className="products-stat-label">Everyday Essentials</div>
+              <div className="products-stat-value">{summary?.essentialsCount ?? '—'}</div>
+              <div className="products-stat-sub">Simple beginner staples</div>
+            </div>
+          </button>
+        </section>
+
+        {/* Beginner 3-step guide + Glossary Tooltips */}
+        <section className="card" aria-label="How to choose a suitable formulation">
+          <div className="products-guide-strip">
+            <div className="products-guide-step">
+              <span className="products-guide-num">1</span>
+              <div>
+                <strong>Choose Skin, Hair, or Essentials</strong>
+                <div className="catalog-purpose">Skin types and hair types are always evaluated separately.</div>
+              </div>
+            </div>
+            <div className="products-guide-step">
+              <span className="products-guide-num">2</span>
+              <div>
+                <strong>
+                  Check key ingredients
+                  <HelpTooltip termKey="inci" />
+                </strong>
+                <div className="catalog-purpose">We flag featured ingredients—always verify the full retail INCI label.</div>
+              </div>
+            </div>
+            <div className="products-guide-step">
+              <span className="products-guide-num">3</span>
+              <div>
+                <strong>Compare, Save &amp; Patch Test</strong>
+                <div className="catalog-purpose">Add 2–4 products to compare side by side before choosing what fits your routine.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Authenticated Shortcuts: Recently Viewed & Saved */}
+        {isAuthenticated && (recentlyViewed.length > 0 || savedItems.length > 0) && (
+          <section className="card" style={{ display: 'grid', gap: '0.85rem' }} aria-label="Your saved and recently viewed products">
+            <div className="products-toolbar-top">
+              <h2 className="card-title" style={{ margin: 0 }}>
+                Your Product Shortcuts
+              </h2>
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <Link to="/intelligence?tab=saved" className="btn btn-secondary btn-sm">
+                  Saved ({savedItems.length})
+                </Link>
+                <Link to="/shelf" className="btn btn-secondary btn-sm">
+                  My Shelf
+                </Link>
+              </div>
+            </div>
+            <div className="products-recent-strip">
+              {(recentlyViewed.length > 0 ? recentlyViewed : savedItems).slice(0, 4).map((entry) => {
+                const prod = entry.product;
+                if (!prod) return null;
+                return (
+                  <Link
+                    key={`${recentlyViewed.length > 0 ? 'rv' : 'sv'}-${entry.productId}`}
+                    to={`/products/${encodeURIComponent(entry.productId)}`}
+                    className="products-mini-card"
+                  >
+                    <Icon name={prod.domain === 'haircare' ? 'leaf' : 'bottle'} size={18} />
+                    <div style={{ minWidth: 0 }}>
+                      <strong style={{ display: 'block', fontSize: '0.86rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {prod.productName}
+                      </strong>
+                      <span className="catalog-purpose" style={{ WebkitLineClamp: 1 }}>
+                        {recentlyViewed.length > 0 ? 'Recently viewed' : 'Saved'} · {prod.category}
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* B & C & D & E. Domain Switcher + Search + Filters + Sorting */}
+        <section className="card products-toolbar" aria-label="Filter and search products">
           <div className="products-toolbar-top">
             <div>
               <h2 className="card-title" style={{ marginBottom: '0.15rem' }}>
-                Filter &amp; Explore Unified Formulations
+                Search &amp; Filter Formulations
               </h2>
               <p className="card-subtitle" style={{ margin: 0 }} aria-live="polite">
                 {catalogLoading
                   ? 'Loading unified catalogue…'
                   : `Showing ${items.length} of ${pagination.total} formulations${
-                      hasActiveFilters ? ' matching your filters' : ''
+                      activeChips.length > 0 ? ' matching your filters' : ''
                     }`}
               </p>
             </div>
@@ -670,69 +930,75 @@ function Products() {
               <button
                 type="button"
                 className="chip"
-                aria-pressed={beginnerOnly}
-                onClick={() => setBeginnerOnly((v) => !v)}
+                aria-pressed={filters.beginnerOnly}
+                onClick={() => updateFilters({ beginnerOnly: !filters.beginnerOnly })}
               >
-                Beginner Essentials
+                Beginner Friendly
               </button>
               <button
                 type="button"
                 className="chip"
-                aria-pressed={fragranceFreeOnly}
-                onClick={() => setFragranceFreeOnly((v) => !v)}
+                aria-pressed={filters.fragranceFreeOnly}
+                onClick={() => updateFilters({ fragranceFreeOnly: !filters.fragranceFreeOnly })}
               >
                 Fragrance-Free Claimed
               </button>
-              {hasActiveFilters && (
-                <button type="button" className="btn btn-secondary btn-sm" onClick={clearFilters}>
-                  Clear all filters
-                </button>
-              )}
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                aria-expanded={showAdvancedFilters}
+                onClick={() => setShowAdvancedFilters((v) => !v)}
+              >
+                {showAdvancedFilters ? 'Hide Advanced Filters' : 'More Filters'}
+              </button>
             </div>
           </div>
 
-          <div className="filter-group" role="group" aria-label="Product domain">
-            <span className="filter-label">Domain</span>
+          <div className="filter-group" role="group" aria-label="Product section">
+            <span className="filter-label">Section</span>
             <div className="filter-chips">
-              <button
-                type="button"
-                className="chip"
-                aria-pressed={domain === 'all'}
-                onClick={() => handleDomainChange('all')}
-              >
-                All ({summary?.totalProducts ?? '—'})
-              </button>
-              <button
-                type="button"
-                className="chip"
-                aria-pressed={domain === 'skincare'}
-                onClick={() => handleDomainChange('skincare')}
-              >
-                Skin Care ({summary?.skincareCount ?? '—'})
-              </button>
-              <button
-                type="button"
-                className="chip"
-                aria-pressed={domain === 'haircare'}
-                onClick={() => handleDomainChange('haircare')}
-              >
-                Hair Care ({summary?.haircareCount ?? '—'})
-              </button>
+              {[
+                { id: 'all', label: `All Products (${summary?.totalProducts ?? '—'})` },
+                { id: 'skincare', label: `Skin Care (${summary?.skincareCount ?? '—'})` },
+                { id: 'haircare', label: `Hair Care (${summary?.haircareCount ?? '—'})` },
+                { id: 'essentials', label: `Everyday Essentials (${summary?.essentialsCount ?? '—'})` },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  className="chip"
+                  aria-pressed={filters.domain === tab.id}
+                  onClick={() =>
+                    updateFilters({
+                      domain: tab.id,
+                      category: '',
+                      subcategory: '',
+                      ...(tab.id === 'haircare'
+                        ? { skinType: 'All', skinConcern: 'All' }
+                        : tab.id === 'skincare' || tab.id === 'essentials'
+                          ? { hairType: '', porosity: '', scalpType: '', hairConcern: '' }
+                          : {}),
+                    })
+                  }
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
           </div>
 
-          <div className="products-filter-row">
+          <div className="products-filter-row products-filter-row--4">
             <div className="form-field">
               <label className="form-label" htmlFor="product-search">
-                Search products or ingredients
+                Search name, ingredient, concern, or texture
               </label>
               <input
                 id="product-search"
                 type="search"
                 className="form-input"
-                placeholder="Search cleanser, niacinamide, shampoo…"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="e.g. niacinamide, cleansing balm, curl gel, SPF…"
+                value={filters.q}
+                onChange={(e) => updateFilters({ q: e.target.value })}
               />
             </div>
 
@@ -743,19 +1009,20 @@ function Products() {
               <select
                 id="category-filter-select"
                 className="form-select"
-                value={activeCategory}
-                onChange={(e) => setActiveCategory(e.target.value)}
+                value={filters.category}
+                onChange={(e) => updateFilters({ category: e.target.value })}
               >
                 <option value="">All Categories</option>
                 {availableCategories.map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
+                    {summary?.categoryCounts?.[cat] ? ` (${summary.categoryCounts[cat]})` : ''}
                   </option>
                 ))}
               </select>
             </div>
 
-            {domain !== 'haircare' && (
+            {filters.domain !== 'haircare' ? (
               <div className="form-field">
                 <label className="form-label" htmlFor="concern-filter-select">
                   Skin concern
@@ -763,8 +1030,8 @@ function Products() {
                 <select
                   id="concern-filter-select"
                   className="form-select"
-                  value={activeConcern}
-                  onChange={(e) => setActiveConcern(e.target.value)}
+                  value={filters.skinConcern}
+                  onChange={(e) => updateFilters({ skinConcern: e.target.value })}
                 >
                   <option value="All">All concerns</option>
                   {SKIN_CONCERNS.map((concern) => (
@@ -774,31 +1041,47 @@ function Products() {
                   ))}
                 </select>
               </div>
-            )}
-
-            {domain === 'haircare' && (
+            ) : (
               <div className="form-field">
-                <label className="form-label" htmlFor="hair-type-select">
-                  Hair type
+                <label className="form-label" htmlFor="hair-concern-select">
+                  Hair concern
                 </label>
                 <select
-                  id="hair-type-select"
+                  id="hair-concern-select"
                   className="form-select"
-                  value={hairType}
-                  onChange={(e) => setHairType(e.target.value)}
+                  value={filters.hairConcern}
+                  onChange={(e) => updateFilters({ hairConcern: e.target.value })}
                 >
-                  <option value="">Any hair type</option>
-                  {HAIR_TYPES.map((ht) => (
-                    <option key={ht} value={ht}>
-                      {ht}
+                  <option value="">All hair concerns</option>
+                  {HAIR_CONCERNS.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
                     </option>
                   ))}
                 </select>
               </div>
             )}
+
+            <div className="form-field">
+              <label className="form-label" htmlFor="sort-filter-select">
+                Sort by
+              </label>
+              <select
+                id="sort-filter-select"
+                className="form-select"
+                value={filters.sort}
+                onChange={(e) => updateFilters({ sort: e.target.value })}
+              >
+                {SORT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
-          {domain !== 'haircare' ? (
+          {filters.domain !== 'haircare' ? (
             <div className="filter-group" role="group" aria-labelledby="skin-type-filter-label">
               <span id="skin-type-filter-label" className="filter-label">
                 Skin type
@@ -809,8 +1092,8 @@ function Products() {
                     key={type}
                     type="button"
                     className="chip"
-                    aria-pressed={activeSkinType === type}
-                    onClick={() => setActiveSkinType(type)}
+                    aria-pressed={filters.skinType === type}
+                    onClick={() => updateFilters({ skinType: type })}
                   >
                     {type}
                   </button>
@@ -820,14 +1103,32 @@ function Products() {
           ) : (
             <div className="products-filter-row">
               <div className="form-field">
+                <label className="form-label" htmlFor="hair-type-select">
+                  Hair type
+                </label>
+                <select
+                  id="hair-type-select"
+                  className="form-select"
+                  value={filters.hairType}
+                  onChange={(e) => updateFilters({ hairType: e.target.value })}
+                >
+                  <option value="">Any hair type</option>
+                  {HAIR_TYPES.map((ht) => (
+                    <option key={ht} value={ht}>
+                      {ht}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="form-field">
                 <label className="form-label" htmlFor="porosity-filter-select">
-                  Hair porosity
+                  Hair porosity <HelpTooltip termKey="hair-porosity" />
                 </label>
                 <select
                   id="porosity-filter-select"
                   className="form-select"
-                  value={porosity}
-                  onChange={(e) => setPorosity(e.target.value)}
+                  value={filters.porosity}
+                  onChange={(e) => updateFilters({ porosity: e.target.value })}
                 >
                   <option value="">Any porosity</option>
                   {HAIR_POROSITIES.map((p) => (
@@ -844,8 +1145,8 @@ function Products() {
                 <select
                   id="scalp-filter-select"
                   className="form-select"
-                  value={scalpType}
-                  onChange={(e) => setScalpType(e.target.value)}
+                  value={filters.scalpType}
+                  onChange={(e) => updateFilters({ scalpType: e.target.value })}
                 >
                   <option value="">Any scalp profile</option>
                   {HAIR_SCALPS.map((s) => (
@@ -857,9 +1158,135 @@ function Products() {
               </div>
             </div>
           )}
+
+          {showAdvancedFilters && (
+            <div className="products-filter-row products-filter-row--4" aria-label="Advanced formulation filters">
+              <div className="form-field">
+                <label className="form-label" htmlFor="subcategory-filter-select">
+                  Subcategory
+                </label>
+                <select
+                  id="subcategory-filter-select"
+                  className="form-select"
+                  value={filters.subcategory}
+                  onChange={(e) => updateFilters({ subcategory: e.target.value })}
+                >
+                  <option value="">All subcategories</option>
+                  {availableSubcategories.map((sub) => (
+                    <option key={sub} value={sub}>
+                      {sub}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="form-field">
+                <label className="form-label" htmlFor="texture-filter-select">
+                  Texture
+                </label>
+                <select
+                  id="texture-filter-select"
+                  className="form-select"
+                  value={filters.texture}
+                  onChange={(e) => updateFilters({ texture: e.target.value })}
+                >
+                  <option value="">Any texture</option>
+                  {(metadata?.textures || []).map((tex) => (
+                    <option key={tex} value={tex}>
+                      {tex}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="form-field">
+                <label className="form-label" htmlFor="ingredient-filter-input">
+                  Key ingredient contains
+                </label>
+                <input
+                  id="ingredient-filter-input"
+                  type="text"
+                  className="form-input"
+                  placeholder="e.g. Ceramides, Panthenol"
+                  value={filters.ingredient}
+                  onChange={(e) => updateFilters({ ingredient: e.target.value })}
+                />
+              </div>
+
+              <div className="form-field">
+                <label className="form-label" htmlFor="timing-filter-select">
+                  Routine timing
+                </label>
+                <select
+                  id="timing-filter-select"
+                  className="form-select"
+                  value={filters.routineTiming}
+                  onChange={(e) => updateFilters({ routineTiming: e.target.value })}
+                >
+                  <option value="">Any timing</option>
+                  {(metadata?.routineTimings || ['AM', 'PM', 'AM | PM', 'Wash Day', 'Between Washes']).map((rt) => (
+                    <option key={rt} value={rt}>
+                      {rt}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+
+          {/* Quick search suggestions when query is empty */}
+          {!filters.q && Array.isArray(summary?.topIngredients) && summary.topIngredients.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem' }}>
+              <span className="filter-label">Popular:</span>
+              {summary.topIngredients.slice(0, 8).map((ing) => (
+                <button
+                  key={ing.name}
+                  type="button"
+                  className="chip"
+                  style={{ fontSize: '0.78rem', padding: '0.25rem 0.6rem' }}
+                  onClick={() => updateFilters({ ingredient: ing.name })}
+                >
+                  {ing.name} ({ing.count})
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Active filter chips */}
+          {activeChips.length > 0 && (
+            <div className="products-active-chips" role="region" aria-label="Active filters">
+              <span className="filter-label">Active:</span>
+              {activeChips.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  className="products-active-chip"
+                  aria-label={`Remove filter ${chip.label}`}
+                  onClick={() => removeSingleFilter(chip.key)}
+                >
+                  <span>{chip.label}</span>
+                  <span aria-hidden="true">×</span>
+                </button>
+              ))}
+              <button type="button" className="btn btn-secondary btn-sm" onClick={clearFilters}>
+                Clear all filters
+              </button>
+            </div>
+          )}
         </section>
 
-        {/* 3. Beginner Guidance Notice */}
+        {/* Honest Sort Notices */}
+        {sortNotices.length > 0 && (
+          <div className="alert alert-info" role="status">
+            <div>
+              {sortNotices.map((n, i) => (
+                <div key={i}>{n}</div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Beginner Guidance Notice */}
         {isBeginnerMode && (
           <section className="card" aria-labelledby="beginner-essentials-title">
             <h2 id="beginner-essentials-title" className="card-title">
@@ -878,53 +1305,118 @@ function Products() {
           </section>
         )}
 
-        {/* 4. Personalized Profile Recommendations (Authenticated) */}
-        {personalizedMatches.length > 0 && (
-          <section className="card" style={{ display: 'grid', gap: '1rem' }} aria-labelledby="smart-matches-title">
-            <div className="products-results-bar">
-              <div>
-                <h2 id="smart-matches-title" className="card-title" style={{ marginBottom: '0.15rem' }}>
-                  Top Profile Matches ({personalizedMatches.length})
-                </h2>
-                <p className="card-subtitle" style={{ margin: 0 }}>
-                  Rule-based matches for{' '}
-                  {activeSkinType !== 'All' ? `${activeSkinType} skin` : 'your selected filters'}
-                  {activeConcern !== 'All' ? ` targeting ${activeConcern}` : ''}.
-                </p>
-              </div>
-              <Link to="/skincare-plan" className="btn btn-secondary btn-sm">
-                Build Skincare Plan →
-              </Link>
+        {/* 5-Tier Personalized Recommendations Section */}
+        <section
+          ref={recSectionRef}
+          className="card"
+          style={{ display: 'grid', gap: '1rem' }}
+          aria-labelledby="smart-matches-title"
+        >
+          <div className="products-results-bar">
+            <div>
+              <h2 id="smart-matches-title" className="card-title" style={{ marginBottom: '0.15rem' }}>
+                Personalized Recommendation Groups
+              </h2>
+              <p className="card-subtitle" style={{ margin: 0 }}>
+                {recData?.profileCompleteness?.hasAnyProfile
+                  ? 'Grouped transparently using separate Skin & Hair rules—never fabricated % certainty scores.'
+                  : 'Complete your Skin or Hair profile (or pick filters above) to sort formulations into personalized match groups.'}
+              </p>
             </div>
-
-            <div className="catalog-grid">
-              {personalizedMatches.map((entry) => renderProductCard(entry, entry))}
-            </div>
-
-            {routineTips.length > 0 && (
-              <div
-                style={{
-                  padding: '0.9rem 1rem',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'var(--color-primary-soft)',
-                  border: '1px solid rgba(107, 70, 193, 0.14)',
-                }}
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              {!recData?.profileCompleteness?.skincareReady && (
+                <Link to={isAuthenticated ? '/skin/dashboard' : '/login'} className="btn btn-secondary btn-sm">
+                  Set Skin Profile
+                </Link>
+              )}
+              {!recData?.profileCompleteness?.haircareReady && (
+                <Link to={isAuthenticated ? '/haircare/dashboard' : '/login'} className="btn btn-secondary btn-sm">
+                  Set Hair Profile
+                </Link>
+              )}
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => catalogSectionRef.current?.scrollIntoView({ behavior: 'smooth' })}
               >
-                <strong style={{ display: 'block', marginBottom: '0.35rem', color: 'var(--color-heading)' }}>
-                  Routine guidance for {activeSkinType} skin
-                </strong>
-                <ul style={{ margin: '0 0 0 1.15rem', lineHeight: 1.65, fontSize: '0.9rem' }}>
-                  {routineTips.map((tip, i) => (
-                    <li key={i}>{tip}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </section>
-        )}
+                Jump to Catalogue ↓
+              </button>
+            </div>
+          </div>
 
-        {/* 5. Main Unified Catalogue Grid */}
-        <section style={{ display: 'grid', gap: '1rem' }} aria-labelledby="catalog-browse-heading">
+          <div className="products-rec-tabs" role="tablist" aria-label="Recommendation suitability tiers">
+            {REC_GROUP_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={activeRecTab === tab.id}
+                className="chip"
+                aria-pressed={activeRecTab === tab.id}
+                onClick={() => setActiveRecTab(tab.id)}
+              >
+                {tab.label} ({recCounts[tab.id] ?? 0})
+              </button>
+            ))}
+          </div>
+
+          {recLoading ? (
+            <p className="card-subtitle" style={{ margin: 0 }}>
+              Evaluating compatibility groups…
+            </p>
+          ) : activeRecItems.length === 0 ? (
+            <p className="card-subtitle" style={{ margin: 0 }}>
+              No items in this group for the current profile/filters.{' '}
+              {!isAuthenticated ? (
+                <>
+                  <Link to="/login">Sign in</Link> or select manual skin/hair filters above to evaluate suitability.
+                </>
+              ) : (
+                'Try switching suitability tiers or adjusting your filters.'
+              )}
+            </p>
+          ) : (
+            <div className="catalog-grid">
+              {activeRecItems.map(({ product, evaluation }) => renderProductCard(product, evaluation))}
+            </div>
+          )}
+
+          {routineTips.length > 0 && (
+            <div
+              style={{
+                padding: '0.9rem 1rem',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--color-primary-soft)',
+                border: '1px solid rgba(107, 70, 193, 0.14)',
+              }}
+            >
+              <strong style={{ display: 'block', marginBottom: '0.35rem', color: 'var(--color-heading)' }}>
+                Routine guidance for {filters.skinType} skin
+              </strong>
+              <ul style={{ margin: '0 0 0 1.15rem', lineHeight: 1.65, fontSize: '0.9rem' }}>
+                {routineTips.map((tip, i) => (
+                  <li key={i}>{tip}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+
+        {/* Main Unified Catalogue Grid */}
+        <section
+          ref={catalogSectionRef}
+          style={{ display: 'grid', gap: '1rem' }}
+          aria-labelledby="catalog-browse-heading"
+        >
+          <div className="products-results-bar">
+            <h2 id="catalog-browse-heading" className="card-title" style={{ margin: 0 }}>
+              Full Catalogue ({pagination.total})
+            </h2>
+            {!summary?.pricedCount && (
+              <span className="badge badge-neutral">Non-branded educational references · No prices invented</span>
+            )}
+          </div>
+
           {catalogError ? (
             <div className="card">
               <div className="alert alert-error" role="alert">
@@ -939,10 +1431,10 @@ function Products() {
               </button>
             </div>
           ) : catalogLoading ? (
-            <div className="card">
-              <p className="card-subtitle" style={{ margin: 0 }}>
-                Loading unified formulations…
-              </p>
+            <div className="catalog-grid" role="status" aria-label="Loading products">
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <div key={n} className="products-skeleton-card" aria-hidden="true" />
+              ))}
             </div>
           ) : items.length === 0 ? (
             <div className="empty-state catalog-empty card">
@@ -950,7 +1442,7 @@ function Products() {
                 <Icon name="search" size={20} />
               </span>
               <span>
-                <strong>No formulations match those filters.</strong> Try broadening your search or clearing filters.
+                <strong>No formulations match those filters.</strong> Try removing one filter, switching sections, or broadening your search term.
               </span>
               <button type="button" className="btn btn-secondary btn-sm" onClick={clearFilters}>
                 Clear all filters
@@ -958,27 +1450,17 @@ function Products() {
             </div>
           ) : (
             <>
-              {personalizedMatches.length > 0 && (
-                <div className="products-results-bar">
-                  <h2 id="catalog-browse-heading" className="card-title" style={{ margin: 0 }}>
-                    Full Unified Catalogue ({pagination.total})
-                  </h2>
-                </div>
-              )}
-              {personalizedMatches.length === 0 && (
-                <h2 id="catalog-browse-heading" className="sr-only">
-                  Browse unified formulations
-                </h2>
-              )}
               <div className="catalog-grid">
-                {browseItems.map((product) => renderProductCard(product))}
+                {items.map((product) => renderProductCard(product))}
               </div>
               {pagination.totalPages > 1 && (
-                <div
+                <nav
+                  aria-label="Catalogue pagination"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
+                    flexWrap: 'wrap',
                     gap: '0.75rem',
                     marginTop: '0.5rem',
                   }}
@@ -986,8 +1468,11 @@ function Products() {
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
-                    disabled={page <= 1}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={filters.page <= 1}
+                    onClick={() => {
+                      updateFilters({ page: Math.max(1, filters.page - 1) }, { resetPage: false });
+                      catalogSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
+                    }}
                   >
                     Previous
                   </button>
@@ -997,25 +1482,28 @@ function Products() {
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
-                    disabled={page >= pagination.totalPages}
-                    onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
+                    disabled={filters.page >= pagination.totalPages}
+                    onClick={() => {
+                      updateFilters({ page: Math.min(pagination.totalPages, filters.page + 1) }, { resetPage: false });
+                      catalogSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
+                    }}
                   >
                     Next
                   </button>
-                </div>
+                </nav>
               )}
             </>
           )}
         </section>
 
-        {/* 6. Connected Product & Ingredient Tools */}
+        {/* Connected Product & Ingredient Tools */}
         <section className="card" aria-labelledby="product-tools-title">
           <div style={{ marginBottom: '0.85rem' }}>
             <h2 id="product-tools-title" className="card-title" style={{ marginBottom: '0.2rem' }}>
-              Advanced Product &amp; Ingredient Tools
+              Connected Product &amp; Ingredient Tools
             </h2>
             <p className="card-subtitle" style={{ margin: 0 }}>
-              Inspect ingredient lists, evaluate compatibility rules, compare formulas side by side, or track products on your shelf.
+              Reuse our existing ingredient encyclopedia analyzer, compatibility checker, comparison table, and shelf tracker.
             </p>
           </div>
           <div className="quick-start-grid">
@@ -1030,7 +1518,7 @@ function Products() {
           </div>
         </section>
 
-        {/* 7. Ingredient Intelligence Quick Spotlight */}
+        {/* Ingredient Intelligence Quick Spotlight (reuses existing KB only) */}
         <section className="card" aria-labelledby="ingredient-intel-title">
           <div className="card-header">
             <div>
@@ -1038,11 +1526,11 @@ function Products() {
                 Quick Ingredient Spotlights
               </h2>
               <p className="card-subtitle">
-                Explore popular actives and filter the unified catalogue by any ingredient inside the Ingredient Analyzer.
+                Jump directly into filtering formulations by core existing ingredients—full ingredient encyclopedia expansion comes in Phase 2.
               </p>
             </div>
             <Link to="/ingredients" className="btn btn-secondary btn-sm">
-              Open Full Analyzer →
+              Open Ingredient Analyzer →
             </Link>
           </div>
 
@@ -1087,9 +1575,8 @@ function Products() {
                   type="button"
                   className="btn btn-secondary btn-sm"
                   onClick={() => {
-                    setSearchQuery(selectedIngredient.name);
-                    setDomain('all');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    updateFilters({ ingredient: selectedIngredient.name, domain: 'all' });
+                    catalogSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
                   }}
                 >
                   Filter Formulations with {selectedIngredient.name}
@@ -1102,7 +1589,7 @@ function Products() {
         <p className="content-disclaimer" style={{ marginTop: 0 }}>
           <Icon name="bulb" size={15} />
           <span>
-            Product guidance is strictly educational and non-commercial. RadiantSkincare never invents prices, brands, or medical claims. Always patch test new formulations.
+            Cosmetic education only—not medical diagnosis or clinical treatment. RadiantSkincare does not sell products or fabricate brands, prices, ratings, or guarantees. Persistent or severe skin/scalp symptoms should be reviewed by a qualified healthcare professional.
           </span>
         </p>
 
@@ -1141,40 +1628,58 @@ function Products() {
         title={activeDetailProduct?.productName || activeDetailProduct?.product_name || 'Product Details'}
       >
         {activeDetailProduct && (
-          <div style={{ display: 'grid', gap: '0.65rem' }}>
-            {detailLoading && (
-              <p className="card-subtitle" style={{ margin: 0 }}>Loading full details…</p>
-            )}
-            <p style={{ margin: 0 }}>
-              <strong>Domain:</strong> {activeDetailProduct.domain === 'haircare' ? 'Hair Care' : 'Skin Care'} ·{' '}
-              <strong>Category:</strong> {activeDetailProduct.category || activeDetailProduct.product_type}
+          <div style={{ display: 'grid', gap: '0.7rem' }}>
+            {detailLoading && <p className="card-subtitle" style={{ margin: 0 }}>Loading full details…</p>}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+              <span className="badge badge-neutral">{activeDetailProduct.domain === 'haircare' ? 'Hair Care' : 'Skin Care'}</span>
+              <span className="badge badge-neutral">{activeDetailProduct.subcategory || activeDetailProduct.category}</span>
+              {activeDetailProduct.texture && <span className="badge badge-purple">{activeDetailProduct.texture}</span>}
               {(activeDetailProduct.routineTiming || activeDetailProduct.routine) && (
-                <> · <strong>Timing:</strong> {activeDetailProduct.routineTiming || activeDetailProduct.routine}</>
+                <span className="badge badge-pink">{activeDetailProduct.routineTiming || activeDetailProduct.routine}</span>
               )}
-            </p>
+            </div>
             <p style={{ margin: 0 }}>{activeDetailProduct.description}</p>
             <div>
-              <strong>Key Ingredients:</strong>{' '}
-              {activeKeyIngredients.length > 0 ? activeKeyIngredients.join(', ') : 'Not listed'}
+              <strong>Key Ingredients (featured only, not full INCI):</strong>{' '}
+              {Array.isArray(detailData?.ingredientLinks) && detailData.ingredientLinks.length > 0 ? (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.35rem' }}>
+                  {detailData.ingredientLinks.map((il) =>
+                    il.recognized && il.slug ? (
+                      <Link
+                        key={il.rawName}
+                        to={`/ingredients/${encodeURIComponent(il.slug)}`}
+                        className="badge badge-purple"
+                        style={{ textDecoration: 'none' }}
+                      >
+                        {il.rawName} →
+                      </Link>
+                    ) : (
+                      <span key={il.rawName} className="badge badge-neutral" title={il.note || 'Unverified in current KB'}>
+                        {il.rawName} (not in KB)
+                      </span>
+                    )
+                  )}
+                </div>
+              ) : activeKeyIngredients.length > 0 ? (
+                activeKeyIngredients.join(', ')
+              ) : (
+                'Not itemized'
+              )}
             </div>
-            {activeDetailProduct.whyRecommended && (
-              <div>
-                <strong>Why Recommended:</strong> {activeDetailProduct.whyRecommended}
-              </div>
-            )}
             {activeDetailProduct.usageInstructions && (
               <div>
                 <strong>How to Use:</strong> {activeDetailProduct.usageInstructions}
+                {activeDetailProduct.usageFrequency && <> ({activeDetailProduct.usageFrequency})</>}
               </div>
             )}
-            {activeDetailProduct.tips && (
+            {activeDetailProduct.patchTestGuidance && (
               <div>
-                <strong>Tips:</strong> {activeDetailProduct.tips}
+                <strong>Patch Test:</strong> {activeDetailProduct.patchTestGuidance}
               </div>
             )}
             {activeDetailProduct.precautions && (
               <div>
-                <strong>Safety Notes:</strong> {activeDetailProduct.precautions}
+                <strong>Precautions:</strong> {activeDetailProduct.precautions}
               </div>
             )}
             {selectedProductWarnings.length > 0 && (
@@ -1210,6 +1715,14 @@ function Products() {
               <button type="button" className="btn btn-secondary" onClick={handleCloseProductModal}>
                 Close
               </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={shelfAddingId === (activeDetailProduct.productId || activeDetailProduct.product_id)}
+                onClick={() => handleAddToShelf(activeDetailProduct)}
+              >
+                {shelfAddingId === (activeDetailProduct.productId || activeDetailProduct.product_id) ? 'Adding…' : 'Add to Shelf'}
+              </button>
               <Link
                 to={`/products/${encodeURIComponent(activeDetailProduct.productId || activeDetailProduct.product_id)}`}
                 className="btn btn-secondary"
@@ -1237,7 +1750,7 @@ function Products() {
       >
         <div style={{ display: 'grid', gap: '0.75rem' }}>
           <p style={{ margin: 0 }}>
-            Sign in or create a free RadiantSkincare account to bookmark products and add steps to your personal routines.
+            Sign in or create a free RadiantSkincare account to bookmark products, view recently viewed shortcuts, add items to My Shelf, and build routines.
           </p>
           <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
             <button type="button" className="btn btn-secondary" onClick={() => setShowAuthModal(false)}>
