@@ -209,18 +209,17 @@ function Products() {
 
   const updateFilters = useCallback(
     (patch, { resetPage = true } = {}) => {
-      setFilters((prev) => {
-        const next = {
-          ...prev,
-          ...patch,
-          page: resetPage ? 1 : patch.page ?? prev.page,
-        };
-        const nextParams = buildProductSearchParams(next);
-        setSearchParams(nextParams, { replace: true });
-        return next;
-      });
+      // Keep navigation updates outside the state updater: React may invoke updater
+      // functions during render, and updating the router from inside causes warnings.
+      const next = {
+        ...filters,
+        ...patch,
+        page: resetPage ? 1 : patch.page ?? filters.page,
+      };
+      setFilters(next);
+      setSearchParams(buildProductSearchParams(next), { replace: true });
     },
-    [setSearchParams]
+    [filters, setSearchParams]
   );
 
   const removeSingleFilter = (key) => {
