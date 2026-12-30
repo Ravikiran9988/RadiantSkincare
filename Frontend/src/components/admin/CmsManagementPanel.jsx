@@ -47,6 +47,16 @@ function parseList(raw) {
     .filter(Boolean);
 }
 
+function parseSourcesJson(raw) {
+  const value = String(raw || '').trim();
+  if (!value) return [];
+  const parsed = JSON.parse(value);
+  if (!Array.isArray(parsed)) {
+    throw new Error('Source references must be a JSON array.');
+  }
+  return parsed;
+}
+
 function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
   const [content, setContent] = useState([]);
   const [products, setProducts] = useState([]);
@@ -127,6 +137,7 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
     evidenceLevel: 'supported_by_research',
     verificationStatus: 'limited_review',
     sourceReference: 'EU CosIng / CIR reference',
+    sourcesJson: '[]',
     relatedIngredientsText: '',
     linkedProductIdsText: '',
   });
@@ -790,6 +801,7 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
         precautions: Array.isArray(item.precautions) ? item.precautions.join(' ') : item.precautions || '',
         relatedIngredientsText: Array.isArray(item.relatedIngredients) ? item.relatedIngredients.join(', ') : '',
         linkedProductIdsText: Array.isArray(item.linkedProductIds) ? item.linkedProductIds.join(', ') : '',
+        sourcesJson: JSON.stringify(Array.isArray(item.sources) ? item.sources : [], null, 2),
         verificationStatus: item.verificationStatus || 'reference_curated',
         evidenceLevel: item.evidenceLevel || 'insufficient_information',
       });
@@ -838,6 +850,7 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
                     evidenceLevel: editingIng.evidenceLevel,
                     verificationStatus: editingIng.verificationStatus,
                     sourceReference: editingIng.sourceReference,
+                    sources: parseSourcesJson(editingIng.sourcesJson),
                     relatedIngredients: parseList(editingIng.relatedIngredientsText),
                     linkedProductIds: parseList(editingIng.linkedProductIdsText),
                   });
@@ -845,7 +858,7 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
                   setEditingIng(null);
                   loadMode();
                 } catch (err) {
-                  toast.error(err.response?.data?.message || 'Could not update ingredient.');
+                  toast.error(err.response?.data?.message || err.message || 'Could not update ingredient.');
                 }
               }}
             >
@@ -875,6 +888,16 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
               </div>
               <input type="text" className="form-input" style={{ marginBottom: '0.5rem' }} placeholder="Simple explanation (required)" required value={editingIng.simpleExplanation || ''} onChange={(e) => setEditingIng((p) => ({ ...p, simpleExplanation: e.target.value }))} />
               <textarea className="form-input" style={{ marginBottom: '0.5rem' }} rows={2} placeholder="Technical description (optional)" value={editingIng.technicalDescription || ''} onChange={(e) => setEditingIng((p) => ({ ...p, technicalDescription: e.target.value }))} />
+              <label className="form-label" htmlFor="cms-ingredient-sources-edit">Structured source references (JSON array)</label>
+              <textarea
+                id="cms-ingredient-sources-edit"
+                className="form-input"
+                style={{ marginBottom: '0.6rem', fontFamily: 'monospace' }}
+                rows={5}
+                placeholder={'[{"title":"EU CosIng","publisher":"European Commission","url":"https://...","date":"YYYY-MM-DD","note":"Ingredient function reference"}]'}
+                value={editingIng.sourcesJson || '[]'}
+                onChange={(e) => setEditingIng((p) => ({ ...p, sourcesJson: e.target.value }))}
+              />
               <div className="rh-form-grid">
                 <input type="text" className="form-input" placeholder="Aliases (comma-separated)" value={editingIng.aliasesText} onChange={(e) => setEditingIng((p) => ({ ...p, aliasesText: e.target.value }))} />
                 <input type="text" className="form-input" placeholder="Cosmetic functions (comma-separated)" value={editingIng.cosmeticFunctionsText} onChange={(e) => setEditingIng((p) => ({ ...p, cosmeticFunctionsText: e.target.value }))} />
@@ -913,6 +936,7 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
                     evidenceLevel: ingDraft.evidenceLevel,
                     verificationStatus: ingDraft.verificationStatus,
                     sourceReference: ingDraft.sourceReference,
+                    sources: parseSourcesJson(ingDraft.sourcesJson),
                     relatedIngredients: parseList(ingDraft.relatedIngredientsText),
                     linkedProductIds: parseList(ingDraft.linkedProductIdsText),
                   });
@@ -935,12 +959,13 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
                     evidenceLevel: 'supported_by_research',
                     verificationStatus: 'limited_review',
                     sourceReference: 'EU CosIng / CIR reference',
+                    sourcesJson: '[]',
                     relatedIngredientsText: '',
                     linkedProductIdsText: '',
                   });
                   loadMode();
                 } catch (err) {
-                  toast.error(err.response?.data?.message || 'Could not create ingredient.');
+                  toast.error(err.response?.data?.message || err.message || 'Could not create ingredient.');
                 }
               }}
             >
@@ -970,6 +995,16 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
                 <input type="text" className="form-input" placeholder="Source Reference" value={ingDraft.sourceReference} onChange={(e) => setIngDraft((p) => ({ ...p, sourceReference: e.target.value }))} />
               </div>
               <input type="text" className="form-input" style={{ marginBottom: '0.6rem' }} placeholder="Precautions / sensitivity notes" value={ingDraft.precautions} onChange={(e) => setIngDraft((p) => ({ ...p, precautions: e.target.value }))} />
+              <label className="form-label" htmlFor="cms-ingredient-sources-create">Structured source references (JSON array)</label>
+              <textarea
+                id="cms-ingredient-sources-create"
+                className="form-input"
+                style={{ marginBottom: '0.6rem', fontFamily: 'monospace' }}
+                rows={5}
+                placeholder={'[{"title":"EU CosIng","publisher":"European Commission","url":"https://...","date":"YYYY-MM-DD","note":"Ingredient function reference"}]'}
+                value={ingDraft.sourcesJson}
+                onChange={(e) => setIngDraft((p) => ({ ...p, sourcesJson: e.target.value }))}
+              />
               <button type="submit" className="btn btn-primary btn-sm">Add Ingredient Record</button>
             </form>
           )}
