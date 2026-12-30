@@ -21,34 +21,38 @@ const AuditLog = require('../models/AuditLog');
 const { ALL_PERMISSIONS } = require('../services/admin/permissions');
 const { createApp } = require('../server');
 
-async function callRoute(app, method, path, { headers = {}, body } = {}) {
-  const server = http.createServer(app);
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const addr = server.address();
-  try {
-    const res = await fetch(`http://127.0.0.1:${addr.port}${path}`, {
-      method,
-      headers: {
-        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-        ...headers,
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
-    const text = await res.text();
-    let json = null;
-    try {
-      json = JSON.parse(text);
-    } catch {
-      json = text;
-    }
-    return { status: res.status, json };
-  } finally {
-    await new Promise((resolve) => server.close(resolve));
-  }
+function signToken(id, role = 'user', tokenVersion = 0) {
+  return jwt.sign(
+    { id: String(id), role, tokenVersion },
+    process.env.JWT_SECRET,
+    { algorithm: 'HS256', issuer: 'radiant-skincare', audience: 'radiant-skincare-app', expiresIn: '1h' }
+  );
 }
 
-function signToken(id, role = 'user') {
-  return jwt.sign({ id, role }, process.env.JWT_SECRET, { expiresIn: '1h' });
+async function callRoute(baseUrl, method, path, { headers = {}, body = null } = {}) {
+  const url = new URL(path, baseUrl);
+  const payload = body !== null ? JSON.stringify(body) : null;
+  const reqHeaders = { ...headers };
+  if (payload !== null) {
+    reqHeaders['Content-Type'] = 'application/json';
+    reqHeaders['Content-Length'] = Buffer.byteLength(payload);
+  }
+  return new Promise((resolve, reject) => {
+    const req = http.request(url, { method, headers: reqHeaders }, (res) => {
+      let raw = '';
+      res.on('data', (chunk) => { raw += chunk; });
+      res.on('end', () => {
+        try {
+          resolve({ status: res.statusCode, json: raw ? JSON.parse(raw) : null });
+        } catch {
+          resolve({ status: res.statusCode, json: raw });
+        }
+      });
+    });
+    req.on('error', reject);
+    if (payload !== null) req.write(payload);
+    req.end();
+  });
 }
 
 test('Learning Curriculum Ecosystem meets volume, 10-part structure, citation, and safety requirements', () => {
@@ -131,32 +135,25 @@ test('sanitizeQuizForPublic never exposes answer keys or grading feedback prior 
   }
 });
 
-test('Public & Protected Learning routes enforce auth, UUID checks, and never expose quiz answer keys', async (t) => {
-  const app = createApp();
+test('Protected Learning routes enforce auth (401), admin RBAC (403), UUID validation (400), and input validation', async (t) => {
+  const { app } = createApp();
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
   const sampleCourse = LEARNING_COURSES[0];
   const sampleQuizId = randomUUID();
   const sampleLessonId = randomUUID();
+  const origFindById = User.findById;
 
-  // Stub repository methods safely and restore after test
-  const origOverview = learningRepo.getLearningOverview;
-  const origQuery = learningRepo.queryCatalogCourses;
-  const origDetail = learningRepo.getCourseDetailByCode;
-  const origQuizList = learningRepo.listPublishedQuizzes;
-  const origDashboard = learningRepo.getUserLearningDashboard;
-
-  t.after(() => {
-    learningRepo.getLearningOverview = origOverview;
-    learningRepo.queryCatalogCourses = origQuery;
-    learningRepo.getCourseDetailByCode = origDetail;
-    learningRepo.listPublishedQuizzes = origQuizList;
-    learningRepo.getUserLearningDashboard = origDashboard;
+  t.after(async () => {
+    User.findById = origFindById;
+    server.closeAllConnections?.();
+    await new Promise((resolve) => server.close(resolve));
   });
 
-  // Override module exports cleanly (note Express route destructured refs are cached, so we also test unauthenticated & UUID validation directly on live middleware!)
-  const userId = randomUUID();
-  const userToken = signToken(userId, 'user');
-
-  // Unauthenticated private endpoints MUST return 401
+  // 1. Unauthenticated private endpoints MUST return 401
   for (const [method, endpoint] of [
     ['GET', '/api/learning/progress'],
     ['GET', '/api/learning/bookmarks'],
@@ -166,66 +163,61 @@ test('Public & Protected Learning routes enforce auth, UUID checks, and never ex
     ['POST', `/api/learning/quizzes/${sampleQuizId}/attempt`],
     ['POST', `/api/learning/courses/${sampleCourse.courseCode}/visit`],
   ]) {
-    const r = await callRoute(app, method, endpoint);
+    const r = await callRoute(baseUrl, method, endpoint);
     assert.equal(r.status, 401, `Expected 401 for unauthenticated ${method} ${endpoint}`);
   }
 
-  // Non-admin user MUST be denied Admin Learning CMS endpoints cleanly
-  const nonAdminOrigFindById = User.findById;
+  // 2. Non-admin user MUST be denied Admin Learning CMS endpoints cleanly (403)
+  const userId = randomUUID();
+  const userToken = signToken(userId, 'user');
   User.findById = () => ({
     select: async () => ({
       _id: userId,
       id: userId,
       role: 'user',
+      tokenVersion: 0,
+      isVerified: true,
       isSuspended: false,
     }),
   });
-  t.after(() => {
-    User.findById = nonAdminOrigFindById;
-  });
 
-  const nonAdminCmsRes = await callRoute(app, 'GET', '/api/admin/cms/learning/courses', {
+  const nonAdminCmsRes = await callRoute(baseUrl, 'GET', '/api/admin/cms/learning/courses', {
     headers: { Authorization: `Bearer ${userToken}` },
   });
   assert.equal(nonAdminCmsRes.status, 403);
 
-  const nonAdminCreateRes = await callRoute(app, 'POST', '/api/admin/cms/learning/courses', {
+  const nonAdminCreateRes = await callRoute(baseUrl, 'POST', '/api/admin/cms/learning/courses', {
     headers: { Authorization: `Bearer ${userToken}` },
     body: { title: 'Blocked Course', academy: 'skincare' },
   });
   assert.equal(nonAdminCreateRes.status, 403);
 
-  // Invalid UUID formats cleanly return 400 (never unhandled 500 DB crash!)
-  User.findById = () => ({
-    select: async () => ({
-      _id: userId,
-      id: userId,
-      role: 'user',
-      isSuspended: false,
-      accountStatus: 'active',
-    }),
-  });
-
-  const badLesson = await callRoute(app, 'POST', '/api/learning/lessons/not-a-uuid/complete', {
+  // 3. Invalid UUID formats and empty notes cleanly return 400
+  const badLesson = await callRoute(baseUrl, 'POST', '/api/learning/lessons/not-a-uuid/complete', {
     headers: { Authorization: `Bearer ${userToken}` },
   });
   assert.equal(badLesson.status, 400);
 
-  const badQuiz = await callRoute(app, 'POST', '/api/learning/quizzes/not-a-uuid/attempt', {
+  const badQuiz = await callRoute(baseUrl, 'POST', '/api/learning/quizzes/not-a-uuid/attempt', {
     headers: { Authorization: `Bearer ${userToken}` },
     body: { answers: [0] },
   });
   assert.equal(badQuiz.status, 400);
 
-  const emptyNote = await callRoute(app, 'PUT', `/api/learning/lessons/${sampleLessonId}/note`, {
+  const emptyNote = await callRoute(baseUrl, 'PUT', `/api/learning/lessons/${sampleLessonId}/note`, {
     headers: { Authorization: `Bearer ${userToken}` },
     body: { content: '   ' },
   });
   assert.equal(emptyNote.status, 400);
 });
 
-test('Admin CMS rejects publish by admin lacking admin.content.publish permission and records audit when permitted', async (t) => {
-  const app = createApp();
+test('Admin CMS rejects publish by admin lacking admin.content.publish and rejects invalid version restore requests', async (t) => {
+  const { app } = createApp();
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
   const limitedAdminId = randomUUID();
   const fullAdminId = randomUUID();
 
@@ -233,26 +225,27 @@ test('Admin CMS rejects publish by admin lacking admin.content.publish permissio
   const origFindVersions = ContentVersion.find;
   const origCreateVersion = ContentVersion.create;
   const origAuditCreate = AuditLog.create;
-  const origAdminCreate = learningRepo.adminCreateCourse;
 
-  t.after(() => {
+  t.after(async () => {
     User.findById = origFindById;
     ContentVersion.find = origFindVersions;
     ContentVersion.create = origCreateVersion;
     AuditLog.create = origAuditCreate;
-    learningRepo.adminCreateCourse = origAdminCreate;
+    server.closeAllConnections?.();
+    await new Promise((resolve) => server.close(resolve));
   });
 
   ContentVersion.find = () => ({ sort: async () => [] });
   ContentVersion.create = async (v) => v;
   AuditLog.create = async (a) => a;
 
-  // Limited admin (can view/create/update content, lacks publish!)
   User.findById = () => ({
     select: async () => ({
       _id: limitedAdminId,
       id: limitedAdminId,
       role: 'admin',
+      tokenVersion: 0,
+      isVerified: true,
       isSuspended: false,
       adminPermissionsConfigured: true,
       adminPermissions: ['admin.content.view', 'admin.content.create', 'admin.content.update'],
@@ -261,7 +254,7 @@ test('Admin CMS rejects publish by admin lacking admin.content.publish permissio
 
   const limitedToken = signToken(limitedAdminId, 'admin');
   const publishDenied = await callRoute(
-    app,
+    baseUrl,
     'POST',
     '/api/admin/cms/learning/courses/skincare-fundamentals/status',
     {
@@ -271,12 +264,13 @@ test('Admin CMS rejects publish by admin lacking admin.content.publish permissio
   );
   assert.equal(publishDenied.status, 403);
 
-  // Full admin CAN access all configured permissions
   User.findById = () => ({
     select: async () => ({
       _id: fullAdminId,
       id: fullAdminId,
       role: 'admin',
+      tokenVersion: 0,
+      isVerified: true,
       isSuspended: false,
       adminPermissionsConfigured: true,
       adminPermissions: [...ALL_PERMISSIONS],
@@ -284,7 +278,7 @@ test('Admin CMS rejects publish by admin lacking admin.content.publish permissio
   });
 
   const badTypeRestore = await callRoute(
-    app,
+    baseUrl,
     'POST',
     '/api/admin/cms/versions/learning_course/nonexistent-code/0/restore',
     {
