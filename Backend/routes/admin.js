@@ -34,6 +34,7 @@ const adminActionLimiter = rateLimit({
 });
 
 router.use(auth);
+router.use(requireRole(ROLES.ADMIN));
 router.use(adminActionLimiter);
 
 function isValidObjectId(id) {
