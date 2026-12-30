@@ -287,6 +287,79 @@ test('Task 08B: CMS workflow, product validation, analytics, audit explorer & se
     const ach = await requestJson(baseUrl, '/api/admin/cms/achievements', { token: govToken });
     assert.equal(ach.status, 200);
     assert.ok(ach.data.items.length >= 6);
+
+    // Ingredient CMS validation: reference lookup, duplicate ID, duplicate INCI, alias collision, invalid URL, broken product ref
+    const ingRefRes = await requestJson(baseUrl, '/api/admin/cms/ingredients?includeReference=true&q=niacinamide', { token: govToken });
+    assert.equal(ingRefRes.status, 200);
+    assert.ok(ingRefRes.data.curatedKbCount >= 231);
+    assert.ok(ingRefRes.data.items.some((i) => i.id === 'niacinamide'));
+
+    assert.equal(
+      (await requestJson(baseUrl, '/api/admin/cms/ingredients', {
+        method: 'POST',
+        token: govToken,
+        body: { id: 'niacinamide', name: 'Dup', category: 'Humectant', simpleExplanation: 'Test' },
+      })).status,
+      409
+    );
+    assert.equal(
+      (await requestJson(baseUrl, '/api/admin/cms/ingredients', {
+        method: 'POST',
+        token: govToken,
+        body: { id: 'new-dup-inci', name: 'Dup INCI', inciName: 'Niacinamide', category: 'Humectant', simpleExplanation: 'Test' },
+      })).status,
+      409
+    );
+    assert.equal(
+      (await requestJson(baseUrl, '/api/admin/cms/ingredients', {
+        method: 'POST',
+        token: govToken,
+        body: { id: 'new-bad-alias', name: 'Bad Alias', inciName: 'Testicum X', category: 'Humectant', aliases: ['vitamin b3'], simpleExplanation: 'Test' },
+      })).status,
+      409
+    );
+    assert.equal(
+      (await requestJson(baseUrl, '/api/admin/cms/ingredients', {
+        method: 'POST',
+        token: govToken,
+        body: { id: 'new-bad-url', name: 'Bad URL', inciName: 'Testicum Y', category: 'Humectant', simpleExplanation: 'Test', sources: [{ title: 'Bad', url: 'javascript:alert(1)' }] },
+      })).status,
+      400
+    );
+    assert.equal(
+      (await requestJson(baseUrl, '/api/admin/cms/ingredients', {
+        method: 'POST',
+        token: govToken,
+        body: { id: 'new-broken-prod', name: 'Broken Prod', inciName: 'Testicum Z', category: 'Humectant', simpleExplanation: 'Test', linkedProductIds: ['NO-SUCH-ID-999'] },
+      })).status,
+      400
+    );
+    assert.equal(
+      (await requestJson(baseUrl, '/api/admin/cms/ingredients', {
+        method: 'POST',
+        token: govToken,
+        body: {
+          id: 'cms-test-ectoin-plus',
+          name: 'Test Ectoin Derivative',
+          inciName: 'Hydroxyectoin Test',
+          category: 'Hydrating ingredients',
+          domain: 'both',
+          simpleExplanation: 'Test hydrating cosmetic reference.',
+          sources: [{ title: 'EU CosIng', url: 'https://ec.europa.eu/growth/tools-databases/cosing/' }],
+          linkedProductIds: ['PROD001'],
+        },
+      })).status,
+      201
+    );
+    // Editor admin without ingredients permission cannot create
+    assert.equal(
+      (await requestJson(baseUrl, '/api/admin/cms/ingredients', {
+        method: 'POST',
+        token: editorToken,
+        body: { id: 'denied-ing', name: 'Denied', category: 'Hydrating ingredients', simpleExplanation: 'Test' },
+      })).status,
+      403
+    );
   } finally {
     server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));

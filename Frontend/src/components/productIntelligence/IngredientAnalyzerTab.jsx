@@ -9,9 +9,11 @@ import {
 } from '../../services/api.js';
 
 const EVIDENCE_LABELS = {
-  established_cosmetic: { text: 'Established cosmetic role', cls: 'pi-badge--success' },
+  established_cosmetic: { text: 'Well-established function', cls: 'pi-badge--success' },
+  supported_by_research: { text: 'Supported by research', cls: 'pi-badge--info' },
   common_practice: { text: 'Common formulation practice', cls: 'pi-badge--info' },
-  limited_or_uncertain: { text: 'Limited / context-dependent', cls: 'pi-badge--warning' },
+  limited_or_uncertain: { text: 'Emerging / limited evidence', cls: 'pi-badge--warning' },
+  insufficient_information: { text: 'Insufficient information', cls: 'pi-badge--muted' },
 };
 
 const SAMPLE_LIST = 'Aqua, Glycerin, Niacinamide, Panthenol, Ceramides, Sodium Hyaluronate, Alcohol, Fragrance, Mystery Peptide 99';
@@ -278,20 +280,42 @@ function IngredientAnalyzerTab({
               </div>
             </div>
 
+            {result.summary?.groupedByFunction && Object.keys(result.summary.groupedByFunction).length > 0 && (
+              <div className="pi-detail-section" style={{ marginBottom: '1rem' }}>
+                <h3>Grouped by Cosmetic Function</h3>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.6rem' }}>
+                  {Object.entries(result.summary.groupedByFunction).map(([fnName, members]) => (
+                    <div key={fnName} className="pi-result-item">
+                      <strong>{fnName} ({members.length})</strong>
+                      <div className="pi-tags" style={{ marginTop: '0.35rem' }}>
+                        {members.map((m) => (
+                          <Link key={`${fnName}-${m.id}`} to={`/ingredients/${encodeURIComponent(m.id)}`} className="pi-badge pi-badge--info" style={{ textDecoration: 'none' }}>
+                            {m.name}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {result.recognized?.length > 0 && (
               <div className="pi-detail-section">
                 <h3>Recognized Ingredients ({result.recognized.length})</h3>
                 <div className="pi-result-stack">
                   {result.recognized.map((ing) => {
                     const ev = EVIDENCE_LABELS[ing.evidenceLevel] || {
-                      text: ing.evidenceLevel || 'Reference',
+                      text: ing.evidenceLabel || ing.evidenceLevel || 'Reference',
                       cls: 'pi-badge--muted',
                     };
                     return (
                       <article key={ing.id} className="pi-result-item">
                         <div className="pi-result-head">
                           <div>
-                            <strong>{ing.name}</strong>{' '}
+                            <Link to={`/ingredients/${encodeURIComponent(ing.slug || ing.id)}`} style={{ fontWeight: 700, color: 'var(--color-primary)' }}>
+                              {ing.name} →
+                            </Link>{' '}
                             <span className="pi-muted">(matched: {ing.matchedInput})</span>
                           </div>
                           <div className="pi-tags">

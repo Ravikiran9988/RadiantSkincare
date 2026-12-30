@@ -30,9 +30,11 @@ const {
   validateProductRecord,
 } = require('../services/productIntelligence/catalogSchema');
 const {
+  EVIDENCE_LEVELS: ING_EVIDENCE_LEVELS,
   INGREDIENT_KB,
   getIngredientRecordById,
 } = require('../services/productIntelligence/ingredientKnowledgeBase');
+const { invalidateIngredientCache } = require('../services/productIntelligence/ingredientCatalogCache');
 const { CURATED_CHALLENGES } = require('../services/engagement/curatedChallenges');
 const { ACHIEVEMENT_DEFINITIONS } = require('../services/engagement/achievementRules');
 const learningRepo = require('../db/repositories/learningRepository');
@@ -661,12 +663,69 @@ router.post('/products/:productId/archive', requirePermission('admin.products.ar
 // 3. INGREDIENT KB MANAGEMENT (Reuses Task 05 IngredientRecord)
 // ===========================================================================
 
-router.get('/ingredients', requirePermission('admin.ingredients.view'), async (_req, res) => {
+function validateHttpSources(rawSources) {
+  if (rawSources === undefined) return { valid: true, sources: undefined };
+  if (!Array.isArray(rawSources)) {
+    return { valid: false, error: 'sources must be an array of source objects.' };
+  }
+  const clean = [];
+  for (const s of rawSources.slice(0, 12)) {
+    if (!s || typeof s !== 'object') continue;
+    const title = sanitizeCmsText(s.title || '', 200);
+    const publisher = sanitizeCmsText(s.publisher || '', 160);
+    const url = String(s.url || '').trim();
+    if (!title) {
+      return { valid: false, error: 'Each source reference must include a title.' };
+    }
+    if (url) {
+      try {
+        const parsed = new URL(url);
+        if (!['http:', 'https:'].includes(parsed.protocol)) {
+          return { valid: false, error: `Source URL must use http or https: ${url}` };
+        }
+      } catch {
+        return { valid: false, error: `Invalid source URL: ${url}` };
+      }
+    }
+    clean.push({
+      title,
+      publisher,
+      url: url || null,
+      date: s.date ? sanitizeCmsText(s.date, 40) : null,
+      note: sanitizeCmsText(s.note || '', 300),
+    });
+  }
+  return { valid: true, sources: clean };
+}
+
+router.get('/ingredients', requirePermission('admin.ingredients.view'), async (req, res) => {
   try {
     const docs = await IngredientRecord.find({}).sort({ updatedAt: -1 });
+    const dbItems = (docs || []).map(toPlain);
+    const includeRef = String(req.query.includeReference || '').toLowerCase() === 'true';
+    const qLower = String(req.query.q || '').trim().toLowerCase();
+
+    let items = dbItems;
+    if (includeRef) {
+      const dbIds = new Set(dbItems.map((i) => String(i.id || '').toLowerCase()));
+      const refMatches = INGREDIENT_KB.filter((r) => !dbIds.has(r.id)).map((r) => ({
+        ...r,
+        isReferenceOnly: true,
+        archived: false,
+      }));
+      items = [...dbItems, ...refMatches];
+    }
+    if (qLower) {
+      items = items.filter((i) =>
+        `${i.id} ${i.name} ${i.inciName || ''} ${i.category || ''} ${(i.aliases || []).join(' ')}`
+          .toLowerCase()
+          .includes(qLower)
+      );
+    }
     return res.json({
       success: true,
-      items: (docs || []).map(toPlain),
+      items: includeRef ? items.slice(0, 60) : items,
+      totalMatches: items.length,
       curatedKbCount: INGREDIENT_KB.length,
     });
   } catch (err) {
@@ -680,27 +739,91 @@ router.post('/ingredients', requirePermission('admin.ingredients.create'), async
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const id = sanitizeCmsText(body.id || '', 80).toLowerCase().replace(/[^a-z0-9-]/g, '-');
     const name = sanitizeCmsText(body.name || '', 120);
+    const inciName = sanitizeCmsText(body.inciName || name, 160);
+    const generalFunction = sanitizeCmsText(body.simpleExplanation || body.generalFunction || '', 500);
     if (!id || !name || !body.category) {
       return res.status(400).json({ message: 'id, name, and category are required.' });
     }
+    if (!generalFunction) {
+      return res.status(400).json({ message: 'An essential plain-language description (generalFunction / simpleExplanation) is required.' });
+    }
     const existing = await IngredientRecord.findOne({ id });
-    if (existing) return res.status(409).json({ message: 'Ingredient ID already exists.' });
+    if (existing || getIngredientRecordById(id)) {
+      return res.status(409).json({ message: 'Ingredient ID already exists in database or canonical KB.' });
+    }
+    const inciLower = inciName.toLowerCase();
+    const inciConflict = INGREDIENT_KB.find((r) => String(r.inciName || '').toLowerCase() === inciLower);
+    if (inciConflict) {
+      return res.status(409).json({ message: `Duplicate INCI mapping: "${inciName}" already belongs to ${inciConflict.id}.` });
+    }
+
+    const aliases = Array.isArray(body.aliases)
+      ? [...new Set(body.aliases.map((a) => sanitizeCmsText(a, 80).toLowerCase()).filter(Boolean))].slice(0, 20)
+      : [];
+    const aliasConflict = INGREDIENT_KB.find((r) =>
+      (r.aliases || []).some((a) => aliases.includes(String(a).toLowerCase()))
+    );
+    if (aliasConflict) {
+      return res.status(409).json({ message: `Alias conflicts with existing ingredient "${aliasConflict.id}".` });
+    }
+
+    const evLevel = ING_EVIDENCE_LEVELS.includes(body.evidenceLevel)
+      ? body.evidenceLevel
+      : 'insufficient_information';
+    const srcCheck = validateHttpSources(body.sources);
+    if (!srcCheck.valid) return res.status(400).json({ message: srcCheck.error });
+
+    const linkedProductIds = Array.isArray(body.linkedProductIds)
+      ? [...new Set(body.linkedProductIds.map((p) => String(p || '').trim().toUpperCase()).filter(Boolean))].slice(0, 30)
+      : [];
+    if (linkedProductIds.length > 0) {
+      const cat = await getUnifiedCatalog({ includeDb: true });
+      const validSet = new Set(cat.map((p) => p.productId.toUpperCase()));
+      const broken = linkedProductIds.filter((pid) => !validSet.has(pid));
+      if (broken.length > 0) {
+        return res.status(400).json({ message: `Broken product reference(s): ${broken.join(', ')}` });
+      }
+    }
 
     const created = await IngredientRecord.create({
       id,
       name,
-      aliases: Array.isArray(body.aliases) ? body.aliases.map((a) => sanitizeCmsText(a, 80)).filter(Boolean) : [],
+      inciName,
+      commonNames: Array.isArray(body.commonNames) ? body.commonNames.map((n) => sanitizeCmsText(n, 80)).filter(Boolean).slice(0, 10) : [name],
+      aliases,
       category: sanitizeCmsText(body.category, 80),
+      subcategory: sanitizeCmsText(body.subcategory || body.category, 80),
       domain: ['skincare', 'haircare', 'both'].includes(body.domain) ? body.domain : 'both',
-      generalFunction: sanitizeCmsText(body.generalFunction || '', 500),
-      precautions: sanitizeCmsText(body.precautions || '', 500),
-      evidenceLevel: ['established_cosmetic', 'common_practice', 'limited_or_uncertain'].includes(body.evidenceLevel)
-        ? body.evidenceLevel
-        : 'limited_or_uncertain',
+      ingredientType: sanitizeCmsText(body.ingredientType || 'other', 40),
+      cosmeticFunctions: Array.isArray(body.cosmeticFunctions)
+        ? body.cosmeticFunctions.map((f) => sanitizeCmsText(f, 80)).filter(Boolean).slice(0, 10)
+        : [sanitizeCmsText(body.category, 80)],
+      simpleExplanation: generalFunction,
+      generalFunction,
+      technicalDescription: sanitizeCmsText(body.technicalDescription || '', 1000),
+      formulationContext: sanitizeCmsText(body.formulationContext || '', 600),
+      usageGuidance: sanitizeCmsText(body.usageGuidance || '', 600),
+      precautions: Array.isArray(body.precautions)
+        ? body.precautions.map((p) => sanitizeCmsText(p, 240)).filter(Boolean)
+        : sanitizeCmsText(body.precautions || '', 500),
+      limitations: Array.isArray(body.limitations)
+        ? body.limitations.map((l) => sanitizeCmsText(l, 240)).filter(Boolean).slice(0, 10)
+        : [],
+      evidenceLevel: evLevel,
       sourceReference: sanitizeCmsText(body.sourceReference || 'Pending verification', 240),
+      sources: srcCheck.sources || [],
+      relatedIngredients: Array.isArray(body.relatedIngredients)
+        ? body.relatedIngredients.map((r) => String(r || '').trim().toLowerCase()).filter(Boolean).slice(0, 12)
+        : [],
+      linkedProductIds,
+      verificationStatus: ['verified_reference', 'reference_curated', 'limited_review'].includes(body.verificationStatus)
+        ? body.verificationStatus
+        : 'limited_review',
       lastReviewedAt: new Date().toISOString().slice(0, 10),
+      status: 'published',
       archived: false,
     });
+    invalidateIngredientCache();
 
     await saveVersion('ingredient', id, toPlain(created), req, 'Ingredient created', created.evidenceLevel);
     await recordAuditEvent({
@@ -728,20 +851,69 @@ router.put('/ingredients/:id', requirePermission('admin.ingredients.update'), as
       doc = await IngredientRecord.create({ ...refIng, id: ingId, archived: false });
     }
     const body = req.body && typeof req.body === 'object' ? req.body : {};
+    if (body.sources !== undefined) {
+      const srcCheck = validateHttpSources(body.sources);
+      if (!srcCheck.valid) return res.status(400).json({ message: srcCheck.error });
+      doc.sources = srcCheck.sources;
+    }
     if (body.name !== undefined) doc.name = sanitizeCmsText(body.name, 120) || doc.name;
+    if (body.inciName !== undefined) doc.inciName = sanitizeCmsText(body.inciName, 160) || doc.inciName;
     if (body.category !== undefined) doc.category = sanitizeCmsText(body.category, 80) || doc.category;
+    if (body.subcategory !== undefined) doc.subcategory = sanitizeCmsText(body.subcategory, 80);
     if (body.domain !== undefined && ['skincare', 'haircare', 'both'].includes(body.domain)) doc.domain = body.domain;
-    if (body.generalFunction !== undefined) doc.generalFunction = sanitizeCmsText(body.generalFunction, 500);
-    if (body.precautions !== undefined) doc.precautions = sanitizeCmsText(body.precautions, 500);
-    if (body.evidenceLevel !== undefined && ['established_cosmetic', 'common_practice', 'limited_or_uncertain'].includes(body.evidenceLevel)) {
+    if (body.simpleExplanation !== undefined || body.generalFunction !== undefined) {
+      const desc = sanitizeCmsText(body.simpleExplanation ?? body.generalFunction, 500);
+      if (!desc) return res.status(400).json({ message: 'Description cannot be empty.' });
+      doc.simpleExplanation = desc;
+      doc.generalFunction = desc;
+    }
+    if (body.technicalDescription !== undefined) doc.technicalDescription = sanitizeCmsText(body.technicalDescription, 1000);
+    if (body.formulationContext !== undefined) doc.formulationContext = sanitizeCmsText(body.formulationContext, 600);
+    if (body.usageGuidance !== undefined) doc.usageGuidance = sanitizeCmsText(body.usageGuidance, 600);
+    if (body.precautions !== undefined) {
+      doc.precautions = Array.isArray(body.precautions)
+        ? body.precautions.map((p) => sanitizeCmsText(p, 240)).filter(Boolean)
+        : sanitizeCmsText(body.precautions, 500);
+    }
+    if (body.limitations !== undefined && Array.isArray(body.limitations)) {
+      doc.limitations = body.limitations.map((l) => sanitizeCmsText(l, 240)).filter(Boolean).slice(0, 10);
+    }
+    if (body.evidenceLevel !== undefined && ING_EVIDENCE_LEVELS.includes(body.evidenceLevel)) {
       doc.evidenceLevel = body.evidenceLevel;
     }
+    if (body.verificationStatus !== undefined && ['verified_reference', 'reference_curated', 'limited_review'].includes(body.verificationStatus)) {
+      doc.verificationStatus = body.verificationStatus;
+    }
     if (body.sourceReference !== undefined) doc.sourceReference = sanitizeCmsText(body.sourceReference, 240);
+    if (Array.isArray(body.cosmeticFunctions)) {
+      doc.cosmeticFunctions = body.cosmeticFunctions.map((f) => sanitizeCmsText(f, 80)).filter(Boolean).slice(0, 10);
+    }
+    if (Array.isArray(body.relatedIngredients)) {
+      doc.relatedIngredients = body.relatedIngredients.map((r) => String(r || '').trim().toLowerCase()).filter(Boolean).slice(0, 12);
+    }
     if (Array.isArray(body.aliases)) {
-      doc.aliases = body.aliases.map((a) => sanitizeCmsText(a, 80)).filter(Boolean).slice(0, 15);
+      const nextAliases = [...new Set(body.aliases.map((a) => sanitizeCmsText(a, 80).toLowerCase()).filter(Boolean))].slice(0, 20);
+      const conflict = INGREDIENT_KB.find(
+        (r) => r.id !== ingId && (r.aliases || []).some((a) => nextAliases.includes(String(a).toLowerCase()))
+      );
+      if (conflict) {
+        return res.status(409).json({ message: `Alias conflicts with existing ingredient "${conflict.id}".` });
+      }
+      doc.aliases = nextAliases;
+    }
+    if (Array.isArray(body.linkedProductIds)) {
+      const pids = [...new Set(body.linkedProductIds.map((p) => String(p || '').trim().toUpperCase()).filter(Boolean))].slice(0, 30);
+      const cat = await getUnifiedCatalog({ includeDb: true });
+      const validSet = new Set(cat.map((p) => p.productId.toUpperCase()));
+      const broken = pids.filter((pid) => !validSet.has(pid));
+      if (broken.length > 0) {
+        return res.status(400).json({ message: `Broken product reference(s): ${broken.join(', ')}` });
+      }
+      doc.linkedProductIds = pids;
     }
     doc.lastReviewedAt = new Date().toISOString().slice(0, 10);
     await doc.save();
+    invalidateIngredientCache();
 
     await saveVersion('ingredient', ingId, toPlain(doc), req, sanitizeCmsText(body.changeSummary || 'Updated ingredient record', 200), doc.evidenceLevel);
     await recordAuditEvent({
@@ -772,6 +944,7 @@ router.post('/ingredients/:id/archive', requirePermission('admin.ingredients.upd
     doc.archived = Boolean(archived);
     doc.status = doc.archived ? 'archived' : 'published';
     await doc.save();
+    invalidateIngredientCache();
 
     await saveVersion('ingredient', ingId, toPlain(doc), req, sanitizeCmsText(reason || (doc.archived ? 'Ingredient archived' : 'Ingredient restored'), 200), doc.status);
     await recordAuditEvent({

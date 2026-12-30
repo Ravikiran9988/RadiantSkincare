@@ -11,6 +11,9 @@ const HaircarePlan = require('../models/HaircarePlan');
 const IngredientRecord = require('../models/IngredientRecord');
 const SavedProductItem = require('../models/SavedProductItem');
 const SavedIngredientAnalysis = require('../models/SavedIngredientAnalysis');
+const SavedIngredient = require('../models/SavedIngredient');
+const RecentlyViewedIngredient = require('../models/RecentlyViewedIngredient');
+const SavedIngredientComparison = require('../models/SavedIngredientComparison');
 const SavedProductComparison = require('../models/SavedProductComparison');
 const RecentlyViewedProduct = require('../models/RecentlyViewedProduct');
 const {
@@ -23,9 +26,20 @@ const {
 const {
   INGREDIENT_KB,
   INGREDIENT_CATEGORIES,
+  INGREDIENT_FUNCTIONS,
+  INGREDIENT_TYPES,
+  FEATURED_SPOTLIGHT_IDS,
+  EVIDENCE_LEVEL_META,
+  getEvidenceMeta,
+  getIngredientStats,
   listIngredientRecords,
   getIngredientRecordById,
 } = require('../services/productIntelligence/ingredientKnowledgeBase');
+const {
+  getCachedIngredients,
+  setCachedIngredients,
+} = require('../services/productIntelligence/ingredientCatalogCache');
+const { compareIngredients } = require('../services/productIntelligence/ingredientComparisonService');
 const {
   analyzeIngredientList,
   matchIngredientToken,
@@ -50,26 +64,49 @@ function toPlain(doc) {
 }
 
 async function getUnifiedIngredients({ includeArchived = false } = {}) {
-  const map = new Map(INGREDIENT_KB.map((item) => [item.id, { ...item, archived: false }]));
-  try {
-    const dbDocs = await IngredientRecord.find({});
-    for (const raw of Array.isArray(dbDocs) ? dbDocs : []) {
-      const item = toPlain(raw);
-      const id = String(item?.id || '').trim().toLowerCase();
-      if (!id) continue;
-      map.set(id, {
-        ...item,
-        id,
-        archived: Boolean(item.archived || item.status === 'archived'),
-      });
+  let all = !includeArchived ? getCachedIngredients() : null;
+  if (!all) {
+    const map = new Map(INGREDIENT_KB.map((item) => [item.id, { ...item, archived: false }]));
+    try {
+      const dbDocs = await IngredientRecord.find({});
+      for (const raw of Array.isArray(dbDocs) ? dbDocs : []) {
+        const item = toPlain(raw);
+        const id = String(item?.id || '').trim().toLowerCase();
+        if (!id) continue;
+        const base = map.get(id) || {};
+        map.set(id, {
+          ...base,
+          ...item,
+          id,
+          evidenceLevel: item.evidenceLevel || base.evidenceLevel || 'insufficient_information',
+          archived: Boolean(item.archived || item.status === 'archived'),
+        });
+      }
+    } catch (err) {
+      if (!String(err?.message || '').includes('DATABASE_URL environment variable is required')) {
+        throw err;
+      }
     }
-  } catch (err) {
-    if (!String(err?.message || '').includes('DATABASE_URL environment variable is required')) {
-      throw err;
+    const merged = [...map.values()];
+    if (!includeArchived) {
+      all = merged.filter((i) => !i.archived);
+      setCachedIngredients(all);
+    } else {
+      return merged;
     }
   }
-  const all = [...map.values()];
-  return includeArchived ? all : all.filter((i) => !i.archived);
+  return all;
+}
+
+function getIngredientProductRelationship(product, matchedRawName) {
+  const fullList = Array.isArray(product?.fullIngredientList) ? product.fullIngredientList : [];
+  if (fullList.length > 0 && fullList.some((x) => String(x).toLowerCase() === String(matchedRawName).toLowerCase())) {
+    return 'verified_complete_inci';
+  }
+  if (product?.verificationStatus === 'verified') {
+    return 'verified_key_ingredient';
+  }
+  return 'catalog_declared_ingredient';
 }
 
 async function loadOptionalUserSources(req) {
@@ -556,22 +593,27 @@ router.get('/products/:productId', optionalAuth, async (req, res) => {
           const match = matchIngredientToken(rawName);
           const rec = match?.ingredient?.id ? kbMap.get(String(match.ingredient.id).toLowerCase()) || match.ingredient : null;
           if (rec && match?.status === 'recognized') {
+            const relationshipType = getIngredientProductRelationship(product, rawName);
             return {
               rawName,
               recognized: true,
               status: 'recognized',
+              relationshipType,
               id: rec.id,
               slug: rec.id,
               name: rec.name,
+              inciName: rec.inciName || rec.name,
               category: rec.category || null,
-              generalFunction: rec.generalFunction || null,
+              generalFunction: rec.simpleExplanation || rec.generalFunction || null,
               precautions: Array.isArray(rec.precautions) ? rec.precautions : rec.precautions ? [rec.precautions] : [],
               evidenceLevel: rec.evidenceLevel || null,
+              evidenceLabel: getEvidenceMeta(rec.evidenceLevel).label,
             };
           }
           return {
             rawName,
             recognized: false,
+            relationshipType: 'unverified_or_unknown',
             status: match?.status || 'unknown',
             id: null,
             slug: null,
@@ -633,29 +675,218 @@ router.get('/products/:productId/alternatives', optionalAuth, async (req, res) =
   }
 });
 
+// GET /api/product-intelligence/ingredients/metadata
+router.get('/ingredients/metadata', async (_req, res) => {
+  try {
+    const [all, catalog] = await Promise.all([
+      getUnifiedIngredients(),
+      getUnifiedCatalog(),
+    ]);
+    const stats = getIngredientStats(all);
+    let totalMatchedKeyLinks = 0;
+    const productsWithLinks = new Set();
+    const ingredientsWithProducts = new Set();
+
+    for (const p of catalog) {
+      if (p.isCompleteRoutine) continue;
+      for (const raw of p.keyIngredients || []) {
+        const m = matchIngredientToken(raw);
+        if (m?.status === 'recognized' && m.ingredient?.id) {
+          totalMatchedKeyLinks += 1;
+          productsWithLinks.add(p.productId);
+          ingredientsWithProducts.add(m.ingredient.id);
+        }
+      }
+    }
+
+    const byId = new Map(all.map((i) => [i.id, i]));
+    const featuredSpotlights = FEATURED_SPOTLIGHT_IDS.map((id) => byId.get(id))
+      .filter(Boolean)
+      .map((i) => ({
+        id: i.id,
+        name: i.name,
+        inciName: i.inciName || i.name,
+        category: i.category,
+        domain: i.domain,
+        simpleExplanation: i.simpleExplanation || i.generalFunction,
+        evidenceLevel: i.evidenceLevel,
+        evidenceLabel: getEvidenceMeta(i.evidenceLevel).label,
+      }));
+
+    return res.json({
+      success: true,
+      stats,
+      categories: [...new Set(all.map((i) => i.category).filter(Boolean))].sort(),
+      functions: [...new Set(all.flatMap((i) => i.cosmeticFunctions || []).filter(Boolean))].sort(),
+      ingredientTypes: [...new Set(all.map((i) => i.ingredientType).filter(Boolean))].sort(),
+      evidenceMeta: EVIDENCE_LEVEL_META,
+      featuredSpotlights,
+      productLinkStats: {
+        totalMatchedKeyLinks,
+        productsCovered: productsWithLinks.size,
+        ingredientsLinkedToProducts: ingredientsWithProducts.size,
+      },
+      nonMedicalNotice:
+        'Cosmetic ingredient education only—not medical diagnosis, clinical approval, or concentration disclosure.',
+    });
+  } catch (err) {
+    logger.error('GET /api/product-intelligence/ingredients/metadata failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load ingredient metadata' });
+  }
+});
+
 // GET /api/product-intelligence/ingredients
 router.get('/ingredients', async (req, res) => {
   try {
-    const { q = '', category = '', domain = 'all', evidenceLevel = '' } = req.query || {};
-    const { page, limit } = parsePagination({ page: req.query.page, limit: req.query.limit || 40 });
+    const {
+      q = '',
+      category = '',
+      domain = 'all',
+      evidenceLevel = '',
+      fn = '',
+      ingredientType = '',
+      skinType = '',
+      hairType = '',
+      scalpType = '',
+      hasCaution = '',
+      sort = 'relevance',
+    } = req.query || {};
+    const validSorts = new Set(['relevance', 'name', 'category', 'recently_reviewed', 'evidence']);
+    if (!validSorts.has(String(sort))) {
+      return res.status(400).json({
+        message: 'sort must be one of: relevance, name, category, recently_reviewed, evidence',
+      });
+    }
+
+    const { page, limit } = parsePagination({ page: req.query.page, limit: req.query.limit || 24 });
     const all = await getUnifiedIngredients();
+    const stats = getIngredientStats(all);
+
     const qLower = String(q || '').trim().toLowerCase();
     const catLower = String(category || '').trim().toLowerCase();
     const domLower = String(domain || '').trim().toLowerCase();
     const evLower = String(evidenceLevel || '').trim().toLowerCase();
+    const fnLower = String(fn || '').trim().toLowerCase();
+    const typeLower = String(ingredientType || '').trim().toLowerCase();
+    const skinLower = String(skinType || '').trim().toLowerCase();
+    const hairLower = String(hairType || '').trim().toLowerCase();
+    const scalpLower = String(scalpType || '').trim().toLowerCase();
+    const cautionFilter =
+      hasCaution === 'true' ? true : hasCaution === 'false' ? false : null;
 
-    const list = all.filter((item) => {
-      if (catLower && String(item.category || '').toLowerCase() !== catLower) return false;
-      if (domLower && domLower !== 'all' && item.domain !== domLower && item.domain !== 'both') return false;
-      if (evLower && String(item.evidenceLevel || '').toLowerCase() !== evLower) return false;
-      if (qLower) {
-        const hay = [item.name, item.category, item.generalFunction, ...(item.aliases || [])]
-          .join(' ')
-          .toLowerCase();
-        if (!hay.includes(qLower)) return false;
-      }
-      return true;
-    });
+    let list = all
+      .filter((item) => {
+        if (catLower && String(item.category || '').toLowerCase() !== catLower) return false;
+        if (domLower && domLower !== 'all') {
+          if (domLower === 'both') {
+            if (item.domain !== 'both') return false;
+          } else if (item.domain !== domLower && item.domain !== 'both') {
+            return false;
+          }
+        }
+        if (evLower && String(item.evidenceLevel || '').toLowerCase() !== evLower) return false;
+        if (
+          fnLower &&
+          !(item.cosmeticFunctions || []).some((f) => String(f).toLowerCase().includes(fnLower))
+        ) {
+          return false;
+        }
+        if (typeLower && String(item.ingredientType || '').toLowerCase() !== typeLower) return false;
+        if (skinLower) {
+          if (item.domain === 'haircare') return false;
+          const stList = (item.skinTypeConsiderations || []).map((s) => String(s).toLowerCase());
+          if (stList.length > 0 && !stList.some((s) => s.includes(skinLower) || s.includes('all skin'))) {
+            return false;
+          }
+        }
+        if (hairLower) {
+          if (item.domain === 'skincare') return false;
+          const htList = (item.hairTypeConsiderations || []).map((s) => String(s).toLowerCase());
+          if (htList.length > 0 && !htList.some((s) => s.includes(hairLower) || s.includes('all hair'))) {
+            return false;
+          }
+        }
+        if (scalpLower) {
+          if (item.domain === 'skincare') return false;
+          if (!item.scalpRelevance && !(item.scalpTypeConsiderations || []).length) return false;
+        }
+        if (cautionFilter === true && !item.requiresCautionForSensitive && !(item.precautions || []).length) {
+          return false;
+        }
+        if (cautionFilter === false && item.requiresCautionForSensitive) return false;
+        if (qLower) {
+          const hay = [
+            item.name,
+            item.inciName,
+            item.category,
+            item.subcategory,
+            item.simpleExplanation,
+            item.generalFunction,
+            ...(item.aliases || []),
+            ...(item.commonNames || []),
+            ...(item.cosmeticFunctions || []),
+            ...(item.commonUses || []),
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+          if (!hay.includes(qLower)) return false;
+        }
+        return true;
+      })
+      .map((item) => ({
+        ...item,
+        evidenceLabel: getEvidenceMeta(item.evidenceLevel).label,
+        evidenceShortLabel: getEvidenceMeta(item.evidenceLevel).shortLabel,
+      }));
+
+    const evRank = {
+      established_cosmetic: 0,
+      supported_by_research: 1,
+      common_practice: 2,
+      limited_or_uncertain: 3,
+      insufficient_information: 4,
+    };
+
+    if (sort === 'name') {
+      list.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    } else if (sort === 'category') {
+      list.sort(
+        (a, b) =>
+          String(a.category).localeCompare(String(b.category)) ||
+          String(a.name).localeCompare(String(b.name))
+      );
+    } else if (sort === 'recently_reviewed') {
+      list.sort((a, b) => String(b.lastReviewedAt || '').localeCompare(String(a.lastReviewedAt || '')));
+    } else if (sort === 'evidence') {
+      list.sort(
+        (a, b) =>
+          (evRank[a.evidenceLevel] ?? 9) - (evRank[b.evidenceLevel] ?? 9) ||
+          String(a.name).localeCompare(String(b.name))
+      );
+    } else if (qLower) {
+      list.sort((a, b) => {
+        const aExact =
+          String(a.name || '').toLowerCase() === qLower ||
+          String(a.inciName || '').toLowerCase() === qLower ||
+          (a.aliases || []).some((al) => String(al).toLowerCase() === qLower)
+            ? 0
+            : String(a.name || '').toLowerCase().startsWith(qLower)
+              ? 1
+              : 2;
+        const bExact =
+          String(b.name || '').toLowerCase() === qLower ||
+          String(b.inciName || '').toLowerCase() === qLower ||
+          (b.aliases || []).some((al) => String(al).toLowerCase() === qLower)
+            ? 0
+            : String(b.name || '').toLowerCase().startsWith(qLower)
+              ? 1
+              : 2;
+        return aExact - bExact || String(a.name).localeCompare(String(b.name));
+      });
+    } else {
+      list.sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    }
 
     const total = list.length;
     const totalPages = Math.max(1, Math.ceil(total / limit));
@@ -664,12 +895,45 @@ router.get('/ingredients', async (req, res) => {
     return res.json({
       success: true,
       pagination: { page: safePage, limit, total, totalPages },
+      stats,
       categories: [...new Set(all.map((i) => i.category).filter(Boolean))].sort(),
+      functions: [...new Set(all.flatMap((i) => i.cosmeticFunctions || []).filter(Boolean))].sort(),
+      ingredientTypes: [...new Set(all.map((i) => i.ingredientType).filter(Boolean))].sort(),
       items: list.slice(start, start + limit),
     });
   } catch (err) {
     logger.error('GET /api/product-intelligence/ingredients failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to load ingredients' });
+  }
+});
+
+// POST /api/product-intelligence/ingredients/compare
+router.post('/ingredients/compare', async (req, res) => {
+  try {
+    const rawIds = req.body?.ingredientIds;
+    if (!Array.isArray(rawIds) || rawIds.length < 2 || rawIds.length > 4) {
+      return res.status(400).json({ message: 'Provide between 2 and 4 ingredientIds to compare.' });
+    }
+    const uniqueIds = [...new Set(rawIds.map((x) => String(x || '').trim().toLowerCase()).filter(Boolean))];
+    if (uniqueIds.length < 2) {
+      return res.status(400).json({ message: 'Select at least 2 distinct ingredients.' });
+    }
+    const [all, catalog] = await Promise.all([getUnifiedIngredients(), getUnifiedCatalog()]);
+    const byId = new Map(all.map((i) => [i.id, i]));
+    const selected = [];
+    const missing = [];
+    for (const id of uniqueIds) {
+      const hit = byId.get(id);
+      if (hit) selected.push(hit);
+      else missing.push(id);
+    }
+    if (missing.length > 0) {
+      return res.status(404).json({ message: `Ingredient(s) not found: ${missing.join(', ')}` });
+    }
+    return res.json({ success: true, comparison: compareIngredients(selected, catalog) });
+  } catch (err) {
+    logger.error('POST /api/product-intelligence/ingredients/compare failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to compare ingredients' });
   }
 });
 
@@ -680,28 +944,111 @@ router.get('/ingredients/:ingredientId', async (req, res) => {
     const all = await getUnifiedIngredients();
     const rec = all.find((i) => i.id === targetId) || getIngredientRecordById(targetId);
     if (!rec || rec.archived) return res.status(404).json({ message: 'Ingredient not found in knowledge base' });
+
+    const { productDomain = '', productQ = '', productCategory = '' } = req.query || {};
     const catalog = await getUnifiedCatalog();
-    const terms = [rec.name, ...(Array.isArray(rec.aliases) ? rec.aliases : [])]
-      .map((t) => String(t || '').trim().toLowerCase())
-      .filter((t) => t.length >= 2);
-    const relatedProducts = catalog
-      .filter((p) => {
-        const list = Array.isArray(p.keyIngredients) ? p.keyIngredients : [];
-        return list.some((ing) => {
-          const lower = String(ing || '').toLowerCase();
-          return terms.some((term) => lower.includes(term) || term.includes(lower));
+
+    // Match products using collision-safe whole-term analyzer (exact ingredient ID match!)
+    const allMatchedProducts = [];
+    for (const p of catalog) {
+      if (p.isCompleteRoutine) continue;
+      const keyList = Array.isArray(p.keyIngredients) ? p.keyIngredients : [];
+      const fullList = Array.isArray(p.fullIngredientList) ? p.fullIngredientList : [];
+      let matchedRaw = null;
+      let relationshipType = null;
+
+      for (const tok of keyList) {
+        const m = matchIngredientToken(tok);
+        if (m?.status === 'recognized' && m.ingredient?.id === rec.id) {
+          matchedRaw = tok;
+          relationshipType = getIngredientProductRelationship(p, tok);
+          break;
+        }
+      }
+      if (!matchedRaw && fullList.length > 0) {
+        for (const tok of fullList) {
+          const m = matchIngredientToken(tok);
+          if (m?.status === 'recognized' && m.ingredient?.id === rec.id) {
+            matchedRaw = tok;
+            relationshipType = 'verified_complete_inci';
+            break;
+          }
+        }
+      }
+
+      if (matchedRaw) {
+        allMatchedProducts.push({
+          productId: p.productId,
+          name: p.productName || p.name,
+          category: p.category,
+          subcategory: p.subcategory || null,
+          texture: p.texture || null,
+          domain: p.domain,
+          isEverydayEssential: Boolean(p.isEverydayEssential),
+          matchedToken: matchedRaw,
+          relationshipType,
+          productType: p.productType || p.legacyProductType || null,
+          skinTypes: p.skinTypes || [],
+          hairTypes: p.hairTypes || [],
         });
-      })
-      .slice(0, 24)
-      .map((p) => ({
-        productId: p.productId,
-        name: p.productName || p.name,
-        category: p.category,
-        subcategory: p.subcategory || null,
-        domain: p.domain,
-        productType: p.productType || p.legacyProductType || null,
+      }
+    }
+
+    const pqLower = String(productQ || '').trim().toLowerCase();
+    const pdLower = String(productDomain || '').trim().toLowerCase();
+    const pcLower = String(productCategory || '').trim().toLowerCase();
+
+    const filteredProducts = allMatchedProducts.filter((p) => {
+      if (pdLower && pdLower !== 'all' && p.domain !== pdLower) return false;
+      if (pcLower && String(p.category || '').toLowerCase() !== pcLower) return false;
+      if (pqLower) {
+        const hay = `${p.name} ${p.category} ${p.subcategory || ''} ${p.productId}`.toLowerCase();
+        if (!hay.includes(pqLower)) return false;
+      }
+      return true;
+    });
+
+    const skincareProducts = allMatchedProducts.filter((p) => p.domain === 'skincare');
+    const haircareProducts = allMatchedProducts.filter((p) => p.domain === 'haircare');
+
+    const byId = new Map(all.map((i) => [i.id, i]));
+    const relatedIngredientRecords = (rec.relatedIngredients || [])
+      .map((rid) => byId.get(String(rid).toLowerCase()))
+      .filter(Boolean)
+      .map((r) => ({
+        id: r.id,
+        name: r.name,
+        category: r.category,
+        domain: r.domain,
+        simpleExplanation: r.simpleExplanation || r.generalFunction,
+        evidenceLabel: getEvidenceMeta(r.evidenceLevel).label,
       }));
-    return res.json({ success: true, ingredient: rec, relatedProducts });
+
+    const compatibilityRules = getCompatibilityRulesCatalog().filter(
+      (rule) => Array.isArray(rule.pair) && rule.pair.includes(rec.id)
+    );
+
+    const enrichedIngredient = {
+      ...rec,
+      evidenceMeta: getEvidenceMeta(rec.evidenceLevel),
+      evidenceLabel: getEvidenceMeta(rec.evidenceLevel).label,
+    };
+
+    return res.json({
+      success: true,
+      ingredient: enrichedIngredient,
+      relatedIngredientRecords,
+      compatibilityRules,
+      relatedProducts: filteredProducts.slice(0, 36),
+      relatedProductStats: {
+        totalMatchedCount: allMatchedProducts.length,
+        skincareCount: skincareProducts.length,
+        haircareCount: haircareProducts.length,
+        categories: [...new Set(allMatchedProducts.map((p) => p.category))].sort(),
+      },
+      skincareProducts: skincareProducts.slice(0, 18),
+      haircareProducts: haircareProducts.slice(0, 18),
+    });
   } catch (err) {
     logger.error('GET /api/product-intelligence/ingredients/:id failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to load ingredient details' });
@@ -1068,6 +1415,190 @@ router.post('/recently-viewed', auth, async (req, res) => {
   } catch (err) {
     logger.error('POST /recently-viewed failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to record recently viewed product' });
+  }
+});
+
+// --- Saved Ingredients, Recently Viewed Ingredients & Saved Ingredient Comparisons (strictly req.user.id) ---
+
+router.get('/saved-ingredients', auth, async (req, res) => {
+  try {
+    const docs = await SavedIngredient.find({ userId: req.user.id }).sort({ createdAt: -1 });
+    const all = await getUnifiedIngredients();
+    const byId = new Map(all.map((i) => [i.id, i]));
+    const items = (Array.isArray(docs) ? docs : []).map((d) => {
+      const plain = toPlain(d);
+      const ingredient = byId.get(String(plain.ingredientId || '').toLowerCase()) || null;
+      return {
+        id: String(plain._id || ''),
+        ingredientId: plain.ingredientId,
+        note: plain.note || '',
+        createdAt: plain.createdAt || null,
+        unavailable: !ingredient,
+        ingredient,
+      };
+    });
+    return res.json({ success: true, items });
+  } catch (err) {
+    logger.error('GET /saved-ingredients failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load saved ingredients' });
+  }
+});
+
+router.post('/saved-ingredients', auth, async (req, res) => {
+  try {
+    const targetId = String(req.body?.ingredientId || '').trim().toLowerCase();
+    const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 300) : '';
+    const all = await getUnifiedIngredients();
+    const ing = all.find((i) => i.id === targetId);
+    if (!ing) return res.status(404).json({ message: 'Ingredient not found in knowledge base' });
+
+    const existing = await SavedIngredient.findOne({ userId: req.user.id, ingredientId: targetId });
+    if (existing) {
+      existing.note = note;
+      await existing.save();
+      return res.json({ success: true, alreadySaved: true, item: toPlain(existing), ingredient: ing });
+    }
+    const created = await SavedIngredient.create({
+      userId: req.user.id,
+      ingredientId: targetId,
+      note,
+    });
+    return res.status(201).json({ success: true, alreadySaved: false, item: toPlain(created), ingredient: ing });
+  } catch (err) {
+    logger.error('POST /saved-ingredients failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to save ingredient' });
+  }
+});
+
+router.delete('/saved-ingredients/:ingredientId', auth, async (req, res) => {
+  try {
+    const targetId = String(req.params.ingredientId || '').trim().toLowerCase();
+    const result = await SavedIngredient.deleteOne({ userId: req.user.id, ingredientId: targetId });
+    if (!result || result.deletedCount === 0) {
+      return res.status(404).json({ message: 'Saved ingredient not found' });
+    }
+    return res.json({ success: true, message: 'Removed saved ingredient.' });
+  } catch (err) {
+    logger.error('DELETE /saved-ingredients failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to remove saved ingredient' });
+  }
+});
+
+router.get('/recently-viewed-ingredients', auth, async (req, res) => {
+  try {
+    const docs = await RecentlyViewedIngredient.find({ userId: req.user.id }).sort({ viewedAt: -1 });
+    const all = await getUnifiedIngredients();
+    const byId = new Map(all.map((i) => [i.id, i]));
+    const items = [];
+    for (const d of Array.isArray(docs) ? docs.slice(0, 12) : []) {
+      const plain = toPlain(d);
+      const ingredient = byId.get(String(plain.ingredientId || '').toLowerCase());
+      if (ingredient) {
+        items.push({
+          ingredientId: ingredient.id,
+          viewedAt: plain.viewedAt || plain.createdAt || null,
+          ingredient,
+        });
+      }
+    }
+    return res.json({ success: true, items });
+  } catch (err) {
+    logger.error('GET /recently-viewed-ingredients failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load recently viewed ingredients' });
+  }
+});
+
+router.post('/recently-viewed-ingredients', auth, async (req, res) => {
+  try {
+    const ingId = String(req.body?.ingredientId || '').trim().toLowerCase();
+    if (!/^[a-z0-9-]{2,80}$/.test(ingId)) {
+      return res.status(400).json({ message: 'Valid ingredientId is required' });
+    }
+    const all = await getUnifiedIngredients();
+    if (!all.some((i) => i.id === ingId)) {
+      return res.status(404).json({ message: 'Ingredient not found in knowledge base' });
+    }
+    const existing = await RecentlyViewedIngredient.findOne({ userId: req.user.id, ingredientId: ingId });
+    const now = new Date();
+    if (existing) {
+      existing.viewedAt = now;
+      await existing.save();
+    } else {
+      await RecentlyViewedIngredient.create({ userId: req.user.id, ingredientId: ingId, viewedAt: now });
+    }
+    const userRows = await RecentlyViewedIngredient.find({ userId: req.user.id }).sort({ viewedAt: -1 });
+    if (Array.isArray(userRows) && userRows.length > 12) {
+      for (const stale of userRows.slice(12)) {
+        const plainStale = toPlain(stale);
+        if (plainStale?._id) {
+          await RecentlyViewedIngredient.deleteOne({ _id: plainStale._id, userId: req.user.id }).catch(() => {});
+        }
+      }
+    }
+    return res.status(200).json({ success: true, ingredientId: ingId, viewedAt: now });
+  } catch (err) {
+    logger.error('POST /recently-viewed-ingredients failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to record recently viewed ingredient' });
+  }
+});
+
+router.get('/saved-ingredient-comparisons', auth, async (req, res) => {
+  try {
+    const docs = await SavedIngredientComparison.find({ userId: req.user.id }).sort({ createdAt: -1 });
+    return res.json({
+      success: true,
+      items: (Array.isArray(docs) ? docs : []).map((d) => {
+        const plain = toPlain(d);
+        return { ...plain, id: String(plain._id || '') };
+      }),
+    });
+  } catch (err) {
+    logger.error('GET /saved-ingredient-comparisons failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load saved ingredient comparisons' });
+  }
+});
+
+router.post('/saved-ingredient-comparisons', auth, async (req, res) => {
+  try {
+    const { label = 'Ingredient Comparison', ingredientIds } = req.body || {};
+    if (!Array.isArray(ingredientIds) || ingredientIds.length < 2 || ingredientIds.length > 4) {
+      return res.status(400).json({ message: 'Provide between 2 and 4 ingredientIds to save.' });
+    }
+    const uniqueIds = [...new Set(ingredientIds.map((id) => String(id || '').trim().toLowerCase()).filter(Boolean))];
+    if (uniqueIds.length < 2) {
+      return res.status(400).json({ message: 'Select at least 2 distinct ingredients.' });
+    }
+    const all = await getUnifiedIngredients();
+    const idSet = new Set(all.map((i) => i.id));
+    if (uniqueIds.some((id) => !idSet.has(id))) {
+      return res.status(404).json({ message: 'One or more ingredients were not found in the knowledge base.' });
+    }
+    const created = await SavedIngredientComparison.create({
+      userId: req.user.id,
+      label: typeof label === 'string' && label.trim() ? label.trim().slice(0, 120) : 'Ingredient Comparison',
+      ingredientIds: uniqueIds,
+    });
+    const plain = toPlain(created);
+    return res.status(201).json({ success: true, item: { ...plain, id: String(plain._id || '') } });
+  } catch (err) {
+    logger.error('POST /saved-ingredient-comparisons failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to save ingredient comparison' });
+  }
+});
+
+router.delete('/saved-ingredient-comparisons/:id', auth, async (req, res) => {
+  if (!isValidId(req.params.id)) {
+    return res.status(400).json({ message: 'Invalid comparison id' });
+  }
+  try {
+    const result = await SavedIngredientComparison.deleteOne({ _id: req.params.id, userId: req.user.id });
+    if (!result || result.deletedCount === 0) {
+      return res.status(404).json({ message: 'Saved ingredient comparison not found' });
+    }
+    return res.json({ success: true, message: 'Deleted saved ingredient comparison.' });
+  } catch (err) {
+    logger.error('DELETE /saved-ingredient-comparisons failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to delete saved ingredient comparison' });
   }
 });
 

@@ -15,6 +15,7 @@ import TermsOfService from "./pages/TermsOfService.jsx";
 import Products from "./pages/Products.jsx";
 import ProductDetail from "./pages/ProductDetail.jsx";
 import IngredientDetail from "./pages/IngredientDetail.jsx";
+import IngredientsDashboard from "./pages/IngredientsDashboard.jsx";
 import ProductIntelligence from "./pages/ProductIntelligence.jsx";
 import PersonalCarePlanner from "./pages/PersonalCarePlanner.jsx";
 import Haircare from "./pages/Haircare.jsx";
@@ -68,7 +69,7 @@ function App() {
           <Route path="/terms-of-service" element={<Navigate to="/terms" replace />} />
           <Route path="/products" element={<Products />} />
           <Route path="/products/:productId" element={<ProductDetail />} />
-          <Route path="/ingredients" element={<ProductIntelligence defaultTab="analyzer" />} />
+          <Route path="/ingredients" element={<IngredientsDashboard />} />
           <Route path="/ingredients/:ingredientId" element={<IngredientDetail />} />
           <Route path="/discover" element={<DiscoverHub />} />
           <Route path="/learn" element={<LearningHub />} />

@@ -16,6 +16,9 @@ const SavedProductItem = require('../models/SavedProductItem');
 const SavedIngredientAnalysis = require('../models/SavedIngredientAnalysis');
 const SavedProductComparison = require('../models/SavedProductComparison');
 const RecentlyViewedProduct = require('../models/RecentlyViewedProduct');
+const SavedIngredient = require('../models/SavedIngredient');
+const RecentlyViewedIngredient = require('../models/RecentlyViewedIngredient');
+const SavedIngredientComparison = require('../models/SavedIngredientComparison');
 const { createApp } = require('../server');
 
 const {
@@ -200,17 +203,25 @@ test('Task 05: Unified catalog schema & honest formulation references', async (t
 });
 
 test('Task 05: Ingredient KB & Ingredient Analyzer normalization and safety boundaries', async (t) => {
-  await t.test('curated KB has 52 records with evidence metadata and review dates', () => {
-    assert.equal(INGREDIENT_KB.length, 52);
+  await t.test('curated KB has 231 distinct records with evidence metadata, sources, and review dates', () => {
+    assert.equal(INGREDIENT_KB.length, 231);
+    const seenIds = new Set();
     for (const rec of INGREDIENT_KB) {
-      assert.ok(rec.id && rec.name && rec.category);
+      assert.ok(rec.id && rec.name && rec.inciName && rec.category);
+      assert.ok(!seenIds.has(rec.id), `Duplicate ID: ${rec.id}`);
+      seenIds.add(rec.id);
       assert.ok(rec.evidenceLevel);
       assert.ok(rec.sourceReference);
+      assert.ok(Array.isArray(rec.sources) && rec.sources.length >= 1);
       assert.ok(rec.lastReviewedAt);
     }
     const hairItems = listIngredientRecords({ domain: 'haircare' });
-    assert.ok(hairItems.length > 0);
+    assert.ok(hairItems.length >= 60);
+    const skinItems = listIngredientRecords({ domain: 'skincare' });
+    assert.ok(skinItems.length >= 100);
     assert.ok(getIngredientRecordById('niacinamide'));
+    assert.ok(getIngredientRecordById('amodimethicone'));
+    assert.ok(getIngredientRecordById('behentrimonium-methosulfate'));
   });
 
   await t.test('handles aliases, formatting, alcohol disambiguation, alpha arbutin vs pha, zinc vs zinc oxide', () => {
@@ -229,7 +240,7 @@ test('Task 05: Ingredient KB & Ingredient Analyzer normalization and safety boun
     assert.ok(recIds.includes('alcohol-denat'), 'Alcohol denat should map separately');
     assert.ok(recIds.includes('alpha-arbutin'), 'Alpha Arbutin must not match PHA');
     assert.ok(!recIds.includes('pha'));
-    assert.ok(recIds.includes('mineral-uv-filters'), 'Zinc Oxide should map to mineral UV filters');
+    assert.ok(recIds.includes('zinc-oxide'), 'Zinc Oxide should map to zinc-oxide');
     assert.ok(!recIds.includes('zinc'), 'Zinc Oxide must not false-match Zinc');
 
     const ambigTerms = result.ambiguous.map((a) => a.rawInput.toLowerCase());
@@ -257,7 +268,7 @@ test('Task 05: Ingredient KB & Ingredient Analyzer normalization and safety boun
 
 test('Task 05: Compatibility rules engine', async (t) => {
   await t.test('classifies compatible, use-with-care, potential-irritation, and insufficient-information pairs accurately', () => {
-    assert.ok(COMPATIBILITY_RULES.length >= 20);
+    assert.ok(COMPATIBILITY_RULES.length >= 35);
 
     const good = checkIngredientsCompatibility(['Niacinamide', 'Hyaluronic Acid']);
     assert.equal(good.overallSummary, COMPATIBILITY_LEVELS.GENERALLY_COMPATIBLE);
@@ -455,6 +466,9 @@ test('Task 05: API routes, optionalAuth, saved-item CRUD & cross-user isolation'
   const savedAnalysesStore = [];
   const savedComparisonsStore = [];
   const recentlyViewedStore = [];
+  const savedIngredientsStore = [];
+  const recentIngredientsStore = [];
+  const savedIngComparisonsStore = [];
 
   const originals = {
     userFindById: User.findById,
@@ -476,6 +490,17 @@ test('Task 05: API routes, optionalAuth, saved-item CRUD & cross-user isolation'
     rvFindOne: RecentlyViewedProduct.findOne,
     rvCreate: RecentlyViewedProduct.create,
     rvDeleteOne: RecentlyViewedProduct.deleteOne,
+    siFind: SavedIngredient.find,
+    siFindOne: SavedIngredient.findOne,
+    siCreate: SavedIngredient.create,
+    siDeleteOne: SavedIngredient.deleteOne,
+    riFind: RecentlyViewedIngredient.find,
+    riFindOne: RecentlyViewedIngredient.findOne,
+    riCreate: RecentlyViewedIngredient.create,
+    riDeleteOne: RecentlyViewedIngredient.deleteOne,
+    sicFind: SavedIngredientComparison.find,
+    sicCreate: SavedIngredientComparison.create,
+    sicDeleteOne: SavedIngredientComparison.deleteOne,
   };
 
   User.findById = (id) => {
@@ -572,6 +597,64 @@ test('Task 05: API routes, optionalAuth, saved-item CRUD & cross-user isolation'
     return { deletedCount: 0 };
   };
 
+  SavedIngredient.find = (q) => makeQuery(savedIngredientsStore.filter((i) => String(i.userId) === String(q.userId)));
+  SavedIngredient.findOne = (q) => {
+    const hit = savedIngredientsStore.find(
+      (i) => String(i.userId) === String(q.userId) && i.ingredientId === q.ingredientId
+    );
+    return makeQuery(hit ? makeDoc(hit, savedIngredientsStore, (a, b) => String(a.userId) === String(b.userId) && a.ingredientId === b.ingredientId) : null);
+  };
+  SavedIngredient.create = async (data) => {
+    const doc = makeDoc({ ...data, _id: randomUUID(), createdAt: new Date() }, savedIngredientsStore, (a, b) => String(a._id) === String(b._id));
+    await doc.save();
+    return doc;
+  };
+  SavedIngredient.deleteOne = async (q) => {
+    const idx = savedIngredientsStore.findIndex(
+      (i) => String(i.userId) === String(q.userId) && i.ingredientId === q.ingredientId
+    );
+    if (idx >= 0) { savedIngredientsStore.splice(idx, 1); return { deletedCount: 1 }; }
+    return { deletedCount: 0 };
+  };
+
+  RecentlyViewedIngredient.find = (q) => ({
+    sort: async () => recentIngredientsStore
+      .filter((i) => String(i.userId) === String(q.userId))
+      .sort((a, b) => new Date(b.viewedAt) - new Date(a.viewedAt)),
+  });
+  RecentlyViewedIngredient.findOne = (q) => {
+    const hit = recentIngredientsStore.find(
+      (i) => String(i.userId) === String(q.userId) && i.ingredientId === q.ingredientId
+    );
+    return makeQuery(hit ? makeDoc(hit, recentIngredientsStore, (a, b) => String(a.userId) === String(b.userId) && a.ingredientId === b.ingredientId) : null);
+  };
+  RecentlyViewedIngredient.create = async (data) => {
+    const doc = makeDoc({ ...data, _id: randomUUID(), createdAt: new Date() }, recentIngredientsStore, (a, b) => String(a._id) === String(b._id));
+    await doc.save();
+    return doc;
+  };
+  RecentlyViewedIngredient.deleteOne = async (q) => {
+    const idx = recentIngredientsStore.findIndex(
+      (i) => String(i._id) === String(q._id) && String(i.userId) === String(q.userId)
+    );
+    if (idx >= 0) { recentIngredientsStore.splice(idx, 1); return { deletedCount: 1 }; }
+    return { deletedCount: 0 };
+  };
+
+  SavedIngredientComparison.find = (q) => makeQuery(savedIngComparisonsStore.filter((i) => String(i.userId) === String(q.userId)));
+  SavedIngredientComparison.create = async (data) => {
+    const doc = makeDoc({ ...data, _id: randomUUID(), createdAt: new Date() }, savedIngComparisonsStore, (a, b) => String(a._id) === String(b._id));
+    await doc.save();
+    return doc;
+  };
+  SavedIngredientComparison.deleteOne = async (q) => {
+    const idx = savedIngComparisonsStore.findIndex(
+      (i) => String(i._id) === String(q._id) && String(i.userId) === String(q.userId)
+    );
+    if (idx >= 0) { savedIngComparisonsStore.splice(idx, 1); return { deletedCount: 1 }; }
+    return { deletedCount: 0 };
+  };
+
   const { app } = createApp();
   const server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -586,7 +669,86 @@ test('Task 05: API routes, optionalAuth, saved-item CRUD & cross-user isolation'
     assert.equal(meta.data.catalogSummary.skincareCount, 234);
     assert.equal(meta.data.catalogSummary.essentialsCount, 24);
     assert.equal(meta.data.catalogSummary.haircareCount, 84);
-    assert.equal(meta.data.ingredientCount, 52);
+    assert.equal(meta.data.ingredientCount, 231);
+
+    // Ingredients metadata, filtering, sorting, compare, detail & relationship checks
+    const ingMeta = await requestJson(baseUrl, '/api/product-intelligence/ingredients/metadata');
+    assert.equal(ingMeta.status, 200);
+    assert.equal(ingMeta.data.stats.totalIngredients, 231);
+    assert.equal(ingMeta.data.stats.skincareCount, 200);
+    assert.equal(ingMeta.data.stats.haircareCount, 161);
+    assert.ok(ingMeta.data.productLinkStats.totalMatchedKeyLinks >= 950);
+    assert.ok(ingMeta.data.featuredSpotlights.length >= 6);
+
+    const ingSearch = await requestJson(baseUrl, '/api/product-intelligence/ingredients?domain=haircare&q=amodimethicone');
+    assert.equal(ingSearch.status, 200);
+    assert.ok(ingSearch.data.items.some((i) => i.id === 'amodimethicone'));
+
+    const ingDetail = await requestJson(baseUrl, '/api/product-intelligence/ingredients/niacinamide');
+    assert.equal(ingDetail.status, 200);
+    assert.ok(ingDetail.data.relatedProductStats.totalMatchedCount > 0);
+    assert.ok(ingDetail.data.relatedProducts.every((p) => p.relationshipType));
+    assert.ok(Array.isArray(ingDetail.data.compatibilityRules) && ingDetail.data.compatibilityRules.length > 0);
+
+    const ingCmp = await requestJson(baseUrl, '/api/product-intelligence/ingredients/compare', {
+      method: 'POST',
+      body: { ingredientIds: ['dimethicone', 'amodimethicone'] },
+    });
+    assert.equal(ingCmp.status, 200);
+    assert.equal(ingCmp.data.comparison.overallWinner, null);
+    assert.equal(ingCmp.data.comparison.items.length, 2);
+
+    // Saved ingredients, recently viewed & ingredient comparison auth + isolation
+    assert.equal((await requestJson(baseUrl, '/api/product-intelligence/saved-ingredients')).status, 401);
+    assert.equal((await requestJson(baseUrl, '/api/product-intelligence/recently-viewed-ingredients')).status, 401);
+    assert.equal(
+      (await requestJson(baseUrl, '/api/product-intelligence/saved-ingredients', {
+        method: 'POST',
+        token: tokenA,
+        body: { ingredientId: 'ceramide-np', note: 'Barrier pick' },
+      })).status,
+      201
+    );
+    assert.equal(
+      (await requestJson(baseUrl, '/api/product-intelligence/saved-ingredients', { token: tokenB })).data.items.length,
+      0
+    );
+    assert.equal(
+      (await requestJson(baseUrl, '/api/product-intelligence/saved-ingredients/ceramide-np', { method: 'DELETE', token: tokenB })).status,
+      404
+    );
+    assert.equal(
+      (await requestJson(baseUrl, '/api/product-intelligence/recently-viewed-ingredients', {
+        method: 'POST',
+        token: tokenA,
+        body: { ingredientId: 'niacinamide' },
+      })).status,
+      200
+    );
+    assert.equal(
+      (await requestJson(baseUrl, '/api/product-intelligence/recently-viewed-ingredients', { token: tokenB })).data.items.length,
+      0
+    );
+    const saveIngCmp = await requestJson(baseUrl, '/api/product-intelligence/saved-ingredient-comparisons', {
+      method: 'POST',
+      token: tokenA,
+      body: { label: 'Silicones', ingredientIds: ['dimethicone', 'amodimethicone'] },
+    });
+    assert.equal(saveIngCmp.status, 201);
+    assert.equal(
+      (await requestJson(baseUrl, `/api/product-intelligence/saved-ingredient-comparisons/${saveIngCmp.data.item.id}`, {
+        method: 'DELETE',
+        token: tokenB,
+      })).status,
+      404
+    );
+    assert.equal(
+      (await requestJson(baseUrl, `/api/product-intelligence/saved-ingredient-comparisons/${saveIngCmp.data.item.id}`, {
+        method: 'DELETE',
+        token: tokenA,
+      })).status,
+      200
+    );
 
     // Collection & texture filters + new sort modes
     const essRes = await requestJson(baseUrl, '/api/product-intelligence/products?domain=essentials&limit=30');
@@ -762,5 +924,16 @@ test('Task 05: API routes, optionalAuth, saved-item CRUD & cross-user isolation'
     RecentlyViewedProduct.findOne = originals.rvFindOne;
     RecentlyViewedProduct.create = originals.rvCreate;
     RecentlyViewedProduct.deleteOne = originals.rvDeleteOne;
+    SavedIngredient.find = originals.siFind;
+    SavedIngredient.findOne = originals.siFindOne;
+    SavedIngredient.create = originals.siCreate;
+    SavedIngredient.deleteOne = originals.siDeleteOne;
+    RecentlyViewedIngredient.find = originals.riFind;
+    RecentlyViewedIngredient.findOne = originals.riFindOne;
+    RecentlyViewedIngredient.create = originals.riCreate;
+    RecentlyViewedIngredient.deleteOne = originals.riDeleteOne;
+    SavedIngredientComparison.find = originals.sicFind;
+    SavedIngredientComparison.create = originals.sicCreate;
+    SavedIngredientComparison.deleteOne = originals.sicDeleteOne;
   }
 });
