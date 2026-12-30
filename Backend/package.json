@@ -7,7 +7,7 @@
     "start": "node server.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migratePostgres.js",
-    "db:seed": "node scripts/seedReferenceData.js",
+    "db:seed": "node scripts/seedReferenceData.js && node scripts/seedLearningHub.js",
     "db:verify": "node scripts/verifyNeon.js"
   },
   "keywords": [],
