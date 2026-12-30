@@ -1,7 +1,7 @@
 const { createPgModel } = require('../db/pgModel');
 
 const Model = createPgModel('SavedIngredient', {
-  uniqueFields: ['userId', 'ingredientId'],
+  uniqueFields: [['userId', 'ingredientId']],
   hiddenFields: [],
 });
 
