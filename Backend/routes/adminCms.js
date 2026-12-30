@@ -316,15 +316,59 @@ router.post('/versions/:resourceType/:resourceId/:versionNumber/restore', requir
       const ingId = resourceId.toLowerCase();
       let doc = await IngredientRecord.findOne({ id: ingId });
       if (!doc) doc = new IngredientRecord({ id: ingId });
+
+      // Restore the complete versioned ingredient record, not just its summary fields.
+      const sourceCheck = validateHttpSources(Array.isArray(snap.sources) ? snap.sources : []);
+      if (!sourceCheck.valid) {
+        return res.status(400).json({ message: 'The stored ingredient version contains invalid source references.' });
+      }
+      const linkedProductIds = Array.isArray(snap.linkedProductIds)
+        ? [...new Set(snap.linkedProductIds.map((p) => String(p || '').trim().toUpperCase()).filter(Boolean))].slice(0, 30)
+        : [];
+      if (linkedProductIds.length > 0) {
+        const catalog = await getUnifiedCatalog({ includeDb: true });
+        const validProductIds = new Set(catalog.map((p) => String(p.productId || '').toUpperCase()));
+        const broken = linkedProductIds.filter((id) => !validProductIds.has(id));
+        if (broken.length > 0) {
+          return res.status(400).json({ message: `Cannot restore ingredient version because product references are missing: ${broken.join(', ')}.` });
+        }
+      }
+
       doc.name = sanitizeCmsText(snap.name || doc.name || ingId, 120);
+      doc.inciName = sanitizeCmsText(snap.inciName || snap.name || doc.inciName || ingId, 160);
+      doc.commonNames = Array.isArray(snap.commonNames) ? snap.commonNames.slice(0, 10) : [doc.name];
+      doc.aliases = Array.isArray(snap.aliases) ? snap.aliases.slice(0, 20) : [];
       doc.category = sanitizeCmsText(snap.category || doc.category || 'General', 80);
+      doc.subcategory = sanitizeCmsText(snap.subcategory || snap.category || 'General', 80);
       doc.domain = ['skincare', 'haircare', 'both'].includes(snap.domain) ? snap.domain : 'both';
-      doc.generalFunction = sanitizeCmsText(snap.generalFunction || '', 500);
-      doc.precautions = sanitizeCmsText(snap.precautions || '', 500);
+      doc.ingredientType = sanitizeCmsText(snap.ingredientType || 'other', 40);
+      doc.cosmeticFunctions = Array.isArray(snap.cosmeticFunctions) ? snap.cosmeticFunctions.slice(0, 10) : [];
+      doc.simpleExplanation = sanitizeCmsText(snap.simpleExplanation || snap.generalFunction || '', 500);
+      doc.generalFunction = doc.simpleExplanation;
+      doc.technicalDescription = sanitizeCmsText(snap.technicalDescription || '', 1000);
+      doc.formulationContext = sanitizeCmsText(snap.formulationContext || '', 600);
+      doc.usageGuidance = sanitizeCmsText(snap.usageGuidance || '', 600);
+      doc.precautions = Array.isArray(snap.precautions)
+        ? snap.precautions.map((p) => sanitizeCmsText(p, 240)).filter(Boolean).slice(0, 10)
+        : sanitizeCmsText(snap.precautions || '', 500);
+      doc.limitations = Array.isArray(snap.limitations)
+        ? snap.limitations.map((p) => sanitizeCmsText(p, 240)).filter(Boolean).slice(0, 10)
+        : [];
+      doc.evidenceLevel = ING_EVIDENCE_LEVELS.includes(snap.evidenceLevel)
+        ? snap.evidenceLevel
+        : 'insufficient_information';
       doc.sourceReference = sanitizeCmsText(snap.sourceReference || 'Pending verification', 240);
-      if (Array.isArray(snap.aliases)) doc.aliases = snap.aliases;
+      doc.sources = sourceCheck.sources || [];
+      doc.relatedIngredients = Array.isArray(snap.relatedIngredients) ? snap.relatedIngredients.slice(0, 12) : [];
+      doc.linkedProductIds = linkedProductIds;
+      doc.verificationStatus = ['verified_reference', 'reference_curated', 'limited_review'].includes(snap.verificationStatus)
+        ? snap.verificationStatus
+        : 'limited_review';
+      doc.lastReviewedAt = snap.lastReviewedAt || null;
       doc.archived = Boolean(snap.archived);
+      doc.status = doc.archived ? 'archived' : (snap.status === 'draft' ? 'draft' : 'published');
       await doc.save();
+      invalidateIngredientCache();
       restored = toPlain(doc);
     } else if (resourceType === 'challenge') {
       let doc = await ChallengeDefinition.findOne({ challengeId: resourceId });
@@ -505,7 +549,9 @@ router.put('/products/:productId', requirePermission('admin.products.update'), a
     if (!doc) {
       const refProd = await getUnifiedProductById(prodCode, { includeArchived: true, includeDb: false });
       if (!refProd) return res.status(404).json({ message: 'Product not found.' });
-      doc = await CatalogProduct.create({ ...refProd, productId: prodCode });
+      // Keep the canonical reference in memory until validation succeeds.
+      // Rejected edits must not leave behind partially materialized DB overrides.
+      doc = new CatalogProduct({ ...refProd, productId: prodCode });
     }
 
     const body = req.body && typeof req.body === 'object' ? req.body : {};
@@ -848,7 +894,8 @@ router.put('/ingredients/:id', requirePermission('admin.ingredients.update'), as
     if (!doc) {
       const refIng = getIngredientRecordById(ingId);
       if (!refIng) return res.status(404).json({ message: 'Ingredient not found.' });
-      doc = await IngredientRecord.create({ ...refIng, id: ingId, archived: false });
+      // Keep canonical records in memory until all update fields have passed validation.
+      doc = new IngredientRecord({ ...refIng, id: ingId, archived: false });
     }
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     if (body.sources !== undefined) {
