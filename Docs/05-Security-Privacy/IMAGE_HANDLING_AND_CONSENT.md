@@ -16,10 +16,10 @@
 | Flow | Storage Behavior | Cleanup & Access Control | Consent & Policy Links |
 |---|---|---|---|
 | `POST /api/ai/analyze-skin` (`SKIN_IMAGE_RETENTION_DAYS=0`, default) | Ephemeral in-memory only (`driver: ephemeral_discard`) | Buffer discarded after inference; `storageRef` remains `null` | Explicit opt-in checkbox required (`consentAccepted=true`, linking `/privacy` and `/terms`) |
-| `POST /api/ai/analyze-skin` (`SKIN_IMAGE_RETENTION_DAYS > 0`) | `database` driver (`PrivateSkinImage` in PostgreSQL `app_records` scoped by owner `userId`) or `filesystem` when `SKIN_IMAGE_STORAGE_DIR` is configured; supports PostgreSQL UUIDv4 & legacy 24-hex IDs | Owner-scoped reads reject mismatched users; expiry enforced on read, cleaned via `purgeExpiredImages()`, and deleted on `DELETE /api/user/account` | Same opt-in consent + [`PrivacyPolicy.jsx`](../../Frontend/src/pages/PrivacyPolicy.jsx) disclosure |
+| `POST /api/ai/analyze-skin` (`SKIN_IMAGE_RETENTION_DAYS > 0`) | `database` driver (`PrivateSkinImage` in PostgreSQL `app_records` scoped by owner `userId`) or `filesystem` when `SKIN_IMAGE_STORAGE_DIR` is configured; supports PostgreSQL UUIDv4 & legacy 24-hex IDs | Owner-scoped reads reject mismatched users; expiry enforced on read, cleaned via `purgeExpiredImages()`, and deleted on `DELETE /api/user/account` | Same opt-in consent + [`DataNotice.jsx`](../../Frontend/src/pages/DataNotice.jsx) (`/privacy`) disclosure |
 | `POST /api/submit` (legacy compatibility route) | `imagePath: ''` (no local disk write) | No orphan files stored | Auth-gated compatibility endpoint |
 
 ## Remaining Legal / Ops Items
 
-1. Complete formal legal counsel review of [`PrivacyPolicy.jsx`](../../Frontend/src/pages/PrivacyPolicy.jsx) and [`TermsOfService.jsx`](../../Frontend/src/pages/TermsOfService.jsx) prior to public production launch.
+1. Complete formal legal counsel review of [`DataNotice.jsx`](../../Frontend/src/pages/DataNotice.jsx) (`/privacy`) and [`TermsOfService.jsx`](../../Frontend/src/pages/TermsOfService.jsx) (`/terms`) prior to public production launch.
 2. Verify EXIF/metadata stripping if optional long-term private image retention is ever enabled in production (`SKIN_IMAGE_RETENTION_DAYS > 0`).
