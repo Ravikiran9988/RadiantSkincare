@@ -1,3 +1,4 @@
+const { getHaircareProductsSync } = require('../recommendations/productCatalogService');
 const {
   HAIR_TYPE_GUIDE,
   POROSITY_GUIDE,
@@ -64,13 +65,37 @@ const HAIRCARE_CATEGORIES = [
 
 const CATEGORY_MAP = new Map(HAIRCARE_CATEGORIES.map((c) => [c.key, c]));
 
+const CATEGORY_ALIASES = {
+  Serum: 'Hair serum',
+  'Hair serum': 'Hair serum',
+  'Scalp-care cosmetic products': 'Cosmetic scalp-care products',
+  'Cosmetic scalp-care products': 'Cosmetic scalp-care products',
+};
+
+function canonicalHairCategory(cat) {
+  return CATEGORY_ALIASES[cat] || cat;
+}
+
 /**
- * Current repository catalog (`Frontend/src/data/products.js` & `everydayEssentials.js`)
- * contains 132 + 8 skincare-only items and ZERO verified haircare products.
- * Return [] honestly until verified haircare catalog entries exist.
+ * Returns the canonical non-branded haircare formulation references loaded from
+ * `Frontend/src/data/haircareCatalog.json`. Never invents retail brands or prices.
  */
 function getVerifiedHaircareProducts() {
-  return [];
+  return getHaircareProductsSync().map((entry) => ({
+    productId: entry.productId,
+    productName: entry.productName,
+    category: entry.productType,
+    canonicalCategory: canonicalHairCategory(entry.productType),
+    hairTypes: entry.hairTypes || [],
+    porosities: entry.porosities || [],
+    scalpTypes: entry.scalpTypes || [],
+    concerns: entry.concerns || [],
+    keyIngredients: entry.keyIngredients || [],
+    fragranceFree: entry.claims?.fragranceFree?.value === true,
+    verificationStatus: 'formulation_reference',
+    price: null,
+    brand: null,
+  }));
 }
 
 function normalizeTerms(list) {
@@ -486,7 +511,11 @@ function generateHairRecommendations({ hairProfile = null, overrides = {}, produ
   }
   if (catalogPool.length === 0) {
     notices.push(
-      'Haircare product recommendations are currently unavailable because the RadiantSkincare catalog contains skincare-only formulations. Category-level educational guidance is shown instead—no products, brands, or prices are invented.'
+      'Haircare product recommendations are currently unavailable because no matching haircare entries were found. Category-level educational guidance is shown instead—no products, brands, or prices are invented.'
+    );
+  } else {
+    notices.push(
+      `Haircare product matches reflect non-branded formulation references (${catalogPool.length} entries)—brands, prices, and store links are excluded; always inspect the retail INCI label.`
     );
   }
   if (fragrancePreference === 'fragrance_free') {

@@ -1,7 +1,9 @@
 const {
   getCatalogProducts,
   getEverydayEssentials,
+  getHaircareProducts,
 } = require('../recommendations/productCatalogService');
+const CatalogProduct = require('../../models/CatalogProduct');
 const { CURRENCY_CODES, PRODUCT_DOMAINS, VERIFICATION_STATUSES } = require('../../models/CatalogProduct');
 
 const SKINCARE_CATEGORIES = [
@@ -63,7 +65,10 @@ function mapLegacyCategory(productType, productName = '') {
 }
 
 function mapLegacyProductToCatalogEntry(entry) {
-  const canonicalCategory = mapLegacyCategory(entry.productType, entry.productName);
+  const isHaircare = entry.domain === 'haircare';
+  const canonicalCategory = isHaircare
+    ? entry.productType
+    : mapLegacyCategory(entry.productType, entry.productName);
   const unavailableFields = [
     'brand',
     'manufacturer',
@@ -89,7 +94,7 @@ function mapLegacyProductToCatalogEntry(entry) {
     productId: entry.productId,
     productName: entry.productName,
     description: entry.description || '',
-    domain: 'skincare',
+    domain: isHaircare ? 'haircare' : 'skincare',
     category: canonicalCategory,
     subcategory: entry.productType || '',
     legacyProductType: entry.productType || '',
@@ -99,10 +104,10 @@ function mapLegacyProductToCatalogEntry(entry) {
     beginnerFriendly: Boolean(entry.beginnerFriendly),
     brand: null,
     manufacturer: null,
-    skinTypes: Array.isArray(entry.skinTypes) ? [...entry.skinTypes] : [],
-    hairTypes: [],
-    porosities: [],
-    scalpTypes: [],
+    skinTypes: !isHaircare && Array.isArray(entry.skinTypes) ? [...entry.skinTypes] : [],
+    hairTypes: isHaircare && Array.isArray(entry.hairTypes) ? [...entry.hairTypes] : [],
+    porosities: isHaircare && Array.isArray(entry.porosities) ? [...entry.porosities] : [],
+    scalpTypes: isHaircare && Array.isArray(entry.scalpTypes) ? [...entry.scalpTypes] : [],
     concerns: Array.isArray(entry.concerns) ? [...entry.concerns] : [],
     goals: [],
     fullIngredientList: [],
@@ -128,12 +133,16 @@ function mapLegacyProductToCatalogEntry(entry) {
       hypoallergenic: { value: null, basis: 'unavailable', note: 'Not certified in catalog data.' },
       clinicallyTested: { value: null, basis: 'unavailable', note: 'Not certified in catalog data.' },
     },
+    fragranceFree: entry.claims?.fragranceFree?.value === true,
     dataSource:
       entry.source === 'everyday_essentials'
         ? 'Frontend/src/data/everydayEssentials.js (non-branded formulation reference)'
-        : 'Frontend/src/data/products.js (non-branded formulation reference)',
-    lastVerifiedAt: '2026-12-19',
+        : entry.source === 'haircare'
+          ? 'Frontend/src/data/haircareCatalog.json (non-branded formulation reference)'
+          : 'Frontend/src/data/products.js (non-branded formulation reference)',
+    lastVerifiedAt: '2026-12-30',
     verificationStatus: 'formulation_reference',
+    archived: false,
     unavailableFields: [...new Set(unavailableFields)],
   };
 }
@@ -177,36 +186,123 @@ function validateProductRecord(record) {
   return { valid: errors.length === 0, errors };
 }
 
+function normalizeDbCatalogProduct(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const plain = typeof raw.toObject === 'function' ? raw.toObject({ depopulate: true }) : raw;
+  const productId = String(plain.productId || '').trim().toUpperCase();
+  if (!productId) return null;
+  const isFragranceFree =
+    plain.claims?.fragranceFree?.value === true || plain.fragranceFree === true;
+  const claims = plain.claims || {
+    fragranceFree: isFragranceFree
+      ? { value: true, basis: 'catalog_text', note: 'Specified as fragrance-free in catalog metadata.' }
+      : { value: null, basis: 'unavailable', note: 'Fragrance status is not specified.' },
+    nonComedogenic: { value: null, basis: 'unavailable', note: 'Not certified in catalog data.' },
+    hypoallergenic: { value: null, basis: 'unavailable', note: 'Not certified in catalog data.' },
+    clinicallyTested: { value: null, basis: 'unavailable', note: 'Not certified in catalog data.' },
+  };
+  return {
+    productId,
+    productName: plain.productName || productId,
+    description: plain.description || '',
+    domain: plain.domain === 'haircare' ? 'haircare' : 'skincare',
+    category: plain.category || 'General',
+    subcategory: plain.subcategory || plain.category || '',
+    legacyProductType: plain.legacyProductType || plain.category || '',
+    formulationType: plain.formulationType || 'Formulation reference',
+    isCompleteRoutine: Boolean(plain.isCompleteRoutine),
+    isPurchasable: Boolean(plain.isPurchasable),
+    beginnerFriendly: Boolean(plain.beginnerFriendly),
+    brand: plain.brand || null,
+    manufacturer: plain.manufacturer || null,
+    skinTypes: Array.isArray(plain.skinTypes) ? [...plain.skinTypes] : [],
+    hairTypes: Array.isArray(plain.hairTypes) ? [...plain.hairTypes] : [],
+    porosities: Array.isArray(plain.porosities) ? [...plain.porosities] : [],
+    scalpTypes: Array.isArray(plain.scalpTypes) ? [...plain.scalpTypes] : [],
+    concerns: Array.isArray(plain.concerns) ? [...plain.concerns] : [],
+    goals: Array.isArray(plain.goals) ? [...plain.goals] : [],
+    fullIngredientList: Array.isArray(plain.fullIngredientList) ? [...plain.fullIngredientList] : [],
+    keyIngredients: Array.isArray(plain.keyIngredients) ? [...plain.keyIngredients] : [],
+    routineStepLabels: Array.isArray(plain.routineStepLabels) ? [...plain.routineStepLabels] : [],
+    ingredientDataQuality:
+      plain.ingredientDataQuality ||
+      (Array.isArray(plain.keyIngredients) && plain.keyIngredients.length > 0 ? 'listed' : 'missing'),
+    usageInstructions: plain.usageInstructions || null,
+    usageFrequency: plain.usageFrequency || null,
+    routineTiming: plain.routineTiming || null,
+    tips: plain.tips || null,
+    precautions: plain.precautions || null,
+    whyRecommended: plain.whyRecommended || '',
+    imageUrl: plain.imageUrl || null,
+    officialUrl: plain.officialUrl || null,
+    price: typeof plain.price === 'number' && Number.isFinite(plain.price) ? plain.price : null,
+    currency: plain.currency || null,
+    sizeValue: plain.sizeValue || null,
+    sizeUnit: plain.sizeUnit || null,
+    availabilityCountries: Array.isArray(plain.availabilityCountries) ? [...plain.availabilityCountries] : [],
+    claims,
+    fragranceFree: isFragranceFree,
+    dataSource: plain.dataSource || 'Admin CMS / Unified Catalogue',
+    lastVerifiedAt: plain.lastVerifiedAt || null,
+    verificationStatus: plain.verificationStatus || 'formulation_reference',
+    archived: Boolean(plain.archived || plain.status === 'archived'),
+    unavailableFields: Array.isArray(plain.unavailableFields) ? [...plain.unavailableFields] : [],
+  };
+}
+
+async function loadDbCatalogEntries() {
+  if (!process.env.DATABASE_URL && process.env.NODE_ENV === 'test' && CatalogProduct.find?.name === '') {
+    // Allow mocked or DB-backed CatalogProduct.find without failing pure unit tests when DATABASE_URL is unset
+  }
+  try {
+    const docs = await CatalogProduct.find({});
+    return Array.isArray(docs) ? docs.map(normalizeDbCatalogProduct).filter(Boolean) : [];
+  } catch (err) {
+    if (String(err?.message || '').includes('DATABASE_URL environment variable is required')) {
+      return [];
+    }
+    throw err;
+  }
+}
+
 /**
- * Returns the complete unified catalog (skincare formulation references + any
- * injected/future verified MongoDB products). Never invents retail products.
+ * Returns the complete canonical unified catalog (skincare + essentials + haircare
+ * reference formulations overlaid cleanly with live DB-managed CatalogProduct records).
  */
-async function getUnifiedCatalog({ extraProducts = [] } = {}) {
-  const [skincareRaw, essentialsRaw] = await Promise.all([
+async function getUnifiedCatalog({ extraProducts = [], includeArchived = false, includeDb = true } = {}) {
+  const [skincareRaw, essentialsRaw, haircareRaw, dbProducts] = await Promise.all([
     getCatalogProducts(),
     getEverydayEssentials(),
+    getHaircareProducts(),
+    includeDb ? loadDbCatalogEntries() : Promise.resolve([]),
   ]);
 
-  const mapped = [...skincareRaw, ...essentialsRaw].map(mapLegacyProductToCatalogEntry);
-  const byId = new Map(mapped.map((item) => [String(item.productId).toUpperCase(), item]));
+  const byId = new Map();
+  for (const raw of [...skincareRaw, ...essentialsRaw, ...haircareRaw]) {
+    const item = mapLegacyProductToCatalogEntry(raw);
+    byId.set(String(item.productId).toUpperCase(), item);
+  }
+
+  for (const dbItem of dbProducts) {
+    byId.set(String(dbItem.productId).toUpperCase(), dbItem);
+  }
 
   for (const extra of Array.isArray(extraProducts) ? extraProducts : []) {
     if (extra && extra.productId) {
-      const key = String(extra.productId).toUpperCase();
-      if (!byId.has(key)) {
-        mapped.push(extra);
-        byId.set(key, extra);
-      }
+      const normalized = normalizeDbCatalogProduct(extra) || extra;
+      const key = String(normalized.productId).toUpperCase();
+      byId.set(key, normalized);
     }
   }
 
-  return mapped;
+  const all = [...byId.values()];
+  return includeArchived ? all : all.filter((item) => !item.archived);
 }
 
-async function getUnifiedProductById(productId, { extraProducts = [] } = {}) {
+async function getUnifiedProductById(productId, { extraProducts = [], includeArchived = false, includeDb = true } = {}) {
   if (!productId || typeof productId !== 'string') return null;
   const target = productId.trim().toUpperCase();
-  const catalog = await getUnifiedCatalog({ extraProducts });
+  const catalog = await getUnifiedCatalog({ extraProducts, includeArchived, includeDb });
   return catalog.find((item) => String(item.productId).toUpperCase() === target) || null;
 }
 
@@ -241,6 +337,7 @@ module.exports = {
   LEGACY_TO_CANONICAL_CATEGORY,
   mapLegacyCategory,
   mapLegacyProductToCatalogEntry,
+  normalizeDbCatalogProduct,
   validateProductRecord,
   getUnifiedCatalog,
   getUnifiedProductById,

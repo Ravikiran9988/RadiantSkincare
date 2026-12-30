@@ -95,9 +95,14 @@ test('Task 04B: Haircare plan generation, wash schedule, weekly outline, usage &
     assert.equal(plan.washDaySteps.length, 2);
     assert.equal(plan.betweenWashSteps.length, 0);
     assert.ok(plan.washDaySteps.every((s) => s.nonPersonalized === true));
-    assert.equal(plan.productCatalogAvailable, false);
+    assert.equal(plan.productCatalogAvailable, true);
+    assert.equal(plan.haircareProductCount, 27);
     assert.equal(plan.runtime.requiresLlm, false);
     assert.ok(plan.warnings.some((w) => w.toLowerCase().includes('incomplete or unknown')));
+
+    const emptyCatalogPlan = generateHaircarePlan({ productsOverride: [] });
+    assert.equal(emptyCatalogPlan.productCatalogAvailable, false);
+    assert.equal(emptyCatalogPlan.haircareProductCount, 0);
   });
 
   await t.test('personalizes wash-day, between-wash, and weekly plan across hair types and porosities', () => {

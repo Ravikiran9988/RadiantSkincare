@@ -4,6 +4,7 @@ import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import { flattenTodayRoutines } from '../utils/routineSchedule.js';
 import {
   fetchDashboardData,
+  getDashboardActivity,
   getHairProfile,
   getLearningProgress,
   getRoutineToday,
@@ -31,6 +32,8 @@ function Dashboard() {
   const [hairProfile, setHairProfile] = useState(null);
   const [todayItems, setTodayItems] = useState([]);
   const [learningData, setLearningData] = useState(null);
+  const [timeline, setTimeline] = useState({ items: [], counts: { all: 0 } });
+  const [activityCategory, setActivityCategory] = useState('all');
 
   useEffect(() => {
     let active = true;
@@ -40,8 +43,9 @@ function Dashboard() {
       getHairProfile(),
       getRoutineToday(),
       getLearningProgress(),
+      getDashboardActivity({ limit: 20 }),
     ])
-      .then(([dashRes, hairRes, todayRes, learnRes]) => {
+      .then(([dashRes, hairRes, todayRes, learnRes, activityRes]) => {
         if (!active) return;
         if (dashRes.status === 'fulfilled' && dashRes.value?.data) {
           const d = dashRes.value.data;
@@ -59,6 +63,12 @@ function Dashboard() {
         }
         if (learnRes.status === 'fulfilled') {
           setLearningData(learnRes.value?.data || null);
+        }
+        if (activityRes.status === 'fulfilled' && activityRes.value?.data) {
+          setTimeline({
+            items: Array.isArray(activityRes.value.data.items) ? activityRes.value.data.items : [],
+            counts: activityRes.value.data.counts || { all: 0 },
+          });
         }
       })
       .finally(() => {
@@ -84,24 +94,33 @@ function Dashboard() {
     : 0;
   const quizAttempts = Array.isArray(learningData?.attempts) ? learningData.attempts : [];
 
-  const activityItems = [
+  const fallbackActivityItems = [
     ...skinHistory.slice(0, 3).map((item, idx) => ({
       id: `skin-${item._id || item.id || idx}`,
+      category: 'skin',
       title: item.result || 'Skin screening recorded',
+      detail: item.skinType ? `Pattern: ${item.skinType}` : '',
       module: 'Skin Care',
       to: '/skin/dashboard',
       date: item.date || item.createdAt || null,
     })),
     ...quizAttempts.slice(0, 2).map((a) => ({
       id: `quiz-${a.id}`,
+      category: 'learning',
       title: `Quiz attempt (${a.scorePct}%${a.passed ? ' · Passed' : ''})`,
+      detail: '',
       module: 'Learning Hub',
       to: '/learn',
       date: a.attemptedAt || null,
     })),
-  ]
-    .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
-    .slice(0, 5);
+  ].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+
+  const allTimelineItems = timeline.items.length > 0 ? timeline.items : fallbackActivityItems;
+  const activityItems = (
+    activityCategory === 'all'
+      ? allTimelineItems
+      : allTimelineItems.filter((item) => item.category === activityCategory)
+  ).slice(0, 8);
 
   return (
     <div className="dashboard-page">
@@ -315,17 +334,44 @@ function Dashboard() {
           </section>
         </div>
 
-        {/* 5. Unified Recent Activity */}
-        <section className="card" aria-labelledby="recent-activity-heading">
-          <h2 id="recent-activity-heading" className="card-title" style={{ marginBottom: '0.65rem' }}>
-            Your Recent Activity
-          </h2>
+        {/* 5. Unified Recent Activity Timeline */}
+        <section className="card" aria-labelledby="recent-activity-heading" style={{ display: 'grid', gap: '0.85rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center' }}>
+            <h2 id="recent-activity-heading" className="card-title" style={{ margin: 0 }}>
+              Your Recent Activity
+            </h2>
+            <div className="filter-chips" role="group" aria-label="Filter activity timeline">
+              {[
+                { key: 'all', label: 'All' },
+                { key: 'skin', label: 'Skin' },
+                { key: 'hair', label: 'Hair' },
+                { key: 'routine', label: 'Routines' },
+                { key: 'journal', label: 'Journal' },
+                { key: 'learning', label: 'Learning' },
+                { key: 'products', label: 'Products' },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  className="chip"
+                  aria-pressed={activityCategory === tab.key}
+                  onClick={() => setActivityCategory(tab.key)}
+                >
+                  {tab.label}
+                  {typeof timeline.counts?.[tab.key] === 'number' && timeline.counts[tab.key] > 0
+                    ? ` (${timeline.counts[tab.key]})`
+                    : ''}
+                </button>
+              ))}
+            </div>
+          </div>
           {loading ? (
-            <p className="card-subtitle" style={{ margin: 0 }}>Loading recent activity…</p>
+            <p className="card-subtitle" style={{ margin: 0 }}>Loading personal-care timeline…</p>
           ) : activityItems.length === 0 ? (
             <p className="card-subtitle" style={{ margin: 0 }}>
-              Recent assessments, routine updates, journal entries, and learning activity will appear here as you use
-              RadiantSkincare.
+              {activityCategory === 'all'
+                ? 'Recent skin assessments, hair profiles, routine logs, journal entries, saved products, and learning activity will appear here as you use RadiantSkincare.'
+                : `No ${activityCategory} activity recorded yet.`}
             </p>
           ) : (
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '0.55rem' }}>
@@ -334,8 +380,13 @@ function Dashboard() {
                   <Link to={act.to} className="dashboard-activity-link">
                     <span>
                       <strong>{act.title}</strong> · <span style={{ color: 'var(--color-muted)' }}>{act.module}</span>
+                      {act.detail ? (
+                        <span style={{ display: 'block', fontSize: '0.84rem', color: 'var(--color-muted)' }}>
+                          {act.detail}
+                        </span>
+                      ) : null}
                     </span>
-                    <span style={{ fontSize: '0.84rem', color: 'var(--color-muted)' }}>
+                    <span style={{ fontSize: '0.84rem', color: 'var(--color-muted)', whiteSpace: 'nowrap' }}>
                       {act.date ? new Date(act.date).toLocaleDateString() : ''}
                     </span>
                   </Link>

@@ -230,8 +230,17 @@ function generateHaircarePlan({
   const makeStep = (order, group, category, stepName, isCore, nonPersonalized = false, extraWhy = '') => {
     const rec = categoryRecMap.get(category) || null;
     const usage = buildHairUsageGuidance(category, null);
+    const CATEGORY_ALIAS = {
+      Serum: 'Hair serum',
+      'Scalp-care cosmetic products': 'Cosmetic scalp-care products',
+    };
+    const matchTarget = CATEGORY_ALIAS[category] || category;
     const matchingProduct = Array.isArray(recs.productRecommendations)
-      ? recs.productRecommendations.find((p) => p.category === category && p.suitability !== HAIR_SUITABILITY.NOT_RECOMMENDED)
+      ? recs.productRecommendations.find(
+          (p) =>
+            (p.category === category || p.category === matchTarget || p.canonicalCategory === matchTarget) &&
+            p.suitability !== HAIR_SUITABILITY.NOT_RECOMMENDED
+        )
       : null;
 
     return {

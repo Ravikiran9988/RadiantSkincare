@@ -1,7 +1,7 @@
 /**
  * Idempotent reference-data seeder for Neon PostgreSQL (Task 10E).
  * Seeds ONLY verified repository reference data:
- *   - 140 non-branded formulation references (132 catalog + 8 everyday essentials)
+ *   - 167 non-branded formulation references (132 skincare + 8 everyday essentials + 27 haircare)
  *   - 52 curated ingredient records
  *   - M:N product_ingredients links for matched key ingredients
  *   - 15 curated published educational content items
@@ -120,6 +120,10 @@ async function seedReferenceData() {
         metadata: {
           subcategory: p.subcategory || null,
           formulationType: p.formulationType || null,
+          hairTypes: Array.isArray(p.hairTypes) ? p.hairTypes : [],
+          porosities: Array.isArray(p.porosities) ? p.porosities : [],
+          scalpTypes: Array.isArray(p.scalpTypes) ? p.scalpTypes : [],
+          fragranceFree: p.claims?.fragranceFree?.value === true,
           beginnerFriendly: Boolean(p.beginnerFriendly),
           isCompleteRoutine: Boolean(p.isCompleteRoutine),
           isPurchasable: Boolean(p.isPurchasable),

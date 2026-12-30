@@ -418,7 +418,7 @@ const HeroSection = () => {
             <Link to="/products" className="btn btn-secondary">
               View Product Library <Icon name="arrowRight" size={17} />
             </Link>
-            <Link to="/intelligence" className="btn btn-secondary">
+            <Link to="/ingredients" className="btn btn-secondary">
               Open Ingredients Guide <Icon name="arrowRight" size={17} />
             </Link>
           </div>

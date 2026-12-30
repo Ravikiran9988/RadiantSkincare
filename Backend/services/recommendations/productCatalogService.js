@@ -1,3 +1,4 @@
+const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
@@ -12,9 +13,20 @@ const ESSENTIALS_PATH = path.resolve(
   'data',
   'everydayEssentials.js'
 );
+const HAIRCARE_CATALOG_PATH = path.resolve(
+  __dirname,
+  '..',
+  '..',
+  '..',
+  'Frontend',
+  'src',
+  'data',
+  'haircareCatalog.json'
+);
 
 let catalogCache = null;
 let loadPromise = null;
+let haircareSyncCache = null;
 
 const BASE_UNAVAILABLE_FIELDS = [
   'brand',
@@ -83,10 +95,13 @@ function normalizeCatalogEntry(rawProduct, source) {
     ingredientDataQuality = 'listed';
   }
 
+  const isHaircare = source === 'haircare';
+
   return {
     productId: rawProduct.product_id,
     productName: rawProduct.product_name,
     productType,
+    domain: isHaircare ? 'haircare' : 'skincare',
     source,
     beginnerFriendly: Boolean(rawProduct.beginner_friendly),
     isCompleteRoutine,
@@ -97,7 +112,10 @@ function normalizeCatalogEntry(rawProduct, source) {
     rating: null,
     reviewCount: null,
     availability: null,
-    skinTypes: Array.isArray(rawProduct.skin_types) ? [...rawProduct.skin_types] : [],
+    skinTypes: !isHaircare && Array.isArray(rawProduct.skin_types) ? [...rawProduct.skin_types] : [],
+    hairTypes: isHaircare && Array.isArray(rawProduct.hair_types) ? [...rawProduct.hair_types] : [],
+    porosities: isHaircare && Array.isArray(rawProduct.porosities) ? [...rawProduct.porosities] : [],
+    scalpTypes: isHaircare && Array.isArray(rawProduct.scalp_types) ? [...rawProduct.scalp_types] : [],
     concerns: Array.isArray(rawProduct.concerns) ? [...rawProduct.concerns] : [],
     // Routine bundles in PROD128-PROD132 list step names inside key_ingredients rather than single verified actives.
     keyIngredients: isCompleteRoutine ? [] : [...rawIngredients],
@@ -119,6 +137,18 @@ function normalizeCatalogEntry(rawProduct, source) {
   };
 }
 
+function loadHaircareSync() {
+  if (haircareSyncCache) return haircareSyncCache;
+  try {
+    const raw = JSON.parse(fs.readFileSync(HAIRCARE_CATALOG_PATH, 'utf8'));
+    const list = Array.isArray(raw) ? raw : [];
+    haircareSyncCache = list.map((p) => normalizeCatalogEntry(p, 'haircare'));
+  } catch {
+    haircareSyncCache = [];
+  }
+  return haircareSyncCache;
+}
+
 async function ensureCatalogLoaded() {
   if (catalogCache) return catalogCache;
   if (loadPromise) return loadPromise;
@@ -134,8 +164,9 @@ async function ensureCatalogLoaded() {
 
     const products = rawProducts.map((p) => normalizeCatalogEntry(p, 'catalog'));
     const everydayEssentials = rawEssentials.map((p) => normalizeCatalogEntry(p, 'everyday_essentials'));
+    const haircareProducts = loadHaircareSync();
     const byId = new Map();
-    for (const item of [...products, ...everydayEssentials]) {
+    for (const item of [...products, ...everydayEssentials, ...haircareProducts]) {
       byId.set(String(item.productId).toUpperCase(), item);
     }
 
@@ -146,10 +177,12 @@ async function ensureCatalogLoaded() {
     catalogCache = {
       products,
       everydayEssentials,
+      haircareProducts,
       byId,
       productTypes,
       catalogCount: products.length,
       essentialsCount: everydayEssentials.length,
+      haircareCount: haircareProducts.length,
     };
     return catalogCache;
   })();
@@ -171,6 +204,15 @@ async function getEverydayEssentials() {
   return loaded.everydayEssentials;
 }
 
+async function getHaircareProducts() {
+  const loaded = await ensureCatalogLoaded();
+  return loaded.haircareProducts;
+}
+
+function getHaircareProductsSync() {
+  return loadHaircareSync();
+}
+
 async function getProductById(productId) {
   if (!productId || typeof productId !== 'string') return null;
   const loaded = await ensureCatalogLoaded();
@@ -186,6 +228,8 @@ module.exports = {
   ensureCatalogLoaded,
   getCatalogProducts,
   getEverydayEssentials,
+  getHaircareProducts,
+  getHaircareProductsSync,
   getProductById,
   getProductTypes,
   detectFragranceClaim,

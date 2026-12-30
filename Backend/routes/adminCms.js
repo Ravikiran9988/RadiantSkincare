@@ -4,6 +4,7 @@ const auth = require('../middleware/auth');
 const { requireRole, ROLES } = require('../middleware/auth');
 const logger = require('../utils/logger');
 
+const User = require('../models/User1');
 const ContentItem = require('../models/ContentItem');
 const { CONTENT_TYPES, PUBLICATION_STATUSES, EVIDENCE_LEVELS } = require('../models/ContentItem');
 const ContentVersion = require('../models/ContentVersion');
@@ -13,7 +14,7 @@ const ChallengeDefinition = require('../models/ChallengeDefinition');
 const PlatformSetting = require('../models/PlatformSetting');
 const AuditLog = require('../models/AuditLog');
 
-const { requirePermission } = require('../services/admin/permissions');
+const { requirePermission, getEffectivePermissions } = require('../services/admin/permissions');
 const { recordAuditEvent } = require('../services/admin/auditService');
 const { buildSafeCsv } = require('../services/admin/csvUtils');
 const {
@@ -22,7 +23,16 @@ const {
   pickAllowedPlatformSettings,
 } = require('../services/admin/cmsSecurityService');
 const { buildPlatformAnalytics } = require('../services/admin/analyticsService');
-const { validateProductRecord } = require('../services/productIntelligence/catalogSchema');
+const {
+  getUnifiedCatalog,
+  getUnifiedProductById,
+  validateProductRecord,
+} = require('../services/productIntelligence/catalogSchema');
+const {
+  INGREDIENT_KB,
+  getIngredientRecordById,
+} = require('../services/productIntelligence/ingredientKnowledgeBase');
+const { CURATED_CHALLENGES } = require('../services/engagement/curatedChallenges');
 const { ACHIEVEMENT_DEFINITIONS } = require('../services/engagement/achievementRules');
 
 const router = express.Router();
@@ -170,8 +180,11 @@ router.post('/content/:contentId/status', requirePermission('admin.content.view'
       return res.status(400).json({ message: `publicationStatus must be one of: ${PUBLICATION_STATUSES.join(', ')}` });
     }
     const perms = req.user.effectivePermissions || [];
-    if (publicationStatus === 'published' && !perms.includes('admin.content.publish') && req.user.role !== ROLES.SUPER_ADMIN) {
+    if (publicationStatus === 'published' && !perms.includes('admin.content.publish')) {
       return res.status(403).json({ message: 'Forbidden: admin.content.publish permission required to publish.' });
+    }
+    if (publicationStatus === 'archived' && !perms.includes('admin.content.archive') && !perms.includes('admin.content.update')) {
+      return res.status(403).json({ message: 'Forbidden: admin.content.archive permission required to archive.' });
     }
     const doc = await ContentItem.findOne({ contentId: req.params.contentId });
     if (!doc) return res.status(404).json({ message: 'Content item not found.' });
@@ -214,6 +227,128 @@ router.get('/versions/:resourceType/:resourceId', requirePermission('admin.conte
   }
 });
 
+router.post('/versions/:resourceType/:resourceId/:versionNumber/restore', requireRole(ROLES.ADMIN), async (req, res) => {
+  try {
+    const resourceType = String(req.params.resourceType || '').trim();
+    const resourceId = String(req.params.resourceId || '').trim();
+    const versionNumber = Number(req.params.versionNumber);
+    if (!Number.isInteger(versionNumber) || versionNumber < 1) {
+      return res.status(400).json({ message: 'Valid versionNumber is required.' });
+    }
+    const permByType = {
+      content: 'admin.content.update',
+      product: 'admin.products.update',
+      ingredient: 'admin.ingredients.update',
+      challenge: 'admin.challenges.manage',
+    };
+    const requiredPerm = permByType[resourceType];
+    if (!requiredPerm) {
+      return res.status(400).json({ message: 'Unsupported versioned resourceType.' });
+    }
+    const dbUser = await User.findById(req.user.id).select('role isSuspended adminPermissions adminPermissionsConfigured');
+    if (!dbUser || dbUser.isSuspended || dbUser.role !== ROLES.ADMIN) {
+      return res.status(403).json({ message: 'Forbidden: admin account is unavailable or suspended.' });
+    }
+    const perms = getEffectivePermissions(dbUser);
+    if (!perms.includes(requiredPerm)) {
+      return res.status(403).json({ message: `Forbidden: ${requiredPerm} permission required.` });
+    }
+
+    const versionDoc = await ContentVersion.findOne({ resourceType, resourceId, versionNumber });
+    if (!versionDoc || !versionDoc.snapshot) {
+      return res.status(404).json({ message: 'Requested version snapshot not found.' });
+    }
+    const snap = toPlain(versionDoc.snapshot);
+
+    let restored = null;
+    if (resourceType === 'content') {
+      const doc = await ContentItem.findOne({ contentId: resourceId });
+      if (!doc) return res.status(404).json({ message: 'Content item not found.' });
+      doc.title = sanitizeCmsText(snap.title || doc.title, 180) || doc.title;
+      doc.summary = sanitizeCmsText(snap.summary || doc.summary, 400) || doc.summary;
+      doc.body = sanitizeCmsText(snap.body || doc.body, 12000) || doc.body;
+      if (snap.category) doc.category = sanitizeCmsText(snap.category, 80);
+      if (snap.sourceReference) doc.sourceReference = sanitizeCmsText(snap.sourceReference, 240);
+      if (snap.evidenceLevel && EVIDENCE_LEVELS.includes(snap.evidenceLevel)) doc.evidenceLevel = snap.evidenceLevel;
+      if (snap.publicationStatus && PUBLICATION_STATUSES.includes(snap.publicationStatus)) {
+        doc.publicationStatus =
+          snap.publicationStatus === 'published' && !perms.includes('admin.content.publish')
+            ? 'review_needed'
+            : snap.publicationStatus;
+      }
+      await doc.save();
+      restored = toPlain(doc);
+    } else if (resourceType === 'product') {
+      const prodCode = resourceId.toUpperCase();
+      let doc = await CatalogProduct.findOne({ productId: prodCode });
+      if (!doc) doc = new CatalogProduct({ productId: prodCode });
+      doc.productName = sanitizeCmsText(snap.productName || doc.productName || prodCode, 180);
+      doc.description = sanitizeCmsText(snap.description || '', 1500);
+      doc.category = sanitizeCmsText(snap.category || doc.category || 'General', 80);
+      doc.domain = ['skincare', 'haircare'].includes(snap.domain) ? snap.domain : doc.domain || 'skincare';
+      if (Array.isArray(snap.keyIngredients)) doc.keyIngredients = snap.keyIngredients.slice(0, 25);
+      if (Array.isArray(snap.skinTypes)) doc.skinTypes = snap.skinTypes;
+      if (Array.isArray(snap.hairTypes)) doc.hairTypes = snap.hairTypes;
+      if (Array.isArray(snap.concerns)) doc.concerns = snap.concerns;
+      if (snap.usageInstructions !== undefined) doc.usageInstructions = snap.usageInstructions;
+      if (snap.precautions !== undefined) doc.precautions = snap.precautions;
+      doc.archived = Boolean(snap.archived);
+      await doc.save();
+      restored = toPlain(doc);
+    } else if (resourceType === 'ingredient') {
+      const ingId = resourceId.toLowerCase();
+      let doc = await IngredientRecord.findOne({ id: ingId });
+      if (!doc) doc = new IngredientRecord({ id: ingId });
+      doc.name = sanitizeCmsText(snap.name || doc.name || ingId, 120);
+      doc.category = sanitizeCmsText(snap.category || doc.category || 'General', 80);
+      doc.domain = ['skincare', 'haircare', 'both'].includes(snap.domain) ? snap.domain : 'both';
+      doc.generalFunction = sanitizeCmsText(snap.generalFunction || '', 500);
+      doc.precautions = sanitizeCmsText(snap.precautions || '', 500);
+      doc.sourceReference = sanitizeCmsText(snap.sourceReference || 'Pending verification', 240);
+      if (Array.isArray(snap.aliases)) doc.aliases = snap.aliases;
+      doc.archived = Boolean(snap.archived);
+      await doc.save();
+      restored = toPlain(doc);
+    } else if (resourceType === 'challenge') {
+      let doc = await ChallengeDefinition.findOne({ challengeId: resourceId });
+      if (!doc) doc = new ChallengeDefinition({ challengeId: resourceId });
+      doc.title = sanitizeCmsText(snap.title || doc.title || resourceId, 160);
+      doc.description = sanitizeCmsText(snap.description || '', 800);
+      doc.category = ['skincare', 'haircare', 'self_care'].includes(snap.category) ? snap.category : 'skincare';
+      doc.durationDays = Number.isInteger(Number(snap.durationDays)) ? Number(snap.durationDays) : 7;
+      doc.completionCriteria = sanitizeCmsText(snap.completionCriteria || '', 300);
+      doc.publicationStatus = ['published', 'draft', 'archived'].includes(snap.publicationStatus)
+        ? snap.publicationStatus
+        : 'draft';
+      await doc.save();
+      restored = toPlain(doc);
+    }
+
+    await saveVersion(
+      resourceType,
+      resourceId,
+      restored,
+      req,
+      `Restored from v${versionNumber}`,
+      restored?.publicationStatus || restored?.verificationStatus || (restored?.archived ? 'archived' : 'active')
+    );
+    await recordAuditEvent({
+      eventType: 'cms.version.restored',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: resourceType,
+      targetResourceId: resourceId,
+      result: 'success',
+      reason: `Restored from v${versionNumber}`,
+    });
+
+    return res.json({ success: true, restoredFromVersion: versionNumber, item: restored });
+  } catch (err) {
+    logger.error('POST /api/admin/cms/versions/:type/:id/:ver/restore failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to restore version.' });
+  }
+});
+
 // ===========================================================================
 // 2. PRODUCT CATALOGUE MANAGEMENT (Reuses Task 05 CatalogProduct)
 // ===========================================================================
@@ -223,8 +358,15 @@ router.get('/products', requirePermission('admin.products.view'), async (req, re
     const filter = {};
     if (req.query.domain && ['skincare', 'haircare'].includes(req.query.domain)) filter.domain = req.query.domain;
     if (req.query.verificationStatus) filter.verificationStatus = req.query.verificationStatus;
-    const docs = await CatalogProduct.find(filter).sort({ updatedAt: -1 });
-    return res.json({ success: true, items: (docs || []).map(toPlain) });
+    const [docs, unified] = await Promise.all([
+      CatalogProduct.find(filter).sort({ updatedAt: -1 }),
+      getUnifiedCatalog({ includeArchived: true }).catch(() => []),
+    ]);
+    return res.json({
+      success: true,
+      items: (docs || []).map(toPlain),
+      unifiedCatalogCount: unified.length,
+    });
   } catch (err) {
     logger.error('GET /api/admin/cms/products failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to load managed products.' });
@@ -250,6 +392,7 @@ router.post('/products', requirePermission('admin.products.create'), async (req,
       productName: sanitizeCmsText(body.productName, 180),
       description: sanitizeCmsText(body.description || '', 1500),
       verificationStatus: body.verificationStatus === 'verified' ? 'unverified' : body.verificationStatus || 'formulation_reference',
+      archived: false,
     });
 
     await saveVersion('product', created.productId, toPlain(created), req, 'Product created', created.verificationStatus);
@@ -268,6 +411,103 @@ router.post('/products', requirePermission('admin.products.create'), async (req,
   }
 });
 
+router.put('/products/:productId', requirePermission('admin.products.update'), async (req, res) => {
+  try {
+    const prodCode = String(req.params.productId || '').trim().toUpperCase();
+    let doc = await CatalogProduct.findOne({ productId: prodCode });
+    if (!doc) {
+      const refProd = await getUnifiedProductById(prodCode, { includeArchived: true, includeDb: false });
+      if (!refProd) return res.status(404).json({ message: 'Product not found.' });
+      doc = await CatalogProduct.create({ ...refProd, productId: prodCode });
+    }
+
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const candidate = {
+      ...toPlain(doc),
+      ...body,
+      productId: prodCode,
+    };
+    const validation = validateProductRecord(candidate);
+    if (!validation.valid) {
+      return res.status(400).json({ message: 'Invalid product update', errors: validation.errors });
+    }
+    if (body.verificationStatus === 'verified' && !candidate.dataSource) {
+      return res.status(400).json({ message: 'Verified products must include a dataSource/source reference.' });
+    }
+
+    if (body.productName !== undefined) doc.productName = sanitizeCmsText(body.productName, 180) || doc.productName;
+    if (body.description !== undefined) doc.description = sanitizeCmsText(body.description, 1500);
+    if (body.domain !== undefined && ['skincare', 'haircare'].includes(body.domain)) doc.domain = body.domain;
+    if (body.category !== undefined) doc.category = sanitizeCmsText(body.category, 80) || doc.category;
+    if (body.routineTiming !== undefined) doc.routineTiming = sanitizeCmsText(body.routineTiming || '', 60) || null;
+    if (body.usageInstructions !== undefined) doc.usageInstructions = sanitizeCmsText(body.usageInstructions || '', 800) || null;
+    if (body.precautions !== undefined) doc.precautions = sanitizeCmsText(body.precautions || '', 800) || null;
+    if (body.tips !== undefined) doc.tips = sanitizeCmsText(body.tips || '', 600) || null;
+    if (body.beginnerFriendly !== undefined) doc.beginnerFriendly = Boolean(body.beginnerFriendly);
+    if (Array.isArray(body.keyIngredients)) {
+      doc.keyIngredients = body.keyIngredients.map((i) => sanitizeCmsText(i, 120)).filter(Boolean).slice(0, 25);
+    }
+    if (Array.isArray(body.skinTypes)) {
+      doc.skinTypes = body.skinTypes.map((s) => sanitizeCmsText(s, 40)).filter(Boolean).slice(0, 10);
+    }
+    if (Array.isArray(body.hairTypes)) {
+      doc.hairTypes = body.hairTypes.map((s) => sanitizeCmsText(s, 40)).filter(Boolean).slice(0, 10);
+    }
+    if (Array.isArray(body.concerns)) {
+      doc.concerns = body.concerns.map((s) => sanitizeCmsText(s, 80)).filter(Boolean).slice(0, 20);
+    }
+    if (body.verificationStatus && body.verificationStatus !== 'verified') {
+      doc.verificationStatus = body.verificationStatus;
+    }
+
+    await doc.save();
+    await saveVersion('product', prodCode, toPlain(doc), req, sanitizeCmsText(body.changeSummary || 'Updated product record', 200), doc.verificationStatus);
+    await recordAuditEvent({
+      eventType: 'cms.product.updated',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'product',
+      targetResourceId: prodCode,
+      result: 'success',
+    });
+    return res.json({ success: true, item: toPlain(doc) });
+  } catch (err) {
+    logger.error('PUT /api/admin/cms/products/:id failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to update product record.' });
+  }
+});
+
+router.post('/products/:productId/archive', requirePermission('admin.products.archive'), async (req, res) => {
+  try {
+    const prodCode = String(req.params.productId || '').trim().toUpperCase();
+    const { archived = true, reason = '' } = req.body || {};
+    let doc = await CatalogProduct.findOne({ productId: prodCode });
+    if (!doc) {
+      const refProd = await getUnifiedProductById(prodCode, { includeArchived: true, includeDb: false });
+      if (!refProd) return res.status(404).json({ message: 'Product not found.' });
+      doc = await CatalogProduct.create({ ...refProd, productId: prodCode });
+    }
+    doc.archived = Boolean(archived);
+    doc.status = doc.archived ? 'archived' : 'published';
+    await doc.save();
+
+    await saveVersion('product', prodCode, toPlain(doc), req, sanitizeCmsText(reason || (doc.archived ? 'Product archived' : 'Product restored'), 200), doc.status);
+    await recordAuditEvent({
+      eventType: doc.archived ? 'cms.product.archived' : 'cms.product.restored',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'product',
+      targetResourceId: prodCode,
+      result: 'success',
+      reason: sanitizeCmsText(reason, 200),
+    });
+    return res.json({ success: true, item: toPlain(doc) });
+  } catch (err) {
+    logger.error('POST /api/admin/cms/products/:id/archive failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to update product archive state.' });
+  }
+});
+
 // ===========================================================================
 // 3. INGREDIENT KB MANAGEMENT (Reuses Task 05 IngredientRecord)
 // ===========================================================================
@@ -275,7 +515,11 @@ router.post('/products', requirePermission('admin.products.create'), async (req,
 router.get('/ingredients', requirePermission('admin.ingredients.view'), async (_req, res) => {
   try {
     const docs = await IngredientRecord.find({}).sort({ updatedAt: -1 });
-    return res.json({ success: true, items: (docs || []).map(toPlain) });
+    return res.json({
+      success: true,
+      items: (docs || []).map(toPlain),
+      curatedKbCount: INGREDIENT_KB.length,
+    });
   } catch (err) {
     logger.error('GET /api/admin/cms/ingredients failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to load ingredient records.' });
@@ -306,8 +550,10 @@ router.post('/ingredients', requirePermission('admin.ingredients.create'), async
         : 'limited_or_uncertain',
       sourceReference: sanitizeCmsText(body.sourceReference || 'Pending verification', 240),
       lastReviewedAt: new Date().toISOString().slice(0, 10),
+      archived: false,
     });
 
+    await saveVersion('ingredient', id, toPlain(created), req, 'Ingredient created', created.evidenceLevel);
     await recordAuditEvent({
       eventType: 'cms.ingredient.created',
       actorId: req.user.id,
@@ -323,6 +569,78 @@ router.post('/ingredients', requirePermission('admin.ingredients.create'), async
   }
 });
 
+router.put('/ingredients/:id', requirePermission('admin.ingredients.update'), async (req, res) => {
+  try {
+    const ingId = String(req.params.id || '').trim().toLowerCase();
+    let doc = await IngredientRecord.findOne({ id: ingId });
+    if (!doc) {
+      const refIng = getIngredientRecordById(ingId);
+      if (!refIng) return res.status(404).json({ message: 'Ingredient not found.' });
+      doc = await IngredientRecord.create({ ...refIng, id: ingId, archived: false });
+    }
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    if (body.name !== undefined) doc.name = sanitizeCmsText(body.name, 120) || doc.name;
+    if (body.category !== undefined) doc.category = sanitizeCmsText(body.category, 80) || doc.category;
+    if (body.domain !== undefined && ['skincare', 'haircare', 'both'].includes(body.domain)) doc.domain = body.domain;
+    if (body.generalFunction !== undefined) doc.generalFunction = sanitizeCmsText(body.generalFunction, 500);
+    if (body.precautions !== undefined) doc.precautions = sanitizeCmsText(body.precautions, 500);
+    if (body.evidenceLevel !== undefined && ['established_cosmetic', 'common_practice', 'limited_or_uncertain'].includes(body.evidenceLevel)) {
+      doc.evidenceLevel = body.evidenceLevel;
+    }
+    if (body.sourceReference !== undefined) doc.sourceReference = sanitizeCmsText(body.sourceReference, 240);
+    if (Array.isArray(body.aliases)) {
+      doc.aliases = body.aliases.map((a) => sanitizeCmsText(a, 80)).filter(Boolean).slice(0, 15);
+    }
+    doc.lastReviewedAt = new Date().toISOString().slice(0, 10);
+    await doc.save();
+
+    await saveVersion('ingredient', ingId, toPlain(doc), req, sanitizeCmsText(body.changeSummary || 'Updated ingredient record', 200), doc.evidenceLevel);
+    await recordAuditEvent({
+      eventType: 'cms.ingredient.updated',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'ingredient',
+      targetResourceId: ingId,
+      result: 'success',
+    });
+    return res.json({ success: true, item: toPlain(doc) });
+  } catch (err) {
+    logger.error('PUT /api/admin/cms/ingredients/:id failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to update ingredient record.' });
+  }
+});
+
+router.post('/ingredients/:id/archive', requirePermission('admin.ingredients.update'), async (req, res) => {
+  try {
+    const ingId = String(req.params.id || '').trim().toLowerCase();
+    const { archived = true, reason = '' } = req.body || {};
+    let doc = await IngredientRecord.findOne({ id: ingId });
+    if (!doc) {
+      const refIng = getIngredientRecordById(ingId);
+      if (!refIng) return res.status(404).json({ message: 'Ingredient not found.' });
+      doc = await IngredientRecord.create({ ...refIng, id: ingId, archived: false });
+    }
+    doc.archived = Boolean(archived);
+    doc.status = doc.archived ? 'archived' : 'published';
+    await doc.save();
+
+    await saveVersion('ingredient', ingId, toPlain(doc), req, sanitizeCmsText(reason || (doc.archived ? 'Ingredient archived' : 'Ingredient restored'), 200), doc.status);
+    await recordAuditEvent({
+      eventType: doc.archived ? 'cms.ingredient.archived' : 'cms.ingredient.restored',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'ingredient',
+      targetResourceId: ingId,
+      result: 'success',
+      reason: sanitizeCmsText(reason, 200),
+    });
+    return res.json({ success: true, item: toPlain(doc) });
+  } catch (err) {
+    logger.error('POST /api/admin/cms/ingredients/:id/archive failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to archive ingredient record.' });
+  }
+});
+
 // ===========================================================================
 // 4. CHALLENGES & READ-ONLY ACHIEVEMENTS (Server-controlled triggers!)
 // ===========================================================================
@@ -330,10 +648,133 @@ router.post('/ingredients', requirePermission('admin.ingredients.create'), async
 router.get('/challenges', requirePermission('admin.challenges.manage'), async (_req, res) => {
   try {
     const docs = await ChallengeDefinition.find({}).sort({ updatedAt: -1 });
-    return res.json({ success: true, items: (docs || []).map(toPlain) });
+    return res.json({
+      success: true,
+      items: (docs || []).map(toPlain),
+      curatedCount: CURATED_CHALLENGES.length,
+    });
   } catch (err) {
     logger.error('GET /api/admin/cms/challenges failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to load challenges.' });
+  }
+});
+
+router.post('/challenges', requirePermission('admin.challenges.manage'), async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const challengeId = sanitizeCmsText(body.challengeId || '', 80)
+      .toLowerCase()
+      .replace(/[^a-z0-9-_]/g, '-');
+    const title = sanitizeCmsText(body.title || '', 160);
+    const description = sanitizeCmsText(body.description || '', 800);
+    if (!challengeId || !title || !description) {
+      return res.status(400).json({ message: 'challengeId, title, and description are required.' });
+    }
+    const existing = await ChallengeDefinition.findOne({ challengeId });
+    if (existing) return res.status(409).json({ message: 'Challenge ID already exists.' });
+
+    const durRaw = Number(body.durationDays || 7);
+    const durationDays = Number.isInteger(durRaw) && durRaw >= 1 && durRaw <= 90 ? durRaw : 7;
+
+    const created = await ChallengeDefinition.create({
+      challengeId,
+      title,
+      description,
+      category: ['skincare', 'haircare', 'self_care'].includes(body.category) ? body.category : 'skincare',
+      durationDays,
+      completionCriteria: sanitizeCmsText(body.completionCriteria || 'Complete check-ins at your own pace.', 300),
+      activities: Array.isArray(body.activities) && body.activities.length > 0
+        ? body.activities.slice(0, 5)
+        : [{ activityId: 'check-in', label: 'Daily reflection check-in', guidance: 'Follow comfortable non-medical habits.' }],
+      publicationStatus: 'draft',
+    });
+
+    await saveVersion('challenge', challengeId, toPlain(created), req, 'Challenge created', 'draft');
+    await recordAuditEvent({
+      eventType: 'cms.challenge.created',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'challenge',
+      targetResourceId: challengeId,
+      result: 'success',
+    });
+    return res.status(201).json({ success: true, item: toPlain(created) });
+  } catch (err) {
+    logger.error('POST /api/admin/cms/challenges failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to create challenge.' });
+  }
+});
+
+router.put('/challenges/:challengeId', requirePermission('admin.challenges.manage'), async (req, res) => {
+  try {
+    const chId = String(req.params.challengeId || '').trim();
+    let doc = await ChallengeDefinition.findOne({ challengeId: chId });
+    if (!doc) {
+      const refCh = CURATED_CHALLENGES.find((c) => c.challengeId === chId);
+      if (!refCh) return res.status(404).json({ message: 'Challenge not found.' });
+      doc = await ChallengeDefinition.create({ ...refCh });
+    }
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    if (body.title !== undefined) doc.title = sanitizeCmsText(body.title, 160) || doc.title;
+    if (body.description !== undefined) doc.description = sanitizeCmsText(body.description, 800) || doc.description;
+    if (body.category !== undefined && ['skincare', 'haircare', 'self_care'].includes(body.category)) {
+      doc.category = body.category;
+    }
+    if (body.durationDays !== undefined) {
+      const dur = Number(body.durationDays);
+      if (Number.isInteger(dur) && dur >= 1 && dur <= 90) doc.durationDays = dur;
+    }
+    if (body.completionCriteria !== undefined) {
+      doc.completionCriteria = sanitizeCmsText(body.completionCriteria, 300);
+    }
+    await doc.save();
+
+    await saveVersion('challenge', chId, toPlain(doc), req, sanitizeCmsText(body.changeSummary || 'Updated challenge', 200), doc.publicationStatus);
+    await recordAuditEvent({
+      eventType: 'cms.challenge.updated',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'challenge',
+      targetResourceId: chId,
+      result: 'success',
+    });
+    return res.json({ success: true, item: toPlain(doc) });
+  } catch (err) {
+    logger.error('PUT /api/admin/cms/challenges/:id failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to update challenge.' });
+  }
+});
+
+router.post('/challenges/:challengeId/status', requirePermission('admin.challenges.manage'), async (req, res) => {
+  try {
+    const chId = String(req.params.challengeId || '').trim();
+    const { publicationStatus, reason = '' } = req.body || {};
+    if (!['draft', 'published', 'archived'].includes(publicationStatus)) {
+      return res.status(400).json({ message: 'publicationStatus must be draft, published, or archived.' });
+    }
+    let doc = await ChallengeDefinition.findOne({ challengeId: chId });
+    if (!doc) {
+      const refCh = CURATED_CHALLENGES.find((c) => c.challengeId === chId);
+      if (!refCh) return res.status(404).json({ message: 'Challenge not found.' });
+      doc = await ChallengeDefinition.create({ ...refCh });
+    }
+    doc.publicationStatus = publicationStatus;
+    await doc.save();
+
+    await saveVersion('challenge', chId, toPlain(doc), req, sanitizeCmsText(reason || `Status -> ${publicationStatus}`, 200), publicationStatus);
+    await recordAuditEvent({
+      eventType: `cms.challenge.${publicationStatus}`,
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'challenge',
+      targetResourceId: chId,
+      result: 'success',
+      reason: sanitizeCmsText(reason, 200),
+    });
+    return res.json({ success: true, item: toPlain(doc) });
+  } catch (err) {
+    logger.error('POST /api/admin/cms/challenges/:id/status failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to update challenge status.' });
   }
 });
 

@@ -80,6 +80,7 @@ export const endGuestSession = (token) =>
 
 // Dashboard, Routines & Screening History
 export const fetchDashboardData = () => api.get('/dashboard/data');
+export const getDashboardActivity = (params) => api.get('/dashboard/activity', { params });
 export const updateChecklist = (checklist) => api.post('/dashboard/update-checklist', { checklist });
 export const addChecklistItem = (item) => api.post('/dashboard/checklist/item', item);
 export const addAnalysisHistory = (entry) => api.post('/dashboard/add-history', { entry });
@@ -335,11 +336,33 @@ export const updateCmsContent = (contentId, payload) =>
   api.put(`/admin/cms/content/${encodeURIComponent(contentId)}`, payload);
 export const updateCmsContentStatus = (contentId, publicationStatus, reason = '') =>
   api.post(`/admin/cms/content/${encodeURIComponent(contentId)}/status`, { publicationStatus, reason });
+export const getCmsVersions = (resourceType, resourceId) =>
+  api.get(`/admin/cms/versions/${encodeURIComponent(resourceType)}/${encodeURIComponent(resourceId)}`);
+export const restoreCmsVersion = (resourceType, resourceId, versionNumber) =>
+  api.post(
+    `/admin/cms/versions/${encodeURIComponent(resourceType)}/${encodeURIComponent(resourceId)}/${encodeURIComponent(versionNumber)}/restore`
+  );
 export const listCmsProducts = (params) => api.get('/admin/cms/products', { params });
 export const createCmsProduct = (payload) => api.post('/admin/cms/products', payload);
+export const updateCmsProduct = (productId, payload) =>
+  api.put(`/admin/cms/products/${encodeURIComponent(productId)}`, payload);
+export const archiveCmsProduct = (productId, archived = true, reason = '') =>
+  api.post(`/admin/cms/products/${encodeURIComponent(productId)}/archive`, { archived, reason });
 export const listCmsIngredients = () => api.get('/admin/cms/ingredients');
 export const createCmsIngredient = (payload) => api.post('/admin/cms/ingredients', payload);
+export const updateCmsIngredient = (id, payload) =>
+  api.put(`/admin/cms/ingredients/${encodeURIComponent(id)}`, payload);
+export const archiveCmsIngredient = (id, archived = true, reason = '') =>
+  api.post(`/admin/cms/ingredients/${encodeURIComponent(id)}/archive`, { archived, reason });
 export const listCmsChallenges = () => api.get('/admin/cms/challenges');
+export const createCmsChallenge = (payload) => api.post('/admin/cms/challenges', payload);
+export const updateCmsChallenge = (challengeId, payload) =>
+  api.put(`/admin/cms/challenges/${encodeURIComponent(challengeId)}`, payload);
+export const updateCmsChallengeStatus = (challengeId, publicationStatus, reason = '') =>
+  api.post(`/admin/cms/challenges/${encodeURIComponent(challengeId)}/status`, {
+    publicationStatus,
+    reason,
+  });
 export const listCmsAchievements = () => api.get('/admin/cms/achievements');
 export const getPlatformAnalytics = (params) => api.get('/admin/cms/analytics', { params });
 export const exportPlatformAnalyticsCsv = () =>

@@ -1,18 +1,31 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import {
+  archiveCmsIngredient,
+  archiveCmsProduct,
+  createCmsChallenge,
   createCmsContent,
+  createCmsIngredient,
+  createCmsProduct,
   exportAuditCsv,
   exportPlatformAnalyticsCsv,
+  getCmsVersions,
   getPlatformAnalytics,
   getPlatformSettings,
   listCmsAchievements,
+  listCmsChallenges,
   listCmsContent,
   listCmsIngredients,
   listCmsProducts,
   queryAuditExplorer,
+  restoreCmsVersion,
   savePlatformSettings,
+  updateCmsChallenge,
+  updateCmsChallengeStatus,
+  updateCmsContent,
   updateCmsContentStatus,
+  updateCmsIngredient,
+  updateCmsProduct,
 } from '../../services/api.js';
 
 function triggerDownload(blob, filename) {
@@ -24,17 +37,82 @@ function triggerDownload(blob, filename) {
   URL.revokeObjectURL(url);
 }
 
+function parseList(raw) {
+  return String(raw || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
 function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
   const [content, setContent] = useState([]);
   const [products, setProducts] = useState([]);
+  const [unifiedCount, setUnifiedCount] = useState(null);
   const [ingredients, setIngredients] = useState([]);
+  const [kbCount, setKbCount] = useState(null);
+  const [challenges, setChallenges] = useState([]);
+  const [curatedChallengeCount, setCuratedChallengeCount] = useState(null);
   const [achievements, setAchievements] = useState([]);
   const [analytics, setAnalytics] = useState(null);
   const [auditItems, setAuditItems] = useState([]);
   const [auditFilter, setAuditFilter] = useState({ result: '', actorRole: '' });
   const [settings, setSettings] = useState(null);
 
-  const [draft, setDraft] = useState({ contentId: '', title: '', summary: '', body: '', domain: 'skincare', category: 'Beginner guides' });
+  // Version history state
+  const [versionsTarget, setVersionsTarget] = useState(null);
+  const [versions, setVersions] = useState([]);
+  const [versionsLoading, setVersionsLoading] = useState(false);
+
+  // Content forms
+  const [draft, setDraft] = useState({
+    contentId: '',
+    title: '',
+    summary: '',
+    body: '',
+    domain: 'skincare',
+    category: 'Beginner guides',
+    sourceReference: 'General cosmetic education',
+  });
+  const [editingContent, setEditingContent] = useState(null);
+
+  // Product forms
+  const [productDraft, setProductDraft] = useState({
+    productId: '',
+    productName: '',
+    domain: 'skincare',
+    category: 'Cleanser',
+    description: '',
+    keyIngredientsText: '',
+    routineTiming: 'AM | PM',
+    beginnerFriendly: false,
+  });
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [lookupProductId, setLookupProductId] = useState('');
+
+  // Ingredient forms
+  const [ingDraft, setIngDraft] = useState({
+    id: '',
+    name: '',
+    category: 'Humectant',
+    domain: 'both',
+    generalFunction: '',
+    precautions: '',
+    evidenceLevel: 'common_practice',
+    sourceReference: 'Cosmetic formulation reference',
+  });
+  const [editingIng, setEditingIng] = useState(null);
+  const [lookupIngId, setLookupIngId] = useState('');
+
+  // Challenge forms
+  const [challengeDraft, setChallengeDraft] = useState({
+    challengeId: '',
+    title: '',
+    description: '',
+    category: 'skincare',
+    durationDays: 7,
+    completionCriteria: 'Complete comfort check-ins at your own pace.',
+  });
+  const [editingChallenge, setEditingChallenge] = useState(null);
 
   const loadMode = useCallback(async () => {
     try {
@@ -44,9 +122,15 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
       } else if (mode === 'products') {
         const { data } = await listCmsProducts();
         setProducts(data?.items || []);
+        setUnifiedCount(data?.unifiedCatalogCount ?? null);
       } else if (mode === 'ingredients') {
         const { data } = await listCmsIngredients();
         setIngredients(data?.items || []);
+        setKbCount(data?.curatedKbCount ?? null);
+      } else if (mode === 'challenges') {
+        const { data } = await listCmsChallenges();
+        setChallenges(data?.items || []);
+        setCuratedChallengeCount(data?.curatedCount ?? null);
       } else if (mode === 'achievements') {
         const { data } = await listCmsAchievements();
         setAchievements(data?.items || []);
@@ -70,41 +154,206 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
 
   useEffect(() => {
     loadMode();
+    setVersionsTarget(null);
+    setVersions([]);
   }, [loadMode]);
+
+  const openVersionHistory = async (resourceType, resourceId) => {
+    setVersionsTarget({ resourceType, resourceId });
+    setVersionsLoading(true);
+    try {
+      const { data } = await getCmsVersions(resourceType, resourceId);
+      setVersions(data?.items || []);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not load version history.');
+      setVersions([]);
+    } finally {
+      setVersionsLoading(false);
+    }
+  };
+
+  const handleRestoreVersion = async (resourceType, resourceId, versionNumber) => {
+    try {
+      await restoreCmsVersion(resourceType, resourceId, versionNumber);
+      toast.success(`Restored ${resourceId} from version v${versionNumber}.`);
+      await loadMode();
+      await openVersionHistory(resourceType, resourceId);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Version restore failed.');
+    }
+  };
+
+  const renderVersionsPanel = () => {
+    if (!versionsTarget) return null;
+    return (
+      <section className="rh-panel" aria-label="Version history panel">
+        <div className="rh-header">
+          <div>
+            <h3 style={{ margin: 0 }}>
+              Version History: {versionsTarget.resourceType} / {versionsTarget.resourceId}
+            </h3>
+            <p className="rh-muted" style={{ margin: '0.2rem 0 0' }}>
+              Restore an earlier saved snapshot; restoration records a new version and audit log entry.
+            </p>
+          </div>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setVersionsTarget(null)}>
+            Close History
+          </button>
+        </div>
+        {versionsLoading ? (
+          <p className="rh-muted">Loading snapshots…</p>
+        ) : versions.length === 0 ? (
+          <p className="rh-muted">No recorded version snapshots for this item yet.</p>
+        ) : (
+          <div className="rh-stack">
+            {versions.map((v) => (
+              <div key={`${v.resourceId}-v${v.versionNumber}`} className="rh-step-row">
+                <div>
+                  <strong>v{v.versionNumber}</strong> · {v.changeSummary || 'Snapshot'}{' '}
+                  <span className="rh-badge rh-badge--info">{v.publicationState || 'recorded'}</span>
+                  <div className="rh-muted">
+                    By {v.editorRole || 'admin'} · {v.createdAt ? new Date(v.createdAt).toLocaleString() : ''}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() =>
+                    handleRestoreVersion(versionsTarget.resourceType, versionsTarget.resourceId, v.versionNumber)
+                  }
+                >
+                  Restore v{v.versionNumber}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    );
+  };
 
   if (mode === 'content') {
     return (
       <div className="rh-stack">
         <section className="rh-panel">
-          <h2 style={{ marginTop: 0 }}>Create Content Draft</h2>
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              try {
-                await createCmsContent(draft);
-                toast.success('Draft created.');
-                setDraft({ contentId: '', title: '', summary: '', body: '', domain: 'skincare', category: 'Beginner guides' });
-                loadMode();
-              } catch (err) {
-                toast.error(err.response?.data?.message || 'Could not create draft.');
-              }
-            }}
-          >
-            <div className="rh-form-grid">
-              <input type="text" className="form-input" placeholder="content-id (slug)" required value={draft.contentId} onChange={(e) => setDraft((p) => ({ ...p, contentId: e.target.value }))} />
-              <input type="text" className="form-input" placeholder="Title" required value={draft.title} onChange={(e) => setDraft((p) => ({ ...p, title: e.target.value }))} />
-              <select className="form-select" value={draft.domain} onChange={(e) => setDraft((p) => ({ ...p, domain: e.target.value }))}>
-                <option value="skincare">Skincare</option>
-                <option value="haircare">Haircare</option>
-                <option value="ingredients">Ingredients</option>
-                <option value="self_care">Self-care</option>
-              </select>
-            </div>
-            <input type="text" className="form-input" style={{ marginBottom: '0.6rem' }} placeholder="Short summary" required value={draft.summary} onChange={(e) => setDraft((p) => ({ ...p, summary: e.target.value }))} />
-            <textarea className="form-input" style={{ marginBottom: '0.6rem' }} rows={3} placeholder="Plain editorial content (scripts/HTML tags are stripped server-side)" required value={draft.body} onChange={(e) => setDraft((p) => ({ ...p, body: e.target.value }))} />
-            <button type="submit" className="btn btn-primary btn-sm">Save Draft</button>
-          </form>
+          <h2 style={{ marginTop: 0 }}>{editingContent ? `Edit Content: ${editingContent.contentId}` : 'Create Content Draft'}</h2>
+          {editingContent ? (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                try {
+                  await updateCmsContent(editingContent.contentId, {
+                    title: editingContent.title,
+                    summary: editingContent.summary,
+                    body: editingContent.body,
+                    category: editingContent.category,
+                    sourceReference: editingContent.sourceReference,
+                    changeSummary: editingContent.changeSummary || 'Updated via Admin CMS',
+                  });
+                  toast.success('Content updated and version snapshot recorded.');
+                  setEditingContent(null);
+                  loadMode();
+                } catch (err) {
+                  toast.error(err.response?.data?.message || 'Could not update content.');
+                }
+              }}
+            >
+              <div className="rh-form-grid">
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="Title"
+                  required
+                  value={editingContent.title}
+                  onChange={(e) => setEditingContent((p) => ({ ...p, title: e.target.value }))}
+                />
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="Category"
+                  value={editingContent.category || ''}
+                  onChange={(e) => setEditingContent((p) => ({ ...p, category: e.target.value }))}
+                />
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="Source Reference"
+                  value={editingContent.sourceReference || ''}
+                  onChange={(e) => setEditingContent((p) => ({ ...p, sourceReference: e.target.value }))}
+                />
+                <input
+                  type="text"
+                  className="form-input"
+                  placeholder="Change Summary"
+                  value={editingContent.changeSummary || ''}
+                  onChange={(e) => setEditingContent((p) => ({ ...p, changeSummary: e.target.value }))}
+                />
+              </div>
+              <input
+                type="text"
+                className="form-input"
+                style={{ marginBottom: '0.6rem' }}
+                placeholder="Summary"
+                required
+                value={editingContent.summary}
+                onChange={(e) => setEditingContent((p) => ({ ...p, summary: e.target.value }))}
+              />
+              <textarea
+                className="form-input"
+                style={{ marginBottom: '0.6rem' }}
+                rows={4}
+                required
+                value={editingContent.body}
+                onChange={(e) => setEditingContent((p) => ({ ...p, body: e.target.value }))}
+              />
+              <div className="rh-actions">
+                <button type="submit" className="btn btn-primary btn-sm">Save Changes</button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditingContent(null)}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                try {
+                  await createCmsContent(draft);
+                  toast.success('Draft created.');
+                  setDraft({
+                    contentId: '',
+                    title: '',
+                    summary: '',
+                    body: '',
+                    domain: 'skincare',
+                    category: 'Beginner guides',
+                    sourceReference: 'General cosmetic education',
+                  });
+                  loadMode();
+                } catch (err) {
+                  toast.error(err.response?.data?.message || 'Could not create draft.');
+                }
+              }}
+            >
+              <div className="rh-form-grid">
+                <input type="text" className="form-input" placeholder="content-id (slug)" required value={draft.contentId} onChange={(e) => setDraft((p) => ({ ...p, contentId: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Title" required value={draft.title} onChange={(e) => setDraft((p) => ({ ...p, title: e.target.value }))} />
+                <select className="form-select" value={draft.domain} onChange={(e) => setDraft((p) => ({ ...p, domain: e.target.value }))}>
+                  <option value="skincare">Skincare</option>
+                  <option value="haircare">Haircare</option>
+                  <option value="ingredients">Ingredients</option>
+                  <option value="self_care">Self-care</option>
+                </select>
+                <input type="text" className="form-input" placeholder="Category" value={draft.category} onChange={(e) => setDraft((p) => ({ ...p, category: e.target.value }))} />
+              </div>
+              <input type="text" className="form-input" style={{ marginBottom: '0.6rem' }} placeholder="Short summary" required value={draft.summary} onChange={(e) => setDraft((p) => ({ ...p, summary: e.target.value }))} />
+              <textarea className="form-input" style={{ marginBottom: '0.6rem' }} rows={3} placeholder="Plain editorial content (scripts/HTML tags are stripped server-side)" required value={draft.body} onChange={(e) => setDraft((p) => ({ ...p, body: e.target.value }))} />
+              <button type="submit" className="btn btn-primary btn-sm">Save Draft</button>
+            </form>
+          )}
         </section>
+
+        {renderVersionsPanel()}
 
         <section className="rh-panel">
           <h2 style={{ marginTop: 0 }}>Managed CMS Content ({content.length})</h2>
@@ -119,12 +368,58 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
                     <div className="rh-muted">{item.domain} · {item.category} · {item.reviewStatus}</div>
                   </div>
                   <div className="rh-actions">
-                    <span className={`rh-badge ${item.publicationStatus === 'published' ? 'rh-badge--success' : 'rh-badge--warning'}`}>{item.publicationStatus}</span>
+                    <span className={`rh-badge ${item.publicationStatus === 'published' ? 'rh-badge--success' : 'rh-badge--warning'}`}>
+                      {item.publicationStatus}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => setEditingContent({ ...item, changeSummary: '' })}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => openVersionHistory('content', item.contentId)}
+                    >
+                      Versions
+                    </button>
                     {item.publicationStatus !== 'published' && (
-                      <button type="button" className="btn btn-primary btn-sm" onClick={async () => { await updateCmsContentStatus(item.contentId, 'published', 'Approved via CMS'); loadMode(); }}>Publish</button>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={async () => {
+                          await updateCmsContentStatus(item.contentId, 'published', 'Approved via CMS');
+                          loadMode();
+                        }}
+                      >
+                        Publish
+                      </button>
                     )}
                     {item.publicationStatus === 'published' && (
-                      <button type="button" className="btn btn-secondary btn-sm" onClick={async () => { await updateCmsContentStatus(item.contentId, 'draft', 'Unpublished'); loadMode(); }}>Unpublish</button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={async () => {
+                          await updateCmsContentStatus(item.contentId, 'draft', 'Unpublished');
+                          loadMode();
+                        }}
+                      >
+                        Unpublish
+                      </button>
+                    )}
+                    {item.publicationStatus !== 'archived' && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={async () => {
+                          await updateCmsContentStatus(item.contentId, 'archived', 'Archived via CMS');
+                          loadMode();
+                        }}
+                      >
+                        Archive
+                      </button>
                     )}
                   </div>
                 </div>
@@ -138,35 +433,490 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
 
   if (mode === 'products') {
     return (
-      <section className="rh-panel">
-        <h2 style={{ marginTop: 0 }}>DB-Managed Product Records ({products.length})</h2>
-        <p className="rh-muted">Zero fabricated retail products are seeded. Formulation references remain active in the unified catalog.</p>
-        <div className="rh-stack">
-          {products.map((p) => (
-            <div key={p.productId} className="rh-step-row">
-              <div><strong>{p.productName}</strong> ({p.productId}) · <span className="rh-muted">{p.domain} · {p.category}</span></div>
-              <span className="rh-badge rh-badge--info">{p.verificationStatus}</span>
+      <div className="rh-stack">
+        <section className="rh-panel">
+          <h2 style={{ marginTop: 0 }}>
+            {editingProduct ? `Edit Product Reference: ${editingProduct.productId}` : 'Add Formulation Reference'}
+          </h2>
+          {editingProduct ? (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                try {
+                  await updateCmsProduct(editingProduct.productId, {
+                    productName: editingProduct.productName,
+                    domain: editingProduct.domain,
+                    category: editingProduct.category,
+                    description: editingProduct.description,
+                    routineTiming: editingProduct.routineTiming,
+                    beginnerFriendly: Boolean(editingProduct.beginnerFriendly),
+                    keyIngredients: parseList(editingProduct.keyIngredientsText),
+                    changeSummary: editingProduct.changeSummary || 'Updated via Admin CMS',
+                  });
+                  toast.success(`Updated ${editingProduct.productId}.`);
+                  setEditingProduct(null);
+                  loadMode();
+                } catch (err) {
+                  toast.error(err.response?.data?.message || 'Failed to update product.');
+                }
+              }}
+            >
+              <div className="rh-form-grid">
+                <input type="text" className="form-input" placeholder="Product Name" required value={editingProduct.productName} onChange={(e) => setEditingProduct((p) => ({ ...p, productName: e.target.value }))} />
+                <select className="form-select" value={editingProduct.domain} onChange={(e) => setEditingProduct((p) => ({ ...p, domain: e.target.value }))}>
+                  <option value="skincare">Skincare</option>
+                  <option value="haircare">Haircare</option>
+                </select>
+                <input type="text" className="form-input" placeholder="Category" required value={editingProduct.category} onChange={(e) => setEditingProduct((p) => ({ ...p, category: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Routine Timing (e.g. AM | PM)" value={editingProduct.routineTiming || ''} onChange={(e) => setEditingProduct((p) => ({ ...p, routineTiming: e.target.value }))} />
+              </div>
+              <input type="text" className="form-input" style={{ marginBottom: '0.6rem' }} placeholder="Key ingredients (comma-separated)" value={editingProduct.keyIngredientsText || ''} onChange={(e) => setEditingProduct((p) => ({ ...p, keyIngredientsText: e.target.value }))} />
+              <textarea className="form-input" style={{ marginBottom: '0.6rem' }} rows={2} placeholder="Description" value={editingProduct.description || ''} onChange={(e) => setEditingProduct((p) => ({ ...p, description: e.target.value }))} />
+              <div className="rh-actions">
+                <button type="submit" className="btn btn-primary btn-sm">Save Product Update</button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditingProduct(null)}>Cancel</button>
+              </div>
+            </form>
+          ) : (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                try {
+                  await createCmsProduct({
+                    productId: productDraft.productId.trim().toUpperCase(),
+                    productName: productDraft.productName,
+                    domain: productDraft.domain,
+                    category: productDraft.category,
+                    description: productDraft.description,
+                    routineTiming: productDraft.routineTiming,
+                    beginnerFriendly: productDraft.beginnerFriendly,
+                    keyIngredients: parseList(productDraft.keyIngredientsText),
+                    verificationStatus: 'formulation_reference',
+                  });
+                  toast.success('Formulation reference created.');
+                  setProductDraft({
+                    productId: '',
+                    productName: '',
+                    domain: 'skincare',
+                    category: 'Cleanser',
+                    description: '',
+                    keyIngredientsText: '',
+                    routineTiming: 'AM | PM',
+                    beginnerFriendly: false,
+                  });
+                  loadMode();
+                } catch (err) {
+                  toast.error(err.response?.data?.message || 'Could not create product.');
+                }
+              }}
+            >
+              <div className="rh-form-grid">
+                <input type="text" className="form-input" placeholder="Product ID (e.g. REF-SKIN-01)" required value={productDraft.productId} onChange={(e) => setProductDraft((p) => ({ ...p, productId: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Formulation Name" required value={productDraft.productName} onChange={(e) => setProductDraft((p) => ({ ...p, productName: e.target.value }))} />
+                <select className="form-select" value={productDraft.domain} onChange={(e) => setProductDraft((p) => ({ ...p, domain: e.target.value }))}>
+                  <option value="skincare">Skincare</option>
+                  <option value="haircare">Haircare</option>
+                </select>
+                <input type="text" className="form-input" placeholder="Category (e.g. Cleanser, Shampoo)" required value={productDraft.category} onChange={(e) => setProductDraft((p) => ({ ...p, category: e.target.value }))} />
+              </div>
+              <input type="text" className="form-input" style={{ marginBottom: '0.6rem' }} placeholder="Key ingredients (comma-separated, e.g. Glycerin, Panthenol)" value={productDraft.keyIngredientsText} onChange={(e) => setProductDraft((p) => ({ ...p, keyIngredientsText: e.target.value }))} />
+              <textarea className="form-input" style={{ marginBottom: '0.6rem' }} rows={2} placeholder="Non-branded cosmetic description" value={productDraft.description} onChange={(e) => setProductDraft((p) => ({ ...p, description: e.target.value }))} />
+              <button type="submit" className="btn btn-primary btn-sm">Add Formulation Reference</button>
+            </form>
+          )}
+        </section>
+
+        {renderVersionsPanel()}
+
+        <section className="rh-panel">
+          <div className="rh-header">
+            <div>
+              <h2 style={{ margin: 0 }}>DB-Managed Product Records ({products.length})</h2>
+              <p className="rh-muted">
+                Unified active catalog spans {unifiedCount ?? '167+'} skincare &amp; haircare formulations. Materialize any reference ID (e.g. PROD001, HAIR001) to edit or archive it.
+              </p>
             </div>
-          ))}
-        </div>
-      </section>
+            <div className="rh-actions">
+              <input
+                type="text"
+                className="form-input rh-filter-input"
+                placeholder="PROD001 or HAIR001…"
+                value={lookupProductId}
+                onChange={(e) => setLookupProductId(e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  const id = lookupProductId.trim().toUpperCase();
+                  if (!id) return;
+                  setEditingProduct({
+                    productId: id,
+                    productName: '',
+                    domain: id.startsWith('HAIR') ? 'haircare' : 'skincare',
+                    category: id.startsWith('HAIR') ? 'Shampoo' : 'Cleanser',
+                    description: '',
+                    routineTiming: 'AM | PM',
+                    keyIngredientsText: '',
+                  });
+                }}
+              >
+                Edit by ID
+              </button>
+            </div>
+          </div>
+          <div className="rh-stack">
+            {products.map((p) => (
+              <div key={p.productId} className="rh-step-row">
+                <div>
+                  <strong>{p.productName}</strong> ({p.productId}) · <span className="rh-muted">{p.domain} · {p.category}</span>
+                </div>
+                <div className="rh-actions">
+                  <span className={`rh-badge ${p.archived ? 'rh-badge--error' : 'rh-badge--info'}`}>
+                    {p.archived ? 'Archived' : p.verificationStatus}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() =>
+                      setEditingProduct({
+                        ...p,
+                        keyIngredientsText: (p.keyIngredients || []).join(', '),
+                        changeSummary: '',
+                      })
+                    }
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => openVersionHistory('product', p.productId)}
+                  >
+                    Versions
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={async () => {
+                      try {
+                        await archiveCmsProduct(p.productId, !p.archived, p.archived ? 'Restored via CMS' : 'Archived via CMS');
+                        toast.info(p.archived ? `Restored ${p.productId}.` : `Archived ${p.productId}.`);
+                        loadMode();
+                      } catch (err) {
+                        toast.error(err.response?.data?.message || 'Could not update archive status.');
+                      }
+                    }}
+                  >
+                    {p.archived ? 'Restore' : 'Archive'}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
     );
   }
 
   if (mode === 'ingredients') {
     return (
-      <section className="rh-panel">
-        <h2 style={{ marginTop: 0 }}>DB-Managed Ingredient Records ({ingredients.length})</h2>
-        <p className="rh-muted">Extends Task 05 curated 52-ingredient KB with evidence-aware review metadata.</p>
-        <div className="rh-stack">
-          {ingredients.map((i) => (
-            <div key={i.id} className="rh-step-row">
-              <div><strong>{i.name}</strong> ({i.category})</div>
-              <span className="rh-badge rh-badge--purple">{i.evidenceLevel}</span>
+      <div className="rh-stack">
+        <section className="rh-panel">
+          <h2 style={{ marginTop: 0 }}>
+            {editingIng ? `Edit Ingredient: ${editingIng.id}` : 'Add Ingredient Knowledge Record'}
+          </h2>
+          {editingIng ? (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                try {
+                  await updateCmsIngredient(editingIng.id, {
+                    name: editingIng.name,
+                    category: editingIng.category,
+                    domain: editingIng.domain,
+                    generalFunction: editingIng.generalFunction,
+                    precautions: editingIng.precautions,
+                    evidenceLevel: editingIng.evidenceLevel,
+                    sourceReference: editingIng.sourceReference,
+                  });
+                  toast.success(`Updated ingredient ${editingIng.id}.`);
+                  setEditingIng(null);
+                  loadMode();
+                } catch (err) {
+                  toast.error(err.response?.data?.message || 'Could not update ingredient.');
+                }
+              }}
+            >
+              <div className="rh-form-grid">
+                <input type="text" className="form-input" placeholder="Name" required value={editingIng.name} onChange={(e) => setEditingIng((p) => ({ ...p, name: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Category" required value={editingIng.category} onChange={(e) => setEditingIng((p) => ({ ...p, category: e.target.value }))} />
+                <select className="form-select" value={editingIng.domain} onChange={(e) => setEditingIng((p) => ({ ...p, domain: e.target.value }))}>
+                  <option value="both">Skincare &amp; Haircare</option>
+                  <option value="skincare">Skincare</option>
+                  <option value="haircare">Haircare</option>
+                </select>
+                <select className="form-select" value={editingIng.evidenceLevel} onChange={(e) => setEditingIng((p) => ({ ...p, evidenceLevel: e.target.value }))}>
+                  <option value="established_cosmetic">Established cosmetic</option>
+                  <option value="common_practice">Common practice</option>
+                  <option value="limited_or_uncertain">Limited / uncertain</option>
+                </select>
+              </div>
+              <input type="text" className="form-input" style={{ marginBottom: '0.6rem' }} placeholder="General cosmetic function" value={editingIng.generalFunction || ''} onChange={(e) => setEditingIng((p) => ({ ...p, generalFunction: e.target.value }))} />
+              <input type="text" className="form-input" style={{ marginBottom: '0.6rem' }} placeholder="Precautions" value={editingIng.precautions || ''} onChange={(e) => setEditingIng((p) => ({ ...p, precautions: e.target.value }))} />
+              <div className="rh-actions">
+                <button type="submit" className="btn btn-primary btn-sm">Save Ingredient</button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditingIng(null)}>Cancel</button>
+              </div>
+            </form>
+          ) : (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                try {
+                  await createCmsIngredient(ingDraft);
+                  toast.success('Ingredient record added.');
+                  setIngDraft({
+                    id: '',
+                    name: '',
+                    category: 'Humectant',
+                    domain: 'both',
+                    generalFunction: '',
+                    precautions: '',
+                    evidenceLevel: 'common_practice',
+                    sourceReference: 'Cosmetic formulation reference',
+                  });
+                  loadMode();
+                } catch (err) {
+                  toast.error(err.response?.data?.message || 'Could not create ingredient.');
+                }
+              }}
+            >
+              <div className="rh-form-grid">
+                <input type="text" className="form-input" placeholder="slug-id (e.g. ectoin)" required value={ingDraft.id} onChange={(e) => setIngDraft((p) => ({ ...p, id: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Ingredient Name" required value={ingDraft.name} onChange={(e) => setIngDraft((p) => ({ ...p, name: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Category (e.g. Humectant)" required value={ingDraft.category} onChange={(e) => setIngDraft((p) => ({ ...p, category: e.target.value }))} />
+                <select className="form-select" value={ingDraft.domain} onChange={(e) => setIngDraft((p) => ({ ...p, domain: e.target.value }))}>
+                  <option value="both">Skincare &amp; Haircare</option>
+                  <option value="skincare">Skincare</option>
+                  <option value="haircare">Haircare</option>
+                </select>
+              </div>
+              <input type="text" className="form-input" style={{ marginBottom: '0.6rem' }} placeholder="General cosmetic function" value={ingDraft.generalFunction} onChange={(e) => setIngDraft((p) => ({ ...p, generalFunction: e.target.value }))} />
+              <input type="text" className="form-input" style={{ marginBottom: '0.6rem' }} placeholder="Precautions / notes" value={ingDraft.precautions} onChange={(e) => setIngDraft((p) => ({ ...p, precautions: e.target.value }))} />
+              <button type="submit" className="btn btn-primary btn-sm">Add Ingredient Record</button>
+            </form>
+          )}
+        </section>
+
+        {renderVersionsPanel()}
+
+        <section className="rh-panel">
+          <div className="rh-header">
+            <div>
+              <h2 style={{ margin: 0 }}>DB-Managed Ingredient Records ({ingredients.length})</h2>
+              <p className="rh-muted">Extends curated {kbCount ?? 52}-ingredient KB with evidence review and archival controls.</p>
             </div>
-          ))}
-        </div>
-      </section>
+            <div className="rh-actions">
+              <input
+                type="text"
+                className="form-input rh-filter-input"
+                placeholder="Slug e.g. niacinamide…"
+                value={lookupIngId}
+                onChange={(e) => setLookupIngId(e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  const id = lookupIngId.trim().toLowerCase();
+                  if (!id) return;
+                  setEditingIng({
+                    id,
+                    name: id,
+                    category: 'Active',
+                    domain: 'both',
+                    generalFunction: '',
+                    precautions: '',
+                    evidenceLevel: 'common_practice',
+                    sourceReference: 'Admin CMS review',
+                  });
+                }}
+              >
+                Edit by Slug
+              </button>
+            </div>
+          </div>
+          <div className="rh-stack">
+            {ingredients.map((i) => (
+              <div key={i.id} className="rh-step-row">
+                <div><strong>{i.name}</strong> ({i.id} · {i.category})</div>
+                <div className="rh-actions">
+                  <span className={`rh-badge ${i.archived ? 'rh-badge--error' : 'rh-badge--purple'}`}>
+                    {i.archived ? 'Archived' : i.evidenceLevel}
+                  </span>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditingIng({ ...i })}>
+                    Edit
+                  </button>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => openVersionHistory('ingredient', i.id)}>
+                    Versions
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={async () => {
+                      try {
+                        await archiveCmsIngredient(i.id, !i.archived, i.archived ? 'Restored' : 'Archived');
+                        loadMode();
+                      } catch (err) {
+                        toast.error(err.response?.data?.message || 'Unable to archive ingredient.');
+                      }
+                    }}
+                  >
+                    {i.archived ? 'Restore' : 'Archive'}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  if (mode === 'challenges') {
+    return (
+      <div className="rh-stack">
+        <section className="rh-panel">
+          <h2 style={{ marginTop: 0 }}>
+            {editingChallenge ? `Edit Challenge: ${editingChallenge.challengeId}` : 'Create Habit Challenge'}
+          </h2>
+          {editingChallenge ? (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                try {
+                  await updateCmsChallenge(editingChallenge.challengeId, {
+                    title: editingChallenge.title,
+                    description: editingChallenge.description,
+                    category: editingChallenge.category,
+                    durationDays: Number(editingChallenge.durationDays),
+                    completionCriteria: editingChallenge.completionCriteria,
+                  });
+                  toast.success('Challenge updated.');
+                  setEditingChallenge(null);
+                  loadMode();
+                } catch (err) {
+                  toast.error(err.response?.data?.message || 'Failed to update challenge.');
+                }
+              }}
+            >
+              <div className="rh-form-grid">
+                <input type="text" className="form-input" placeholder="Title" required value={editingChallenge.title} onChange={(e) => setEditingChallenge((p) => ({ ...p, title: e.target.value }))} />
+                <select className="form-select" value={editingChallenge.category} onChange={(e) => setEditingChallenge((p) => ({ ...p, category: e.target.value }))}>
+                  <option value="skincare">Skincare</option>
+                  <option value="haircare">Haircare</option>
+                  <option value="self_care">Self-care</option>
+                </select>
+                <input type="number" min={1} max={90} className="form-input" value={editingChallenge.durationDays} onChange={(e) => setEditingChallenge((p) => ({ ...p, durationDays: e.target.value }))} />
+              </div>
+              <textarea className="form-input" style={{ marginBottom: '0.6rem' }} rows={2} required value={editingChallenge.description} onChange={(e) => setEditingChallenge((p) => ({ ...p, description: e.target.value }))} />
+              <div className="rh-actions">
+                <button type="submit" className="btn btn-primary btn-sm">Save Challenge</button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditingChallenge(null)}>Cancel</button>
+              </div>
+            </form>
+          ) : (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                try {
+                  await createCmsChallenge({
+                    ...challengeDraft,
+                    durationDays: Number(challengeDraft.durationDays) || 7,
+                  });
+                  toast.success('Challenge draft created.');
+                  setChallengeDraft({
+                    challengeId: '',
+                    title: '',
+                    description: '',
+                    category: 'skincare',
+                    durationDays: 7,
+                    completionCriteria: 'Complete comfort check-ins at your own pace.',
+                  });
+                  loadMode();
+                } catch (err) {
+                  toast.error(err.response?.data?.message || 'Failed to create challenge.');
+                }
+              }}
+            >
+              <div className="rh-form-grid">
+                <input type="text" className="form-input" placeholder="challenge-id (slug)" required value={challengeDraft.challengeId} onChange={(e) => setChallengeDraft((p) => ({ ...p, challengeId: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Title" required value={challengeDraft.title} onChange={(e) => setChallengeDraft((p) => ({ ...p, title: e.target.value }))} />
+                <select className="form-select" value={challengeDraft.category} onChange={(e) => setChallengeDraft((p) => ({ ...p, category: e.target.value }))}>
+                  <option value="skincare">Skincare</option>
+                  <option value="haircare">Haircare</option>
+                  <option value="self_care">Self-care</option>
+                </select>
+                <input type="number" min={1} max={90} className="form-input" placeholder="Days" value={challengeDraft.durationDays} onChange={(e) => setChallengeDraft((p) => ({ ...p, durationDays: e.target.value }))} />
+              </div>
+              <textarea className="form-input" style={{ marginBottom: '0.6rem' }} rows={2} placeholder="Non-medical gentle habit description" required value={challengeDraft.description} onChange={(e) => setChallengeDraft((p) => ({ ...p, description: e.target.value }))} />
+              <button type="submit" className="btn btn-primary btn-sm">Create Challenge Draft</button>
+            </form>
+          )}
+        </section>
+
+        {renderVersionsPanel()}
+
+        <section className="rh-panel">
+          <h2 style={{ marginTop: 0 }}>DB-Managed Challenges ({challenges.length})</h2>
+          <p className="rh-muted">{curatedChallengeCount ?? 8} curated challenges remain active on /discover.</p>
+          <div className="rh-stack">
+            {challenges.map((c) => (
+              <div key={c.challengeId} className="rh-step-row">
+                <div>
+                  <strong>{c.title}</strong> ({c.challengeId}) · <span className="rh-muted">{c.category} · {c.durationDays}d</span>
+                </div>
+                <div className="rh-actions">
+                  <span className={`rh-badge ${c.publicationStatus === 'published' ? 'rh-badge--success' : 'rh-badge--warning'}`}>
+                    {c.publicationStatus}
+                  </span>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditingChallenge({ ...c })}>
+                    Edit
+                  </button>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => openVersionHistory('challenge', c.challengeId)}>
+                    Versions
+                  </button>
+                  {c.publicationStatus !== 'published' && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={async () => {
+                        await updateCmsChallengeStatus(c.challengeId, 'published', 'Published via CMS');
+                        loadMode();
+                      }}
+                    >
+                      Publish
+                    </button>
+                  )}
+                  {c.publicationStatus !== 'archived' && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={async () => {
+                        await updateCmsChallengeStatus(c.challengeId, 'archived', 'Archived via CMS');
+                        loadMode();
+                      }}
+                    >
+                      Archive
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
     );
   }
 

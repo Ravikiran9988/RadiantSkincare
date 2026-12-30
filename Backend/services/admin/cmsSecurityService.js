@@ -17,9 +17,10 @@ function sanitizeCmsText(input, maxLength = 12000) {
 }
 
 const VALID_CONTENT_TRANSITIONS = Object.freeze({
-  draft: ['draft', 'review_needed', 'published'],
-  review_needed: ['draft', 'review_needed', 'published'],
-  published: ['published', 'draft', 'review_needed'],
+  draft: ['draft', 'review_needed', 'published', 'archived'],
+  review_needed: ['draft', 'review_needed', 'published', 'archived'],
+  published: ['published', 'draft', 'review_needed', 'archived'],
+  archived: ['archived', 'draft', 'review_needed'],
 });
 
 function isValidContentTransition(fromStatus, toStatus) {
