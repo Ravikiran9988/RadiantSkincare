@@ -2,6 +2,13 @@
 
 > **Status:** `CURRENT` | **Last Verified:** 2026-12-31
 
+## [Unreleased] — Ingredients Dashboard & 231-Ingredient Encyclopedia Expansion (`2026-12-31`)
+- Expanded canonical ingredient KB from `52` → **`231`** distinct records (`200` skincare-relevant, `161` haircare/scalp-relevant, `130` dual-domain across `14` categories) with modular data files (`ingredientSchemaHelpers.js`, `skincareIngredients.js`, `haircareIngredients.js`, `additionalCosmeticIngredients.js`), collision-free aliases, institutional source links (`EU CosIng`, `CIR`, `FDA`, `PubMed/NCBI`, `AAD`, `EU Fragrance Allergens`), `40` compatibility rules, and `Backend/scripts/validateIngredients.js`.
+- Updated `seedReferenceData.js` to store enriched metadata and clear stale M:N rows per product; seeded live Neon PostgreSQL 16 (`231` `ingredients`, `318` `catalog_products`, **`1029`** `product_ingredients` links, `0` duplicates).
+- Added `SavedIngredient` & `RecentlyViewedIngredient` (compound unique `[['userId', 'ingredientId']]`), `SavedIngredientComparison`, `ingredientComparisonService.js`, `ingredientCatalogCache.js` (30s TTL invalidated by CMS), enhanced `/api/product-intelligence/ingredients/*` endpoints, function-grouped Analyzer output with KB links, and strict Admin CMS ingredient validation (`dup ID`, `dup INCI`, `alias conflict`, `invalid URL`, `broken product ref`, `includeReference`).
+- Built dedicated `/ingredients` Dashboard (`IngredientsDashboard.jsx`), 19-section `IngredientDetail.jsx`, `IngredientComparisonTab.jsx`, updated `ProductDetail.jsx` relationship badges, and upgraded `CmsManagementPanel.jsx` (`ingredients` mode with live Preview & canonical KB search).
+- Verified: `validateIngredients.js` (`231` / `98%` catalog match), backend targeted tests (`30/30`), Frontend `npm test` (`18/18`), `npm run lint` (`0` errors), `validateProducts.js` (`318`), `testRecommender.js`, `npm run build`, and Playwright E2E (`48/48` across desktop/tablet/mobile).
+
 ## [Unreleased] — Products Dashboard & 318-Item Catalogue Expansion (`2026-12-31`)
 - Expanded canonical non-branded formulation catalogue from `167` → **`318`** entries (`210` skincare `PROD001`–`PROD210`, `24` everyday essentials `ess-001`–`ess-024`, `84` haircare `HAIR001`–`HAIR084`), adding `Toner`, `Exfoliant`, `Face Mask`, and `Lip Care` types and prohibited medical-claim / duplicate checks in `Frontend/scripts/validateProducts.js`.
 - Seeded live Neon PostgreSQL 16 idempotently (`318` `catalog_products`, `0` duplicates, `52` `ingredients`, `906` `product_ingredients` links) via `Backend/scripts/seedReferenceData.js`.

@@ -131,8 +131,13 @@
 | `GET` | `/api/product-intelligence/products/:productId` | `optionalAuth` | Detail view + `ingredientLinks` (reusing unified KB; flags unrecognized as `recognized: false`) + ingredient analysis + internal pairing check + optional profile suitability |
 | `GET` | `/api/product-intelligence/products/:productId/alternatives` | `optionalAuth` | Category/formulation `groupedAlternatives` (similar, simpler, different ingredients, different profiles, complementary steps, strict matching-currency budget deltas) |
 | `GET` / `POST` | `/api/product-intelligence/recently-viewed` | `auth` | Owner-scoped recently viewed product history (capped at 12 per user) |
-| `GET` | `/api/product-intelligence/ingredients` | Public | Search/filter curated `52`-ingredient knowledge base |
-| `GET` | `/api/product-intelligence/ingredients/:ingredientId` | Public | Single ingredient record with `evidenceLevel`, `sourceReference`, `lastReviewedAt` |
+| `GET` | `/api/product-intelligence/ingredients/metadata` | Public | Live counts (`231` total: `200` skincare, `161` haircare/scalp, `130` both), categories, functions, ingredient types, evidence metadata, featured spotlights, and catalog link stats |
+| `GET` | `/api/product-intelligence/ingredients` | Public | Search/filter/sort/paginate `231`-ingredient KB (`domain`, `category`, `fn`, `ingredientType`, `evidenceLevel`, `skinType`, `hairType`, `scalpType`, `hasCaution`, `sort=relevance|name|category|recently_reviewed|evidence`) |
+| `POST` | `/api/product-intelligence/ingredients/compare` | Public | Side-by-side 2–4 ingredient comparison (`overallWinner: null`, substitutability note, sample product links) |
+| `GET` | `/api/product-intelligence/ingredients/:ingredientId` | Public | 19-section record + collision-safe related products (`relationshipType`: `verified_complete_inci` / `verified_key_ingredient` / `catalog_declared_ingredient`), skincare/haircare splits, compatibility rules, sources |
+| `GET` / `POST` / `DELETE` | `/api/product-intelligence/saved-ingredients` (`/:ingredientId`) | `auth` | Owner-scoped saved ingredients |
+| `GET` / `POST` | `/api/product-intelligence/recently-viewed-ingredients` | `auth` | Owner-scoped recently viewed ingredients (capped at 12 per user) |
+| `GET` / `POST` / `DELETE` | `/api/product-intelligence/saved-ingredient-comparisons` (`/:id`) | `auth` | Owner-scoped saved 2–4 ingredient comparisons |
 | `POST` | `/api/product-intelligence/ingredients/analyze` | `optionalAuth` | Normalize & classify pasted list (`recognized` / `ambiguous` / `unknown`, `safetyScore: null`, exclusion alerts) |
 | `GET` | `/api/product-intelligence/compatibility-rules` | Public | Data-driven 22-rule compatibility library |
 | `POST` | `/api/product-intelligence/ingredients/compatibility` | `optionalAuth` | Pairwise evaluation for 2–12 ingredients (non-medical, sensitivity-aware) |
@@ -203,7 +208,7 @@
 |---|---|---|
 | CMS Content & Versions | `GET /content`, `POST /content`, `PUT /content/:contentId`, `POST /content/:contentId/status`, `GET /versions/:resourceType/:resourceId` | `admin.content.view`/`create`/`update`/`publish` |
 | Product Management | `GET /products` (`includeReference=true&q=...`), `POST /products`, `PUT /products/:productId`, `POST /products/:productId/verify` | `admin.products.view`/`create`/`update`/`publish` (brand + `dataSource` required to verify) |
-| Ingredient KB Management | `GET /ingredients`, `POST /ingredients` | `admin.ingredients.view`/`create` |
+| Ingredient KB Management | `GET /ingredients` (`includeReference=true&q=...`), `POST /ingredients`, `PUT /ingredients/:id`, `POST /ingredients/:id/archive` | `admin.ingredients.view`/`create`/`update` (blocks dup ID/INCI/alias, bad URLs, broken product refs; invalidates cache) |
 | Challenges & Achievements | `GET /challenges`, `GET /achievements` (read-only) | `admin.challenges.manage`, `admin.content.view` |
 | Aggregate Analytics | `GET /analytics`, `GET /analytics/export` (formula-safe CSV, audited) | `admin.analytics.view`/`export` |
 | Audit Explorer | `GET /audit`, `GET /audit/export` (formula-safe CSV, audited) | `admin.audit.view`/`export` |

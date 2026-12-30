@@ -11,6 +11,7 @@
  *   cd Backend && npm run db:seed
  */
 require('dotenv').config();
+const { eq } = require('drizzle-orm');
 const { getDb, closePostgresPool } = require('../db/pool');
 const {
   catalogProducts,
@@ -203,6 +204,8 @@ async function seedReferenceData() {
         if (ingId) matchedIds.add(ingId);
       }
     }
+    // Sync M:N key-ingredient links cleanly so re-seeding after alias splits removes stale links.
+    await db.delete(productIngredients).where(eq(productIngredients.productId, row.id));
     for (const ingId of matchedIds) {
       await db
         .insert(productIngredients)

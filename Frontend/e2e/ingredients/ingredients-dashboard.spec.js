@@ -45,14 +45,14 @@ test.describe('Ingredients Encyclopedia & Intelligence Dashboard', () => {
     await page.getByRole('button', { name: /Try Example List/i }).click();
     await page.getByRole('button', { name: /Analyze Ingredients/i }).click();
     await expect(page.getByText(/Grouped by Cosmetic Function/i)).toBeVisible();
-    await expect(page.getByText(/Mystery Peptide 99/i)).toBeVisible();
+    await expect(page.getByText('Mystery Peptide 99', { exact: true })).toBeVisible();
 
     // 3. Compare (2–4) tab
     await page.goto('/ingredients?tab=compare');
     await page.getByRole('button', { name: /Dimethicone vs Amodimethicone/i }).click();
     await expect(page.getByText(/Substitutability Context/i)).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: /Dimethicone/i })).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: /Amodimethicone/i })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: /^Dimethicone\b/i })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: /^Amodimethicone\b/i })).toBeVisible();
   });
 
   test('supports authenticated Save Ingredient, Recently Viewed shortcut, and clean deletion', async ({ page, request }) => {
