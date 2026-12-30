@@ -1080,7 +1080,7 @@ const SKINCARE_AND_FORMULATION_INGREDIENTS = [
     cosmeticFunctions: ['Skin conditioning', 'Hair conditioning'],
     simpleExplanation: 'Copper-binding peptide complex featured in barrier-comfort and cosmetic scalp serums.',
     commonUses: ['Serum', 'Eye care', 'Moisturizer', 'Cosmetic scalp-care products'],
-    haircareRelevance: 'Used in cosmetic scalp serums; does not guarantee hair regrowth.',
+    haircareRelevance: 'Used in cosmetic scalp serums for surface conditioning feel; cannot replace medical evaluation for persistent shedding.',
     precautions: ['Often separated from strong low-pH direct acids or pure L-ascorbic acid to minimize oxidation/irritation concerns.'],
     evidenceLevel: 'limited_or_uncertain',
     sourceKeys: ['cosing', 'pubmed'],

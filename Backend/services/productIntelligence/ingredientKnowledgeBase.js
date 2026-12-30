@@ -324,7 +324,7 @@ const BASE_ADDITIONAL_RAW = [
     cosmeticFunctions: ['Skin conditioning', 'Refreshing'],
     simpleExplanation: 'Cosmetic ingredient commonly featured in eye creams/serums and cosmetic scalp care for refreshing surface appearance.',
     commonUses: ['Eye care', 'Serum', 'Cosmetic scalp-care products'],
-    scalpRelevance: 'Included in some cosmetic scalp tonics; does not guarantee hair regrowth.',
+    scalpRelevance: 'Included in some cosmetic scalp tonics for refreshing feel; cannot replace professional evaluation for hair shedding or thinning.',
     precautions: ['Do not rely on cosmetic caffeine to treat medical hair loss.'],
     evidenceLevel: 'limited_or_uncertain',
     sourceKeys: ['cosing', 'pubmed'],

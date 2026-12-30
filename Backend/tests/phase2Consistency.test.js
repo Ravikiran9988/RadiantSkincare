@@ -472,7 +472,7 @@ test('Phase 2 Unified Catalog Overlay, Complete CMS Workflows & Unified Dashboar
     const ingCreate = await requestJson(baseUrl, '/api/admin/cms/ingredients', {
       method: 'POST',
       token: adminToken,
-      body: { id: 'ectoin-ref', name: 'Ectoin', category: 'Humectant', domain: 'both', generalFunction: 'Hydration support' },
+      body: { id: 'ectoin-ref', name: 'Ectoin Test Reference', inciName: 'Ectoin Test Derivative', category: 'Humectant', domain: 'both', generalFunction: 'Hydration support' },
     });
     assert.equal(ingCreate.status, 201);
     const ingEdit = await requestJson(baseUrl, '/api/admin/cms/ingredients/ectoin-ref', {

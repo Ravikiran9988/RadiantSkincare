@@ -112,15 +112,29 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
   const [ingDraft, setIngDraft] = useState({
     id: '',
     name: '',
-    category: 'Humectant',
+    inciName: '',
+    category: 'Hydrating ingredients',
+    subcategory: '',
     domain: 'both',
-    generalFunction: '',
+    ingredientType: 'humectant',
+    aliasesText: '',
+    cosmeticFunctionsText: '',
+    simpleExplanation: '',
+    technicalDescription: '',
+    formulationContext: '',
+    usageGuidance: '',
     precautions: '',
-    evidenceLevel: 'common_practice',
-    sourceReference: 'Cosmetic formulation reference',
+    evidenceLevel: 'supported_by_research',
+    verificationStatus: 'limited_review',
+    sourceReference: 'EU CosIng / CIR reference',
+    relatedIngredientsText: '',
+    linkedProductIdsText: '',
   });
   const [editingIng, setEditingIng] = useState(null);
+  const [previewIng, setPreviewIng] = useState(null);
   const [lookupIngId, setLookupIngId] = useState('');
+  const [ingRefResults, setIngRefResults] = useState([]);
+  const [ingRefSearching, setIngRefSearching] = useState(false);
 
   // Challenge forms
   const [challengeDraft, setChallengeDraft] = useState({
@@ -765,12 +779,42 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
   }
 
   if (mode === 'ingredients') {
+    const startEditIngredient = (item) => {
+      setEditingIng({
+        ...item,
+        inciName: item.inciName || item.name || '',
+        subcategory: item.subcategory || '',
+        simpleExplanation: item.simpleExplanation || item.generalFunction || '',
+        aliasesText: Array.isArray(item.aliases) ? item.aliases.join(', ') : '',
+        cosmeticFunctionsText: Array.isArray(item.cosmeticFunctions) ? item.cosmeticFunctions.join(', ') : '',
+        precautions: Array.isArray(item.precautions) ? item.precautions.join(' ') : item.precautions || '',
+        relatedIngredientsText: Array.isArray(item.relatedIngredients) ? item.relatedIngredients.join(', ') : '',
+        linkedProductIdsText: Array.isArray(item.linkedProductIds) ? item.linkedProductIds.join(', ') : '',
+        verificationStatus: item.verificationStatus || 'reference_curated',
+        evidenceLevel: item.evidenceLevel || 'insufficient_information',
+      });
+    };
+
     return (
       <div className="rh-stack">
         <section className="rh-panel">
-          <h2 style={{ marginTop: 0 }}>
-            {editingIng ? `Edit Ingredient: ${editingIng.id}` : 'Add Ingredient Knowledge Record'}
-          </h2>
+          <div className="rh-header">
+            <div>
+              <h2 style={{ marginTop: 0, marginBottom: '0.2rem' }}>
+                {editingIng ? `Edit Ingredient: ${editingIng.id}` : 'Add Ingredient Knowledge Record'}
+              </h2>
+              <p className="rh-muted" style={{ margin: 0 }}>
+                Duplicate IDs, duplicate INCI names, conflicting aliases, invalid source URLs, and broken product links are blocked server-side.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => setPreviewIng(editingIng || ingDraft)}
+            >
+              Preview Public Card
+            </button>
+          </div>
           {editingIng ? (
             <form
               onSubmit={async (e) => {
@@ -778,12 +822,24 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
                 try {
                   await updateCmsIngredient(editingIng.id, {
                     name: editingIng.name,
+                    inciName: editingIng.inciName,
                     category: editingIng.category,
+                    subcategory: editingIng.subcategory,
                     domain: editingIng.domain,
-                    generalFunction: editingIng.generalFunction,
+                    ingredientType: editingIng.ingredientType,
+                    aliases: parseList(editingIng.aliasesText),
+                    cosmeticFunctions: parseList(editingIng.cosmeticFunctionsText),
+                    simpleExplanation: editingIng.simpleExplanation,
+                    generalFunction: editingIng.simpleExplanation,
+                    technicalDescription: editingIng.technicalDescription,
+                    formulationContext: editingIng.formulationContext,
+                    usageGuidance: editingIng.usageGuidance,
                     precautions: editingIng.precautions,
                     evidenceLevel: editingIng.evidenceLevel,
+                    verificationStatus: editingIng.verificationStatus,
                     sourceReference: editingIng.sourceReference,
+                    relatedIngredients: parseList(editingIng.relatedIngredientsText),
+                    linkedProductIds: parseList(editingIng.linkedProductIdsText),
                   });
                   toast.success(`Updated ingredient ${editingIng.id}.`);
                   setEditingIng(null);
@@ -794,23 +850,42 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
               }}
             >
               <div className="rh-form-grid">
-                <input type="text" className="form-input" placeholder="Name" required value={editingIng.name} onChange={(e) => setEditingIng((p) => ({ ...p, name: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Standard Name" required value={editingIng.name} onChange={(e) => setEditingIng((p) => ({ ...p, name: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="INCI Name" required value={editingIng.inciName} onChange={(e) => setEditingIng((p) => ({ ...p, inciName: e.target.value }))} />
                 <input type="text" className="form-input" placeholder="Category" required value={editingIng.category} onChange={(e) => setEditingIng((p) => ({ ...p, category: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Subcategory" value={editingIng.subcategory} onChange={(e) => setEditingIng((p) => ({ ...p, subcategory: e.target.value }))} />
                 <select className="form-select" value={editingIng.domain} onChange={(e) => setEditingIng((p) => ({ ...p, domain: e.target.value }))}>
                   <option value="both">Skincare &amp; Haircare</option>
                   <option value="skincare">Skincare</option>
                   <option value="haircare">Haircare</option>
                 </select>
                 <select className="form-select" value={editingIng.evidenceLevel} onChange={(e) => setEditingIng((p) => ({ ...p, evidenceLevel: e.target.value }))}>
-                  <option value="established_cosmetic">Established cosmetic</option>
-                  <option value="common_practice">Common practice</option>
-                  <option value="limited_or_uncertain">Limited / uncertain</option>
+                  <option value="established_cosmetic">Well-established cosmetic function</option>
+                  <option value="supported_by_research">Supported by relevant research</option>
+                  <option value="common_practice">Common formulation practice</option>
+                  <option value="limited_or_uncertain">Emerging / limited evidence</option>
+                  <option value="insufficient_information">Insufficient information</option>
                 </select>
+                <select className="form-select" value={editingIng.verificationStatus} onChange={(e) => setEditingIng((p) => ({ ...p, verificationStatus: e.target.value }))}>
+                  <option value="reference_curated">Reference Curated</option>
+                  <option value="verified_reference">Verified Reference</option>
+                  <option value="limited_review">Limited Review</option>
+                </select>
+                <input type="text" className="form-input" placeholder="Source Reference" value={editingIng.sourceReference || ''} onChange={(e) => setEditingIng((p) => ({ ...p, sourceReference: e.target.value }))} />
               </div>
-              <input type="text" className="form-input" style={{ marginBottom: '0.6rem' }} placeholder="General cosmetic function" value={editingIng.generalFunction || ''} onChange={(e) => setEditingIng((p) => ({ ...p, generalFunction: e.target.value }))} />
-              <input type="text" className="form-input" style={{ marginBottom: '0.6rem' }} placeholder="Precautions" value={editingIng.precautions || ''} onChange={(e) => setEditingIng((p) => ({ ...p, precautions: e.target.value }))} />
+              <input type="text" className="form-input" style={{ marginBottom: '0.5rem' }} placeholder="Simple explanation (required)" required value={editingIng.simpleExplanation || ''} onChange={(e) => setEditingIng((p) => ({ ...p, simpleExplanation: e.target.value }))} />
+              <textarea className="form-input" style={{ marginBottom: '0.5rem' }} rows={2} placeholder="Technical description (optional)" value={editingIng.technicalDescription || ''} onChange={(e) => setEditingIng((p) => ({ ...p, technicalDescription: e.target.value }))} />
+              <div className="rh-form-grid">
+                <input type="text" className="form-input" placeholder="Aliases (comma-separated)" value={editingIng.aliasesText} onChange={(e) => setEditingIng((p) => ({ ...p, aliasesText: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Cosmetic functions (comma-separated)" value={editingIng.cosmeticFunctionsText} onChange={(e) => setEditingIng((p) => ({ ...p, cosmeticFunctionsText: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Related ingredient slugs (comma-separated)" value={editingIng.relatedIngredientsText} onChange={(e) => setEditingIng((p) => ({ ...p, relatedIngredientsText: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Linked product IDs (e.g. PROD001, HAIR002)" value={editingIng.linkedProductIdsText} onChange={(e) => setEditingIng((p) => ({ ...p, linkedProductIdsText: e.target.value }))} />
+              </div>
+              <input type="text" className="form-input" style={{ marginBottom: '0.5rem' }} placeholder="Usage & formulation context" value={editingIng.usageGuidance || ''} onChange={(e) => setEditingIng((p) => ({ ...p, usageGuidance: e.target.value }))} />
+              <input type="text" className="form-input" style={{ marginBottom: '0.6rem' }} placeholder="Precautions & limitations" value={editingIng.precautions || ''} onChange={(e) => setEditingIng((p) => ({ ...p, precautions: e.target.value }))} />
               <div className="rh-actions">
                 <button type="submit" className="btn btn-primary btn-sm">Save Ingredient</button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPreviewIng(editingIng)}>Preview</button>
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditingIng(null)}>Cancel</button>
               </div>
             </form>
@@ -819,17 +894,49 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
               onSubmit={async (e) => {
                 e.preventDefault();
                 try {
-                  await createCmsIngredient(ingDraft);
+                  await createCmsIngredient({
+                    id: ingDraft.id,
+                    name: ingDraft.name,
+                    inciName: ingDraft.inciName || ingDraft.name,
+                    category: ingDraft.category,
+                    subcategory: ingDraft.subcategory,
+                    domain: ingDraft.domain,
+                    ingredientType: ingDraft.ingredientType,
+                    aliases: parseList(ingDraft.aliasesText),
+                    cosmeticFunctions: parseList(ingDraft.cosmeticFunctionsText),
+                    simpleExplanation: ingDraft.simpleExplanation,
+                    generalFunction: ingDraft.simpleExplanation,
+                    technicalDescription: ingDraft.technicalDescription,
+                    formulationContext: ingDraft.formulationContext,
+                    usageGuidance: ingDraft.usageGuidance,
+                    precautions: ingDraft.precautions,
+                    evidenceLevel: ingDraft.evidenceLevel,
+                    verificationStatus: ingDraft.verificationStatus,
+                    sourceReference: ingDraft.sourceReference,
+                    relatedIngredients: parseList(ingDraft.relatedIngredientsText),
+                    linkedProductIds: parseList(ingDraft.linkedProductIdsText),
+                  });
                   toast.success('Ingredient record added.');
                   setIngDraft({
                     id: '',
                     name: '',
-                    category: 'Humectant',
+                    inciName: '',
+                    category: 'Hydrating ingredients',
+                    subcategory: '',
                     domain: 'both',
-                    generalFunction: '',
+                    ingredientType: 'humectant',
+                    aliasesText: '',
+                    cosmeticFunctionsText: '',
+                    simpleExplanation: '',
+                    technicalDescription: '',
+                    formulationContext: '',
+                    usageGuidance: '',
                     precautions: '',
-                    evidenceLevel: 'common_practice',
-                    sourceReference: 'Cosmetic formulation reference',
+                    evidenceLevel: 'supported_by_research',
+                    verificationStatus: 'limited_review',
+                    sourceReference: 'EU CosIng / CIR reference',
+                    relatedIngredientsText: '',
+                    linkedProductIdsText: '',
                   });
                   loadMode();
                 } catch (err) {
@@ -838,17 +945,31 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
               }}
             >
               <div className="rh-form-grid">
-                <input type="text" className="form-input" placeholder="slug-id (e.g. ectoin)" required value={ingDraft.id} onChange={(e) => setIngDraft((p) => ({ ...p, id: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="slug-id (e.g. ectoin-complex)" required value={ingDraft.id} onChange={(e) => setIngDraft((p) => ({ ...p, id: e.target.value }))} />
                 <input type="text" className="form-input" placeholder="Ingredient Name" required value={ingDraft.name} onChange={(e) => setIngDraft((p) => ({ ...p, name: e.target.value }))} />
-                <input type="text" className="form-input" placeholder="Category (e.g. Humectant)" required value={ingDraft.category} onChange={(e) => setIngDraft((p) => ({ ...p, category: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="INCI Name" value={ingDraft.inciName} onChange={(e) => setIngDraft((p) => ({ ...p, inciName: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Category (e.g. Hydrating ingredients)" required value={ingDraft.category} onChange={(e) => setIngDraft((p) => ({ ...p, category: e.target.value }))} />
                 <select className="form-select" value={ingDraft.domain} onChange={(e) => setIngDraft((p) => ({ ...p, domain: e.target.value }))}>
                   <option value="both">Skincare &amp; Haircare</option>
                   <option value="skincare">Skincare</option>
                   <option value="haircare">Haircare</option>
                 </select>
+                <select className="form-select" value={ingDraft.evidenceLevel} onChange={(e) => setIngDraft((p) => ({ ...p, evidenceLevel: e.target.value }))}>
+                  <option value="established_cosmetic">Well-established cosmetic function</option>
+                  <option value="supported_by_research">Supported by relevant research</option>
+                  <option value="common_practice">Common formulation practice</option>
+                  <option value="limited_or_uncertain">Emerging / limited evidence</option>
+                  <option value="insufficient_information">Insufficient information</option>
+                </select>
               </div>
-              <input type="text" className="form-input" style={{ marginBottom: '0.6rem' }} placeholder="General cosmetic function" value={ingDraft.generalFunction} onChange={(e) => setIngDraft((p) => ({ ...p, generalFunction: e.target.value }))} />
-              <input type="text" className="form-input" style={{ marginBottom: '0.6rem' }} placeholder="Precautions / notes" value={ingDraft.precautions} onChange={(e) => setIngDraft((p) => ({ ...p, precautions: e.target.value }))} />
+              <input type="text" className="form-input" style={{ marginBottom: '0.5rem' }} placeholder="Simple explanation (required)" required value={ingDraft.simpleExplanation} onChange={(e) => setIngDraft((p) => ({ ...p, simpleExplanation: e.target.value }))} />
+              <div className="rh-form-grid">
+                <input type="text" className="form-input" placeholder="Aliases (comma-separated)" value={ingDraft.aliasesText} onChange={(e) => setIngDraft((p) => ({ ...p, aliasesText: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Cosmetic functions (comma-separated)" value={ingDraft.cosmeticFunctionsText} onChange={(e) => setIngDraft((p) => ({ ...p, cosmeticFunctionsText: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Linked product IDs (optional)" value={ingDraft.linkedProductIdsText} onChange={(e) => setIngDraft((p) => ({ ...p, linkedProductIdsText: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Source Reference" value={ingDraft.sourceReference} onChange={(e) => setIngDraft((p) => ({ ...p, sourceReference: e.target.value }))} />
+              </div>
+              <input type="text" className="form-input" style={{ marginBottom: '0.6rem' }} placeholder="Precautions / sensitivity notes" value={ingDraft.precautions} onChange={(e) => setIngDraft((p) => ({ ...p, precautions: e.target.value }))} />
               <button type="submit" className="btn btn-primary btn-sm">Add Ingredient Record</button>
             </form>
           )}
@@ -859,48 +980,77 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
         <section className="rh-panel">
           <div className="rh-header">
             <div>
-              <h2 style={{ margin: 0 }}>DB-Managed Ingredient Records ({ingredients.length})</h2>
-              <p className="rh-muted">Extends curated {kbCount ?? 52}-ingredient KB with evidence review and archival controls.</p>
+              <h2 style={{ margin: 0 }}>Canonical KB Search &amp; DB-Managed Records ({ingredients.length})</h2>
+              <p className="rh-muted">Extends curated {kbCount ?? 231}-ingredient KB with evidence review, source tracking, and archival controls.</p>
             </div>
             <div className="rh-actions">
               <input
                 type="text"
                 className="form-input rh-filter-input"
-                placeholder="Slug e.g. niacinamide…"
+                placeholder="Search slug, name, or INCI…"
                 value={lookupIngId}
                 onChange={(e) => setLookupIngId(e.target.value)}
               />
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
-                onClick={() => {
-                  const id = lookupIngId.trim().toLowerCase();
-                  if (!id) return;
-                  setEditingIng({
-                    id,
-                    name: id,
-                    category: 'Active',
-                    domain: 'both',
-                    generalFunction: '',
-                    precautions: '',
-                    evidenceLevel: 'common_practice',
-                    sourceReference: 'Admin CMS review',
-                  });
+                disabled={ingRefSearching}
+                onClick={async () => {
+                  const q = lookupIngId.trim();
+                  if (!q) return;
+                  setIngRefSearching(true);
+                  try {
+                    const { data } = await listCmsIngredients({ includeReference: 'true', q });
+                    setIngRefResults(data?.items || []);
+                  } catch (err) {
+                    toast.error(err.response?.data?.message || 'Could not search canonical KB.');
+                  } finally {
+                    setIngRefSearching(false);
+                  }
                 }}
               >
-                Edit by Slug
+                {ingRefSearching ? 'Searching…' : 'Search Canonical KB'}
               </button>
             </div>
           </div>
+
+          {ingRefResults.length > 0 && (
+            <div style={{ marginBottom: '1rem' }}>
+              <div className="rh-muted" style={{ marginBottom: '0.4rem' }}>
+                Canonical KB search matches ({ingRefResults.length}):
+              </div>
+              <div className="rh-stack">
+                {ingRefResults.slice(0, 10).map((r) => (
+                  <div key={r.id} className="rh-step-row">
+                    <div>
+                      <strong>{r.name}</strong> ({r.id} · {r.category})
+                      <div className="rh-muted">{r.inciName} · {r.domain}</div>
+                    </div>
+                    <div className="rh-actions">
+                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPreviewIng(r)}>Preview</button>
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => startEditIngredient(r)}>Edit Override</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="rh-stack">
             {ingredients.map((i) => (
               <div key={i.id} className="rh-step-row">
-                <div><strong>{i.name}</strong> ({i.id} · {i.category})</div>
+                <div>
+                  <strong>{i.name}</strong> ({i.id} · {i.category})
+                  <div className="rh-muted">{i.inciName || i.name} · {i.domain}</div>
+                </div>
                 <div className="rh-actions">
                   <span className={`rh-badge ${i.archived ? 'rh-badge--error' : 'rh-badge--purple'}`}>
                     {i.archived ? 'Archived' : i.evidenceLevel}
                   </span>
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditingIng({ ...i })}>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPreviewIng(i)}>
+                    Preview
+                  </button>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => startEditIngredient(i)}>
                     Edit
                   </button>
                   <button type="button" className="btn btn-secondary btn-sm" onClick={() => openVersionHistory('ingredient', i.id)}>
@@ -925,6 +1075,23 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
             ))}
           </div>
         </section>
+
+        <Modal isOpen={Boolean(previewIng)} onClose={() => setPreviewIng(null)} title={`Preview: ${previewIng?.name || previewIng?.id || 'Ingredient'}`}>
+          {previewIng && (
+            <div style={{ display: 'grid', gap: '0.5rem' }}>
+              <div><strong>ID / Slug:</strong> {previewIng.id || '(new)'} · <strong>INCI:</strong> {previewIng.inciName || previewIng.name || '—'}</div>
+              <div><strong>Domain / Category:</strong> {previewIng.domain} · {previewIng.category}</div>
+              <div><strong>Evidence:</strong> {previewIng.evidenceLevel} · <strong>Verification:</strong> {previewIng.verificationStatus || 'reference_curated'}</div>
+              <div><strong>Simple Explanation:</strong> {previewIng.simpleExplanation || previewIng.generalFunction || '—'}</div>
+              <div><strong>Aliases:</strong> {previewIng.aliasesText || (previewIng.aliases || []).join(', ') || '—'}</div>
+              <div><strong>Source:</strong> {previewIng.sourceReference || 'Pending attribution'}</div>
+              <div><strong>Precautions:</strong> {Array.isArray(previewIng.precautions) ? previewIng.precautions.join(' ') : previewIng.precautions || '—'}</div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPreviewIng(null)}>Close Preview</button>
+              </div>
+            </div>
+          )}
+        </Modal>
       </div>
     );
   }
