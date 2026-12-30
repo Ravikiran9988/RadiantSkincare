@@ -96,7 +96,7 @@ test('Task 04B: Haircare plan generation, wash schedule, weekly outline, usage &
     assert.equal(plan.betweenWashSteps.length, 0);
     assert.ok(plan.washDaySteps.every((s) => s.nonPersonalized === true));
     assert.equal(plan.productCatalogAvailable, true);
-    assert.equal(plan.haircareProductCount, 27);
+    assert.equal(plan.haircareProductCount, 84);
     assert.equal(plan.runtime.requiresLlm, false);
     assert.ok(plan.warnings.some((w) => w.toLowerCase().includes('incomplete or unknown')));
 

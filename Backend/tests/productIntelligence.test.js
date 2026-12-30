@@ -15,6 +15,7 @@ const HaircarePlan = require('../models/HaircarePlan');
 const SavedProductItem = require('../models/SavedProductItem');
 const SavedIngredientAnalysis = require('../models/SavedIngredientAnalysis');
 const SavedProductComparison = require('../models/SavedProductComparison');
+const RecentlyViewedProduct = require('../models/RecentlyViewedProduct');
 const { createApp } = require('../server');
 
 const {
@@ -114,22 +115,26 @@ async function requestJson(baseUrl, path, { method = 'GET', token = null, body =
 }
 
 test('Task 05: Unified catalog schema & honest formulation references', async (t) => {
-  await t.test('loads 167 non-branded formulation references (132 skincare + 8 essentials + 27 haircare) with zero fake prices', async () => {
+  await t.test('loads 318 non-branded formulation references (210 skincare + 24 essentials + 84 haircare) with zero fake prices', async () => {
     assert.equal(SKINCARE_CATEGORIES.length, 10);
     assert.equal(HAIRCARE_CATEGORIES.length, 9);
 
     const catalog = await getUnifiedCatalog({ includeDb: false });
-    assert.equal(catalog.length, 167);
+    assert.equal(catalog.length, 318);
 
     const summary = getCatalogSummary(catalog);
-    assert.equal(summary.totalProducts, 167);
-    assert.equal(summary.skincareCount, 140);
-    assert.equal(summary.haircareCount, 27);
+    assert.equal(summary.totalProducts, 318);
+    assert.equal(summary.skincareCount, 234);
+    assert.equal(summary.essentialsCount, 24);
+    assert.equal(summary.haircareCount, 84);
     assert.equal(summary.verifiedRetailCount, 0);
-    assert.equal(summary.formulationReferenceCount, 167);
+    assert.equal(summary.formulationReferenceCount, 318);
     assert.equal(summary.pricedCount, 0);
     assert.equal(summary.haircareNotice, null);
     assert.ok(summary.pricingNotice);
+    assert.ok(summary.textures.length >= 6);
+    assert.ok(summary.topIngredients.length >= 10);
+    assert.ok(summary.subcategoriesByDomain.essentials.length >= 5);
 
     const prod001 = catalog.find((p) => p.productId === 'PROD001');
     const prod131 = catalog.find((p) => p.productId === 'PROD131');
@@ -449,6 +454,7 @@ test('Task 05: API routes, optionalAuth, saved-item CRUD & cross-user isolation'
   const savedProductsStore = [];
   const savedAnalysesStore = [];
   const savedComparisonsStore = [];
+  const recentlyViewedStore = [];
 
   const originals = {
     userFindById: User.findById,
@@ -466,6 +472,10 @@ test('Task 05: API routes, optionalAuth, saved-item CRUD & cross-user isolation'
     scFind: SavedProductComparison.find,
     scCreate: SavedProductComparison.create,
     scDeleteOne: SavedProductComparison.deleteOne,
+    rvFind: RecentlyViewedProduct.find,
+    rvFindOne: RecentlyViewedProduct.findOne,
+    rvCreate: RecentlyViewedProduct.create,
+    rvDeleteOne: RecentlyViewedProduct.deleteOne,
   };
 
   User.findById = (id) => {
@@ -534,6 +544,34 @@ test('Task 05: API routes, optionalAuth, saved-item CRUD & cross-user isolation'
     return { deletedCount: 0 };
   };
 
+  RecentlyViewedProduct.find = (q) => ({
+    sort: async () =>
+      recentlyViewedStore
+        .filter((i) => String(i.userId) === String(q.userId))
+        .sort((a, b) => new Date(b.viewedAt) - new Date(a.viewedAt)),
+  });
+  RecentlyViewedProduct.findOne = (q) => {
+    const hit = recentlyViewedStore.find(
+      (i) => String(i.userId) === String(q.userId) && i.productId === q.productId
+    );
+    return makeQuery(hit ? makeDoc(hit, recentlyViewedStore, (a, b) => String(a.userId) === String(b.userId) && a.productId === b.productId) : null);
+  };
+  RecentlyViewedProduct.create = async (data) => {
+    const doc = makeDoc({ ...data, _id: randomUUID(), createdAt: new Date() }, recentlyViewedStore, (a, b) => String(a._id) === String(b._id));
+    await doc.save();
+    return doc;
+  };
+  RecentlyViewedProduct.deleteOne = async (q) => {
+    const idx = recentlyViewedStore.findIndex(
+      (i) => String(i._id) === String(q._id) && String(i.userId) === String(q.userId)
+    );
+    if (idx >= 0) {
+      recentlyViewedStore.splice(idx, 1);
+      return { deletedCount: 1 };
+    }
+    return { deletedCount: 0 };
+  };
+
   const { app } = createApp();
   const server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -544,9 +582,66 @@ test('Task 05: API routes, optionalAuth, saved-item CRUD & cross-user isolation'
     // Guest public access
     const meta = await requestJson(baseUrl, '/api/product-intelligence/metadata');
     assert.equal(meta.status, 200);
-    assert.equal(meta.data.catalogSummary.totalProducts, 167);
-    assert.equal(meta.data.catalogSummary.haircareCount, 27);
+    assert.equal(meta.data.catalogSummary.totalProducts, 318);
+    assert.equal(meta.data.catalogSummary.skincareCount, 234);
+    assert.equal(meta.data.catalogSummary.essentialsCount, 24);
+    assert.equal(meta.data.catalogSummary.haircareCount, 84);
     assert.equal(meta.data.ingredientCount, 52);
+
+    // Collection & texture filters + new sort modes
+    const essRes = await requestJson(baseUrl, '/api/product-intelligence/products?domain=essentials&limit=30');
+    assert.equal(essRes.status, 200);
+    assert.equal(essRes.data.pagination.total, 24);
+    assert.ok(essRes.data.items.every((p) => p.isEverydayEssential === true));
+
+    const balmRes = await requestJson(baseUrl, '/api/product-intelligence/products?texture=Balm&sort=category&limit=20');
+    assert.equal(balmRes.status, 200);
+    assert.ok(balmRes.data.pagination.total >= 5);
+    assert.ok(balmRes.data.items.every((p) => p.texture === 'Balm'));
+
+    const recSortGuest = await requestJson(baseUrl, '/api/product-intelligence/products?sort=recommended&limit=6');
+    assert.equal(recSortGuest.status, 200);
+    assert.ok(recSortGuest.data.sortNotices.length >= 1);
+
+    // Product detail includes ingredientLinks (recognized + unknown flagged honestly)
+    const detailRes = await requestJson(baseUrl, '/api/product-intelligence/products/PROD134');
+    assert.equal(detailRes.status, 200);
+    assert.ok(Array.isArray(detailRes.data.ingredientLinks) && detailRes.data.ingredientLinks.length >= 3);
+    assert.ok(detailRes.data.ingredientLinks.some((il) => il.recognized && il.slug));
+
+    // Grouped alternatives returned cleanly without fake pricing
+    const altRes = await requestJson(baseUrl, '/api/product-intelligence/products/PROD134/alternatives');
+    assert.equal(altRes.status, 200);
+    assert.ok(altRes.data.groupedAlternatives);
+    assert.ok(Array.isArray(altRes.data.groupedAlternatives.simplerForBeginners));
+    assert.ok(Array.isArray(altRes.data.groupedAlternatives.complementarySteps));
+
+    // Recommendations endpoint: manual skin fallback does NOT treat skin type as hair type
+    const manualRecs = await requestJson(
+      baseUrl,
+      '/api/product-intelligence/recommendations?domain=all&skinType=Dry&skinConcern=Dryness&limit=5'
+    );
+    assert.equal(manualRecs.status, 200);
+    assert.equal(manualRecs.data.profileCompleteness.skincareReady, true);
+    assert.equal(manualRecs.data.profileCompleteness.haircareReady, false);
+    assert.ok(manualRecs.data.counts.goodMatches > 0);
+    assert.ok(manualRecs.data.groups.goodMatches.every((g) => g.product.domain === 'skincare'));
+
+    // Recently viewed requires auth & enforces strict cross-user isolation
+    assert.equal((await requestJson(baseUrl, '/api/product-intelligence/recently-viewed')).status, 401);
+    const rvPostA = await requestJson(baseUrl, '/api/product-intelligence/recently-viewed', {
+      method: 'POST',
+      token: tokenA,
+      body: { productId: 'PROD134' },
+    });
+    assert.equal(rvPostA.status, 200);
+    const rvGetA = await requestJson(baseUrl, '/api/product-intelligence/recently-viewed', { token: tokenA });
+    assert.equal(rvGetA.status, 200);
+    assert.equal(rvGetA.data.items.length, 1);
+    assert.equal(rvGetA.data.items[0].productId, 'PROD134');
+    const rvGetB = await requestJson(baseUrl, '/api/product-intelligence/recently-viewed', { token: tokenB });
+    assert.equal(rvGetB.status, 200);
+    assert.equal(rvGetB.data.items.length, 0);
 
     const guestProducts = await requestJson(baseUrl, '/api/product-intelligence/products?sort=price_asc&limit=5');
     assert.equal(guestProducts.status, 200);
@@ -663,5 +758,9 @@ test('Task 05: API routes, optionalAuth, saved-item CRUD & cross-user isolation'
     SavedProductComparison.find = originals.scFind;
     SavedProductComparison.create = originals.scCreate;
     SavedProductComparison.deleteOne = originals.scDeleteOne;
+    RecentlyViewedProduct.find = originals.rvFind;
+    RecentlyViewedProduct.findOne = originals.rvFindOne;
+    RecentlyViewedProduct.create = originals.rvCreate;
+    RecentlyViewedProduct.deleteOne = originals.rvDeleteOne;
   }
 });

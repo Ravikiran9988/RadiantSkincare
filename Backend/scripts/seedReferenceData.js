@@ -1,7 +1,7 @@
 /**
  * Idempotent reference-data seeder for Neon PostgreSQL (Task 10E).
  * Seeds ONLY verified repository reference data:
- *   - 167 non-branded formulation references (132 skincare + 8 everyday essentials + 27 haircare)
+ *   - Unified non-branded formulation references (318+: 210 skincare + 24 everyday essentials + 84 haircare)
  *   - 52 curated ingredient records
  *   - M:N product_ingredients links for matched key ingredients
  *   - 15 curated published educational content items
@@ -97,6 +97,27 @@ async function seedReferenceData() {
     const priceNum =
       typeof p.price === 'number' && Number.isFinite(p.price) ? p.price.toFixed(2) : null;
 
+    const productMeta = {
+      collection: p.collection || (p.isEverydayEssential ? 'everyday_essentials' : p.domain),
+      subcategory: p.subcategory || null,
+      formulationType: p.formulationType || null,
+      texture: p.texture || null,
+      routineTiming: p.routineTiming || null,
+      usageFrequency: p.usageFrequency || null,
+      patchTestGuidance: p.patchTestGuidance || null,
+      limitations: Array.isArray(p.limitations) ? p.limitations : [],
+      hairTypes: Array.isArray(p.hairTypes) ? p.hairTypes : [],
+      porosities: Array.isArray(p.porosities) ? p.porosities : [],
+      scalpTypes: Array.isArray(p.scalpTypes) ? p.scalpTypes : [],
+      fragranceFree: p.claims?.fragranceFree?.value === true,
+      beginnerFriendly: Boolean(p.beginnerFriendly),
+      isEverydayEssential: Boolean(p.isEverydayEssential),
+      isCompleteRoutine: Boolean(p.isCompleteRoutine),
+      isPurchasable: Boolean(p.isPurchasable),
+      dataSource: p.dataSource || null,
+      verificationStatus: p.verificationStatus || 'unverified',
+    };
+
     const [row] = await db
       .insert(catalogProducts)
       .values({
@@ -117,19 +138,7 @@ async function seedReferenceData() {
         fullIngredients: Array.isArray(p.fullIngredientList) ? p.fullIngredientList : [],
         priceAmount: priceNum,
         priceCurrency: p.currency ? String(p.currency).slice(0, 8) : null,
-        metadata: {
-          subcategory: p.subcategory || null,
-          formulationType: p.formulationType || null,
-          hairTypes: Array.isArray(p.hairTypes) ? p.hairTypes : [],
-          porosities: Array.isArray(p.porosities) ? p.porosities : [],
-          scalpTypes: Array.isArray(p.scalpTypes) ? p.scalpTypes : [],
-          fragranceFree: p.claims?.fragranceFree?.value === true,
-          beginnerFriendly: Boolean(p.beginnerFriendly),
-          isCompleteRoutine: Boolean(p.isCompleteRoutine),
-          isPurchasable: Boolean(p.isPurchasable),
-          dataSource: p.dataSource || null,
-          verificationStatus: p.verificationStatus || 'unverified',
-        },
+        metadata: productMeta,
         status: 'published',
         verifiedAt: p.lastVerifiedAt ? new Date(p.lastVerifiedAt) : null,
       })
@@ -141,7 +150,12 @@ async function seedReferenceData() {
           description: p.description || null,
           suitableSkinTypes: Array.isArray(p.skinTypes) ? p.skinTypes : [],
           targetConcerns: Array.isArray(p.concerns) ? p.concerns : [],
+          usageInstructions: p.usageInstructions || null,
+          precautions: Array.isArray(p.precautions)
+            ? p.precautions.join(' ')
+            : p.precautions || null,
           keyIngredients: Array.isArray(p.keyIngredients) ? p.keyIngredients : [],
+          metadata: productMeta,
           updatedAt: new Date(),
         },
       })

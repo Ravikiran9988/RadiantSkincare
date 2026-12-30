@@ -157,10 +157,16 @@ export const getHaircareRoutineDraft = () => api.get('/haircare-plan/routine-dra
 // Product Intelligence: Catalogue, Ingredient Analyzer, Compatibility, Comparison & Saved Items (Task 05)
 export const getPIMetadata = () => api.get('/product-intelligence/metadata');
 export const searchPIProducts = (params) => api.get('/product-intelligence/products', { params });
+export const getPIRecommendations = (params) =>
+  api.get('/product-intelligence/recommendations', { params });
 export const getPIProductDetail = (productId) =>
   api.get(`/product-intelligence/products/${encodeURIComponent(productId)}`);
 export const getPIProductAlternatives = (productId) =>
   api.get(`/product-intelligence/products/${encodeURIComponent(productId)}/alternatives`);
+export const getRecentlyViewedProducts = () =>
+  api.get('/product-intelligence/recently-viewed');
+export const recordRecentlyViewedProduct = (productId) =>
+  api.post('/product-intelligence/recently-viewed', { productId });
 export const listPIIngredients = (params) =>
   api.get('/product-intelligence/ingredients', { params });
 export const getPIIngredientDetail = (ingredientId) =>
@@ -367,6 +373,8 @@ export const updateCmsProduct = (productId, payload) =>
   api.put(`/admin/cms/products/${encodeURIComponent(productId)}`, payload);
 export const archiveCmsProduct = (productId, archived = true, reason = '') =>
   api.post(`/admin/cms/products/${encodeURIComponent(productId)}/archive`, { archived, reason });
+export const verifyCmsProduct = (productId, payload) =>
+  api.post(`/admin/cms/products/${encodeURIComponent(productId)}/verify`, payload);
 export const listCmsIngredients = () => api.get('/admin/cms/ingredients');
 export const createCmsIngredient = (payload) => api.post('/admin/cms/ingredients', payload);
 export const updateCmsIngredient = (id, payload) =>

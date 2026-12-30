@@ -130,13 +130,63 @@ function evaluateProductCompatibility(product, contextSources = {}) {
       reasons.push(`Addresses hair concern(s): ${matchedConcerns.join(', ')}.`);
     }
 
-    const isSensitiveScalp = scalpType === 'Sensitive';
-    if (isSensitiveScalp && ings.some((i) => /parfum|fragrance|sodium lauryl sulfate/i.test(i))) {
+    const porosityMatched =
+      porosity !== 'Unknown' &&
+      Array.isArray(product.porosities) &&
+      product.porosities.length > 0 &&
+      product.porosities.includes(porosity);
+    if (porosityMatched) {
+      reasons.push(`Formulated cleanly for ${porosity} porosity characteristics.`);
+    }
+
+    const scalpMatched =
+      scalpType !== 'Unknown' &&
+      Array.isArray(product.scalpTypes) &&
+      product.scalpTypes.length > 0 &&
+      product.scalpTypes.includes(scalpType);
+    if (scalpMatched) {
+      reasons.push(`Aligns with your ${scalpType.toLowerCase()} scalp comfort profile.`);
+    }
+
+    const heavyForLowPorosity =
+      porosity === 'Low' &&
+      Array.isArray(product.porosities) &&
+      product.porosities.length > 0 &&
+      !product.porosities.includes('Low') &&
+      /butter|castor|heavy|dense|rich/i.test(`${product.productName} ${ings.join(' ')}`);
+
+    if (heavyForLowPorosity) {
       return {
         suitability: PRODUCT_SUITABILITY_LABELS.USE_WITH_CARE,
         domain: 'haircare',
-        reasons: [...reasons, 'Contains ingredients that can irritate a sensitive scalp.'],
-        cautions: ['Patch test carefully before full scalp use.'],
+        reasons: [...reasons, 'Heavy sealing lipids may feel weighing or coated on Low porosity hair.'],
+        cautions: ['Use very sparingly on the lowest ends or pair with warm shower steam.'],
+        missingInformation: missing,
+        profileInputsUsed: [`Porosity: ${porosity}`],
+      };
+    }
+
+    const isSensitiveScalp = scalpType === 'Sensitive';
+    const hasScalpCautionActives = ings.some((i) =>
+      /parfum|fragrance|sodium lauryl sulfate|salicylic|lactic|glycolic|urea|tea tree/i.test(i)
+    );
+    if (isSensitiveScalp && hasScalpCautionActives) {
+      return {
+        suitability: PRODUCT_SUITABILITY_LABELS.USE_WITH_CARE,
+        domain: 'haircare',
+        reasons: [...reasons, 'Contains active exfoliants or cleansing agents that require extra care on a sensitive scalp.'],
+        cautions: ['Patch test behind the ear for 24–48 hours before widespread scalp use.'],
+        missingInformation: missing,
+        profileInputsUsed: [`Scalp type: ${scalpType}`],
+      };
+    }
+
+    if (scalpType === 'Oily' && Array.isArray(product.scalpTypes) && product.scalpTypes.length > 0 && !scalpMatched && (product.category === 'Shampoo' || product.category === 'Cosmetic scalp-care products')) {
+      return {
+        suitability: PRODUCT_SUITABILITY_LABELS.USE_WITH_CARE,
+        domain: 'haircare',
+        reasons: [...reasons, `Rich or mild moisture focus may feel heavy at oily roots (targets ${product.scalpTypes.join('/')} scalps).`],
+        cautions: ['Keep conditioning agents away from the crown or clarify periodically if roots feel coated.'],
         missingInformation: missing,
         profileInputsUsed: [`Scalp type: ${scalpType}`],
       };

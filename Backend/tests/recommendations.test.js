@@ -91,12 +91,12 @@ async function requestJson(baseUrl, path, { method = 'GET', token = null, body =
 }
 
 test('Task 03A: Catalog integrity & verified ingredient coverage', async (t) => {
-  await t.test('loads genuine 132 catalog items + 8 essentials without inventing unavailable fields', async () => {
+  await t.test('loads genuine 210 catalog items + 24 essentials without inventing unavailable fields', async () => {
     const catalog = await getCatalogProducts();
     const essentials = await getEverydayEssentials();
 
-    assert.equal(catalog.length, 132);
-    assert.equal(essentials.length, 8);
+    assert.equal(catalog.length, 210);
+    assert.equal(essentials.length, 24);
 
     for (const item of [...catalog, ...essentials]) {
       assert.equal(item.brand, null);

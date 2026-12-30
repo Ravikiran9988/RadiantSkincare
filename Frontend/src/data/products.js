@@ -1,6 +1,6 @@
 // ============================================================
 // RADIANTSKINCARE — NON-BRANDED SKINCARE PRODUCT CATALOG
-// 132 formulation-based skincare options
+// 210 formulation-based skincare options
 // No brand names · No prices · No fake URLs
 // Informational purposes only — not medical advice
 // ============================================================
@@ -8,12 +8,16 @@
 export const PRODUCT_TYPES = [
   'Any Product',
   'Cleanser',
-  'Serum',
+  'Toner',
   'Essence',
+  'Serum',
   'Moisturizer',
   'Sunscreen',
+  'Exfoliant',
+  'Face Mask',
   'Treatment',
   'Eye Care',
+  'Lip Care',
   'Body Care',
   'Complete Routine',
 ];
@@ -2349,6 +2353,1805 @@ const products = [
     routine: 'AM | PM',
     tips: 'Layer hydration: serum on damp skin, then moisturiser to seal it in.',
     safety_notes: 'Patch test each product. Introduce retinol very gradually if adding to this routine.',
+  },
+
+  // ─────────────────────────────────────────────
+  // EXPANDED SKINCARE FORMULATION LIBRARY (PROD133–PROD210)
+  // Cleansers, Balms, Oils, Toners, Serums, SPF, Masks, Eye, Lip & Body Care
+  // ─────────────────────────────────────────────
+  {
+    product_id: 'PROD133',
+    product_name: 'Silk Emulsifying Makeup Cleansing Oil',
+    product_type: 'Cleanser',
+    subcategory: 'Oil Cleanser',
+    formulation_type: 'Emulsifying Oil',
+    texture: 'Oil',
+    skin_types: ['Dry', 'Normal', 'Combination', 'Sensitive'],
+    concerns: ['Dryness', 'Pores', 'Barrier Support'],
+    key_ingredients: ['Squalane', 'Glycerin', 'Vitamin E (Tocopherol)', 'Sunflower Seed Oil'],
+    description:
+      'A lightweight rinsing cleansing oil designed to loosen water-resistant sunscreen and surface makeup before rinsing cleanly into a milky emulsion.',
+    why_recommended:
+      'Ideal first evening cleanse for users who wear daily sunscreen or makeup and want thorough removal without harsh rubbing.',
+    how_to_use:
+      'Massage onto dry skin with dry hands for 30–45 seconds, add lukewarm water to emulsify, rinse well, and follow with a mild water-based cleanser if double cleansing.',
+    routine: 'PM',
+    usage_frequency: 'Daily evening (as needed)',
+    tips: 'Always apply oil cleansers to dry skin first so surfactants bond effectively with sunscreen oils before adding water.',
+    safety_notes:
+      'Non-branded cosmetic cleansing oil reference; fragrance status is unspecified unless labeled fragrance-free. Avoid direct eye contact if lenses are worn.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD134',
+    product_name: 'Fragrance-Free Oat Lipid Cleansing Balm',
+    product_type: 'Cleanser',
+    subcategory: 'Cleansing Balm',
+    formulation_type: 'Solid-to-Oil Balm',
+    texture: 'Balm',
+    skin_types: ['Dry', 'Sensitive', 'Normal', 'Combination'],
+    concerns: ['Dryness', 'Sensitivity', 'Barrier Support'],
+    key_ingredients: ['Colloidal Oatmeal', 'Shea Butter', 'Squalane', 'Glycerin'],
+    description:
+      'A solid fragrance-free balm cleanser that melts on contact with skin warmth to gently lift daily sunscreen, sebum, and debris while cushioning delicate skin.',
+    why_recommended:
+      'Suits dry or sensitive skin types that find liquid micelles tugging or traditional foaming washes too stripping.',
+    how_to_use:
+      'Warm a pea-sized scoop between dry fingertips, massage gently over dry face, rinse with lukewarm water using a soft damp cloth or second gentle cleanser.',
+    routine: 'PM',
+    usage_frequency: 'Daily evening',
+    tips: 'Rinse thoroughly along the hairline and jawline to avoid lingering balm residue.',
+    safety_notes:
+      'Fragrance-free formulation reference. Patch test behind the ear for 24–48 hours before widespread use.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD135',
+    product_name: 'Fragrance-Free Barrier Micellar Cleanser',
+    product_type: 'Cleanser',
+    subcategory: 'Micellar Water',
+    formulation_type: 'Micellar Solution',
+    texture: 'Liquid',
+    skin_types: ['Sensitive', 'Dry', 'Normal', 'Combination'],
+    concerns: ['Sensitivity', 'Redness', 'Dehydration'],
+    key_ingredients: ['Glycerin', 'Panthenol', 'Allantoin', 'Poloxamer'],
+    description:
+      'An isotonic fragrance-free micellar solution combining mild non-ionic cleansing micelles with barrier-comforting panthenol and glycerin.',
+    why_recommended:
+      'Helpful for mornings or sensitive travel routines when minimizing tap-water friction and preserving hydration is important.',
+    how_to_use:
+      'Saturate a soft reusable cotton pad, sweep gently without rubbing across skin, and rinse briefly with cool or lukewarm water if skin feels sensitive to leave-on surfactants.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily morning and/or evening',
+    tips: 'Even gentle micellar waters can leave tiny surfactant traces if not rinsed on very reactive skin.',
+    safety_notes:
+      'Fragrance-free reference; cosmetic cleansing water only. Discontinue if stinging persists around delicate eye skin.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD136',
+    product_name: 'Gentle Cream-to-Foam Amino Cleanser',
+    product_type: 'Cleanser',
+    subcategory: 'Cream-to-Foam Cleanser',
+    formulation_type: 'Amino Surfactant Cream',
+    texture: 'Cream',
+    skin_types: ['Normal', 'Combination', 'Oily', 'Sensitive'],
+    concerns: ['Dehydration', 'Barrier Support', 'Oiliness'],
+    key_ingredients: ['Glycerin', 'Amino Acids', 'Ceramides', 'Panthenol'],
+    description:
+      'A pH-balanced cream cleanser formulated with mild amino-acid derived surfactants that transform with water into a cushioned micro-foam without leaving skin squeaky.',
+    why_recommended:
+      'Bridges the gap for combination skin users who want fresh rinsing satisfaction without tight cheeks.',
+    how_to_use:
+      'Dispense a small dollop into wet palms, lather gently with water, massage for 20–30 seconds, and rinse cleanly with lukewarm water.',
+    routine: 'AM | PM',
+    usage_frequency: '1–2 times daily',
+    tips: 'Keep water temperature moderate; lukewarm rinsing prevents rebound tightness.',
+    safety_notes:
+      'Patch test recommended when introducing new cleansing surfactants; full ingredient concentration percentages are unavailable.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD137',
+    product_name: 'Colloidal Oatmeal Milky Non-Foaming Wash',
+    product_type: 'Cleanser',
+    subcategory: 'Milky Cleanser',
+    formulation_type: 'Non-Foaming Emulsion',
+    texture: 'Lotion',
+    skin_types: ['Dry', 'Sensitive'],
+    concerns: ['Dryness', 'Redness', 'Sensitivity', 'Barrier Support'],
+    key_ingredients: ['Colloidal Oatmeal', 'Glycerin', 'Squalane', 'Allantoin'],
+    description:
+      'A completely non-foaming milky emulsion wash anchored by soothing oat extract and humectants to support tight, easily flushed complexions.',
+    why_recommended:
+      'Built for fragile or wind-chapped barriers that tolerate zero lather during morning cleansing.',
+    how_to_use:
+      'Massage over damp or dry skin in gentle circular motions, then rinse away carefully with tepid water and pat dry with a soft towel.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily morning and evening',
+    tips: 'Works especially well as a soothing morning refresh after evening retinoid or acid nights.',
+    safety_notes:
+      'Does not contain verified gluten-free testing unless specified by the manufacturer; check oat allergy sensitivity before use.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD138',
+    product_name: 'Green Tea & Zinc Sebum-Control Foaming Wash',
+    product_type: 'Cleanser',
+    subcategory: 'Foaming Cleanser',
+    formulation_type: 'Gel-to-Foam Wash',
+    texture: 'Foam',
+    skin_types: ['Oily', 'Combination'],
+    concerns: ['Oiliness', 'Pores', 'Acne & Breakouts'],
+    key_ingredients: ['Green Tea', 'Zinc PCA', 'Niacinamide', 'Glycerin'],
+    description:
+      'An acid-free refreshing gel-to-foam wash formulated with antioxidant green tea and zinc salts to lift excess T-zone sebum without exfoliating acids.',
+    why_recommended:
+      'Good option for oily skin users already using leave-on acids or retinoids who want oil control in a wash step without double exfoliating.',
+    how_to_use:
+      'Lather a dime-sized amount between wet hands, cleanse oily zones first for 20 seconds, and rinse completely.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily morning and/or evening',
+    tips: 'Follow promptly with a lightweight moisturizer so balanced skin does not feel dehydrated.',
+    safety_notes:
+      'Cosmetic cleanser only; does not treat clinical acne vulgaris. Patch test before regular use.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD139',
+    product_name: 'PHA Mild Resurfacing Gel Cleanser',
+    product_type: 'Cleanser',
+    subcategory: 'Mild Exfoliating Cleanser',
+    formulation_type: 'Short-Contact Gel Wash',
+    texture: 'Gel',
+    skin_types: ['Normal', 'Combination', 'Sensitive', 'Dry'],
+    concerns: ['Uneven Texture', 'Dullness', 'Pores'],
+    key_ingredients: ['Gluconolactone (PHA)', 'Glycerin', 'Panthenol'],
+    description:
+      'A gentle polyhydroxy acid short-contact gel cleanser providing light surface smoothing and humectant hydration in a rinse-off format.',
+    why_recommended:
+      'Larger PHA molecules exfoliate gently on surface skin without the sharper sting often associated with glycolic acid washes.',
+    how_to_use:
+      'Massage over damp face for 30 seconds in the evening and rinse thoroughly; start 3 evenings per week.',
+    routine: 'PM',
+    usage_frequency: '3–4 evenings per week',
+    tips: 'Pair with daily broad-spectrum morning sunscreen even though PHA cleansers rinse off quickly.',
+    safety_notes:
+      'Reduce frequency to weekly or pause if flaking or tightness appears alongside leave-on exfoliants.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD140',
+    product_name: 'Squalane Melt-Away Waterproof SPF & Makeup Balm',
+    product_type: 'Cleanser',
+    subcategory: 'Cleansing Balm',
+    formulation_type: 'Oil-Rich Balm Cleanser',
+    texture: 'Balm',
+    skin_types: ['Oily', 'Combination', 'Normal', 'Dry'],
+    concerns: ['Pores', 'Acne & Breakouts', 'Dehydration'],
+    key_ingredients: ['Squalane', 'Glycerin', 'Bisabolol'],
+    description:
+      'A non-greasy squalane-based balm cleanser tailored to dissolve tenacious mineral UV filters and water-resistant makeup without pore-clogging heavy waxes.',
+    why_recommended:
+      'Allows oily and combination skin users to double cleanse comfortably before a gel wash.',
+    how_to_use:
+      'Massage thoroughly onto dry skin, rinse away with lukewarm water, and follow immediately with a gentle foaming or gel wash.',
+    routine: 'PM',
+    usage_frequency: 'Evening (when wearing heavy sunscreen or makeup)',
+    tips: 'Avoid scrubbing aggressively around active blemishes; let the oil melt sunscreen gently.',
+    safety_notes:
+      'Complete INCI list and non-comedogenic testing certifications vary by finished commercial product.',
+    beginner_friendly: false,
+  },
+  {
+    product_id: 'PROD141',
+    product_name: 'Benzoyl Peroxide 2.5% Short-Contact Wash',
+    product_type: 'Cleanser',
+    subcategory: 'Clarifying Wash',
+    formulation_type: 'Active Wash Emulsion',
+    texture: 'Lotion',
+    skin_types: ['Oily', 'Combination'],
+    concerns: ['Acne & Breakouts', 'Oiliness'],
+    key_ingredients: ['Benzoyl Peroxide', 'Glycerin'],
+    description:
+      'A lower-percentage short-contact clarifying cleanser formulation created for blemish-prone skin where leave-on benzoyl peroxide feels too drying.',
+    why_recommended:
+      'Brief wash contact helps limit prolonged dryness compared with all-night leave-on spot creams while supporting pore hygiene.',
+    how_to_use:
+      'Apply thinly onto damp skin, leave on for 60 seconds, rinse cleanly with cool/lukewarm water using white towels to avoid fabric bleaching.',
+    routine: 'AM | PM',
+    usage_frequency: 'Every other evening or as tolerated',
+    tips: 'Benzoyl peroxide bleaches colored pillowcases and towels—use white linens and rinse thoroughly.',
+    safety_notes:
+      'Do not apply simultaneously with leave-on L-ascorbic Vitamin C or strong retinoids; discontinue if stinging or peeling intensifies.',
+    beginner_friendly: false,
+  },
+  {
+    product_id: 'PROD142',
+    product_name: 'Fragrance-Free Minimal Syndet Facial Cleansing Bar',
+    product_type: 'Cleanser',
+    subcategory: 'Syndet Bar',
+    formulation_type: 'Soap-Free Solid Syndet',
+    texture: 'Stick / Solid',
+    skin_types: ['Normal', 'Sensitive', 'Dry', 'Combination'],
+    concerns: ['Barrier Support', 'Sensitivity', 'Dryness'],
+    key_ingredients: ['Glycerin', 'Ceramides', 'Colloidal Oatmeal'],
+    description:
+      'A pH-balanced soap-free synthetic detergent bar formulated with skin-conditioning lipids and glycerin for travel-friendly low-waste facial cleansing.',
+    why_recommended:
+      'True syndet bars avoid high alkaline soap pH, offering balanced skin comfort without harsh tightness.',
+    how_to_use:
+      'Rub gently between wet hands to create a soft milky lather, apply lather to damp face, and rinse clean; store bar on a draining dish.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily morning and evening',
+    tips: 'Keep soap-free bars dry between uses on a slotted soap tray so the bar lasts longer.',
+    safety_notes:
+      'Fragrance-free formulation reference; inspect packaging pH note to distinguish true syndets from alkaline traditional soaps.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD143',
+    product_name: 'Ceramide & Cholesterol Milky Barrier Toner',
+    product_type: 'Toner',
+    subcategory: 'Milky Toner',
+    formulation_type: 'Micro-Emulsion Toner',
+    texture: 'Lotion',
+    skin_types: ['Dry', 'Sensitive', 'Normal', 'Combination'],
+    concerns: ['Dryness', 'Barrier Support', 'Dehydration', 'Redness'],
+    key_ingredients: ['Ceramides', 'Cholesterol', 'Glycerin', 'Panthenol'],
+    description:
+      'A milky lipid-infused toner combining humectant water hydration with light barrier ceramides to soften tight, dehydrated skin right after cleansing.',
+    why_recommended:
+      'Acts like a weightless liquid lotion when skin needs extra cushion under serums or lightweight moisturizers.',
+    how_to_use:
+      'Pour several drops into clean palms and gently press across face and neck right after cleansing while skin is still slightly damp.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily AM and PM',
+    tips: 'Skip cotton rounds when applying milky toners—pressing with clean hands wastes less product and reduces friction.',
+    safety_notes:
+      'Rich emulsion toners may feel overly moisturizing for very oily summer skin; patch test first.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD144',
+    product_name: 'Green Tea & Willow Bark Calming Balancing Toner',
+    product_type: 'Toner',
+    subcategory: 'Balancing Toner',
+    formulation_type: 'Botanical Water Toner',
+    texture: 'Liquid',
+    skin_types: ['Oily', 'Combination', 'Normal'],
+    concerns: ['Oiliness', 'Redness', 'Pores'],
+    key_ingredients: ['Green Tea', 'Panthenol', 'Glycerin', 'Niacinamide'],
+    description:
+      'A refreshing alcohol-free aqueous toner designed to calm midday shine appearance and rebalance skin feel after foaming cleansing.',
+    why_recommended:
+      'Offers lightweight hydration and oil-calming comfort without astringent denatured alcohol sting.',
+    how_to_use:
+      'Pat gently across face after cleansing using fingertips or a soft pad before lightweight serum or gel moisturizer.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily morning and evening',
+    tips: 'Look for formulas free of high denatured alcohol if skin turns red easily.',
+    safety_notes:
+      'Check full INCI labels if sensitive to botanical extracts; non-medicated cosmetic balancing lotion.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD145',
+    product_name: 'Multi-Molecular Panthenol Cloud Mist Toner',
+    product_type: 'Toner',
+    subcategory: 'Hydrating Mist',
+    formulation_type: 'Aerosol-Free Mist Toner',
+    texture: 'Spray / Mist',
+    skin_types: ['Dry', 'Normal', 'Combination', 'Sensitive'],
+    concerns: ['Dehydration', 'Sensitivity', 'Dryness'],
+    key_ingredients: ['Panthenol', 'Hyaluronic Acid', 'Glycerin', 'Beta-Glucan'],
+    description:
+      'A fine hydrating facial mist featuring Provitamin B5 and multi-weight humectants to dampen skin cleanly before serum application.',
+    why_recommended:
+      'Prepares damp skin effortlessly between cleansing and hyaluronic acid steps in arid or air-conditioned spaces.',
+    how_to_use:
+      'Mist lightly onto clean skin from arm distance, then press gently with palms and seal quickly with serum or moisturizer.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily before humectant serums',
+    tips: 'Never let watery mists air-dry repeatedly in arid air without moisturizing afterward, as evaporation can feel drying.',
+    safety_notes:
+      'Keep eyes gently closed during misting. Complete preservation system depends on the chosen retail product.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD146',
+    product_name: 'Ectoin & Trehalose Climate Recovery Toner',
+    product_type: 'Toner',
+    subcategory: 'Hydrating Toner',
+    formulation_type: 'Humectant Water Toner',
+    texture: 'Liquid',
+    skin_types: ['Dry', 'Sensitive', 'Normal', 'Combination'],
+    concerns: ['Dehydration', 'Barrier Support', 'Redness'],
+    key_ingredients: ['Ectoin', 'Glycerin', 'Allantoin', 'Hyaluronic Acid'],
+    description:
+      'An osmolyte-focused soothing toner blending ectoin and classic humectants to buffer surface hydration against cold wind or dry office cabins.',
+    why_recommended:
+      'Targets environmental water-loss discomfort cleanly without heavy occlusive grease or fragrances.',
+    how_to_use:
+      'Layer 1–2 thin splashes onto damp cleansed skin morning and evening before creams or oils.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily AM and PM',
+    tips: 'Combine with a ceramide moisturizer when indoor heating lowers room humidity.',
+    safety_notes:
+      'Patch test behind the ear if skin is experiencing active flare-ups; not a medical skin barrier treatment.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD147',
+    product_name: 'Licorice & Niacinamide Brightening Prep Toner',
+    product_type: 'Toner',
+    subcategory: 'Tone-Evening Toner',
+    formulation_type: 'Aqueous Brightening Toner',
+    texture: 'Liquid',
+    skin_types: ['Normal', 'Combination', 'Oily', 'Dry'],
+    concerns: ['Dark Spots', 'Dullness', 'Uneven Texture'],
+    key_ingredients: ['Licorice Root', 'Niacinamide', 'Glycerin', 'Panthenol'],
+    description:
+      'A non-acid hydrating brightening toner using soothing licorice root extract and moderate niacinamide to support more even-looking tone.',
+    why_recommended:
+      'Offers acid-free radiance support suitable for daytime routines alongside morning sunscreen.',
+    how_to_use:
+      'Press lightly onto clean skin morning and evening prior to targeted serums and daily SPF.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily AM and PM',
+    tips: 'Tone-evening ingredients work slowly alongside strict daily broad-spectrum sun protection.',
+    safety_notes:
+      'Educational cosmetic tone support; does not treat melasma or clinical hyperpigmentation disorders.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD148',
+    product_name: 'Mugwort & Centella Water Calming Essence',
+    product_type: 'Essence',
+    subcategory: 'Soothing Essence',
+    formulation_type: 'Botanical Essence',
+    texture: 'Liquid',
+    skin_types: ['Sensitive', 'Oily', 'Combination', 'Normal'],
+    concerns: ['Redness', 'Sensitivity', 'Dehydration'],
+    key_ingredients: ['Centella Asiatica', 'Panthenol', 'Glycerin', 'Beta-Glucan'],
+    description:
+      'A cooling fluid essence focused on soothing botanical cica and mugwort hydration for flushed, tight, or post-sun-exposed feeling skin.',
+    why_recommended:
+      'Lightweight watery viscosity calms redness appearance without congesting oil-prone areas.',
+    how_to_use:
+      'Apply a thin palmful after cleansing and gently press until absorbed before heavier creams.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily morning and evening',
+    tips: 'Refrigerating soothing essences slightly (never freezing) can enhance cool surface comfort.',
+    safety_notes:
+      'Individuals with ragweed or botanical pollen allergies should patch test mugwort extracts carefully.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD149',
+    product_name: 'Rice Bran & Amino Acid Radiant Barrier Essence',
+    product_type: 'Essence',
+    subcategory: 'Hydrating Essence',
+    formulation_type: 'Milky Fluid Essence',
+    texture: 'Liquid',
+    skin_types: ['Dry', 'Normal', 'Combination'],
+    concerns: ['Dullness', 'Dryness', 'Dehydration'],
+    key_ingredients: ['Niacinamide', 'Glycerin', 'Panthenol', 'Vitamin E (Tocopherol)'],
+    description:
+      'A silky rice-derived essence pairing amino hydration with gentle skin-conditioning lipids for softer texture and subtle luminosity.',
+    why_recommended:
+      'A soothing prep layer for dry or dull complexions seeking luminosity without tingling exfoliating acids.',
+    how_to_use:
+      'Pat 1–2 layers gently onto damp skin after cleansing or toning.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily morning and evening',
+    tips: 'Works seamlessly before Vitamin C or peptide serums in minimal brightening routines.',
+    safety_notes:
+      'Check finished product labels for added fragrance or essential oils if sensitivity-prone.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD150',
+    product_name: 'Bifida Ferment & Peptide Resilience Essence',
+    product_type: 'Essence',
+    subcategory: 'Barrier Essence',
+    formulation_type: 'Ferment & Peptide Essence',
+    texture: 'Liquid',
+    skin_types: ['Normal', 'Dry', 'Combination', 'Sensitive'],
+    concerns: ['Barrier Support', 'Signs of Aging', 'Dehydration'],
+    key_ingredients: ['Peptides', 'Hyaluronic Acid', 'Panthenol', 'Glycerin'],
+    description:
+      'A silky ferment-rich essence blended with conditioning peptides and humectants to help resilient-feeling mature or barrier-fatigued skin stay supple.',
+    why_recommended:
+      'Reinforces daytime hydration and comfortable elasticity appearance prior to facial creams.',
+    how_to_use:
+      'Apply gently across face and neck morning and evening before eye cream and moisturizer.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily morning and evening',
+    tips: 'Introduce fermented extracts separately if you notice clogged pores with ferment formulas.',
+    safety_notes:
+      'Cosmetic conditioning reference; patch test on the neck before full facial use.',
+    beginner_friendly: false,
+  },
+  {
+    product_id: 'PROD151',
+    product_name: 'Vitamin C 10% + Ferulic Antioxidant Morning Serum',
+    product_type: 'Serum',
+    subcategory: 'Antioxidant Serum',
+    formulation_type: 'Low-pH Antioxidant Serum',
+    texture: 'Serum',
+    skin_types: ['Normal', 'Combination', 'Oily'],
+    concerns: ['Dullness', 'Dark Spots', 'Signs of Aging'],
+    key_ingredients: ['Vitamin C', 'Vitamin E (Tocopherol)', 'Glycerin'],
+    description:
+      'A moderate-strength morning L-ascorbic acid and antioxidant vitamin E fluid formulated to brighten dull appearance and complement daytime UV defense.',
+    why_recommended:
+      '10% pure L-ascorbic offers antioxidant defense with milder sting potential than 15%–20% high-acid serums.',
+    how_to_use:
+      'Apply 3–4 drops to clean dry morning skin before hydrating moisturizer and broad-spectrum SPF 30+.',
+    routine: 'AM',
+    usage_frequency: 'Every morning (or every other morning if building tolerance)',
+    tips: 'Store tightly sealed out of bathroom humidity and sunlight; discontinue if serum turns dark brown and smells metallic.',
+    safety_notes:
+      'Low-pH ascorbic acid can sting sensitized barriers. Do not layer in the same step as AHAs, BHAs, or benzoyl peroxide.',
+    beginner_friendly: false,
+  },
+  {
+    product_id: 'PROD152',
+    product_name: 'Multi-Peptide & Hyaluronic Acid Plumping Serum',
+    product_type: 'Serum',
+    subcategory: 'Peptide Serum',
+    formulation_type: 'Aqueous Peptide Gel-Serum',
+    texture: 'Serum',
+    skin_types: ['Normal', 'Dry', 'Combination', 'Sensitive'],
+    concerns: ['Signs of Aging', 'Dehydration', 'Barrier Support'],
+    key_ingredients: ['Peptides', 'Hyaluronic Acid', 'Glycerin', 'Panthenol'],
+    description:
+      'A silky water-based peptide concentrate enriched with moisture-binding hyaluronic acid to plump fine dehydration lines and cushion skin softness.',
+    why_recommended:
+      'Non-irritating firming-appearance support for those avoiding retinoids or alternating off active exfoliant nights.',
+    how_to_use:
+      'Smooth 2–3 drops onto damp cleansed skin morning and/or evening prior to cream moisturizer.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily AM and PM',
+    tips: 'Pairs cleanly with gentle moisturizers, sunscreens, and niacinamide without active acid conflicts.',
+    safety_notes:
+      'Cosmetic appearance softening only; does not permanently eliminate deep wrinkles or mimic medical procedures.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD153',
+    product_name: 'Centella + Madecassoside Post-Blemish Calm Drops',
+    product_type: 'Serum',
+    subcategory: 'Soothing Serum',
+    formulation_type: 'Calming Gel Serum',
+    texture: 'Serum',
+    skin_types: ['Sensitive', 'Oily', 'Combination', 'Dry'],
+    concerns: ['Redness', 'Acne & Breakouts', 'Sensitivity', 'Barrier Support'],
+    key_ingredients: ['Centella Asiatica', 'Panthenol', 'Allantoin', 'Niacinamide'],
+    description:
+      'A cool light gel serum focusing on high-purity centella fractions and panthenol to comfort reactive skin and ease the look of lingering red marks.',
+    why_recommended:
+      'Calms stressed skin after blemish cycles or cold exposure without occlusive pore heaviness.',
+    how_to_use:
+      'Apply a thin layer morning and evening after calming toner, followed by moisturizer.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily morning and evening',
+    tips: 'Layer comfortably on nights between salicylic acid or retinoid applications.',
+    safety_notes:
+      'Fragrance status depends on commercial product labeling; patch test first on reactive areas.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD154',
+    product_name: 'Zinc PCA + B5 Light Oil-Balance Drop Serum',
+    product_type: 'Serum',
+    subcategory: 'Oil-Balance Serum',
+    formulation_type: 'Watery Balancing Serum',
+    texture: 'Serum',
+    skin_types: ['Oily', 'Combination'],
+    concerns: ['Oiliness', 'Pores', 'Acne & Breakouts'],
+    key_ingredients: ['Zinc', 'Panthenol', 'Niacinamide', 'Glycerin'],
+    description:
+      'An ultralight oil-free balancing serum blending gentle zinc PCA with moderate niacinamide and hydrating B5 to support comfortable T-zone shine balance.',
+    why_recommended:
+      'Gives oily skin users comfortable hydration and matte finish balance without drying alcohol or harsh clays.',
+    how_to_use:
+      'Use 2–3 drops morning and evening across oily areas before gel moisturizer and daytime SPF.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily morning and/or evening',
+    tips: 'Use sparingly—over-applying concentrated niacinamide/zinc blends can pill under silicone sunscreens.',
+    safety_notes:
+      'Cosmetic oil-balancing support; patch test if sensitive to niacinamide.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD155',
+    product_name: 'Encapsulated Gentle Retinol (0.2%) Beginner Serum',
+    product_type: 'Serum',
+    subcategory: 'Retinoid Serum',
+    formulation_type: 'Encapsulated Retinol Emulsion',
+    texture: 'Serum',
+    skin_types: ['Normal', 'Combination', 'Oily', 'Dry'],
+    concerns: ['Signs of Aging', 'Uneven Texture', 'Pores'],
+    key_ingredients: ['Retinol', 'Ceramides', 'Squalane', 'Bisabolol'],
+    description:
+      'A low-strength slow-release encapsulated retinol emulsion buffered with ceramides and squalane to ease first-time evening introduction.',
+    why_recommended:
+      'Slow-release delivery reduces sudden stinging and visible flaking compared with high-percentage unbuffered retinol drops.',
+    how_to_use:
+      'Apply a pea-sized amount to completely dry skin 2 evenings per week, wait 2 minutes, and sandwich with moisturizer.',
+    routine: 'PM',
+    usage_frequency: '2–3 evenings per week initially',
+    tips: 'Never apply retinoids on wet skin right after cleansing if you experience tingling.',
+    safety_notes:
+      'Do not combine on the same night with AHAs/BHAs. Avoid during pregnancy or nursing and consult a clinician; always wear daily SPF 30+.',
+    beginner_friendly: false,
+  },
+  {
+    product_id: 'PROD156',
+    product_name: 'Azelaic 5% + Panthenol Calm Tone Serum',
+    product_type: 'Serum',
+    subcategory: 'Tone-Evening Serum',
+    formulation_type: 'Gentle Emulsion Serum',
+    texture: 'Serum',
+    skin_types: ['Sensitive', 'Combination', 'Dry', 'Normal'],
+    concerns: ['Redness', 'Dark Spots', 'Uneven Texture'],
+    key_ingredients: ['Azelaic Acid', 'Panthenol', 'Allantoin', 'Glycerin'],
+    description:
+      'A gentler 5% cosmetic azelaic acid serum formulation softened with panthenol and allantoin for redness-prone or uneven-tone beginners.',
+    why_recommended:
+      'Lower-level cosmetic azelaic support helps ease redness and uneven tone appearance with far less dryness than 10%–15% pastes.',
+    how_to_use:
+      'Apply 1 thin layer in the evening (or morning under SPF) after cleansing, starting every other day.',
+    routine: 'AM | PM',
+    usage_frequency: 'Every other day to daily as tolerated',
+    tips: 'Apply over dry moisturizer if your cheeks tingle easily during first weeks.',
+    safety_notes:
+      'Cosmetic toning reference only; does not diagnose or treat clinical rosacea. Wear daily SPF.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD157',
+    product_name: 'Tranexamic 3% + Arbutin Spot Clarity Serum',
+    product_type: 'Serum',
+    subcategory: 'Dark-Spot Serum',
+    formulation_type: 'Watery Spot-Tone Serum',
+    texture: 'Serum',
+    skin_types: ['Normal', 'Combination', 'Oily', 'Dry'],
+    concerns: ['Dark Spots', 'Dullness'],
+    key_ingredients: ['Tranexamic Acid', 'Alpha Arbutin', 'Niacinamide', 'Glycerin'],
+    description:
+      'A non-exfoliating brightening concentrate pairing tranexamic acid and alpha arbutin to gradually soften the look of lingering dark spots.',
+    why_recommended:
+      'Non-acid approach avoids the stinging and peeling risk of harsh skin-bleaching regimens or high-percentage peels.',
+    how_to_use:
+      'Apply 2–3 drops across the full face or localized tone areas morning and evening before sunscreen or cream.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily AM and PM',
+    tips: 'Consistent daily sunscreen is essential—even small UV spikes darken post-blemish spots again.',
+    safety_notes:
+      'Cosmetic tone-brightening serum; results are gradual and never permanent if sun protection is skipped.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD158',
+    product_name: 'Colloidal Oat & Squalane Barrier Cushion Serum',
+    product_type: 'Serum',
+    subcategory: 'Barrier Lipid Serum',
+    formulation_type: 'Milky Lipid Serum',
+    texture: 'Serum',
+    skin_types: ['Dry', 'Sensitive', 'Normal'],
+    concerns: ['Barrier Support', 'Sensitivity', 'Dryness', 'Redness'],
+    key_ingredients: ['Colloidal Oatmeal', 'Squalane', 'Ceramides', 'Panthenol'],
+    description:
+      'A comforting milky barrier concentrate combining biomimetic squalane, ceramides, and oat soothing fractions for tight or over-exfoliated skin.',
+    why_recommended:
+      'Replaces tingling multi-active serums cleanly when skin needs rest and moisture recovery.',
+    how_to_use:
+      'Press 3 drops into damp skin morning and evening whenever barrier tightness appears.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily AM and PM as needed',
+    tips: 'Use as your primary serum for 2 weeks if your skin recently became sensitized by strong actives.',
+    safety_notes:
+      'Avoid if you have known oat sensitivities; check actual label for fragrance additions.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD159',
+    product_name: 'Mandelic 5% + Allantoin Smooth Night Drop',
+    product_type: 'Serum',
+    subcategory: 'Gentle Exfoliating Serum',
+    formulation_type: 'Mild AHA Drop',
+    texture: 'Serum',
+    skin_types: ['Dry', 'Sensitive', 'Normal', 'Combination'],
+    concerns: ['Uneven Texture', 'Dullness', 'Dark Spots'],
+    key_ingredients: ['Mandelic Acid', 'Allantoin', 'Hyaluronic Acid', 'Glycerin'],
+    description:
+      'A slow-penetrating 5% mandelic AHA serum cushioned with humectants to softly refine bumpy texture and dull appearance with minimal sting.',
+    why_recommended:
+      'Mandelic acid has a larger molecular size than glycolic acid, making it more comfortable for reactive or melanin-rich complexions.',
+    how_to_use:
+      'Apply 2–3 drops on dry evening skin 1–2 times weekly and follow with barrier moisturizer.',
+    routine: 'PM',
+    usage_frequency: '1–2 evenings per week',
+    tips: 'Do not combine on the same night with salicylic acid, glycolic acid, or retinol.',
+    safety_notes:
+      'AHAs raise UV sensitivity—daily broad-spectrum SPF 30+ is mandatory every morning.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD160',
+    product_name: 'Ectoin + Beta-Glucan Hydration Concentrate',
+    product_type: 'Serum',
+    subcategory: 'Hydrating Concentrate',
+    formulation_type: 'Soothing Aqueous Gel',
+    texture: 'Gel',
+    skin_types: ['Dry', 'Sensitive', 'Oily', 'Combination', 'Normal'],
+    concerns: ['Dehydration', 'Barrier Support', 'Sensitivity'],
+    key_ingredients: ['Ectoin', 'Beta-Glucan', 'Glycerin', 'Hyaluronic Acid'],
+    description:
+      'An oil-free soothing hydration serum built around beta-glucan and ectoin to bind water deeply in dry or shiny dehydrated skin alike.',
+    why_recommended:
+      'Offers weightless comfort without clogging oily T-zones while relieving dry tightness.',
+    how_to_use:
+      'Smooth over slightly damp face morning and night and seal immediately with lotion or cream.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily morning and evening',
+    tips: 'Excellent buffer underneath stronger evening active treatments once skin feels ready.',
+    safety_notes:
+      'Minimal irritation profile; check full retail formula for fragrance or preservative triggers.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD161',
+    product_name: 'Hyaluronic & Green Tea Oil-Free Water Gel',
+    product_type: 'Moisturizer',
+    subcategory: 'Water Gel Moisturizer',
+    formulation_type: 'Oil-Free Hydro-Gel',
+    texture: 'Gel',
+    skin_types: ['Oily', 'Combination', 'Normal'],
+    concerns: ['Dehydration', 'Oiliness', 'Pores'],
+    key_ingredients: ['Hyaluronic Acid', 'Green Tea', 'Glycerin', 'Panthenol'],
+    description:
+      'A translucent oil-free water gel moisturizer that bursts into cool hydration on contact and absorbs cleanly with a soft, shine-free finish.',
+    why_recommended:
+      'Gives oily and humid-climate users real hydration so skin feels plump without feeling coated.',
+    how_to_use:
+      'Smooth evenly over face and neck morning and night after serums (followed by SPF in AM).',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily AM and PM',
+    tips: 'Store at cool room temperature for extra soothing freshness after exercise.',
+    safety_notes:
+      'No non-comedogenic laboratory claim is attached; check full retail INCI if sensitive to specific silicones.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD162',
+    product_name: 'Squalane & Panthenol Weightless Fluid Lotion',
+    product_type: 'Moisturizer',
+    subcategory: 'Lightweight Lotion',
+    formulation_type: 'Oil-in-Water Fluid',
+    texture: 'Lotion',
+    skin_types: ['Normal', 'Combination', 'Sensitive', 'Oily'],
+    concerns: ['Barrier Support', 'Dehydration', 'Sensitivity'],
+    key_ingredients: ['Squalane', 'Panthenol', 'Glycerin', 'Ceramides'],
+    description:
+      'A pourable everyday barrier lotion supplying skin-identical squalane and B5 without heavy waxes or thick balm drag.',
+    why_recommended:
+      'Ideal year-round layer under sunscreen for normal or combination skin seeking breathability plus true barrier care.',
+    how_to_use:
+      'Pump a nickel-sized amount into palms and spread gently over damp face and neck AM and PM.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily morning and evening',
+    tips: 'Great daytime moisturizer when richer night creams feel too thick under mineral SPF.',
+    safety_notes:
+      'Cosmetic barrier moisturizer; verify label for fragrance-free confirmation.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD163',
+    product_name: 'Madecassoside & Zinc Light Recovery Gel-Cream',
+    product_type: 'Moisturizer',
+    subcategory: 'Soothing Gel-Cream',
+    formulation_type: 'Calming Gel-Cream',
+    texture: 'Gel',
+    skin_types: ['Sensitive', 'Oily', 'Combination'],
+    concerns: ['Redness', 'Acne & Breakouts', 'Sensitivity'],
+    key_ingredients: ['Centella Asiatica', 'Zinc', 'Panthenol', 'Allantoin'],
+    description:
+      'A cool light gel-cream moisturizer featuring centella madecassoside and soothing zinc to comfort blemish-prone yet easily irritated skin.',
+    why_recommended:
+      'Calms red-looking post-blemish skin and dry active patches without heavy occlusive oils.',
+    how_to_use:
+      'Apply evenly after gentle cleansing and hydrating serums AM and PM.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily AM and PM',
+    tips: 'Pair with a mild cleanser instead of harsh scrubs for calmer-looking cheeks and jawlines.',
+    safety_notes:
+      'Patch test behind the ear; consult a healthcare professional for painful or deep skin symptoms.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD164',
+    product_name: 'Oat & Shea Fragrance-Free Comfort Balm',
+    product_type: 'Moisturizer',
+    subcategory: 'Barrier Balm',
+    formulation_type: 'Rich Lipid Balm',
+    texture: 'Balm',
+    skin_types: ['Dry', 'Sensitive'],
+    concerns: ['Dryness', 'Barrier Support', 'Redness', 'Sensitivity'],
+    key_ingredients: ['Colloidal Oatmeal', 'Shea Butter', 'Panthenol', 'Ceramides'],
+    description:
+      'A concentrated fragrance-free barrier cream-balm tailored for cold wind, dry winter patches, and sensitized flaky zones.',
+    why_recommended:
+      'Higher lipid content protects chapped areas against environmental dryness far longer than fluid gels.',
+    how_to_use:
+      'Warm a small amount between fingertips and press gently onto dry patches or the full face as the last PM step.',
+    routine: 'PM',
+    usage_frequency: 'Nightly or as needed in cold dry weather',
+    tips: 'Can be applied strictly onto dry cheeks while keeping oily T-zone lighter.',
+    safety_notes:
+      'Fragrance-free reference; heavy balms may feel overly rich on oily or congestion-prone skin.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD165',
+    product_name: 'Triple Lipid (Ceramide-Cholesterol-Fatty Acid) Night Cream',
+    product_type: 'Moisturizer',
+    subcategory: 'Night Cream',
+    formulation_type: 'Physiological Lipid Emulsion',
+    texture: 'Cream',
+    skin_types: ['Dry', 'Normal', 'Sensitive'],
+    concerns: ['Dryness', 'Signs of Aging', 'Barrier Support'],
+    key_ingredients: ['Ceramides', 'Cholesterol', 'Fatty Acids', 'Squalane'],
+    description:
+      'A rich biomimetic evening cream uniting ceramides, cholesterol, and free fatty acids to comfort mature or dry complexions overnight.',
+    why_recommended:
+      'Supports soft, supple morning skin comfort especially when using gentle retinoids or winter heating.',
+    how_to_use:
+      'Smooth over face and neck as your final evening moisturizing step after water-based serums.',
+    routine: 'PM',
+    usage_frequency: 'Every evening',
+    tips: 'Apply thinly over damp skin or buffer directly over retinoids if dryness shows up.',
+    safety_notes:
+      'Exact lipid ratios vary across retail manufacturers; complete formula details are unavailable here.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD166',
+    product_name: 'Urea 5% Facial Hydration & Flake-Comfort Cream',
+    product_type: 'Moisturizer',
+    subcategory: 'Urea Face Cream',
+    formulation_type: 'Humectant Comfort Cream',
+    texture: 'Cream',
+    skin_types: ['Dry', 'Normal', 'Sensitive'],
+    concerns: ['Dryness', 'Dehydration', 'Uneven Texture', 'Barrier Support'],
+    key_ingredients: ['Urea', 'Glycerin', 'Ceramides', 'Squalane'],
+    description:
+      'A gentle 5% urea facial moisturizer delivering deep water binding and mild surface softening for tight, flaky facial skin without strong acid sting.',
+    why_recommended:
+      'Low-strength 5% urea serves primarily as a moisture-binding humectant suitable for facial barriers (unlike high-strength 20% foot creams).',
+    how_to_use:
+      'Apply a thin even layer over clean damp face morning and/or evening.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily AM and/or PM',
+    tips: 'Do not confuse 5% facial urea with 10%–20% rough-heel body creams meant only for thick skin.',
+    safety_notes:
+      'Patch test carefully if your skin is raw or broken, as urea can sting compromised cracks temporarily.',
+    beginner_friendly: false,
+  },
+  {
+    product_id: 'PROD167',
+    product_name: 'Niacinamide & Peptides Balanced Day Lotion',
+    product_type: 'Moisturizer',
+    subcategory: 'Day Lotion',
+    formulation_type: 'Multi-Tasking Day Lotion',
+    texture: 'Lotion',
+    skin_types: ['Normal', 'Combination', 'Oily', 'Dry'],
+    concerns: ['Signs of Aging', 'Dullness', 'Barrier Support'],
+    key_ingredients: ['Niacinamide', 'Peptides', 'Squalane', 'Glycerin'],
+    description:
+      'A satin-finish daytime lotion offering balanced ceramide-friendly hydration and peptides in one step under daily sunscreen.',
+    why_recommended:
+      'Streamlines morning routines for busy users who prefer combining moisturizing and peptide support in one simple step.',
+    how_to_use:
+      'Smooth evenly onto cleansed face and neck every morning prior to SPF 30+.',
+    routine: 'AM',
+    usage_frequency: 'Daily morning',
+    tips: 'Wait 1–2 minutes after applying lotion before layering sunscreen so filters spread uniformly.',
+    safety_notes:
+      'Patch test first; check packaging if avoiding added fragrance.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD168',
+    product_name: 'Fragrance-Free Petrolatum & Ceramide Lock Ointment',
+    product_type: 'Moisturizer',
+    subcategory: 'Occlusive Ointment',
+    formulation_type: 'Semi-Occlusive Protective Ointment',
+    texture: 'Balm',
+    skin_types: ['Dry', 'Sensitive'],
+    concerns: ['Dryness', 'Barrier Support', 'Sensitivity'],
+    key_ingredients: ['Petrolatum', 'Ceramides', 'Panthenol'],
+    description:
+      'A fragrance-free protective cosmetic ointment designed to trap moisture over dry winter patches, windburn feel, or post-cleansing dehydration.',
+    why_recommended:
+      'Petrolatum minimizes overnight transepidermal water loss efficiently over hydrating layers.',
+    how_to_use:
+      'Apply a tiny pea-sized veil strictly as your final night step over dry areas or damp moisturizer.',
+    routine: 'PM',
+    usage_frequency: 'As needed over dry areas in PM',
+    tips: 'Never trap strong prescription or high-percentage exfoliating acids under heavy ointments unless advised by a clinician—it increases irritation.',
+    safety_notes:
+      'Fragrance-free reference; purely cosmetic moisture shield—not a sterile wound dressing.',
+    beginner_friendly: false,
+  },
+  {
+    product_id: 'PROD169',
+    product_name: 'Azelaic & Centella Redness-Comfort Cream',
+    product_type: 'Moisturizer',
+    subcategory: 'Calming Cream',
+    formulation_type: 'Soft Calming Emulsion',
+    texture: 'Cream',
+    skin_types: ['Sensitive', 'Normal', 'Combination', 'Dry'],
+    concerns: ['Redness', 'Sensitivity', 'Dark Spots'],
+    key_ingredients: ['Azelaic Acid', 'Centella Asiatica', 'Allantoin', 'Glycerin'],
+    description:
+      'A buffered cream moisturizer incorporating cosmetic azelaic derivatives and cica to visibly calm flushed skin tone comfortably.',
+    why_recommended:
+      'Delivers moisturizing cushion while softly toning visible redness look without drying gels.',
+    how_to_use:
+      'Apply thinly over clean face morning and evening (follow with broad-spectrum SPF in AM).',
+    routine: 'AM | PM',
+    usage_frequency: 'Once or twice daily as tolerated',
+    tips: 'Keep morning sunscreen consistent alongside tone-supporting formulas.',
+    safety_notes:
+      'Not a medical treatment for rosacea or inflammatory skin diseases; seek professional evaluation for persistent flushing or bumps.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD170',
+    product_name: '100% Mineral Zinc Oxide Sheer Fluid SPF 45',
+    product_type: 'Sunscreen',
+    subcategory: 'Mineral Sunscreen',
+    formulation_type: 'Shake-Well Mineral Fluid',
+    texture: 'Fluid',
+    skin_types: ['Sensitive', 'Combination', 'Normal', 'Oily'],
+    concerns: ['Sensitivity', 'Redness', 'Signs of Aging', 'Dark Spots'],
+    key_ingredients: ['Zinc Oxide', 'Squalane', 'Vitamin E (Tocopherol)'],
+    description:
+      'A shake-well fluid mineral sunscreen formulated solely with UV-shielding zinc oxide in a lighter emollient carrier to help reduce chalky thickness.',
+    why_recommended:
+      'Mineral zinc filters are often favored around sensitive eye skin or when chemical filters cause stinging.',
+    how_to_use:
+      'Shake bottle thoroughly before dispensing two finger-lengths onto face and neck 15 minutes before sun exposure; reapply every 2 hours outdoors.',
+    routine: 'AM',
+    usage_frequency: 'Daily every morning',
+    tips: 'Wait briefly and gently pat rather than rubbing hard so mineral fluids set evenly with minimal white cast.',
+    safety_notes:
+      'Sheerness varies across deeper skin tones—look for tinted mineral variations if white cast appears.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD171',
+    product_name: 'Fragrance-Free Mineral Sensitive-Comfort SPF 50 Cream',
+    product_type: 'Sunscreen',
+    subcategory: 'Sensitive Mineral Sunscreen',
+    formulation_type: 'Zinc & Titanium Barrier Cream',
+    texture: 'Cream',
+    skin_types: ['Dry', 'Sensitive', 'Normal'],
+    concerns: ['Sensitivity', 'Dryness', 'Barrier Support', 'Signs of Aging'],
+    key_ingredients: ['Zinc Oxide', 'Titanium Dioxide', 'Ceramides', 'Colloidal Oatmeal'],
+    description:
+      'A cushioned fragrance-free mineral sunscreen enriched with soothing ceramides and oat to shield dry, reactive faces comfortably.',
+    why_recommended:
+      'Combines moisturizing barrier comfort with gentle non-stinging mineral broad-spectrum UV protection.',
+    how_to_use:
+      'Apply generously as your final morning routine step over moisturizer (or solo if skin is comfortable) and reapply during direct sun.',
+    routine: 'AM',
+    usage_frequency: 'Daily morning',
+    tips: 'Use a mild oil or balm cleanser at night to remove water-resistant mineral sunscreens completely.',
+    safety_notes:
+      'Fragrance-free formulation reference; inspect water-resistance hours on packaging outdoors.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD172',
+    product_name: 'Hybrid UV Filter Hydrating Dewy Lotion SPF 50',
+    product_type: 'Sunscreen',
+    subcategory: 'Hybrid Sunscreen',
+    formulation_type: 'Hydrating Milk Lotion SPF',
+    texture: 'Lotion',
+    skin_types: ['Dry', 'Normal', 'Combination'],
+    concerns: ['Dehydration', 'Dullness', 'Dark Spots', 'Signs of Aging'],
+    key_ingredients: ['UV Filters', 'Hyaluronic Acid', 'Panthenol', 'Niacinamide'],
+    description:
+      'A cosmetic-friendly hybrid sunscreen combining organic and mineral UV protection with niacinamide and panthenol for zero white cast and radiant comfort.',
+    why_recommended:
+      'Works nicely across deeper and lighter skin tones seeking moisturizing daily broad-spectrum coverage without chalkiness.',
+    how_to_use:
+      'Apply generously across face, ears, and neck every morning; reapply every 2 hours with prolonged sun exposure.',
+    routine: 'AM',
+    usage_frequency: 'Daily morning',
+    tips: 'Can often double as your morning moisturizer when humidity is moderate to high.',
+    safety_notes:
+      'Individuals with reactive eyes should check whether organic UV filters sting near lash lines.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD173',
+    product_name: 'Oil-Control Dry-Touch Matte Fluid SPF 50',
+    product_type: 'Sunscreen',
+    subcategory: 'Matte Sunscreen',
+    formulation_type: 'Sebum-Absorbing Fluid SPF',
+    texture: 'Fluid',
+    skin_types: ['Oily', 'Combination'],
+    concerns: ['Oiliness', 'Acne & Breakouts', 'Pores', 'Dark Spots'],
+    key_ingredients: ['UV Filters', 'Silica', 'Niacinamide', 'Green Tea'],
+    description:
+      'A fast-setting dry-touch fluid sunscreen incorporating oil-absorbing silica microspheres and niacinamide for humid weather and shine-prone T-zones.',
+    why_recommended:
+      'Helps reduce midday greasiness so oily skin users feel comfortable reapplying daily UV protection.',
+    how_to_use:
+      'Apply generously across clean or lightly moisturized morning skin and allow 2 minutes to set to a soft-matte finish.',
+    routine: 'AM',
+    usage_frequency: 'Daily morning',
+    tips: 'Avoid heavy layers underneath matte sunscreens to minimize pilling.',
+    safety_notes:
+      'Matte finishes with silica or alcohol derivatives can feel tight on dry cheeks.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD174',
+    product_name: 'Water-Resistant Outdoor Face & Body SPF 50 Lotion',
+    product_type: 'Sunscreen',
+    subcategory: 'Sport / Outdoor Sunscreen',
+    formulation_type: 'Water-Resistant Emulsion',
+    texture: 'Lotion',
+    skin_types: ['Normal', 'Dry', 'Combination', 'Oily'],
+    concerns: ['Dark Spots', 'Signs of Aging', 'Dullness'],
+    key_ingredients: ['UV Filters', 'Glycerin', 'Vitamin E (Tocopherol)'],
+    description:
+      'A durable sweat- and water-resistant broad-spectrum lotion designed for outdoor commutes, swimming, and extended daytime sun activity.',
+    why_recommended:
+      'Stays evenly anchored better than ultra-sheer indoor fluids during sweating or water exposure.',
+    how_to_use:
+      'Apply liberally 15 minutes before sun exposure and reapply immediately after swimming, heavy sweating, or towel drying (at least every 2 hours).',
+    routine: 'AM',
+    usage_frequency: 'Daily for outdoor activities',
+    tips: 'Remove thoroughly every evening with an oil cleanse or generous gentle wash.',
+    safety_notes:
+      'No sunscreen blocks 100% of UV rays; pair with shade, hats, and sunglasses outdoors.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD175',
+    product_name: 'Universal Iron-Oxide Tinted Mineral Barrier SPF 40',
+    product_type: 'Sunscreen',
+    subcategory: 'Tinted Mineral Sunscreen',
+    formulation_type: 'Zinc + Iron Oxide Lotion',
+    texture: 'Lotion',
+    skin_types: ['Normal', 'Dry', 'Sensitive', 'Combination'],
+    concerns: ['Dark Spots', 'Redness', 'Signs of Aging'],
+    key_ingredients: ['Zinc Oxide', 'Iron Oxides', 'Squalane', 'Niacinamide'],
+    description:
+      'A sheer iron-oxide tinted mineral UV lotion helping neutralize mineral cast while offering gentle visible-light defense helpful for uneven pigment routines.',
+    why_recommended:
+      'Iron oxides add light-tone coverage and help shield stubborn dark spots from visible daylight.',
+    how_to_use:
+      'Blend evenly across face and jawlines as your morning final step, ensuring adequate quantity rather than tiny dots.',
+    routine: 'AM',
+    usage_frequency: 'Daily every morning',
+    tips: 'If tint appears uneven in shade tone, pair untinted broad-spectrum SPF underneath.',
+    safety_notes:
+      'Tinted SPF must still be applied in full sunscreen thickness—not sparingly like makeup.',
+    beginner_friendly: false,
+  },
+  {
+    product_id: 'PROD176',
+    product_name: 'No-Sting Mineral Stick SPF 50 for Eyes & Reapplication',
+    product_type: 'Sunscreen',
+    subcategory: 'Sunscreen Stick',
+    formulation_type: 'Solid Wax-Ester Mineral Stick',
+    texture: 'Stick / Solid',
+    skin_types: ['Sensitive', 'Dry', 'Normal', 'Combination'],
+    concerns: ['Sensitivity', 'Signs of Aging', 'Dark Spots'],
+    key_ingredients: ['Zinc Oxide', 'Titanium Dioxide', 'Squalane', 'Candelilla Wax'],
+    description:
+      'A portable solid mineral UV stick formulated without runny eye-stinging solvents for messy-free touch-ups around eye areas, lips edges, and hands.',
+    why_recommended:
+      'Ideal companion tool for convenient daytime UV reapplication over bare skin or skincare without liquid leaks.',
+    how_to_use:
+      'Glide evenly back-and-forth 4 passes per area outdoors every 2 hours and blend edges gently with clean fingers.',
+    routine: 'AM',
+    usage_frequency: 'Daily morning & midday reapplication',
+    tips: 'Wipe stick surface with a clean tissue periodically to keep it hygienic.',
+    safety_notes:
+      'Solid sticks require multiple overlapping swipes to reach labeled SPF thickness; better for targeted spots and reapplication.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD177',
+    product_name: 'Niacinamide Dewy Sunscreen Serum Drops SPF 40',
+    product_type: 'Sunscreen',
+    subcategory: 'Serum Sunscreen',
+    formulation_type: 'Fluid Serum-UV Emulsion',
+    texture: 'Fluid',
+    skin_types: ['Normal', 'Combination', 'Dry'],
+    concerns: ['Dullness', 'Dehydration', 'Dark Spots'],
+    key_ingredients: ['UV Filters', 'Niacinamide', 'Hyaluronic Acid', 'Glycerin'],
+    description:
+      'A featherweight fluid sunscreen-serum hybrid delivering broad-spectrum UV defense with skin-plumping humectants and zero heavy cream film.',
+    why_recommended:
+      'Appeals to users who dislike thick lotions and want effortless morning layering.',
+    how_to_use:
+      'Shake well if fluid, measure full two-finger amount, and apply across face and neck every morning.',
+    routine: 'AM',
+    usage_frequency: 'Daily morning',
+    tips: 'Liquid serum sunscreens spread fast—always apply enough quantity rather than 3 tiny drops.',
+    safety_notes:
+      'Not water-resistant unless stated; use sport-resistant SPF for swimming or workouts.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD178',
+    product_name: 'Gluconolactone (PHA 4%) Sensitive Exfoliating Toner',
+    product_type: 'Exfoliant',
+    subcategory: 'PHA Exfoliating Toner',
+    formulation_type: 'Mild Polyhydroxy Acid Liquid',
+    texture: 'Liquid',
+    skin_types: ['Sensitive', 'Dry', 'Normal', 'Combination'],
+    concerns: ['Uneven Texture', 'Dullness', 'Dehydration', 'Sensitivity'],
+    key_ingredients: ['Gluconolactone (PHA)', 'Lactobionic Acid', 'Panthenol', 'Glycerin'],
+    description:
+      'A mild polyhydroxy acid leave-on toner formulated to softly refine rough surface flakes while acting simultaneously as a water-binding humectant.',
+    why_recommended:
+      'Significantly gentler than glycolic or salicylic liquids for delicate or dry skin wanting smooth radiance.',
+    how_to_use:
+      'Pat thinly onto clean evening skin 2–3 nights per week before soothing moisturizer.',
+    routine: 'PM',
+    usage_frequency: '2–3 evenings per week',
+    tips: 'Avoid pairing with strong retinoids on the same night until tolerance is clearly confirmed.',
+    safety_notes:
+      'Patch test behind ear; wear daily broad-spectrum morning SPF whenever using exfoliating acids.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD179',
+    product_name: 'Mandelic 8% + Licorice Gentle Evening Liquid Exfoliant',
+    product_type: 'Exfoliant',
+    subcategory: 'Mandelic AHA Liquid',
+    formulation_type: 'Leave-On Mild AHA',
+    texture: 'Liquid',
+    skin_types: ['Normal', 'Combination', 'Sensitive', 'Dry'],
+    concerns: ['Uneven Texture', 'Dark Spots', 'Dullness', 'Acne & Breakouts'],
+    key_ingredients: ['Mandelic Acid', 'Licorice Root', 'Allantoin', 'Glycerin'],
+    description:
+      'An 8% mandelic acid toning exfoliant buffered with soothing licorice and allantoin to help smooth uneven texture and fade post-blemish dullness look.',
+    why_recommended:
+      'Slower surface penetration makes mandelic an approachable first AHA for reactive or deeper skin tones.',
+    how_to_use:
+      'Swipe or press thinly over clean dry skin 1–2 nights per week and moisturize afterward.',
+    routine: 'PM',
+    usage_frequency: '1–2 evenings per week',
+    tips: 'Never apply directly onto freshly shaved or broken skin.',
+    safety_notes:
+      'Increases sun sensitivity—morning SPF 30+ is essential.',
+    beginner_friendly: false,
+  },
+  {
+    product_id: 'PROD180',
+    product_name: 'Salicylic Acid 1% + Oat Low-Strength BHA Toner',
+    product_type: 'Exfoliant',
+    subcategory: 'Low-Strength BHA',
+    formulation_type: 'Buffered 1% BHA Solution',
+    texture: 'Liquid',
+    skin_types: ['Combination', 'Sensitive', 'Oily', 'Normal'],
+    concerns: ['Pores', 'Acne & Breakouts', 'Oiliness', 'Sensitivity'],
+    key_ingredients: ['Salicylic Acid', 'Colloidal Oatmeal', 'Green Tea', 'Glycerin'],
+    description:
+      'A gentle 1% salicylic acid clarifying toner cushioned with oat and green tea for congested T-zones that find 2% BHA liquids overly drying.',
+    why_recommended:
+      'Allows combination or slightly reactive skin types to care for visible pores softly without dehydration lines.',
+    how_to_use:
+      'Apply thinly onto congested T-zone areas 2 evenings per week and follow with moisturizer.',
+    routine: 'PM',
+    usage_frequency: '2 evenings per week',
+    tips: 'Spot-applying strictly on nose/chin preserves comfort on drier cheeks.',
+    safety_notes:
+      'Patch test; consult a healthcare professional before using salicylic acid leave-ons during pregnancy.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD181',
+    product_name: 'Lactic Acid 7% + Hyaluronic Smoothing Milk Peel',
+    product_type: 'Exfoliant',
+    subcategory: 'Lactic Acid Exfoliant',
+    formulation_type: 'Buffered Creamy AHA Liquid',
+    texture: 'Lotion',
+    skin_types: ['Dry', 'Normal', 'Combination'],
+    concerns: ['Uneven Texture', 'Dullness', 'Dark Spots', 'Signs of Aging'],
+    key_ingredients: ['Lactic Acid', 'Hyaluronic Acid', 'Squalane', 'Glycerin'],
+    description:
+      'A cushioned lactic acid night treatment formulated with humectants to softly resurface dry surface dullness without alcohol sting.',
+    why_recommended:
+      'Lactic acid provides gentle smoothing paired with water-binding conditioning ideal for dry dullness.',
+    how_to_use:
+      'Smooth a thin layer over dry clean face once or twice weekly in the evening, followed by cream.',
+    routine: 'PM',
+    usage_frequency: '1–2 evenings per week',
+    tips: 'Wait 15 minutes after showering before applying AHAs on warm flushed skin.',
+    safety_notes:
+      'Do not combine on the same night with retinol, vitamin C (L-ascorbic), or glycolic peels. Wear daily SPF.',
+    beginner_friendly: false,
+  },
+  {
+    product_id: 'PROD182',
+    product_name: 'Azelaic Acid 10% + Bisabolol Cosmetic Suspension',
+    product_type: 'Treatment',
+    subcategory: 'Azelaic Suspension',
+    formulation_type: 'Velvet Cream Suspension',
+    texture: 'Cream',
+    skin_types: ['Oily', 'Combination', 'Normal', 'Sensitive'],
+    concerns: ['Redness', 'Dark Spots', 'Uneven Texture', 'Acne & Breakouts'],
+    key_ingredients: ['Azelaic Acid', 'Bisabolol', 'Glycerin'],
+    description:
+      'A 10% cosmetic azelaic cream-gel suspension paired with chamomile-derived bisabolol to smooth uneven bumpy feel and brighten tone appearance.',
+    why_recommended:
+      'Offers non-bleaching tone brightening and texture comfort in an adaptable PM or AM step.',
+    how_to_use:
+      'Apply a thin pea-sized layer over moisturized or clean dry skin once daily in the evening initially.',
+    routine: 'PM',
+    usage_frequency: '3–7 evenings per week as tolerated',
+    tips: 'Apply AFTER lightweight hydrating serum/moisturizer if you experience brief mild itching during the first week.',
+    safety_notes:
+      'Cosmetic formulation only; does not treat medical conditions or prescription dermatologic disorders.',
+    beginner_friendly: false,
+  },
+  {
+    product_id: 'PROD183',
+    product_name: 'Hydrocolloid Targeted Blemish Patch (Unmedicated)',
+    product_type: 'Treatment',
+    subcategory: 'Hydrocolloid Patch',
+    formulation_type: 'Adhesive Moisture-Absorbing Patch',
+    texture: 'Stick / Solid',
+    skin_types: ['Oily', 'Combination', 'Normal', 'Sensitive', 'Dry'],
+    concerns: ['Acne & Breakouts', 'Barrier Support'],
+    key_ingredients: ['Hydrocolloid Polymer'],
+    description:
+      'Ultra-thin adhesive hydrocolloid patches (free of drying acids or harsh irritants) designed to shield isolated blemishes from picking and absorb surface fluid.',
+    why_recommended:
+      'Creates a protective barrier over surface blemishes safely even for very reactive users avoiding active spot acids.',
+    how_to_use:
+      'Clean and dry skin completely (before serums/creams), press patch cleanly over target spot for 6–8 hours, and peel off gently with warm water.',
+    routine: 'PM',
+    usage_frequency: 'As needed on isolated spots',
+    tips: 'Stick directly on clean dry skin before moisturizer so edges adhere neatly.',
+    safety_notes:
+      'Cosmetic protective shield; seek medical care for deep, painful bumps or skin infections.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD184',
+    product_name: 'Colloidal Sulfur 3% + Kaolin Rinse-Off Spot Paste',
+    product_type: 'Treatment',
+    subcategory: 'Sulfur Spot Paste',
+    formulation_type: 'Short-Contact Clay Spot Mask',
+    texture: 'Clay / Paste',
+    skin_types: ['Oily', 'Combination', 'Normal'],
+    concerns: ['Acne & Breakouts', 'Oiliness', 'Pores'],
+    key_ingredients: ['Sulfur', 'Kaolin', 'Zinc Oxide', 'Glycerin'],
+    description:
+      'A rinse-off purifying clay and low-percentage sulfur spot paste helping calm occasional shiny congestion spots gently without fabric bleaching.',
+    why_recommended:
+      'Wash-off spot care limits extended dry peeling while gently helping excess oil settle.',
+    how_to_use:
+      'Dab onto cleansed problem spots for 10 minutes max, rinse thoroughly with lukewarm water, and moisturize.',
+    routine: 'PM',
+    usage_frequency: '2–3 times weekly on active spots only',
+    tips: 'Mild mineral sulfur scent is normal—rinse completely and avoid eye contours.',
+    safety_notes:
+      'Avoid if allergic to topical sulfur preparations; discontinue immediately if over-drying or redness occurs.',
+    beginner_friendly: false,
+  },
+  {
+    product_id: 'PROD185',
+    product_name: 'Cica-Zinc Overnight Soothing Barrier Repair Paste',
+    product_type: 'Treatment',
+    subcategory: 'Calming Recovery Paste',
+    formulation_type: 'Zinc & Centella Recovery Paste',
+    texture: 'Balm',
+    skin_types: ['Sensitive', 'Dry', 'Normal', 'Combination'],
+    concerns: ['Redness', 'Sensitivity', 'Barrier Support'],
+    key_ingredients: ['Zinc', 'Centella Asiatica', 'Panthenol', 'Shea Butter'],
+    description:
+      'A concentrated non-acid soothing zinc and cica paste built for calming visible windburn-feel areas, chafed skin around nostrils, and minor irritation spots.',
+    why_recommended:
+      'Physically cushions reactive patches without harsh preservatives or active exfoliants.',
+    how_to_use:
+      'Pat a pea-sized dab gently over clean localized sensitive patches as the last step before bed.',
+    routine: 'PM',
+    usage_frequency: 'As needed during barrier irritation periods',
+    tips: 'Warm slightly on clean fingertips before tapping rather than dragging across delicate red areas.',
+    safety_notes:
+      'Not intended for open bleeding wounds or severe dermatologic infections.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD186',
+    product_name: 'Colloidal Oatmeal & Panthenol Calming Cream Mask',
+    product_type: 'Face Mask',
+    subcategory: 'Soothing Wash-Off Mask',
+    formulation_type: 'Rich Oat Recovery Mask',
+    texture: 'Cream',
+    skin_types: ['Sensitive', 'Dry', 'Normal'],
+    concerns: ['Sensitivity', 'Redness', 'Dryness', 'Barrier Support'],
+    key_ingredients: ['Colloidal Oatmeal', 'Panthenol', 'Allantoin', 'Glycerin'],
+    description:
+      'A fragrance-free creamy wash-off soothing mask formulated to hydrate and settle irritated-feeling skin within 10–15 minutes.',
+    why_recommended:
+      'Restores cool comfort after dry travel flights, seasonal wind, or inadvertent over-exfoliation.',
+    how_to_use:
+      'Smooth a generous coat over clean damp face, leave for 10–15 minutes, and rinse softly with lukewarm water.',
+    routine: 'PM',
+    usage_frequency: '1–2 times weekly',
+    tips: 'Follow immediately with your calming moisturizer while face remains subtly dewy.',
+    safety_notes:
+      'Patch test for oat compatibility; non-medical comfort mask only.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD187',
+    product_name: 'Pink Kaolin & Rice Starch Gentle Pore Mask',
+    product_type: 'Face Mask',
+    subcategory: 'Clay Mask',
+    formulation_type: 'Creamy Non-Cracking Clay Mask',
+    texture: 'Clay / Paste',
+    skin_types: ['Combination', 'Oily', 'Normal', 'Sensitive'],
+    concerns: ['Pores', 'Oiliness', 'Dullness'],
+    key_ingredients: ['Kaolin', 'Glycerin', 'Allantoin', 'Green Tea'],
+    description:
+      'A cushioned pink kaolin clay mask infused with glycerin so it absorbs T-zone oil cleanly without drying into a stiff, tight crackled crust.',
+    why_recommended:
+      'Softens oil-clogged T-zones gently for combination skin that finds bentonite or charcoal clays too harsh.',
+    how_to_use:
+      'Apply a thin layer across T-zone or face for 8–10 minutes max, rinsing with warm water while still slightly pliable.',
+    routine: 'PM',
+    usage_frequency: 'Once weekly',
+    tips: 'Do not wait until clay turns rock-hard and flaky—rinse when it begins looking matte.',
+    safety_notes:
+      'Follow with hydrating serum and moisturizer; never use on actively peeling skin.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD188',
+    product_name: 'Aloe, Beta-Glucan & Green Tea Cooling Gel Mask',
+    product_type: 'Face Mask',
+    subcategory: 'Hydrating Gel Mask',
+    formulation_type: 'Water-Rich Jelly Mask',
+    texture: 'Gel',
+    skin_types: ['Oily', 'Combination', 'Normal', 'Sensitive', 'Dry'],
+    concerns: ['Dehydration', 'Redness', 'Dullness'],
+    key_ingredients: ['Aloe Vera', 'Beta-Glucan', 'Green Tea', 'Hyaluronic Acid'],
+    description:
+      'A chilled bouncy gel wash-off mask packing oil-free humectants and antioxidant green tea for quick hydration relief after warm outdoor days.',
+    why_recommended:
+      'Delivers immediate water plumpness without pore heaviness for oily or warm-weather skin.',
+    how_to_use:
+      'Smooth a cool even layer over clean skin, relax 10 minutes, rinse gently, and seal in with lotion.',
+    routine: 'PM',
+    usage_frequency: '1–3 times weekly',
+    tips: 'Ideal before daytime events or following hot humid commutes.',
+    safety_notes:
+      'Check actual formula preservative & fragrance profile before applying around eyes.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD189',
+    product_name: 'Ceramide & Squalane Overnight Sleeping Barrier Mask',
+    product_type: 'Face Mask',
+    subcategory: 'Overnight Mask',
+    formulation_type: 'Leave-On Night Gel-Cream Mask',
+    texture: 'Cream',
+    skin_types: ['Dry', 'Normal', 'Combination', 'Sensitive'],
+    concerns: ['Dryness', 'Dehydration', 'Barrier Support', 'Signs of Aging'],
+    key_ingredients: ['Ceramides', 'Squalane', 'Hyaluronic Acid', 'Panthenol'],
+    description:
+      'A leave-on sleeping mask that forms a breathable moisture cocoon overnight so dry skin wakes soft and calm.',
+    why_recommended:
+      'Locks in hydration serums in dry winter air without oily pillow transfers typical of raw heavy waxes.',
+    how_to_use:
+      'Smooth over or in place of night cream 2–3 nights weekly as your final evening step.',
+    routine: 'PM',
+    usage_frequency: '2–3 nights per week',
+    tips: 'Wait 5 minutes before resting your cheek on your pillow so the barrier layer sets cleanly.',
+    safety_notes:
+      'Avoid layering thickly directly over high-strength exfoliants if skin heats or stings easily.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD190',
+    product_name: 'Charcoal & Salicylic T-Zone Purifying Clay Mask',
+    product_type: 'Face Mask',
+    subcategory: 'Clarifying Clay Mask',
+    formulation_type: 'Oil-Control Clay Mask',
+    texture: 'Clay / Paste',
+    skin_types: ['Oily', 'Combination'],
+    concerns: ['Oiliness', 'Pores', 'Acne & Breakouts'],
+    key_ingredients: ['Kaolin', 'Salicylic Acid', 'Niacinamide', 'Green Tea'],
+    description:
+      'A targeted charcoal-kaolin and gentle BHA clarifying clay mask made specifically for congested nose, forehead, and chin zones.',
+    why_recommended:
+      'Helps lift trapped oil film on extra-oily zones once a week when used strictly on oily areas.',
+    how_to_use:
+      'Apply thinly over oily T-zone only for 7–10 minutes max, rinse gently with lukewarm water, and moisturize thoroughly.',
+    routine: 'PM',
+    usage_frequency: 'Once weekly (maximum)',
+    tips: 'Skip cheeks entirely if you have combination skin—multi-mask with an oat cream mask on cheeks instead.',
+    safety_notes:
+      'Avoid combining with leave-on exfoliating serums or retinoids on the same evening.',
+    beginner_friendly: false,
+  },
+  {
+    product_id: 'PROD191',
+    product_name: 'Rice Enzyme & Oat Micro-Polishing Wash-Off Powder',
+    product_type: 'Exfoliant',
+    subcategory: 'Enzyme Powder Exfoliant',
+    formulation_type: 'Water-Activated Enzyme Powder',
+    texture: 'Powder',
+    skin_types: ['Normal', 'Combination', 'Oily', 'Sensitive'],
+    concerns: ['Uneven Texture', 'Dullness', 'Pores'],
+    key_ingredients: ['Colloidal Oatmeal', 'Allantoin', 'Rice Enzymes'],
+    description:
+      'A soft water-activated enzyme cleansing powder delivering gentle surface smoothing without abrasive nut-shell or plastic scratch beads.',
+    why_recommended:
+      'Water ratio adjusts cushion strength effortlessly; acid-free polishing fits users avoiding AHAs or BHAs.',
+    how_to_use:
+      'Pour half-teaspoon into wet palms, work with water until creamy foam forms (dissolving grit completely), massage gently 20 seconds, rinse.',
+    routine: 'PM',
+    usage_frequency: '1–2 times weekly',
+    tips: 'Add extra water if skin feels dry—never scrub undissolved powder against bare skin.',
+    safety_notes:
+      'Keep bottle dry inside cupboards away from direct shower steam; patch test sensitive cheeks.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD192',
+    product_name: 'Ceramide & Squalane Rich Eye Barrier Balm',
+    product_type: 'Eye Care',
+    subcategory: 'Eye Barrier Cream',
+    formulation_type: 'Fragrance-Free Lipid Eye Cream',
+    texture: 'Cream',
+    skin_types: ['Dry', 'Sensitive', 'Normal'],
+    concerns: ['Dryness', 'Barrier Support', 'Sensitivity', 'Signs of Aging'],
+    key_ingredients: ['Ceramides', 'Squalane', 'Shea Butter', 'Panthenol'],
+    description:
+      'A rich cushioning fragrance-free under-eye cream designed to comfort dryness and tightness around delicate eye contours without fragrance sting.',
+    why_recommended:
+      'Eye skin has fewer oil glands; targeted ceramides soften fine dryness lines softly day and night.',
+    how_to_use:
+      'Tap half a grain-of-rice dot gently along the orbital bone using your ring finger morning and night.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily AM and PM',
+    tips: 'Keep product along the bony rim—product migrates naturally without getting inside eyes.',
+    safety_notes:
+      'Avoid pulling or rubbing delicate eye tissue; rinse gently with cool water if cream migrates into eyes.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD193',
+    product_name: 'Green Tea & Niacinamide Bright-Look Eye Serum',
+    product_type: 'Eye Care',
+    subcategory: 'Brightening Eye Gel-Serum',
+    formulation_type: 'Cooling Antioxidant Eye Gel',
+    texture: 'Gel',
+    skin_types: ['Oily', 'Combination', 'Normal', 'Sensitive'],
+    concerns: ['Dullness', 'Dark Spots', 'Dehydration'],
+    key_ingredients: ['Green Tea', 'Niacinamide', 'Hyaluronic Acid', 'Panthenol'],
+    description:
+      'A featherweight hydrating eye gel uniting niacinamide and antioxidant green tea to help refresh tired-looking morning eye contours.',
+    why_recommended:
+      'Lightweight watery texture wears invisibly underneath daytime sunscreen without creasing.',
+    how_to_use:
+      'Pat gently along clean under-eye area morning and evening prior to daytime SPF.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily morning and evening',
+    tips: 'Does not replace broad-spectrum sunglasses and sun protection outdoors.',
+    safety_notes:
+      'Cosmetic brightening only; hereditary or vascular dark circles depend on anatomy and lifestyle rather than creams alone.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD194',
+    product_name: 'Bakuchiol 0.5% Gentle Smooth-Look Eye Cream',
+    product_type: 'Eye Care',
+    subcategory: 'Bakuchiol Eye Cream',
+    formulation_type: 'Botanical Smooth-Look Cream',
+    texture: 'Cream',
+    skin_types: ['Dry', 'Normal', 'Sensitive', 'Combination'],
+    concerns: ['Signs of Aging', 'Dryness', 'Uneven Texture'],
+    key_ingredients: ['Bakuchiol', 'Peptides', 'Ceramides', 'Squalane'],
+    description:
+      'A fragrance-free retinol-alternative eye cream blending mild bakuchiol and peptides inside a rich ceramide base for gentle evening eye comfort.',
+    why_recommended:
+      'Supports smoother-looking eye texture for users who find true retinol eye creams too irritating.',
+    how_to_use:
+      'Tap a grain-of-rice dot gently along dry orbital eye bones in the evening.',
+    routine: 'PM',
+    usage_frequency: '3–7 evenings per week',
+    tips: 'Start 3 evenings a week even with gentle botanical retinol alternatives around thin eyelid areas.',
+    safety_notes:
+      'Wear daytime sunglasses and gentle mineral sunscreen around eyes; stop if stinging persists.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD195',
+    product_name: 'Panthenol & Colloidal Oat Ultra-Mild Eyelid Care Cream',
+    product_type: 'Eye Care',
+    subcategory: 'Sensitive Eyelid Balm',
+    formulation_type: 'Minimalist Soothing Eye Emulsion',
+    texture: 'Cream',
+    skin_types: ['Sensitive', 'Dry', 'Normal'],
+    concerns: ['Sensitivity', 'Redness', 'Dryness', 'Barrier Support'],
+    key_ingredients: ['Panthenol', 'Colloidal Oatmeal', 'Glycerin', 'Squalane'],
+    description:
+      'An ultra-minimal soothing eye cream containing zero acids, retinoids, or added perfume for dry, reactive eyelid zones.',
+    why_recommended:
+      'Comforts delicate dry contours when active serums migrate inadvertently or seasonal allergies irritate skin externally.',
+    how_to_use:
+      'Gently tap a thin film across dry external eye areas after cleansing.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily as needed',
+    tips: 'Keep active exfoliating serums well away from orbital rims when eyelids feel sensitive.',
+    safety_notes:
+      'Not an ophthalmic medication; consult an eye specialist or physician for eye swelling, itching, or discharge.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD196',
+    product_name: 'Shea, Squalane & Peptide Overnight Lip Mask',
+    product_type: 'Lip Care',
+    subcategory: 'Overnight Lip Mask',
+    formulation_type: 'Rich Occlusive Lip Mask',
+    texture: 'Balm',
+    skin_types: ['Dry', 'Normal', 'Sensitive', 'Combination', 'Oily'],
+    concerns: ['Dryness', 'Dehydration', 'Barrier Support'],
+    key_ingredients: ['Shea Butter', 'Squalane', 'Peptides', 'Ceramides'],
+    description:
+      'A dense, cushiony overnight lip mask formulated with barrier lipids and peptides to trap moisture across chapped lips overnight.',
+    why_recommended:
+      'Stays put longer than thin daytime sticks when dry bedroom air dries lips overnight.',
+    how_to_use:
+      'Smooth a generous cushion across clean lips right before sleep.',
+    routine: 'PM',
+    usage_frequency: 'Nightly',
+    tips: 'Apply over slightly dampened lips after brushing teeth so water locks cleanly inside the balm.',
+    safety_notes:
+      'Watch out for added mint, menthol, or cinnamates on retail products if your lips chap easily.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD197',
+    product_name: 'Fragrance-Free Ceramide Barrier Lip Salve',
+    product_type: 'Lip Care',
+    subcategory: 'Barrier Lip Balm',
+    formulation_type: 'Minimalist Ceramide Salve',
+    texture: 'Balm',
+    skin_types: ['Sensitive', 'Dry', 'Normal', 'Combination', 'Oily'],
+    concerns: ['Sensitivity', 'Dryness', 'Barrier Support'],
+    key_ingredients: ['Ceramides', 'Petrolatum', 'Squalane', 'Shea Butter'],
+    description:
+      'An unscented soothing lip balm free of tingling cooling agents, helping restore calm feel to dry cracked lips.',
+    why_recommended:
+      'Zero flavorings or irritating menthol makes it safe for users whose lips worsen from scented balms.',
+    how_to_use:
+      'Apply evenly to lips throughout the day as comfort fades.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily as needed',
+    tips: 'Avoid licking lips frequently—saliva evaporates and accelerates chapping.',
+    safety_notes:
+      'Fragrance-free formulation reference; check doctor if severe persistent lip fissures occur.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD198',
+    product_name: 'Mineral Zinc Oxide SPF 30 Everyday Lip Shield',
+    product_type: 'Lip Care',
+    subcategory: 'Sunscreen Lip Balm',
+    formulation_type: 'Broad-Spectrum Mineral Lip Stick',
+    texture: 'Stick / Solid',
+    skin_types: ['Normal', 'Dry', 'Sensitive', 'Combination', 'Oily'],
+    concerns: ['Signs of Aging', 'Sensitivity', 'Dryness'],
+    key_ingredients: ['Zinc Oxide', 'Shea Butter', 'Vitamin E (Tocopherol)'],
+    description:
+      'A gentle mineral-filter lip stick protecting thin lip skin from outdoor UV exposure without bitter organic filter taste.',
+    why_recommended:
+      'Mineral filters avoid the sharp taste many organic sunscreen lip balms leave behind.',
+    how_to_use:
+      'Glide generously over upper and lower lips 15 minutes before heading outdoors and reapply after eating or drinking.',
+    routine: 'AM',
+    usage_frequency: 'Daily outdoors',
+    tips: 'Keep one inside daytime pockets alongside a plain balm for evening.',
+    safety_notes:
+      'Cosmetic lip UV shield; consult a healthcare professional for stubborn non-healing lip spots.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD199',
+    product_name: 'Fine Sugar & Jojoba Gentle Lip Polish Balm',
+    product_type: 'Lip Care',
+    subcategory: 'Lip Exfoliating Balm',
+    formulation_type: 'Dissolving Lipid Lip Scrub',
+    texture: 'Balm',
+    skin_types: ['Normal', 'Dry', 'Combination'],
+    concerns: ['Uneven Texture', 'Dryness'],
+    key_ingredients: ['Jojoba Oil', 'Shea Butter', 'Vitamin E (Tocopherol)'],
+    description:
+      'A fine dissolving sugar-and-lipid lip polish designed to gently loosen dry surface flakes prior to barrier balm sealing.',
+    why_recommended:
+      'Dissolving fine sugar particles leave cushioned plant lipids rather than harsh gritty plastic microbeads.',
+    how_to_use:
+      'Massage lightly across damp lips for 10 seconds once a week, rinse with lukewarm water, and seal immediately with lip balm.',
+    routine: 'PM',
+    usage_frequency: 'Once weekly max (skip on cracked lips)',
+    tips: 'Never exfoliate actively bleeding or raw chapped lips—focus solely on healing balms first.',
+    safety_notes:
+      'External cosmetic care; discontinue if irritation or micro-abrasions appear.',
+    beginner_friendly: false,
+  },
+  {
+    product_id: 'PROD200',
+    product_name: 'Fragrance-Free Creamy Colloidal Oat Body Wash',
+    product_type: 'Body Care',
+    subcategory: 'Cream Body Wash',
+    formulation_type: 'Soothing Syndet Body Cleanser',
+    texture: 'Lotion',
+    skin_types: ['Dry', 'Sensitive', 'Normal'],
+    concerns: ['Dryness', 'Sensitivity', 'Redness', 'Barrier Support'],
+    key_ingredients: ['Colloidal Oatmeal', 'Glycerin', 'Panthenol', 'Shea Butter'],
+    description:
+      'A mild fragrance-free creamy body wash formulated with colloidal oatmeal and glycerin to cleanse cleanly without dry-leg tightness after showering.',
+    why_recommended:
+      'Ideal daily shower swap for anyone experiencing dry shins, itchy winter shoulders, or sensitivity to perfumed body gels.',
+    how_to_use:
+      'Massage gently over wet body skin with palms rather than abrasive loofahs, then rinse with warm (never scalding) water.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily in shower',
+    tips: 'Apply body lotion within 3 minutes of patting dry for best moisture retention.',
+    safety_notes:
+      'Fragrance-free formulation reference; check oat sensitivity if reactive.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD201',
+    product_name: 'Lactic Acid & Glycerin Gentle Smoothing Body Wash',
+    product_type: 'Body Care',
+    subcategory: 'Exfoliating Body Wash',
+    formulation_type: 'Mild AHA Body Gel',
+    texture: 'Gel',
+    skin_types: ['Normal', 'Oily', 'Combination', 'Dry'],
+    concerns: ['Uneven Texture', 'Dullness', 'Acne & Breakouts'],
+    key_ingredients: ['Lactic Acid', 'Glycerin', 'Allantoin'],
+    description:
+      'A cushioned body cleanser pairing lactic acid with glycerin to help soften bumpy skin texture on arms, shoulders, and thighs without gritty scrubs.',
+    why_recommended:
+      'Non-abrasive mild chemical smoothing helps soften rough patches far more evenly than rough bath brushes.',
+    how_to_use:
+      'Work onto damp rough body areas for 30–60 seconds during shower 3–4 times weekly and rinse cleanly.',
+    routine: 'PM',
+    usage_frequency: '3–4 times weekly',
+    tips: 'Follow with an unscented moisturizer after patting dry; cover exposed arms with SPF outdoors.',
+    safety_notes:
+      'Do not use on freshly shaved legs or irritated scratches to avoid brief sting.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD202',
+    product_name: 'Ceramide & Niacinamide Daily Weightless Body Milk',
+    product_type: 'Body Care',
+    subcategory: 'Lightweight Body Lotion',
+    formulation_type: 'Fast-Absorbing Fluid Milk',
+    texture: 'Lotion',
+    skin_types: ['Normal', 'Combination', 'Oily', 'Sensitive'],
+    concerns: ['Dehydration', 'Barrier Support', 'Dullness'],
+    key_ingredients: ['Ceramides', 'Niacinamide', 'Glycerin', 'Squalane'],
+    description:
+      'A fast-drying body lotion emulsion blending barrier ceramides and brightening-support niacinamide for humid summer days or quick dressing.',
+    why_recommended:
+      'Hydrates without lingering sticky residue under tight clothing or warm climates.',
+    how_to_use:
+      'Smooth across slightly damp skin after bathing; wait 60 seconds before dressing.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily after showering',
+    tips: 'Great daily moisturizer for chest, arms, and hands in summer humidity.',
+    safety_notes:
+      'Check retail labels for added perfume if skin is fragrance-sensitive.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD203',
+    product_name: 'Shea, Ceramide & Urea 5% Dry-Body Intensive Balm',
+    product_type: 'Body Care',
+    subcategory: 'Rich Body Balm',
+    formulation_type: 'Lipid-Rich Body Balm',
+    texture: 'Balm',
+    skin_types: ['Dry', 'Sensitive', 'Normal'],
+    concerns: ['Dryness', 'Uneven Texture', 'Barrier Support'],
+    key_ingredients: ['Shea Butter', 'Urea', 'Ceramides', 'Glycerin'],
+    description:
+      'A whipped intensive body balm teaming shea lipids and 5% smoothing urea to soften rough knees, elbows, and dry winter shins.',
+    why_recommended:
+      'Offers richer sealing power and comfortable softening than light water lotions.',
+    how_to_use:
+      'Massage generously onto slightly damp elbows, knees, and dry body skin right after showering.',
+    routine: 'PM',
+    usage_frequency: 'Daily or every evening',
+    tips: 'Keep away from facial areas unless formula explicitly states face-safe testing.',
+    safety_notes:
+      'Avoid broken skin; cosmetic moisture comfort only.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD204',
+    product_name: 'Benzoyl Peroxide 4% Back & Chest Shower Wash',
+    product_type: 'Body Care',
+    subcategory: 'Blemish Body Wash',
+    formulation_type: 'Short-Contact Clarifying Shower Wash',
+    texture: 'Lotion',
+    skin_types: ['Oily', 'Combination', 'Normal'],
+    concerns: ['Acne & Breakouts', 'Oiliness', 'Pores'],
+    key_ingredients: ['Benzoyl Peroxide', 'Glycerin'],
+    description:
+      'A creamy short-contact 4% benzoyl peroxide cleanser designed specifically for thick back, shoulder, and chest skin prone to workout sweat breakouts.',
+    why_recommended:
+      'Thicker body skin often tolerates short shower contact better than facial areas while targeting body congestion.',
+    how_to_use:
+      'Apply to clean damp shoulders/back for 1–2 minutes in shower, rinse completely clean, and dry with a WHITE towel.',
+    routine: 'PM',
+    usage_frequency: '3–5 times weekly after workouts',
+    tips: 'Always rinse cleanly before touching colored towels or clothing, as BP residue fades fabric dye permanently.',
+    safety_notes:
+      'Too strong for delicate facial or neck contours on most skin types; discontinue if severe irritation appears.',
+    beginner_friendly: false,
+  },
+  {
+    product_id: 'PROD205',
+    product_name: 'Fragrance-Free Barrier Hand & Cuticle Recovery Cream',
+    product_type: 'Body Care',
+    subcategory: 'Hand Cream',
+    formulation_type: 'Water-Resistant Barrier Cream',
+    texture: 'Cream',
+    skin_types: ['Dry', 'Sensitive', 'Normal', 'Combination', 'Oily'],
+    concerns: ['Dryness', 'Barrier Support', 'Sensitivity'],
+    key_ingredients: ['Glycerin', 'Shea Butter', 'Ceramides', 'Allantoin'],
+    description:
+      'A non-greasy unscented hand cream that absorbs smoothly onto palms and cuticles to protect frequently washed hands from detergent dryness.',
+    why_recommended:
+      'Frequent hand-washing strips skin lipids quickly; soothing allantoin and ceramides rebuild comfortable softness.',
+    how_to_use:
+      'Massage a pea-sized dab across backs of hands and cuticles after every wash or before sleeping.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily after washing hands',
+    tips: 'Layer a thicker coat over hands right before bed for overnight cuticle relief.',
+    safety_notes:
+      'Fragrance-free formulation reference; non-medicated skin comfort only.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD206',
+    product_name: 'Aloe, Panthenol & Centella After-Sun Cooling Body Gel',
+    product_type: 'Body Care',
+    subcategory: 'Cooling Body Gel',
+    formulation_type: 'Alcohol-Free Soothing Gel',
+    texture: 'Gel',
+    skin_types: ['Normal', 'Dry', 'Sensitive', 'Combination', 'Oily'],
+    concerns: ['Redness', 'Dehydration', 'Sensitivity'],
+    key_ingredients: ['Aloe Vera', 'Panthenol', 'Centella Asiatica', 'Glycerin'],
+    description:
+      'A refreshing alcohol-free soothing body gel combining aloe leaf, calming cica, and panthenol to cool warm wind- or sun-exposed shoulders and arms.',
+    why_recommended:
+      'Soothes heat feel gently without stinging menthol or greasy cream residue.',
+    how_to_use:
+      'Apply generously over warm skin after showering indoors and seal with light body lotion if skin feels dry.',
+    routine: 'PM',
+    usage_frequency: 'After outdoor warmth or sun days',
+    tips: 'Does not replace broad-spectrum SPF outdoors—reapply sunscreen every 2 hours in sunlight.',
+    safety_notes:
+      'Cosmetic skin cooling only; seek medical care for blistering sunburns or fever.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD207',
+    product_name: 'Minimalist 3-Step Fragrance-Free Barrier Reset Routine',
+    product_type: 'Complete Routine',
+    subcategory: 'Minimalist Barrier Routine',
+    formulation_type: 'Routine outline',
+    texture: 'Routine outline',
+    skin_types: ['Sensitive', 'Dry', 'Normal', 'Combination'],
+    concerns: ['Sensitivity', 'Redness', 'Barrier Support', 'Dryness'],
+    key_ingredients: ['Non-Foaming Cleanser', 'Ceramide Cream', 'Mineral SPF 50'],
+    description:
+      'A restorative, zero-active 3-step routine stripping away exfoliants and fragrance while giving sensitized or confused skin 2–4 calm weeks to recover.',
+    why_recommended:
+      'Helps users reset gracefully after stacking too many acids or trying too many new bottles at once.',
+    how_to_use:
+      'AM: Lukewarm rinse or milky cleanser → fragrance-free ceramide cream → mineral SPF. PM: Milky cleanser → ceramide cream (+ oat balm on dry spots).',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily for 2–4 weeks reset',
+    tips: 'Pause exfoliants, peels, scrubs, and retinoids completely while running a barrier reset.',
+    safety_notes:
+      'Fragrance-free routine outline only; patch test any unfamiliar gentle bottle individually.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD208',
+    product_name: 'Combination Skin Balanced AM/PM Zone Routine',
+    product_type: 'Complete Routine',
+    subcategory: 'Combination Routine',
+    formulation_type: 'Routine outline',
+    texture: 'Routine outline',
+    skin_types: ['Combination', 'Normal'],
+    concerns: ['Oiliness', 'Dehydration', 'Pores', 'Dryness'],
+    key_ingredients: ['Amino Acid Cleanser', 'Hyaluronic Serum', 'Gel-Cream + Richer Cheek Seal', 'Fluid SPF'],
+    description:
+      'A strategic zone-aware morning and evening framework keeping oily T-zones matte while feeding dry cheeks the extra lipids they crave.',
+    why_recommended:
+      'Teaches combination-skin beginners that you can buffer dry cheeks slightly heavier instead of starving the whole face.',
+    how_to_use:
+      'AM: Gentle amino wash → hyaluronic serum → light fluid moisturizer → fluid SPF. PM: Gel/oil wash → targeted BHA on nose/chin 2x/wk → richer lotion on dry cheeks only.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily AM & PM',
+    tips: 'Zone-treat pores rather than covering dry cheeks with clarifying clay or BHA.',
+    safety_notes:
+      'Educational outline; introduce active BHA step only on nights skin feels comfortable.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD209',
+    product_name: 'Beginner Anti-Dullness Morning Antioxidant Routine',
+    product_type: 'Complete Routine',
+    subcategory: 'Brightening Routine',
+    formulation_type: 'Routine outline',
+    texture: 'Routine outline',
+    skin_types: ['Normal', 'Combination', 'Oily', 'Dry'],
+    concerns: ['Dullness', 'Dark Spots', 'Signs of Aging', 'Dehydration'],
+    key_ingredients: ['Hydrating Cleanser', 'Gentle Vitamin C or Niacinamide Serum', 'Light Moisturizer', 'Tinted/Hybrid SPF 50'],
+    description:
+      'A practical morning radiance structure centering daily antioxidant defense and consistent broad-spectrum UV protection to keep uneven tone calm.',
+    why_recommended:
+      'Connects antioxidant care directly to sunscreen so dullness care works steadily without harsh peels.',
+    how_to_use:
+      'AM: Gentle rinse/cleanse → Vitamin C derivative or Niacinamide serum → lightweight moisturizer → generous SPF 30–50.',
+    routine: 'AM',
+    usage_frequency: 'Daily morning',
+    tips: 'Choose gentle Vitamin C derivatives or niacinamide if pure L-ascorbic acid tingles.',
+    safety_notes:
+      'Informational outline only; uneven tone fades slowly and varies widely by sun habits.',
+    beginner_friendly: true,
+  },
+  {
+    product_id: 'PROD210',
+    product_name: 'Humid-Climate Breathable Skincare Routine',
+    product_type: 'Complete Routine',
+    subcategory: 'Climate-Adapted Routine',
+    formulation_type: 'Routine outline',
+    texture: 'Routine outline',
+    skin_types: ['Oily', 'Combination', 'Normal'],
+    concerns: ['Oiliness', 'Dehydration', 'Pores'],
+    key_ingredients: ['Foaming Amino Cleanser', 'Watery Niacinamide Serum', 'Water-Gel Moisturizer', 'Matte Dry-Touch SPF 50'],
+    description:
+      'A lightweight layering structure calibrated for humid rainy or tropical heat when heavy creams trap sweat and feel uncomfortable.',
+    why_recommended:
+      'Substitutes water-gels and breathable niacinamide fluids so humid-climate users still protect their barrier and UV shield cleanly.',
+    how_to_use:
+      'AM: Gentle gel/amino cleanse → light niacinamide/panthenol serum → dry-touch gel SPF (skip heavy day cream if SPF already moisturizes). PM: Cleanser → water-gel moisturizer.',
+    routine: 'AM | PM',
+    usage_frequency: 'Daily during warm/humid weather',
+    tips: 'Do not skip sunscreen in humid weather—pick fluid or water-gel sunscreens instead.',
+    safety_notes:
+      'Adjust moisture upward again whenever transitioning into strong indoor air-conditioning.',
+    beginner_friendly: true,
   },
 ];
 

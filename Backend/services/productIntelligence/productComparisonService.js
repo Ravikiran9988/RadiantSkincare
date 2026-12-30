@@ -65,10 +65,15 @@ function compareProducts(products = [], contextSources = null) {
       productName: product.productName,
       domain: product.domain,
       category: product.category,
+      subcategory: product.subcategory || product.category,
+      formulationType: product.formulationType || 'Formulation reference',
+      texture: product.texture || 'Unspecified',
+      isEverydayEssential: Boolean(product.isEverydayEssential),
       verificationStatus: product.verificationStatus,
       isPurchasable: Boolean(product.isPurchasable),
       brand: product.brand ?? null,
-      intendedUse: product.description || null,
+      intendedUse: product.intendedPurpose || product.description || null,
+      description: product.description || null,
       suitabilityTags:
         product.domain === 'haircare'
           ? {
@@ -83,8 +88,11 @@ function compareProducts(products = [], contextSources = null) {
       keyIngredients: product.keyIngredients || [],
       ingredientDataQuality: product.ingredientDataQuality,
       usageInstructions: product.usageInstructions ?? null,
+      usageFrequency: product.usageFrequency ?? null,
       routineTiming: product.routineTiming ?? null,
       precautions: product.precautions ?? null,
+      patchTestGuidance: product.patchTestGuidance ?? null,
+      limitations: Array.isArray(product.limitations) ? product.limitations : [],
       size:
         typeof product.sizeValue === 'number' && product.sizeUnit
           ? `${product.sizeValue} ${product.sizeUnit}`
