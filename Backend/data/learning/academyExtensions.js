@@ -1,0 +1,1445 @@
+/**
+ * 6 New Comprehensive Learning Hub Courses (30 new structured 10-part lessons, 30 multi-format quiz questions)
+ * covering Skincare Myths vs Facts, Haircare Myths vs Facts, Haircare Ingredients Deep Dive,
+ * Ingredient Compatibility Matrix, Comparing Products Effectively, and Porosity & Moisture-Protein Balance.
+ * Every citation comes strictly from verified HTTP-200 official publishers in sources.js.
+ */
+
+const { buildCourse } = require('./curriculumBuilder');
+
+function L(lessonCode, title, cfg) {
+  return { lessonCode, title, estimatedMinutes: 6, ...cfg };
+}
+
+const RAW_EXTENSION_COURSES = [
+  {
+    courseCode: 'skincare-myths-vs-facts',
+    academy: 'skincare',
+    category: 'Myths & Mistakes',
+    difficulty: 'beginner',
+    featured: true,
+    title: 'Skincare Myths vs. Facts & Common Mistakes',
+    summary: 'Unpack widespread viral skincare myths—from squeaky-clean washing and pore hinges to natural-only assumptions—using calm cosmetic facts.',
+    overview: 'Social feeds spread confident slogans that often confuse irritation with effectiveness. This course builds skeptical clarity around common daily skincare mistakes and myth-versus-fact claims.',
+    objectives: [
+      'Separate marketing myths from established everyday cosmetic care principles.',
+      'Identify cleansing, exfoliating, and moisturizing mistakes that disturb barrier comfort.',
+      'Know when cosmetic experimentation ends and professional medical evaluation begins.',
+    ],
+    prerequisites: ['skincare-fundamentals'],
+    relatedCourses: ['skin-structure-barrier', 'label-literacy-claims-budget'],
+    tags: ['myths', 'mistakes', 'beginner', 'barrier'],
+    sourceIds: ['aad-basic-care', 'aad-healthier-skin', 'aad-oily-skin', 'fda-claims'],
+    chapters: [
+      { title: 'Cleansing, Pores & Hydration Myths', summary: 'Debunking everyday bathroom habits that leave skin tight or reactive.' },
+      { title: 'Actives, Natural Claims & Buying Mistakes', summary: 'Making calmer choices when reading hype and ingredient labels.' },
+    ],
+    lessons: [
+      L('skm-01-squeaky-clean', 'Myth: Squeaky-Clean Skin Means Cleaner Skin', {
+        intro: 'Many people expect their face wash to leave skin feeling taut, matte, and "squeaky." That brisk sensation actually flags lipid stripping rather than superior hygiene.',
+        objectives: [
+          'Explain why tight skin after rinsing points to lipid loss.',
+          'Recognize how balanced syndet cleansers feel after lukewarm rinsing.',
+        ],
+        explanation: 'A gentle cleanser uses mild surfactants to lift sunscreen, sweat, and excess surface oil without stripping away the intercellular lipids keeping the outer stratum corneum calm. Hot water combined with harsh foaming washes strips those fats rapidly, encouraging temporary tightness, flaking, and reactive shine hours later. Calm cleansing leaves skin soft, clean, and ready for moisturizer.',
+        examples: [
+          'Switching from hot-water harsh gel wash twice daily to lukewarm creamy gel cleansing reduces post-wash cheek tightness.',
+          'Applying moisturizer right after patting dry locks surface water comfortably without heavy grease.',
+        ],
+        steps: [
+          'Check skin feel 2 minutes after rinsing before applying moisturizer.',
+          'If cheeks feel tight or itchy, lower water temperature or try a milder fragrance-free cleanser.',
+        ],
+        mistakes: [
+          'Re-washing twice with foaming cleanser every morning when skin is barely oily.',
+          'Assuming stinging foam kills impurities more thoroughly.',
+        ],
+        precautions: 'Educational cosmetic guidance only; consult a dermatologist for persistent inflammation or flaking.',
+        takeaways: [
+          'Clean skin should feel comfortable and flexible, never tight.',
+          'Water temperature matters as much as cleanser surfactant choice.',
+        ],
+        related: ['Face Washing Technique', 'Surfactants & Cleansers'],
+        sourceIds: ['aad-face-washing', 'aad-basic-care'],
+      }),
+      L('skm-02-pores-temperature', 'Myth: Hot Water Opens Pores & Ice Closes Them', {
+        intro: 'Steaming bowls and ice-cube trends promise to open pores like tiny windows and slam them shut. Skin anatomy works quite differently.',
+        objectives: [
+          'Explain why pore size is primarily structural and genetic.',
+          'Describe gentle cosmetic habits that minimize the look of enlarged pores.',
+        ],
+        explanation: 'Pores are openings for hair follicles and sebaceous glands; they do not contain ring muscles to hinge open or shut on command. Very hot steam or ice shocks irritate fragile surface capillaries and dry out lipids without altering pore architecture. Regular gentle cleansing, oil-balancing lightweight hydration, and daily sunscreen help pores look cleaner and more even over time.',
+        examples: [
+          'Lukewarm water cleanses effectively without triggering flush or stinging on sensitive cheeks.',
+          'Consistent broad-spectrum SPF helps maintain collagen comfort around pore edges long term.',
+        ],
+        steps: [
+          'Skip extreme steam and direct ice application on bare skin.',
+          'Use calm cleansing, light moisturizers, and patient sun protection.',
+        ],
+        mistakes: [
+          'Using rough adhesive pore strips aggressively every week.',
+          'Expecting astringent toners with high alcohol to erase pore structure permanently.',
+        ],
+        precautions: 'Avoid applying ice directly to bare skin to reduce risk of cold irritation.',
+        takeaways: [
+          'Pores have no muscles to open or close.',
+          'Gentle debris care reduces visible congestion without barrier stress.',
+        ],
+        related: ['Skin Structure & Barrier', 'Oily Skin Care'],
+        sourceIds: ['aad-oily-skin', 'aad-healthier-skin'],
+      }),
+      L('skm-03-oily-skip-moisturizer', 'Myth: Oily Skin Should Skip Moisturizer & SPF', {
+        intro: 'When shine appears by noon, skipping creams and sunscreen feels tempting. Yet stripping oil and avoiding UV protection often backfires on comfort.',
+        objectives: [
+          'Differentiate oiliness (sebum) from water hydration.',
+          'Select lightweight textures suited to shiny or humid routines.',
+        ],
+        explanation: 'Even oily skin loses water continuously through transepidermal evaporation, especially after cleansing or in air-conditioned rooms. Skipping moisturizer can leave skin simultaneously shiny and tight or flaky. Similarly, skipping sunscreen invites cumulative UV damage and uneven tone appearance. Modern fluid gels, oil-free lotions, and matte gel SPFs deliver protection comfortably.',
+        examples: [
+          'Morning duo for oily comfort: mild gel wash + lightweight niacinamide gel lotion + fluid broad-spectrum SPF 30+.',
+          'Skipping heavy shea balms in humid summers while keeping gentle hydration consistent.',
+        ],
+        steps: [
+          'Match texture weight to season: gels/fluids for humid days, light lotions for dry indoor air.',
+          'Test matte or dry-touch sunscreen finishes labeled non-comedogenic.',
+        ],
+        mistakes: [
+          'Blotting aggressively all day with harsh alcohol wipes.',
+          'Assuming tanning reduces oiliness safely long term.',
+        ],
+        precautions: 'Broad-spectrum sunscreen supports cosmetic UV protection alongside shade and protective clothing.',
+        takeaways: [
+          'Every skin type benefits from balanced moisture and daytime SPF.',
+          'Texture choice resolves heaviness far better than skipping core steps.',
+        ],
+        related: ['Hydration vs Oiliness', 'Moisturizer Textures'],
+        sourceIds: ['aad-oily-skin', 'aad-sunscreen-faqs'],
+      }),
+      L('skm-04-tingling-and-natural', 'Myth: Tingling Means Working & "Natural" Means Safer', {
+        intro: 'Two persuasive slogans cause frequent irritation: believing stinging equals power, and assuming botanical labels guarantee gentleness.',
+        objectives: [
+          'Explain why burning or tingling signals irritation rather than cosmetic benefit.',
+          'Understand why botanical oils and plant extracts still carry allergen risks.',
+        ],
+        explanation: 'Stinging indicates nerve endings on the surface responding to pH shifts, alcohols, fragrance allergens, or barrier disruption—not deeper collagen construction. Likewise, chemistry does not sort safety by origin: poison ivy is natural, while plain petrolatum is refined mineral-derived and widely tolerated. Fragrance allergens inside essential oils remain frequent irritation triggers.',
+        examples: [
+          'A fragrance-free ceramide cream feels boring on application yet reliably supports dry winter comfort.',
+          'Citrus or peppermint essential oils can tingle intensely and provoke irritation in sunlight or on sensitive skin.',
+        ],
+        steps: [
+          'Treat lingering stinging as feedback to pause or reduce frequency.',
+          'Evaluate ingredients by evidence, concentration, and personal tolerance rather than "clean" buzzwords.',
+        ],
+        mistakes: [
+          'Layering high-strength acids every night because a video called burning "purging."',
+          'Substituting kitchen lemon juice or baking soda for formulated skincare.',
+        ],
+        precautions: 'Stop any product causing hives, intense itching, blistering, or facial swelling immediately.',
+        takeaways: [
+          'Comfort, not tingling, marks a sustainable routine.',
+          'Synthetic and natural ingredients must both be judged on safety evidence.',
+        ],
+        related: ['Cosmetic Safety Literacy', 'Fragrance & Compatibility'],
+        sourceIds: ['fda-fragrances', 'fda-claims', 'aad-healthier-skin'],
+      }),
+      L('skm-05-common-mistakes-reset', 'Avoiding Routine Overload & Resetting Calmly', {
+        intro: 'Most frustrating skincare setbacks stem not from a missing secret serum, but from doing too much, too quickly, all at once.',
+        objectives: [
+          'Spot the four most common beginner routine-building mistakes.',
+          'Follow a structured 2-week calm reset when skin feels unpredictable.',
+        ],
+        explanation: 'Changing cleanser, serum, exfoliant, and moisturizer in the same week removes any chance of tracking cause and effect. Pairing multiple exfoliants alongside retinoids amplifies dryness rapidly. Keeping a minimal 3-step baseline for 10 to 14 days lets reactivity settle, giving you a clean slate before slowly reintroducing one measured item.',
+        examples: [
+          'Reset plan after over-exfoliation: pause glycolic/salicylic pads, use gentle cleanser + plain moisturizer + SPF daily.',
+          'Write down product start dates in My Shelf so patterns remain clear.',
+        ],
+        steps: [
+          'List every product currently used and pause recent non-essential actives.',
+          'Return to gentle lukewarm cleansing, barrier moisturizer, and broad-spectrum SPF.',
+          'Reintroduce only one tested product every 1–2 weeks once comfort returns.',
+        ],
+        mistakes: [
+          'Buying a new soothing mist every day instead of simply stopping the irritating trigger.',
+          'Ignoring worsening red patches, pain, or oozing sores instead of consulting a clinician.',
+        ],
+        precautions: 'Persistent skin symptoms, spreading rashes, or changing lesions always warrant professional medical review.',
+        takeaways: [
+          'Subtraction is often the most effective skincare troubleshooting move.',
+          'Calm routines make every future product choice clear.',
+        ],
+        related: ['Recognizing Irritation', 'Gradual Product Introduction'],
+        sourceIds: ['aad-basic-care', 'aad-dry-skin', 'medlineplus-cosmetics'],
+      }),
+    ],
+    quiz: {
+      title: 'Skincare Myths vs. Facts Check',
+      passingScorePct: 70,
+      randomizeOrder: true,
+      questions: [
+        {
+          id: 'q1',
+          format: 'true_false',
+          topic: 'cleansing',
+          difficulty: 'beginner',
+          prompt: 'True or False: Tight, squeaky-clean skin immediately after rinsing means your cleanser worked safely.',
+          options: ['True', 'False'],
+          correctOptionIndex: 1,
+          explanation: 'Tightness signals overly stripped surface lipids; comfortable clean skin feels soft and calm.',
+          recommendedLessonCode: 'skm-01-squeaky-clean',
+        },
+        {
+          id: 'q2',
+          format: 'scenario',
+          topic: 'barrier',
+          difficulty: 'intermediate',
+          prompt: 'You started a glycolic toner, vitamin C serum, and retinol cream this week and lukewarm water now stings. What is the calmest next step?',
+          options: [
+            'Layer all three more thinly to build tolerance faster',
+            'Pause the new actives and simplify back to gentle cleanser, basic moisturizer, and SPF',
+            'Apply baking soda and lemon juice to balance pH',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Returning to a minimal calm baseline lets barrier irritation settle before reintroducing one item at a time.',
+          recommendedLessonCode: 'skm-05-common-mistakes-reset',
+        },
+        {
+          id: 'q3',
+          format: 'multiple_choice',
+          topic: 'myths',
+          difficulty: 'beginner',
+          prompt: 'Which statement accurately describes facial pores?',
+          options: [
+            'Hot steam permanently opens pores and cold ice locks them shut',
+            'Pores lack muscles to open/close; gentle cleansing and SPF help them look refined over time',
+            'Coarse daily scrubs eliminate pore openings permanently',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Pore diameter is mainly structural; gentle oil care and sun protection help keep them clear-looking.',
+          recommendedLessonCode: 'skm-02-pores-temperature',
+        },
+        {
+          id: 'q4',
+          format: 'multi_select',
+          topic: 'safety',
+          difficulty: 'intermediate',
+          prompt: 'Select ALL accurate facts about "natural" skincare claims and tingling sensations:',
+          options: [
+            'Essential oils and plant extracts can still contain fragrance allergens',
+            'Persistent burning proves an acid serum is regenerating skin faster',
+            'Both synthetic and natural ingredients should be judged on safety evidence and tolerance',
+            'Fragrance-free moisturizers can still support hydration effectively',
+          ],
+          correctOptionIndices: [0, 2, 3],
+          explanation: 'Natural ingredients can irritate, evidence matters regardless of origin, and gentle fragrance-free formulas work well.',
+          recommendedLessonCode: 'skm-04-tingling-and-natural',
+        },
+        {
+          id: 'q5',
+          format: 'multiple_choice',
+          topic: 'spf',
+          difficulty: 'beginner',
+          prompt: 'Why should oily skin typically continue using lightweight moisturizer and sunscreen?',
+          options: [
+            'Oil removes every trace of UV radiation automatically',
+            'Even oily skin loses water and needs UV protection; gel/fluid textures keep comfort breathable',
+            'Sunscreen works only on flaky dry cheeks',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Sebum does not replace hydration or provide sun protection; lighter formulas keep oily skin comfortable.',
+          recommendedLessonCode: 'skm-03-oily-skip-moisturizer',
+        },
+      ],
+    },
+  },
+  {
+    courseCode: 'haircare-myths-vs-facts',
+    academy: 'haircare',
+    category: 'Myths & Mistakes',
+    difficulty: 'beginner',
+    featured: true,
+    title: 'Haircare Myths vs. Facts & Breakage Traps',
+    summary: 'Separate practical hair science from viral myths about oils, trims, float tests, sulfates, silicones, and heat styling.',
+    overview: 'Advice on social media often blames one ingredient for every bad hair day. This course breaks down common haircare mistakes and gives practical, fiber-safe alternatives.',
+    objectives: [
+      'Distinguish hydration (water) from lubrication/sealing (oils and silicones).',
+      'Explain why trims retain length rather than accelerating follicle growth.',
+      'Spot common mechanical and heat habits that trigger breakage.',
+    ],
+    prerequisites: ['haircare-fundamentals'],
+    relatedCourses: ['haircare-ingredients-guide', 'thickness-density-porosity'],
+    tags: ['myths', 'haircare', 'breakage', 'silicones'],
+    sourceIds: ['aad-healthy-hair', 'aad-hair-habits', 'pmc-hair'],
+    chapters: [
+      { title: 'Growth, Oils & Split-End Myths', summary: 'Understanding hair as non-living fiber once it leaves the follicle.' },
+      { title: 'Ingredients, Wet Hair & Heat Myths', summary: 'Preventing mechanical wear with realistic everyday care.' },
+    ],
+    lessons: [
+      L('hcm-01-oils-hydrate', 'Myth: Hair Oils Directly Hydrate Dry Hair', {
+        intro: 'Reaching for coconut or argan oil on parched curls is a classic habit—yet dry hair often feels even crunchier if oil goes on without water first.',
+        objectives: [
+          'Explain why oils soften and seal rather than add water moisture.',
+          'Layer water-based leave-in conditioning before light sealing oil.',
+        ],
+        explanation: 'Pure botanical oils are hydrophobic lipids containing virtually zero water. Water hydrates hair strands and softens keratin flexibility; oils sit on or partly penetrate the outer cuticle to lubricate friction and slow water evaporation. Applying thick oil onto bone-dry brittle hair can actually block humid air and leave buildup requiring harsher washing.',
+        examples: [
+          'Mist damp lengths lightly with water or a water-based leave-in milk before smoothing 2–3 drops of serum onto ends.',
+          'Use small amounts on ends rather than saturating fine roots where oil weighs strands flat.',
+        ],
+        steps: [
+          'Add moisture via washing, conditioning, or a water-based leave-in.',
+          'Follow with a drop of light oil or smoothing serum strictly on dry-prone ends if helpful.',
+        ],
+        mistakes: [
+          'Soaking hair in heavy raw butter every night without cleansing buildup periodically.',
+          'Expecting raw oil alone to repair heat-split ends.',
+        ],
+        precautions: 'Apply heavy oils cautiously near the scalp if prone to oily buildup or itching.',
+        takeaways: [
+          'Water hydrates; oils and silicones lubricate and slow evaporation.',
+          'Match oil weight to strand thickness and porosity.',
+        ],
+        related: ['Haircare Ingredients Guide', 'Masks & Leave-Ins'],
+        sourceIds: ['pmc-hair', 'aad-healthy-hair'],
+      }),
+      L('hcm-02-trims-and-splits', 'Myth: Frequent Trims Speed Up Growth & Serums Fuse Splits', {
+        intro: 'Haircuts affect the very bottom of the strand while growth begins underneath scalp skin—understanding both helps set realistic length goals.',
+        objectives: [
+          'Explain why trims prevent upward split travel without altering follicle pace.',
+          'Clarify that "split-end menders" smooth temporarily rather than fuse fibers permanently.',
+        ],
+        explanation: 'Hair follicles beneath the scalp regulate growth speed genetically and nutritionally; scissors at the ends send zero growth signal back to the root. However, unaddressed split ends unravel upward like a frayed rope, shortening length through breakage. Cosmetic polymers smooth frayed cuticles temporarily for sleeker look, yet trimming remains the only way to remove splits cleanly.',
+        examples: [
+          'Trimming tiny frayed tips every 8–12 weeks (as needed) helps maintain thicker, fuller-looking hemlines.',
+          'Pairing satin pillowcases with lower comb friction preserves smooth ends between trims.',
+        ],
+        steps: [
+          'Inspect ends gently under soft light every couple of months.',
+          'Use bonding/smoothing leave-ins for friction slip, and trim split sections cleanly.',
+        ],
+        mistakes: [
+          'Using dull household scissors that crush shafts and create fresh splits.',
+          'Waiting until frayed breakage climbs inches up the shaft.',
+        ],
+        precautions: 'Consult a physician for sudden diffuse shedding, patchy thinning, or scalp pain.',
+        takeaways: [
+          'Trims protect length retention, not growth speed.',
+          'Cosmetic serums smooth splits temporarily until trimmed.',
+        ],
+        related: ['Hair Structure & Scalp Basics', 'Weekly Wash-Day Planning'],
+        sourceIds: ['aad-healthy-hair', 'aad-hair-habits'],
+      }),
+      L('hcm-03-silicones-sulfates-fear', 'Myth: All Silicones & Sulfates Ruin Hair', {
+        intro: 'Fear-based labels turn normal formulation chemistry into villains. Knowing when mild vs strong cleansing or silicones help lets you choose smarter.',
+        objectives: [
+          'Recognize the protective anti-frizz role of cosmetic silicones.',
+          'Match surfactant strength to scalp oiliness and buildup level.',
+        ],
+        explanation: 'Cosmetic silicones like dimethicone and amodimethicone create thin, flexible, hydrophobic films across raised cuticle scales—lowering friction, static, tangling, and humidity swelling dramatically. Sulfates such as SLS/SLES lift heavy oils and styling residue strongly: harsh if overused on fragile dry curls, yet occasionally helpful for very oily scalps or periodic clarifying washes.',
+        examples: [
+          'Color-treated or frizz-prone porous strands often shine smoothly with a lightweight amodimethicone serum.',
+          'Alternating a gentle sulfate-free wash with an occasional clarifying reset balances comfort cleanly.',
+        ],
+        steps: [
+          'Read the whole formula and test how your hair actually feels after washing.',
+          'Use clarifying washes sparingly whenever strands look limp or coated.',
+        ],
+        mistakes: [
+          'Rejecting a conditioner solely because it lists dimethicone.',
+          'Washing every single day with a high-degreasing clarifying shampoo on parched ends.',
+        ],
+        precautions: 'If scalp feels tight, itchy, or flaky after cleansing, adjust frequency or surfactant gentleness.',
+        takeaways: [
+          'No ingredient class is universally good or evil—context and dose matter.',
+          'Silicones shield friction; balanced cleansing prevents buildup.',
+        ],
+        related: ['Shampoo & Conditioner Science', 'Haircare Ingredients Guide'],
+        sourceIds: ['pmc-hair', 'aad-hair-care'],
+      }),
+      L('hcm-04-float-test-and-brushing', 'Myth: The Water-Glass Float Test & 100 Brush Strokes', {
+        intro: 'Two classic haircare rules mislead beginners daily: dunking loose hairs in water cups and dragging brushes through dry curls.',
+        objectives: [
+          'List why glass-cup float tests produce inconsistent porosity results.',
+          'Choose safer detangling tools and moisture states for different curl patterns.',
+        ],
+        explanation: 'Surface tension, leftover conditioner, natural sebum, and strand weight easily keep even porous hair floating on top of cold tap water. Practical everyday clues—drying speed, water beading in the shower, and how oils absorb—offer far steadier insight. Likewise, brushing dry wavy, curly, or coily hair aggressively ruptures curl clumps and causes severe mechanical breakage.',
+        examples: [
+          'Detangle curly/coily hair gently while coated in rinse-out conditioner using fingers or a wide-tooth comb from ends upward.',
+          'Track whether hair dries in 45 minutes or 4 hours to judge practical porosity trends.',
+        ],
+        steps: [
+          'Observe shower wetting and air-drying behavior over 2–3 wash days.',
+          'Detangle patiently from tips toward roots rather than ripping knots downward.',
+        ],
+        mistakes: [
+          'Tossing away a favorite mask strictly because one loose hair floated in a mug.',
+          'Vigorous dry brushing through tangled waves before stepping in the shower.',
+        ],
+        precautions: 'Avoid tugging tightly knotted hair while soaking wet without conditioner slip, as wet keratin stretches more easily.',
+        takeaways: [
+          'Real-world absorption and drying behavior beats the float test.',
+          'Gentle slip detangling dramatically cuts snapped ends.',
+        ],
+        related: ['Thickness, Density & Porosity', 'Curl Patterns Guide'],
+        sourceIds: ['aad-hair-habits', 'aad-healthy-hair'],
+      }),
+      L('hcm-05-heat-and-wash-myths', 'Heat on Wet Hair & "No-Wash Training" Myths', {
+        intro: 'Direct hot plates on damp strands and endlessly delaying washes when your scalp feels greasy both strain comfort unnecessarily.',
+        objectives: [
+          'Explain why hot irons on soaking hair worsen mechanical damage.',
+          'Wash on a cadence matched to personal scalp comfort rather than rigid myths.',
+        ],
+        explanation: 'Applying high-temperature flat irons or curling wands directly onto damp or wet strands flashes trapped moisture into steam, stressing cuticle layers internally. Always dry thoroughly before high-heat styling and use lower heat settings plus protectant. Meanwhile, sebum output reflects internal biology; skipping washes excessively when oily buildup collects rarely "trains" follicles to produce less oil.',
+        examples: [
+          'Air-dry or low-heat blow-dry completely with a heat protectant spray before any occasional straightening.',
+          'Fine oily scalps often feel best washed every 1–2 days with a gentle formula while protecting dry ends.',
+        ],
+        steps: [
+          'Blot with microfiber towel, air-dry or cool-dry thoroughly before thermal tools.',
+          'Choose wash frequency based on scalp feel, workouts, and climate—not guilt.',
+        ],
+        mistakes: [
+          'Listening for sizzling steam while clamping a flat iron.',
+          'Using dry shampoo for 6 straight days without cleansing accumulated scalp residue.',
+        ],
+        precautions: 'Persistent severe scalp itching, crusting, or redness merits a clinician or dermatologist review.',
+        takeaways: [
+          'Never press sizzling hot irons on wet strands.',
+          'Healthy wash frequency follows your real scalp comfort.',
+        ],
+        related: ['Scalp Tendencies & Care', 'Weekly Wash-Day Planning'],
+        sourceIds: ['aad-hair-habits', 'aad-scalp-care', 'aad-dandruff'],
+      }),
+    ],
+    quiz: {
+      title: 'Haircare Myths vs. Facts Check',
+      passingScorePct: 70,
+      randomizeOrder: true,
+      questions: [
+        {
+          id: 'q1',
+          format: 'true_false',
+          topic: 'myths',
+          difficulty: 'beginner',
+          prompt: 'True or False: Pure botanical hair oils directly hydrate dry hair by supplying water inside the shaft.',
+          options: ['True', 'False'],
+          correctOptionIndex: 1,
+          explanation: 'Oils contain no water; they soften and slow evaporation of moisture added by water or water-based leave-ins.',
+          recommendedLessonCode: 'hcm-01-oils-hydrate',
+        },
+        {
+          id: 'q2',
+          format: 'multiple_choice',
+          topic: 'porosity',
+          difficulty: 'intermediate',
+          prompt: 'Why is observing drying speed and water absorption in the shower more reliable than the float test?',
+          options: [
+            'Glass cups measure cortex strength instead of water uptake',
+            'Surface tension, leftover oils, and strand weight easily skew float-test outcomes',
+            'Hair cannot absorb water in sinks',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Surface tension and residue make float tests erratic; everyday drying and product feel give honest feedback.',
+          recommendedLessonCode: 'hcm-04-float-test-and-brushing',
+        },
+        {
+          id: 'q3',
+          format: 'scenario',
+          topic: 'safety',
+          difficulty: 'beginner',
+          prompt: 'Someone clamps a hot flat iron on freshly towel-dried hair and hears sizzling steam. What should they adjust?',
+          options: [
+            'Turn the iron higher so water evaporates faster',
+            'Dry hair fully first, apply heat protectant, and lower the temperature setting',
+            'Coat soaking wet strands in raw coconut oil before pressing',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Pressing hot irons on wet strands damages cuticles with rapid steam; always dry fully and protect hair first.',
+          recommendedLessonCode: 'hcm-05-heat-and-wash-myths',
+        },
+        {
+          id: 'q4',
+          format: 'multi_select',
+          topic: 'ingredients',
+          difficulty: 'intermediate',
+          prompt: 'Select ALL accurate facts about trims, split ends, and cosmetic silicones:',
+          options: [
+            'Regular trims help prevent split ends from traveling upward and breaking length off',
+            'Cosmetic silicones like dimethicone can lower friction and frizz on weathered strands',
+            'Split-end serums permanently fuse severed keratin fibers back together',
+            'Periodic gentle clarifying helps if styling products build up over time',
+          ],
+          correctOptionIndices: [0, 1, 3],
+          explanation: 'Trims retain length, silicones reduce friction smoothly, and clarifying resets buildup; splits cannot fuse permanently.',
+          recommendedLessonCode: 'hcm-03-silicones-sulfates-fear',
+        },
+        {
+          id: 'q5',
+          format: 'multiple_choice',
+          topic: 'scalp',
+          difficulty: 'beginner',
+          prompt: 'Which wash-day cadence works best for most healthy scalps?',
+          options: [
+            'Never wash more than once a month regardless of oiliness',
+            'Match wash frequency to personal scalp feel, workouts, sweat, and climate',
+            'Always scrub scalp aggressively with fingernails daily',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Wash frequency should reflect scalp comfort and buildup rather than one rigid universal rule.',
+          recommendedLessonCode: 'hcm-05-heat-and-wash-myths',
+        },
+      ],
+    },
+  },
+  {
+    courseCode: 'haircare-ingredients-guide',
+    academy: 'ingredients',
+    category: 'Haircare Chemistry',
+    difficulty: 'intermediate',
+    title: 'Haircare Ingredients: Surfactants, Conditioners & Polymers',
+    summary: 'Decode shampoo cleansers, cationic conditioners, silicones, humectants, hydrolyzed proteins, and styling polymers calmly.',
+    overview: 'Skincare labels get most online attention, yet hair formulas rely on specialized charged conditioners, film formers, and surfactants. Learn what each ingredient family actually does.',
+    objectives: [
+      'Compare strong anionic, mild anionic, and amphoteric shampoo surfactants.',
+      'Explain how positively charged conditioning agents boost wet detangling slip.',
+      'Understand hydrolyzed proteins, humectants, silicones, and film-forming stylers.',
+    ],
+    prerequisites: ['ingredient-school', 'haircare-fundamentals'],
+    relatedCourses: ['surfactants-and-cleansers', 'porosity-moisture-protein-balance'],
+    tags: ['hair-ingredients', 'surfactants', 'silicones', 'proteins'],
+    sourceIds: ['pmc-hair', 'fda-inci-names', 'aad-hair-care'],
+    chapters: [
+      { title: 'Cleansing & Conditioning Chemistry', summary: 'How shampoos lift oil and conditioners smooth weathered hair.' },
+      { title: 'Proteins, Humectants & Film Formers', summary: 'Reading masks, leave-ins, and curl stylers intelligently.' },
+    ],
+    lessons: [
+      L('hci-01-shampoo-surfactants', 'Shampoo Surfactants: Strong vs. Gentle Lifts', {
+        intro: 'Choosing between a clarifying shampoo and a creamy sulfate-free wash starts by recognizing the primary surfactant near the top of the INCI list.',
+        objectives: [
+          'Distinguish primary cleansers from mild co-surfactants.',
+          'Spot when stronger degreasing helps vs. when mildness feels better.',
+        ],
+        explanation: 'Surfactants have water-loving and oil-loving ends that gather grease and product residue into rinsable micelles. Strong anionics like Sodium Lauryl Sulfate (SLS) or SLES excel at stripping heavy buildup, while milder anionics (Sodium Cocoyl Isethionate, Sodium Lauroyl Sarcosinate) and amphoterics (Cocamidopropyl Betaine) lower irritation and maintain softer foam for frequent washing.',
+        examples: [
+          'Cocamidopropyl Betaine paired beside SLS tempers harshness and boosts foam creaminess.',
+          'A gentle daily wash may use coco-glucoside and sodium cocoyl isethionate without stripping dyed ends.',
+        ],
+        steps: [
+          'Scan lines 2–5 of a shampoo INCI list to spot primary + secondary surfactants.',
+          'Pair strong clarifying washes sparingly with richer conditioning afterward.',
+        ],
+        mistakes: [
+          'Assuming "sulfate-free" automatically means zero cleansing strength or zero irritation.',
+          'Judging cleansing quality solely by bubble mountain height.',
+        ],
+        precautions: 'Rinse shampoo completely from scalp and hairline to minimize residue irritation.',
+        takeaways: [
+          'Surfactant blends determine cleansing power more than any single ingredient.',
+          'Gentle blends suit routine washes; stronger blends reset stubborn buildup.',
+        ],
+        related: ['Surfactants & Cleansers', 'Scalp Tendencies'],
+        sourceIds: ['pmc-hair', 'fda-inci-names'],
+      }),
+      L('hci-02-cationic-conditioners', 'Positively Charged Conditioners & Slip', {
+        intro: 'Why does conditioner instantly make tangled wet hair glide through fingers? The secret is gentle static-charge attraction.',
+        objectives: [
+          'Identify common cationic conditioning INCI names.',
+          'Explain why weathered hair holds negative charge and craves conditioning.',
+        ],
+        explanation: 'Clean, weathered hair carries a slight negative electrical charge on raised cuticle scales, causing static and friction snags. Cationic surfactants like Behentrimonium Methosulfate, Cetrimonium Chloride, and Behentrimonium Chloride carry positive charges that settle lightly along damaged sites—smoothing scales, boosting slip, and reducing wet-comb breakage significantly.',
+        examples: [
+          'Behentrimonium Methosulfate paired with cetyl/cetearyl alcohol produces creamy detangling slip without heavy sulfates.',
+          'Polyquaternium-10 and Guar Hydroxypropyltrimonium Chloride help 2-in-1 shampoos and light conditioners stay smooth.',
+        ],
+        steps: [
+          'Look for fatty alcohols plus cationic conditioners near the top of conditioners.',
+          'Let rinse-out conditioner sit briefly on tangled mid-lengths before detangling.',
+        ],
+        mistakes: [
+          'Assuming "Behentrimonium Methosulfate" is a harsh stripping sulfate cleanser—it is a gentle conditioning agent.',
+          'Applying heavy conditioning waxes directly on already oily scalps.',
+        ],
+        precautions: 'Keep conditioning products away from eyes and rinse well off forehead/back skin if prone to congestion.',
+        takeaways: [
+          'Positive charges neutralize weathered strand friction cleanly.',
+          'Conditioning "methosulfate" ingredients differ totally from harsh cleansing sulfates.',
+        ],
+        related: ['Shampoo & Conditioner Science', 'Detangling Safely'],
+        sourceIds: ['pmc-hair', 'fda-inci-names'],
+      }),
+      L('hci-03-silicones-and-alternatives', 'Silicones, Esters & Shine Agents', {
+        intro: 'Shine serums and frizz guards rely on lightweight hydrophobic films to keep humidity out and light reflecting smoothly.',
+        objectives: [
+          'Compare common haircare silicones (dimethicone, amodimethicone, cyclopentasiloxane).',
+          'Contrast silicone films with light plant esters and hemisqualane.',
+        ],
+        explanation: 'Dimethicone creates smooth glossy slip across dry cuticles; volatile cyclopentasiloxane evaporates partly after spreading lightweight products evenly; amodimethicone carries slight positive charge targeting damaged spots selectively with reduced buildup. For silicone-free preferences, caprylic/capric triglycerides, hemisqualane, and light plant esters provide softer slip.',
+        examples: [
+          'One pump of dimethicone/amodimethicone serum buffers frizz in high humidity before air drying.',
+          'Fine hair prefers volatile/light esters or tiny silicone drops to avoid flat roots.',
+        ],
+        steps: [
+          'Start with 1–2 drops warmed between palms strictly on mid-lengths and ends.',
+          'Clarify occasionally if hair feels coated or loses curl bounce.',
+        ],
+        mistakes: [
+          'Layering heavy raw oils on top of silicone-rich serums when hair is fine.',
+          'Assuming silicone-free guarantees zero buildup (heavy butters/waxes build up too).',
+        ],
+        precautions: 'Some styling sprays are slippery on bathroom floors—rinse spills carefully.',
+        takeaways: [
+          'Amodimethicone targets weathered spots gently without runaway stacking.',
+          'Match film weight to porosity and curl density.',
+        ],
+        related: ['Haircare Myths vs Facts', 'Masks & Leave-Ins'],
+        sourceIds: ['pmc-hair', 'cir-about'],
+      }),
+      L('hci-04-proteins-and-amino-acids', 'Hydrolyzed Proteins & Amino Acids in Masks', {
+        intro: 'Keratin, silk, wheat, and rice proteins appear on countless strengthening bottles—knowing molecule size helps temper expectations.',
+        objectives: [
+          'Explain why proteins must be hydrolyzed to assist surface hair feel.',
+          'Balance protein masks with soft moisturizing conditioners.',
+        ],
+        explanation: 'Whole intact protein molecules sit far too large to enter the hair shaft. Hydrolyzed versions (e.g., Hydrolyzed Wheat Protein, Hydrolyzed Silk, Hydrolyzed Keratin) are broken into smaller fragments that temporarily patch rough surface flaws, boosting body and reduced elasticity slack. Amino acids act similarly as light humectants. Overdoing protein masks without moisturizing slip can feel stiff or dry on low-porosity strands.',
+        examples: [
+          'Color-treated or high-porosity waves often appreciate a balanced hydrolyzed-protein mask every few washes.',
+          'Low-porosity coarse hair may prefer lighter amino-acid leave-ins spaced between moisture masks.',
+        ],
+        steps: [
+          'Watch how strands feel after rinsing: softer/stronger vs. stiff/straw-like.',
+          'Alternate protein masks with plain moisturizing conditioners as needed.',
+        ],
+        mistakes: [
+          'Using pure kitchen egg masks expecting deeper cortical rebuilding than cosmetic hydrolyzed formulas.',
+          'Expecting proteins to replace structural chemical damage completely.',
+        ],
+        precautions: 'Check ingredient labels if sensitive to specific grain, soy, or silk-derived proteins.',
+        takeaways: [
+          'Hydrolyzed proteins temporarily reinforce surface feel, not permanent DNA repair.',
+          'Alternating moisture and protein prevents stiffness.',
+        ],
+        related: ['Porosity & Moisture-Protein Balance', 'Hair Structure'],
+        sourceIds: ['pmc-hair', 'fda-inci-names'],
+      }),
+      L('hci-05-humectants-polymers-stylers', 'Humectants & Film-Forming Curl Polymers', {
+        intro: 'From glycerin to polyquaterniums and VP/VA copolymers, stylers control how hair responds to muggy rain versus dry winter wind.',
+        objectives: [
+          'Explain why high-glycerin stylers behave differently in humid vs. very dry air.',
+          'Recognize film-forming polymers that shape curl definition without heavy grease.',
+        ],
+        explanation: 'Humectants like glycerin and panthenol attract atmospheric water—pleasant in balanced weather, yet capable of causing puffiness in extreme humidity or dryness if unsealed. Film-forming polymers (PVP, Polyquaternium-11, Polyquaternium-69, flax/guar gums) dry into flexible microscopic nets holding curls and waves softly in place until rinsed out on wash day.',
+        examples: [
+          'In monsoon humidity, pair lighter film-forming gel over a tiny leave-in instead of heavy pure glycerin mist.',
+          'Scrunching gently once a gel cast dries reveals soft, defined waves with lower frizz.',
+        ],
+        steps: [
+          'Test styling gels on damp hair matched to local humidity levels.',
+          'Reset stubborn cast polymers gently every few washes with a balanced shampoo.',
+        ],
+        mistakes: [
+          'Adding extra glycerin spray on a humid frizzy morning and wondering why hair swells larger.',
+          'Never washing styling polymers cleanly off the scalp.',
+        ],
+        precautions: 'Avoid aerosolized sprays in unventilated rooms and keep styling mists away from eyes.',
+        takeaways: [
+          'Humectants react to climate humidity; film-formers lock flexible shape.',
+          'Balanced cleansing clears polymers so hair stays bouncy.',
+        ],
+        related: ['Seasonal Climate Adaptation', 'Weekly Wash-Day Planning'],
+        sourceIds: ['pmc-hair', 'aad-hair-care'],
+      }),
+    ],
+    quiz: {
+      title: 'Haircare Ingredients Knowledge Check',
+      passingScorePct: 70,
+      randomizeOrder: true,
+      questions: [
+        {
+          id: 'q1',
+          format: 'multiple_choice',
+          topic: 'hair-ingredients',
+          difficulty: 'beginner',
+          prompt: 'Which ingredient listed in a conditioner is actually a gentle cationic conditioning agent rather than a harsh stripping sulfate cleanser?',
+          options: ['Behentrimonium Methosulfate', 'Sodium Lauryl Sulfate', 'Sodium Chloride'],
+          correctOptionIndex: 0,
+          explanation: 'Behentrimonium Methosulfate carries a gentle conditioning charge that boosts slip and detangling.',
+          recommendedLessonCode: 'hci-02-cationic-conditioners',
+        },
+        {
+          id: 'q2',
+          format: 'scenario',
+          topic: 'surfactants',
+          difficulty: 'intermediate',
+          prompt: 'A friend uses thick curl creams and silicones all week and hair suddenly feels limp and coated. Which wash step makes sense occasionally?',
+          options: [
+            'Apply twice as much heavy oil before styling',
+            'Use a gentle clarifying shampoo occasionally followed by balanced conditioner on the lengths',
+            'Avoid water completely for three weeks',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'An occasional clarifying wash lifts accumulated product film cleanly before restoring lightweight slip.',
+          recommendedLessonCode: 'hci-01-shampoo-surfactants',
+        },
+        {
+          id: 'q3',
+          format: 'true_false',
+          topic: 'hair-ingredients',
+          difficulty: 'intermediate',
+          prompt: 'True or False: Hydrolyzed proteins permanently rebuild broken internal hair bonds forever after one mask.',
+          options: ['True', 'False'],
+          correctOptionIndex: 1,
+          explanation: 'Hydrolyzed proteins temporarily smooth surface flaws and support feel; they do not permanently repair broken strands.',
+          recommendedLessonCode: 'hci-04-proteins-and-amino-acids',
+        },
+        {
+          id: 'q4',
+          format: 'multiple_choice',
+          topic: 'compatibility',
+          difficulty: 'advanced',
+          prompt: 'Why is amodimethicone often praised on weathered, color-treated porous hair?',
+          options: [
+            'It chemically dyes hair permanently lighter',
+            'It attaches selectively to negatively charged damaged areas, smoothing frizz with less runaway buildup',
+            'It dissolves keratin completely',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Amodimethicone targets weathered cuticle sites selectively, offering smooth humidity buffering cleanly.',
+          recommendedLessonCode: 'hci-03-silicones-and-alternatives',
+        },
+        {
+          id: 'q5',
+          format: 'multiple_choice',
+          topic: 'humidity',
+          difficulty: 'intermediate',
+          prompt: 'What helps curly hair keep smooth definition during very humid weather?',
+          options: [
+            'Pure unsealed glycerin mist with zero hold',
+            'Film-forming styling polymers/gels that hold shape and moderate humidity puffing',
+            'Brushing dry curls every hour',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Film-forming polymers create light flexible holds that curb moisture-driven frizz expansion.',
+          recommendedLessonCode: 'hci-05-humectants-polymers-stylers',
+        },
+      ],
+    },
+  },
+  {
+    courseCode: 'ingredient-compatibility-matrix',
+    academy: 'ingredients',
+    category: 'Compatibility & Layering',
+    difficulty: 'advanced',
+    title: 'Ingredient Compatibility & Smart Layering',
+    summary: 'Learn why certain actives pair calmly, why others deserve alternate nights, and how formulation pH and concentration shape real-world tolerance.',
+    overview: 'Internet charts often warn people never to mix ingredients together without explaining nuance. This course teaches practical compatibility logic focused on comfort, irritation reduction, and pacing.',
+    objectives: [
+      'Separate genuine irritation stacking risks from exaggerated online myths.',
+      'Pair buffering hydrators alongside potent actives like retinoids and acids.',
+      'Organize AM/PM or alternating schedules calmly using Ingredient Checker logic.',
+    ],
+    prerequisites: ['ingredient-school', 'aha-bha-exfoliating-acids'],
+    relatedCourses: ['preservatives-fragrance-layering', 'product-layering-absorption'],
+    tags: ['compatibility', 'layering', 'actives', 'advanced'],
+    sourceIds: ['pmc-niacinamide', 'pmc-retinoids', 'fda-ahas', 'cir-about'],
+    chapters: [
+      { title: 'Synergies & Buffering Pairs', summary: 'Ingredient teams that work smoothly together across daily routines.' },
+      { title: 'Pacing Strong Combinations', summary: 'Why spacing potent steps beats panic-driven rigid bans.' },
+    ],
+    lessons: [
+      L('icm-01-why-conflicts-happen', 'Why Ingredient "Conflicts" Are Usually Irritation Limits', {
+        intro: 'Many compatibility warnings online assume two chemicals explode on your cheek. In practice, discomfort almost always stems from cumulative barrier stress.',
+        objectives: [
+          'Distinguish chemical instability myths from practical skin-tolerance stacking.',
+          'Recognize how solvent alcohols, acids, and fragrances add up.',
+        ],
+        explanation: 'Formulators stabilize ingredients with careful pH buffers, encapsulation, and antioxidants. When consumers stack separate high-strength glycolic toner, salicylic serum, and retinol cream together, the primary problem is not chemical combustion—it is cumulative disruption of surface lipids leading to stinging, flaking, and redness.',
+        examples: [
+          'Using a combined professionally formulated exfoliating lotion differs from layering three strong single-active bottles back to back.',
+          'Fragrance-free hydrating creams lower the "irritation budget" consumed by supporting steps.',
+        ],
+        steps: [
+          'Count how many strong active steps appear inside a single AM or PM session.',
+          'Keep daily barrier supports gentle so active nights stay well-tolerated.',
+        ],
+        mistakes: [
+          'Memorizing viral banned-pair charts without reading strength or product type (rinse-off vs. leave-on).',
+          'Adding a fourth soothing active instead of cutting down frequency.',
+        ],
+        precautions: 'Consult product directions and seek clinician guidance if combining prescription topicals.',
+        takeaways: [
+          'Most layering conflicts are tolerance overload, not chemical explosions.',
+          'Rinse-off cleansers carry lower stacking load than leave-on serums.',
+        ],
+        related: ['AHA/BHA Acids', 'Preservatives & Layering'],
+        sourceIds: ['fda-ahas', 'pmc-retinoids'],
+      }),
+      L('icm-02-calm-support-pairs', 'Reliable Everyday Pairings That Work Comfortably', {
+        intro: 'Before worrying about complex rotations, appreciate how smoothly gentle barrier ingredients reinforce one another.',
+        objectives: [
+          'List reliable hydrating and comforting ingredient pairs.',
+          'Use buffering moisturizers cleanly alongside active nights.',
+        ],
+        explanation: 'Humectants (glycerin, hyaluronic acid, panthenol), niacinamide, squalane, and ceramide-rich moisturizers complement almost any cosmetic routine. Applying a thin layer of plain moisturizer underneath or right over a gentle retinoid cushions water loss and improves everyday wearability for dryness-prone users.',
+        examples: [
+          'Niacinamide + Hyaluronic Acid works calmly AM or PM for balanced hydration and oil appearance.',
+          'Ceramide cream + Retinoid ("sandwich" or after-buffer) helps soothe initial retinoid dryness.',
+        ],
+        steps: [
+          'Build a neutral hydrating core first.',
+          'Anchor every strong active night with plain fragrance-free moisture.',
+        ],
+        mistakes: [
+          'Assuming niacinamide and vitamin C always cancel each other out at room-temperature daily use.',
+          'Skipping plain moisturizer on active nights expecting faster results.',
+        ],
+        precautions: 'Patch test any brand-new finished product even when individual ingredients sound familiar.',
+        takeaways: [
+          'Humectants, niacinamide, and ceramides pair flexibly across nearly all routines.',
+          'Buffering improves comfort and consistency.',
+        ],
+        related: ['Niacinamide Explained', 'Ceramides & Lipids'],
+        sourceIds: ['pmc-niacinamide', 'pmc-ceramides', 'pmc-ha'],
+      }),
+      L('icm-03-alternating-potent-actives', 'Alternating Strong Acids, Retinoids & Brighteners', {
+        intro: 'You rarely need to cram every active into one evening—splitting strong steps across morning/evening or alternate nights keeps things calm.',
+        objectives: [
+          'Organize alternate-night schedules for exfoliants and retinoids.',
+          'Use AM vs. PM separation smartly (e.g., antioxidants AM, retinoid PM).',
+        ],
+        explanation: 'Daytime naturally favors gentle hydration, optional antioxidants (like Vitamin C), and broad-spectrum SPF protection. Evenings suit paced retinoids or occasional AHA/BHA exfoliants. Alternating acid night, retinoid night, and plain recovery nights gives skin breathing room while keeping every formula effective.',
+        examples: [
+          'Example weekly rhythm: Mon (BHA), Tue (Recovery moisturizer), Wed (Retinoid), Thu (Recovery), Fri (Optional gentle AHA), Sat–Sun (Recovery).',
+          'Beginners can start with just 1 active night per week and reassess after 4 weeks.',
+        ],
+        steps: [
+          'Assign at most ONE strong leave-on active per evening when starting.',
+          'Reserve dedicated barrier-recovery nights between active evenings.',
+        ],
+        mistakes: [
+          'Stacking glycolic acid peel pads immediately under retinol on consecutive nights.',
+          'Increasing strength and frequency in the very same week.',
+        ],
+        precautions: 'Both AHAs and retinoids elevate sun sensitivity—never skip daily broad-spectrum SPF.',
+        takeaways: [
+          'Separation across AM/PM or alternate nights preserves comfort effortlessly.',
+          'Recovery nights are an active part of sustainable skincare.',
+        ],
+        related: ['AM/PM Schedule Design', 'Retinoids Cosmetic Guide'],
+        sourceIds: ['pmc-retinoids', 'fda-ahas', 'aad-sunscreen-faqs'],
+      }),
+      L('icm-04-ph-formulation-nuance', 'pH, Texture & Vehicle Nuance in Compatibility', {
+        intro: 'Two formulas listing the exact same active can feel worlds apart depending on pH, delivery system, and supporting base.',
+        objectives: [
+          'Explain why acid formulas and ascorbic acid rely heavily on formulated pH.',
+          'Understand why rinse-off vs. leave-on contact time changes compatibility.',
+        ],
+        explanation: 'Exfoliating acids and pure L-ascorbic acid require lower formulated pH levels to remain active on the skin, whereas niacinamide creams and gentle cleansers sit near skin-friendly neutral ranges. Giving lightweight serums a brief moment to settle keeps layering smooth and minimizes pilling. Likewise, a 30-second salicylic cleanser removes far less barrier oil than leaving a 2% BHA liquid on all night.',
+        examples: [
+          'Wait 30–60 seconds for watery serums to absorb smoothly before pressing cream or mineral SPF over top.',
+          'Use a gentler BHA wash instead of leave-on toner if sensitive cheeks flush easily.',
+        ],
+        steps: [
+          'Layer thinnest water-based layers before thicker emulsions or oils.',
+          'Note pilling or stinging in your journal and simplify excess duplicate serums.',
+        ],
+        mistakes: [
+          'Mixing two separate bottles right inside your palm before applying (alters preservative/pH balance).',
+          'Using pH test strips to judge finished oil-based balms inaccurately.',
+        ],
+        precautions: 'Never blend commercial products together in one storage bottle, as diluting preservatives invites microbial spoilage.',
+        takeaways: [
+          'Vehicle, contact time, and pH matter alongside active names.',
+          'Apply products separately in sequence rather than premixing jars.',
+        ],
+        related: ['Product Layering & Absorption', 'Cosmetic Safety'],
+        sourceIds: ['fda-labeling', 'cir-about'],
+      }),
+      L('icm-05-using-checker-wisely', 'Using Compatibility Tools Without Overthinking', {
+        intro: 'Compatibility checkers highlight known irritation overlaps—treat them as calm conversation starters alongside your real skin feedback.',
+        objectives: [
+          'Interpret compatibility flags (Caution / Separate Routines / Generally Compatible) realistically.',
+          'Validate suggestions against personal comfort, climate, and patch tests.',
+        ],
+        explanation: 'No automated rule engine knows your exact skin barrier state, weather humidity, or formula percentage. If a tool flags "Alternate nights" between an acid and a retinoid, it protects against common beginners’ over-exfoliation—not a permanent danger ban. Always check official product labels and discontinue immediately if irritation builds.',
+        examples: [
+          'Cross-check a new serum inside RadiantSkincare’s Ingredient Checker before adding it to My Shelf.',
+          'Prioritize personal stinging notes in Beauty Journal over generic social comments.',
+        ],
+        steps: [
+          'Run your planned routine ingredients through the Compatibility Checker.',
+          'Space cautioned pairs to alternate evenings and adjust gently based on comfort.',
+        ],
+        mistakes: [
+          'Panicking over mild warnings on tiny trace ingredients listed below preservatives.',
+          'Ignoring real redness because an app called a pair "compatible."',
+        ],
+        precautions: 'If using prescription dermatology products, defer layering decisions to your prescribing doctor or pharmacist.',
+        takeaways: [
+          'Use compatibility guidance to pace gently, not fear ingredients.',
+          'Your skin’s actual calm feedback is the final tiebreaker.',
+        ],
+        related: ['Ingredient Analyzer', 'Beauty Journal Tracking'],
+        sourceIds: ['cir-about', 'medlineplus-cosmetics'],
+      }),
+    ],
+    quiz: {
+      title: 'Ingredient Compatibility Check',
+      passingScorePct: 70,
+      randomizeOrder: true,
+      questions: [
+        {
+          id: 'q1',
+          format: 'multiple_choice',
+          topic: 'compatibility',
+          difficulty: 'intermediate',
+          prompt: 'Why do beginners commonly separate strong AHA/BHA acids and retinoids onto alternate evenings?',
+          options: [
+            'They explode chemically on contact with water',
+            'Stacking both together compounds dryness and barrier irritation risk',
+            'Both deactivate broad-spectrum clothing',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Most compatibility cautions reflect cumulative irritation tolerance rather than chemical combustion.',
+          recommendedLessonCode: 'icm-01-why-conflicts-happen',
+        },
+        {
+          id: 'q2',
+          format: 'multiple_choice',
+          topic: 'compatibility',
+          difficulty: 'beginner',
+          prompt: 'Which pair is generally calm and well-suited to buffer dryness around gentle retinoid evenings?',
+          options: [
+            'Ceramide/glycerin moisturizer',
+            'High-strength glycolic peel pad',
+            'Coarse walnut physical scrub',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Ceramides and humectants help support surface moisture and reduce dryness discomfort.',
+          recommendedLessonCode: 'icm-02-calm-support-pairs',
+        },
+        {
+          id: 'q3',
+          format: 'true_false',
+          topic: 'safety',
+          difficulty: 'intermediate',
+          prompt: 'True or False: Premixing two separate commercial bottles together inside one jar is safe because preservatives stack infinitely.',
+          options: ['True', 'False'],
+          correctOptionIndex: 1,
+          explanation: 'Blending bottles alters preservative concentration, pH balance, and microbial stability—always apply products sequentially.',
+          recommendedLessonCode: 'icm-04-ph-formulation-nuance',
+        },
+        {
+          id: 'q4',
+          format: 'scenario',
+          topic: 'routines',
+          difficulty: 'intermediate',
+          prompt: 'A beginner has a salicylic acid cleanser (rinse-off) and wants to start a gentle retinol cream 1–2 nights/week. How does rinse-off contact affect layering?',
+          options: [
+            'Rinse-off products carry lower leave-on stacking intensity than leave-on acids, though switching to a mild cleanser on retinoid nights still keeps comfort safest',
+            'Rinse-off washes stay active for 72 hours nonstop',
+            'Leave-on and rinse-off formulas behave identically',
+          ],
+          correctOptionIndex: 0,
+          explanation: 'Short wash contact softens risk compared with leave-on toners, while using a plain cleanser on active nights remains extra gentle.',
+          recommendedLessonCode: 'icm-04-ph-formulation-nuance',
+        },
+        {
+          id: 'q5',
+          format: 'multi_select',
+          topic: 'compatibility',
+          difficulty: 'advanced',
+          prompt: 'Select ALL smart principles when interpreting compatibility tool flags:',
+          options: [
+            'Remember tools flag general irritation risk without knowing exact proprietary percentages',
+            'Real redness or stinging always outweighs a generic "compatible" label',
+            'Space strong active pairs across AM/PM or alternate nights',
+            'Prescription topical combinations should be confirmed with a clinician or pharmacist',
+          ],
+          correctOptionIndices: [0, 1, 2, 3],
+          explanation: 'All four practices combine smart tooling with personal skin feedback and safe clinical boundaries.',
+          recommendedLessonCode: 'icm-05-using-checker-wisely',
+        },
+      ],
+    },
+  },
+  {
+    courseCode: 'comparing-products-effectively',
+    academy: 'products',
+    category: 'Product Selection',
+    difficulty: 'beginner',
+    title: 'Comparing Products Objectively Without Brand Hype',
+    summary: 'Learn a repeatable checklist to compare textures, ingredient roles, SPF/PAO info, limitations, and fair price-per-unit value.',
+    overview: 'Choosing between two cleansers or hair masks gets exhausting fast when packaging screams buzzwords. Use this practical non-branded framework to compare formulations objectively.',
+    objectives: [
+      'Compare products by category, texture, primary functional ingredients, and skin/hair suitability.',
+      'Calculate honest value per ml/oz rather than sticker price alone.',
+      'Separate verified data from missing disclosures and promotional claims.',
+    ],
+    prerequisites: ['product-education'],
+    relatedCourses: ['label-literacy-claims-budget', 'ingredient-school'],
+    tags: ['products', 'comparison', 'labels', 'budget'],
+    sourceIds: ['fda-labeling', 'fda-claims', 'aad-basic-care'],
+    chapters: [
+      { title: 'Structured Side-by-Side Comparison', summary: 'Evaluating what is actually inside the bottle fairly.' },
+      { title: 'Value, Packaging & Claim Literacy', summary: 'Avoiding costly duplicates and missing-data blind spots.' },
+    ],
+    lessons: [
+      L('cpe-01-categories-and-roles', 'Start by Matching Function & Category First', {
+        intro: 'Comparing a thick balm directly against a micellar water misses the point unless both solve the same step in your routine.',
+        objectives: [
+          'Group candidate products by identical routine job before comparing.',
+          'Check texture match against personal climate and preference.',
+        ],
+        explanation: 'Every routine slot has one clear cosmetic role: lift residue (cleanser), attract/cushion water (serum/moisturizer), shield UV (SPF), cleanse scalp (shampoo), or boost slip (conditioner). Match candidates sharing the same role and finish—for instance, comparing two fragrance-free gel moisturizers—before digging into smaller ingredient flourishes.',
+        examples: [
+          'Use RadiantSkincare’s Product Compare tool to place 2–4 similar moisturizers side by side.',
+          'Avoid buying a second niacinamide serum when your moisturizer already delivers gentle niacinamide comfort.',
+        ],
+        steps: [
+          'Define the single routine gap you want to fill.',
+          'Shortlist 2–4 products in that exact category and compare texture + key ingredients.',
+        ],
+        mistakes: [
+          'Buying trending items before knowing what step they replace.',
+          'Judging a lightweight gel harshly for not feeling as rich as a balm.',
+        ],
+        precautions: 'Non-branded comparison helps cosmetic selection; never treat product comparisons as clinical prescriptions.',
+        takeaways: [
+          'Compare apples to apples inside the same routine role.',
+          'Spot duplicate active overlap across bottles you already own.',
+        ],
+        related: ['Product Education', 'Three-Step Routine'],
+        sourceIds: ['aad-basic-care', 'fda-labeling'],
+      }),
+      L('cpe-02-reading-key-vs-full-inci', 'Key Highlighted Ingredients vs. Full INCI Context', {
+        intro: 'Front labels spotlight sexy ingredients like centella or argan oil even when they appear near the very bottom of the formula.',
+        objectives: [
+          'Contrast front-label hero claims with full INCI ingredient lists.',
+          'Identify the base solvents, emollients, and surfactants driving daily feel.',
+        ],
+        explanation: 'The first 5–8 ingredients generally shape how a product spreads, smells, rinses, or cushions skin/hair. A "Rosewater Serum" can still be mostly water, glycerin, and drying alcohol, while a plain unscented cream puts ceramides and squalane right inside a soothing vehicle. Always compare the full INCI list when available, noting transparently when a list is incomplete.',
+        examples: [
+          'Check whether "fragrance-free" holds true in the INCI (no Parfum, Linalool, Limonene, or essential oils).',
+          'Note missing disclosures candidly instead of assuming unverified claims are true.',
+        ],
+        steps: [
+          'Read the top 8 INCI items for texture and primary cleansing/moisturizing base.',
+          'Check the bottom half for potential personal irritants or fragrances.',
+        ],
+        mistakes: [
+          'Trusting front-of-box botanical drawings without checking the back panel.',
+          'Assuming longer ingredient lists are automatically worse or better.',
+        ],
+        precautions: 'Fragrance allergy sensitivities differ widely; review allergens carefully and patch test.',
+        takeaways: [
+          'Base formulation decides daily comfort as much as spotlight extracts.',
+          'Missing ingredient lists warrant extra caution.',
+        ],
+        related: ['Ingredient School', 'Label Literacy'],
+        sourceIds: ['fda-inci-names', 'fda-fragrances'],
+      }),
+      L('cpe-03-value-per-unit', 'Honest Price-Per-Unit & Packaging Practicality', {
+        intro: 'A ₹500 bottle containing 30 ml costs far more per milliliter than a ₹700 bottle containing 100 ml—simple math clarifies real budget value.',
+        objectives: [
+          'Calculate cost per ml or per 100 ml before assuming a product is "budget."',
+          'Evaluate hygienic dispensers and UV-protective packaging.',
+        ],
+        explanation: 'Small dropper bottles, travel sizes, and ornate glass jars often hide higher unit costs. Meanwhile, opaque airless pumps shield light-sensitive antioxidants cleanly and help prevent dipping wet bathroom fingers into open jars. Always compare the same currency and size unit honestly when estimating savings.',
+        examples: [
+          'Compare two 100 ml cleansers side by side rather than mixing a 30 ml travel bottle with a 250 ml pump.',
+          'Prefer dark or opaque bottles for Vitamin C and retinoid formulas.',
+        ],
+        steps: [
+          'Divide total price by package volume (ml or g) to find cost per unit.',
+          'Factor in usage frequency and pump hygiene when weighing two close options.',
+        ],
+        mistakes: [
+          'Comparing prices across different currencies or mismatched container sizes.',
+          'Storing clear-bottle antioxidants beside sunny bathroom windows.',
+        ],
+        precautions: 'Do not buy tampered, unsealed, or counterfeit cosmetics lacking batch/expiry info.',
+        takeaways: [
+          'Unit price reveals real affordability immediately.',
+          'Opaque pumps protect sensitive formulas better than open clear jars.',
+        ],
+        related: ['Label Literacy & Budgeting', 'Storage & PAO'],
+        sourceIds: ['fda-shelf-life', 'fda-labeling-guide'],
+      }),
+      L('cpe-04-claims-and-red-flags', 'Spotting Exaggerated Marketing Claims', {
+        intro: 'Terms like "medical grade," "clean," "non-toxic," or "dermatologist magic" sound official even when lightly defined or unregulated.',
+        objectives: [
+          'Differentiate descriptive cosmetic terms from vague marketing slogans.',
+          'Identify claims promising overnight or disease-curing miracles as red flags.',
+        ],
+        explanation: 'In many regions, buzzwords such as "clean beauty," "hypoallergenic," or "cosmeceutical" have no universal standardized approval definition. Honest labels tell you what a product cleanses, hydrates, softens, or protects against UV—never promising to cure eczema, shrink genetic pores forever, or erase deep lines overnight.',
+        examples: [
+          'Prefer specific claims ("broad-spectrum SPF 30, fragrance-free, tested water resistant 80 min") over vague "pure miracle glow."',
+          'Treat heavily edited before/after ads with healthy skepticism.',
+        ],
+        steps: [
+          'Highlight measurable label facts (SPF, volume, PAO, INCI).',
+          'Set aside vague buzzwords when ranking your shortlist.',
+        ],
+        mistakes: [
+          'Assuming "dermatologist-tested" equals "100% allergy-proof for every person."',
+          'Buying unverified cure claims for persistent rashes or medical issues.',
+        ],
+        precautions: 'If seeking treatment for diagnosed skin or scalp disease, follow a qualified clinician’s guidance.',
+        takeaways: [
+          'Specific verifiable label facts beat poetic slogans.',
+          'Cosmetics cannot legally substitute for medical treatments.',
+        ],
+        related: ['Cosmetic vs Medical Claims', 'Evidence Literacy'],
+        sourceIds: ['fda-claims', 'fda-cosmeceutical', 'fda-hypoallergenic'],
+      }),
+      L('cpe-05-decision-checklist', 'Your 5-Point Calm Product Decision Checklist', {
+        intro: 'Combine everything into a repeatable 60-second review before adding any new bottle to your shelf or routine.',
+        objectives: [
+          'Apply a concise 5-point filter before purchasing or testing.',
+          'Remember that personal comparison has no universal "single winner."',
+        ],
+        explanation: 'There is rarely one universally "best" moisturizer or shampoo—only better fits for your skin/hair needs, tolerance, climate, and budget. Running five quick checks—routine gap, INCI fit, irritation flags, packaging/PAO, and honest unit value—cuts impulse buys dramatically.',
+        examples: [
+          'Keep your checklist handy inside RadiantSkincare’s My Shelf and Product Detail comparisons.',
+          'When unsure between two close matches, choose the fragrance-free simpler option first.',
+        ],
+        steps: [
+          '1. Do I already own a product doing this exact job?',
+          '2. Do the top ingredients fit my skin/hair comfort needs?',
+          '3. Are there fragrance/active triggers that need pacing?',
+          '4. Is packaging hygienic with clear expiry/PAO info?',
+          '5. Does the unit price fit comfortably in my budget?',
+        ],
+        mistakes: [
+          'Buying backups of unopened active serums that oxidize before you finish bottle #1.',
+          'Ignoring expiration dates during multi-product sales.',
+        ],
+        precautions: 'Remember to patch test every newly selected product before full routine adoption.',
+        takeaways: [
+          'Good comparisons match fit and comfort—never declare a fake universal winner.',
+          'Buying fewer, better-matched items saves money and reduces irritation.',
+        ],
+        related: ['Gradual Product Introduction', 'My Shelf Expiry Tracking'],
+        sourceIds: ['medlineplus-cosmetics', 'fda-shelf-life'],
+      }),
+    ],
+    quiz: {
+      title: 'Comparing Products Effectively Check',
+      passingScorePct: 70,
+      randomizeOrder: true,
+      questions: [
+        {
+          id: 'q1',
+          format: 'multiple_choice',
+          topic: 'labels',
+          difficulty: 'beginner',
+          prompt: 'Which approach compares two moisturizers most fairly?',
+          options: [
+            'Compare luxury packaging weight alone',
+            'Match the same routine role, check top INCI texture/base ingredients, irritation flags, PAO, and unit price',
+            'Pick whichever front label uses the biggest botanical drawing',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Objective comparisons evaluate role, full INCI context, safety notes, packaging, and price per volume.',
+          recommendedLessonCode: 'cpe-05-decision-checklist',
+        },
+        {
+          id: 'q2',
+          format: 'true_false',
+          topic: 'labels',
+          difficulty: 'beginner',
+          prompt: 'True or False: Terms like "cosmeceutical" and "clean beauty" guarantee one strict global legal approval standard.',
+          options: ['True', 'False'],
+          correctOptionIndex: 1,
+          explanation: 'Both terms lack universal standardized regulatory definitions in cosmetic labeling frameworks like the FDA.',
+          recommendedLessonCode: 'cpe-04-claims-and-red-flags',
+        },
+        {
+          id: 'q3',
+          format: 'scenario',
+          topic: 'budget',
+          difficulty: 'beginner',
+          prompt: 'Bottle A costs $12 for 30 ml and Bottle B costs $20 for 100 ml of a similar basic moisturizer. Which offers lower cost per ml?',
+          options: ['Bottle A ($0.40/ml)', 'Bottle B ($0.20/ml)', 'Both cost exactly the same per ml'],
+          correctOptionIndex: 1,
+          explanation: '$20 ÷ 100 ml = $0.20/ml, half the unit price of Bottle A ($0.40/ml).',
+          recommendedLessonCode: 'cpe-03-value-per-unit',
+        },
+        {
+          id: 'q4',
+          format: 'multi_select',
+          topic: 'inci',
+          difficulty: 'intermediate',
+          prompt: 'Select ALL reasons opaque airless pump bottles are often helpful for sensitive antioxidants:',
+          options: [
+            'Shield light-sensitive ingredients from sunlight',
+            'Minimize repetitive finger-dipping exposure to air and moisture',
+            'Prevent the user from needing to read expiration or PAO symbols',
+          ],
+          correctOptionIndices: [0, 1],
+          explanation: 'Opaque pumps slow light/air oxidation and improve hygiene, though tracking PAO/expiry stays important.',
+          recommendedLessonCode: 'cpe-03-value-per-unit',
+        },
+        {
+          id: 'q5',
+          format: 'multiple_choice',
+          topic: 'labels',
+          difficulty: 'intermediate',
+          prompt: 'What does a fragrance-free check of the full INCI list help reveal?',
+          options: [
+            'Exact proprietary percentage of every active',
+            'Whether added Parfum or aromatic essential oils appear behind front-label claims',
+            'Whether the product cures medical rashes',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Reviewing the full INCI exposes listed fragrances or essential oils that front claims may downplay.',
+          recommendedLessonCode: 'cpe-02-reading-key-vs-full-inci',
+        },
+      ],
+    },
+  },
+  {
+    courseCode: 'porosity-moisture-protein-balance',
+    academy: 'haircare',
+    category: 'Advanced Hair Care',
+    difficulty: 'advanced',
+    title: 'Hair Porosity, Moisture & Protein Balance in Depth',
+    summary: 'Fine-tune wash-day balance by reading elasticity clues, porosity shifts from coloring/heat, humectant humidity effects, and mask rotation.',
+    overview: 'Even great curl routines plateau when hair turns either overly soft and limp or dry and stiff. This advanced course explains how porosity, moisture, emollients, and hydrolyzed proteins work together.',
+    objectives: [
+      'Differentiate high-porosity weathered hair from low-porosity tight-cuticle hair in practice.',
+      'Spot practical feel clues indicating excess stiffness vs. limp softness.',
+      'Adjust mask rotation smoothly after coloring, heat, or seasonal humidity swings.',
+    ],
+    prerequisites: ['thickness-density-porosity', 'haircare-ingredients-guide'],
+    relatedCourses: ['masks-leaveins-frizz-care', 'wash-day-and-weekly-cadence'],
+    tags: ['porosity', 'protein', 'moisture', 'advanced', 'haircare'],
+    sourceIds: ['pmc-hair', 'aad-healthy-hair', 'aad-hair-habits'],
+    chapters: [
+      { title: 'Understanding Porosity Shifts', summary: 'How chemical processing, UV, and mechanical wear change hair over time.' },
+      { title: 'Balancing Moisture, Lipids & Protein', summary: 'Reading real-world hair feel without chasing rigid labels.' },
+    ],
+    lessons: [
+      L('pmp-01-porosity-is-dynamic', 'Porosity Varies Along the Same Hair Strand', {
+        intro: 'Fresh regrowth near your scalp often behaves totally differently from two-year-old ends exposed to sun, friction, and color.',
+        objectives: [
+          'Explain why roots can have lower porosity than mid-lengths and ends.',
+          'Adapt product placement differently across roots vs. tips.',
+        ],
+        explanation: 'Every time hair brushes clothing, sees UV sunlight, gets heat styled, or undergoes bleaching/coloring, overlapping outer cuticle scales wear slightly looser. That means one person can carry sleek, low-porosity roots beside drier, high-porosity ends. Treating the entire head identically often leaves roots greasy or ends parched.',
+        examples: [
+          'Apply richer masks and lightweight sealing serums strictly from mid-shaft downward.',
+          'Keep clarifying scalp shampoos centered at roots rather than rubbing ends briskly.',
+        ],
+        steps: [
+          'Compare how quickly roots vs. ends absorb water and dry.',
+          'Target heavier conditioners solely to weathered lower sections.',
+        ],
+        mistakes: [
+          'Assuming porosity is fixed forever regardless of dye or heat habits.',
+          'Coating sleek healthy roots in heavy high-porosity creams.',
+        ],
+        precautions: 'Severe chemical breakage warrants pausing heat and lightening treatments and seeking a trusted stylist or clinician if scalp irritation occurs.',
+        takeaways: [
+          'Ends are older and typically more porous than fresh roots.',
+          'Targeted application beats one-texture-everywhere routines.',
+        ],
+        related: ['Hair Structure', 'Wash-Day Planning'],
+        sourceIds: ['pmc-hair', 'aad-hair-habits'],
+      }),
+      L('pmp-02-moisture-vs-protein-clues', 'Reading Softness vs. Stiffness Clues Practically', {
+        intro: 'Online hair forums debate "moisture overload" vs. "protein overload" constantly—real observation keeps things grounded and simple.',
+        objectives: [
+          'Distinguish limp, overly fluffy softness from stiff, tangled brittleness.',
+          'Adjust wash-day mask selection based on tactile clues.',
+        ],
+        explanation: 'Cosmetic moisture makes hair flexible and soft; lipids/conditioners boost slip; hydrolyzed proteins add light structure and surface resilience. Hair feeling mushy when wet, limp, and struggling to hold curl shape often benefits from a lighter cleanser and a modest protein-containing conditioner. Hair feeling dry, squeaky, or stiff after frequent protein masks generally improves with plain emollient-rich moisturizing masks and clarifying reset.',
+        examples: [
+          'If curls turn stiff after three keratin masks in a row, swap to a protein-free emollient conditioner next wash.',
+          'If highlighted strands feel overly fragile and gummy wet, test a balanced amino/protein mask gently.',
+        ],
+        steps: [
+          'Pause and feel wet vs. dry elasticity lightly without snapping strands.',
+          'Change only one product category on the next wash day and record the feel.',
+        ],
+        mistakes: [
+          'Applying a harsh raw-protein treatment every single week out of habit.',
+          'Forgetting buildup from waxes can mimic dry straw-like feel too.',
+        ],
+        precautions: 'Never pull hard on fragile wet hair to "test stretching"—observe gently only.',
+        takeaways: [
+          'Stiffness often asks for gentle moisturizing slip; limp softness may appreciate light protein.',
+          'Check for simple buildup before blaming protein or moisture.',
+        ],
+        related: ['Haircare Ingredients Guide', 'Masks & Leave-Ins'],
+        sourceIds: ['pmc-hair', 'aad-healthy-hair'],
+      }),
+      L('pmp-03-low-porosity-strategy', 'Smart Care Strategy for Low-Porosity Hair', {
+        intro: 'Low-porosity strands shine effortlessly yet turn limp quickly when weighed down by thick raw butters and layered heavy oils.',
+        objectives: [
+          'Select lightweight hydrating and conditioning textures for tight cuticles.',
+          'Prevent invisible residue from creating chronic dryness feel.',
+        ],
+        explanation: 'When outer cuticles lay flat and compact, heavy oils bead on the surface rather than soaking in easily, attracting dust and slowing wetting. Lightweight water-based leave-in sprays, amino humectants, warm (not scalding) water during conditioning, and periodic gentle clarifying help moisture absorb comfortably without greasy flatness.',
+        examples: [
+          'Swap thick shea butter creams for light conditioning milk and fluid gel.',
+          'Clarify gently once or twice monthly if strands stop soaking up conditioner.',
+        ],
+        steps: [
+          'Cleanse cleanly with lukewarm-to-warm water before conditioning.',
+          'Use modest product amounts layered thinly on dripping or damp hair.',
+        ],
+        mistakes: [
+          'Mistaking oily buildup sitting on top of low-porosity strands for lack of oil.',
+          'Using extreme scalding water trying to "blast open" cuticles.',
+        ],
+        precautions: 'Avoid very hot water directly on sensitive scalp skin.',
+        takeaways: [
+          'Less weight + periodic clarifying unlocks softness for low porosity.',
+          'Light milks absorb cleanly where raw butters stall.',
+        ],
+        related: ['Thickness, Density & Porosity', 'Shampoo & Conditioner Science'],
+        sourceIds: ['pmc-hair', 'aad-hair-care'],
+      }),
+      L('pmp-04-high-porosity-strategy', 'Smart Care Strategy for High-Porosity & Treated Hair', {
+        intro: 'Bleached, dyed, or heavily heat-styled strands soak up water fast—the challenge is smoothing friction and retaining softness calmly.',
+        objectives: [
+          'Layer humectants, cationic conditioners, and protective films smoothly.',
+          'Minimize extra mechanical and heat wear between wash days.',
+        ],
+        explanation: 'Weathered raised cuticles lose absorbed water quickly in dry rooms and swell sharply in humid rain. High-porosity care leans on rich creamy rinse-out conditioners, targeted silicones (like amodimethicone or dimethicone) or light esters to seal slip, occasional hydrolyzed protein masks, microfiber blotting, and consistent heat protection.',
+        examples: [
+          'Wash day combo: gentle sulfate-free shampoo + creamy mask + lightweight leave-in + tiny drop of amodimethicone serum on ends.',
+          'Sleep on smooth satin fabric to curb overnight cuticle ruffling.',
+        ],
+        steps: [
+          'Add moisture cleanly with water and leave-in cream.',
+          'Smooth a protective anti-frizz serum over lengths and air-dry gently.',
+        ],
+        mistakes: [
+          'Ripping brushes through tangles without conditioner slip.',
+          'Skipping heat protectant when refreshing curls with thermal tools.',
+        ],
+        precautions: 'Limit chemical processing overlaps and space dye sessions to minimize ongoing breakage.',
+        takeaways: [
+          'High porosity benefits from slip, smoothing films, and gentle handling.',
+          'Small amounts of silicone serum protect fragile weathered ends nicely.',
+        ],
+        related: ['Haircare Myths vs Facts', 'Weekly Wash-Day Planning'],
+        sourceIds: ['pmc-hair', 'aad-hair-habits'],
+      }),
+      L('pmp-05-building-seasonal-mask-rotation', 'Building a Simple Seasonal Mask Rotation', {
+        intro: 'Rotating just two core treatments beats hoarding ten jars gathering dust behind the shower curtain.',
+        objectives: [
+          'Design a practical 4-wash rotation matched to humidity and hair feel.',
+          'Log wash-day responses calmly inside Beauty Journal.',
+        ],
+        explanation: 'Most learners thrive with three simple staples: one regular balanced wash, one occasional clarifying reset, and either one moisturizing mask or one light protein-balanced mask rotated according to weather and hair feel. Humid months often favor lighter anti-frizz polymer styling, while dry indoor winters favor richer emollient masks.',
+        examples: [
+          'Sample 4-wash cycle for textured color-treated hair: Wash 1 (moisture mask), Wash 2 (regular conditioner), Wash 3 (protein-balanced mask), Wash 4 (gentle clarify + rich conditioner).',
+          'Adjust humectant leave-ins lighter during peak monsoon humidity.',
+        ],
+        steps: [
+          'Start simple: one shampoo, one regular conditioner, one targeted mask.',
+          'Track dryness, frizz, and curl bounce after wash days inside Journal Hub.',
+        ],
+        mistakes: [
+          'Following someone else’s exact rigid schedule despite totally different climate or texture.',
+          'Never updating wash habits when moving from dry winter heating to humid summer air.',
+        ],
+        precautions: 'Retire opened shower jars if smell, color, or texture changes or mold appears near water-exposed rims.',
+        takeaways: [
+          'Two complementary masks rotated calmly cover nearly every seasonal shift.',
+          'Simple observation notes prevent buying redundant hair jars.',
+        ],
+        related: ['Seasonal Climate Adaptation', 'Storage & PAO'],
+        sourceIds: ['aad-healthy-hair', 'fda-shelf-life'],
+      }),
+    ],
+    quiz: {
+      title: 'Porosity, Moisture & Protein Check',
+      passingScorePct: 70,
+      randomizeOrder: true,
+      questions: [
+        {
+          id: 'q1',
+          format: 'true_false',
+          topic: 'porosity',
+          difficulty: 'intermediate',
+          prompt: 'True or False: Roots and weathered ends on the same head always have identical porosity.',
+          options: ['True', 'False'],
+          correctOptionIndex: 1,
+          explanation: 'Older ends accumulate friction, sun, heat, and dye exposure, so they are commonly more porous than fresh roots.',
+          recommendedLessonCode: 'pmp-01-porosity-is-dynamic',
+        },
+        {
+          id: 'q2',
+          format: 'scenario',
+          topic: 'porosity',
+          difficulty: 'advanced',
+          prompt: 'After three heavy keratin masks in a row, low-porosity hair feels dry, stiff, and tangled. What adjustment makes most sense next wash?',
+          options: [
+            'Apply two more concentrated protein shots immediately',
+            'Swap to a gentle cleanse and a plain, protein-free moisturizing conditioner with slip',
+            'Press damp hair with a high-heat straightening iron',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Rotating away from frequent protein toward moisturizing emollient slip relieves stiffness cleanly.',
+          recommendedLessonCode: 'pmp-02-moisture-vs-protein-clues',
+        },
+        {
+          id: 'q3',
+          format: 'multiple_choice',
+          topic: 'porosity',
+          difficulty: 'intermediate',
+          prompt: 'Which routine direction typically suits low-porosity hair best?',
+          options: [
+            'Heavy raw butters stacked daily without washing',
+            'Lightweight water-based leave-in milks, thin layering, and occasional gentle clarifying',
+            'Scalding hot shower water for 20 minutes daily',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Low-porosity strands resist heavy surface residue and stay bouncier with lighter textures and periodic clarifying.',
+          recommendedLessonCode: 'pmp-03-low-porosity-strategy',
+        },
+        {
+          id: 'q4',
+          format: 'multiple_choice',
+          topic: 'hair-ingredients',
+          difficulty: 'intermediate',
+          prompt: 'Why do high-porosity bleached ends often feel smoother with small amounts of amodimethicone or dimethicone serum?',
+          options: [
+            'They permanently remove bleach damage forever',
+            'They create smooth protective films that cut friction, tangling, and humidity swelling',
+            'They stop scalp follicles from growing hair',
+          ],
+          correctOptionIndex: 1,
+          explanation: 'Protective cosmetic films reduce cuticle roughness and humidity-triggered frizz smoothly.',
+          recommendedLessonCode: 'pmp-04-high-porosity-strategy',
+        },
+        {
+          id: 'q5',
+          format: 'multi_select',
+          topic: 'wash-day',
+          difficulty: 'advanced',
+          prompt: 'Select ALL sensible habits for a simple seasonal hair-mask rotation:',
+          options: [
+            'Adjust humectant vs. smoothing choices when humidity shifts sharply',
+            'Track wash-day feel in a personal journal instead of guessing',
+            'Retire water-exposed shower jars if smell, texture, or color changes',
+            'Copy an influencer’s exact mask routine blindly regardless of climate',
+          ],
+          correctOptionIndices: [0, 1, 2],
+          explanation: 'Climate adaptation, tracking, and hygiene/PAO awareness build calm, personalized haircare routines.',
+          recommendedLessonCode: 'pmp-05-building-seasonal-mask-rotation',
+        },
+      ],
+    },
+  },
+];
+
+const EXTENSION_ACADEMY_COURSES = RAW_EXTENSION_COURSES.map((c, idx) =>
+  buildCourse(c, 51 + idx)
+);
+
+module.exports = { EXTENSION_ACADEMY_COURSES };

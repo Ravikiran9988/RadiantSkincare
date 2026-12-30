@@ -13,7 +13,13 @@ const {
   userCourseProgress,
   learningBookmarks,
   userLessonNotes,
+  userFlashcardProgress,
+  learningActivityEvents,
 } = require('../schema');
+const { computeStreakAndWeeklyActivity } = require('../../services/learning/activityService');
+const { syncUserLearningBadges } = require('../../services/learning/badgeService');
+const { buildPersonalizedRecommendations } = require('../../services/learning/personalizationService');
+const upgradeRepo = require('./learningUpgradeRepository');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -29,9 +35,12 @@ function sanitizeQuizForPublic(quizRow, { randomize = false } = {}) {
   const rawQuestions = Array.isArray(quizRow.questions) ? quizRow.questions : [];
   const mapped = rawQuestions.map((q, idx) => ({
     id: q.id || `q${idx + 1}`,
+    format: q.format || 'multiple_choice',
+    topic: q.topic || 'general',
     difficulty: q.difficulty || 'beginner',
     prompt: q.prompt,
     options: Array.isArray(q.options) ? [...q.options] : [],
+    recommendedLessonCode: q.recommendedLessonCode || null,
     sortIndex: idx,
   }));
 
@@ -178,11 +187,23 @@ async function createQuiz(data) {
   return row;
 }
 
-async function recordQuizAttempt(userId, quizId, { scorePct, passed, answers = [] }) {
+async function recordQuizAttempt(
+  userId,
+  quizId,
+  { scorePct, passed, answers = [], topicBreakdown = {}, feedbackSnapshot = [] }
+) {
   const db = getDb();
   const [row] = await db
     .insert(learningQuizAttempts)
-    .values({ userId, quizId, scorePct, passed: Boolean(passed), answers })
+    .values({
+      userId,
+      quizId,
+      scorePct,
+      passed: Boolean(passed),
+      answers,
+      topicBreakdown,
+      feedbackSnapshot,
+    })
     .returning();
   return row;
 }
@@ -343,6 +364,9 @@ async function getLearningOverview() {
   });
 
   const featuredCourses = index.courses.filter((c) => c.featured);
+  const deckList = await upgradeRepo.listFlashcardDecks({}).catch(() => []);
+  const badgesList = await upgradeRepo.adminListBadgeDefinitions().catch(() => []);
+  const activeBadgesCount = badgesList.filter((b) => (b.status || 'active') === 'active').length;
 
   return {
     totals: {
@@ -352,6 +376,9 @@ async function getLearningOverview() {
       lessonsCount: index.lessonsTotal,
       quizzesCount: index.quizzesTotal,
       questionsCount: index.questionsTotal,
+      flashcardDecksCount: deckList.length,
+      flashcardsCount: deckList.reduce((sum, d) => sum + (Number(d.cardCount) || 0), 0),
+      badgesCount: activeBadgesCount,
     },
     academies,
     paths,
@@ -604,22 +631,8 @@ async function getPublishedQuizById(quizId) {
 }
 
 // ===========================================================================
-// AUTHENTICATED PROGRESS, COMPLETION, CERTIFICATES, BOOKMARKS & NOTES
+// AUTHENTICATED PROGRESS, COMPLETION, BADGES, BOOKMARKS & NOTES
 // ===========================================================================
-
-function generateDeterministicCertificateCode(userId, courseCode) {
-  const hash = crypto
-    .createHash('sha256')
-    .update(`${userId}:${courseCode}`)
-    .digest('hex')
-    .slice(0, 8)
-    .toUpperCase();
-  const slugPrefix = String(courseCode || 'LEARN')
-    .replace(/[^a-zA-Z0-9]/g, '')
-    .slice(0, 6)
-    .toUpperCase();
-  return `RAD-${slugPrefix}-${hash}`;
-}
 
 async function syncUserCourseProgress(userId, courseId, lastLessonId = null) {
   const db = getDb();
@@ -696,12 +709,7 @@ async function syncUserCourseProgress(userId, courseId, lastLessonId = null) {
     .where(and(eq(userCourseProgress.userId, userId), eq(userCourseProgress.courseId, courseId)))
     .limit(1);
 
-  const certCode = isCourseCompleted
-    ? existing?.certificateCode || generateDeterministicCertificateCode(userId, course.courseCode)
-    : existing?.certificateCode || null;
-
   const completedAt = isCourseCompleted ? existing?.completedAt || now : existing?.completedAt || null;
-  const certificateIssuedAt = isCourseCompleted ? existing?.certificateIssuedAt || now : existing?.certificateIssuedAt || null;
   const resolvedLastLessonId = lastLessonId || existing?.lastLessonId || null;
 
   const [saved] = await db
@@ -715,8 +723,6 @@ async function syncUserCourseProgress(userId, courseId, lastLessonId = null) {
       completionPct,
       startedAt: existing?.startedAt || now,
       completedAt,
-      certificateCode: certCode,
-      certificateIssuedAt,
       lastAccessedAt: now,
     })
     .onConflictDoUpdate({
@@ -727,14 +733,39 @@ async function syncUserCourseProgress(userId, courseId, lastLessonId = null) {
         totalLessonsCount,
         completionPct,
         completedAt,
-        certificateCode: certCode,
-        certificateIssuedAt,
         lastAccessedAt: now,
       },
     })
     .returning();
 
-  return saved;
+  const newlyCompletedCourse = Boolean(isCourseCompleted && !existing?.completedAt);
+  if (newlyCompletedCourse) {
+    await upgradeRepo
+      .recordLearningActivityEvent(userId, {
+        eventType: 'course_completed',
+        targetType: 'course',
+        targetId: course.courseCode,
+        topic: course.academy,
+        durationMinutes: 0,
+        metadata: { courseId: course.id, title: course.title },
+      })
+      .catch(() => null);
+  }
+
+  return {
+    id: saved.id,
+    userId: saved.userId,
+    courseId: saved.courseId,
+    lastLessonId: saved.lastLessonId,
+    completedLessonsCount: saved.completedLessonsCount,
+    totalLessonsCount: saved.totalLessonsCount,
+    completionPct: saved.completionPct,
+    startedAt: saved.startedAt,
+    completedAt: saved.completedAt,
+    lastAccessedAt: saved.lastAccessedAt,
+    isCompleted: isCourseCompleted,
+    newlyCompletedCourse,
+  };
 }
 
 async function recordCourseVisit(userId, courseCode, lessonId = null) {
@@ -747,6 +778,18 @@ async function recordCourseVisit(userId, courseCode, lessonId = null) {
   if (!course) return null;
 
   const safeLessonId = isUuid(lessonId) ? lessonId : null;
+  if (safeLessonId) {
+    await upgradeRepo
+      .recordLearningActivityEvent(userId, {
+        eventType: 'lesson_viewed',
+        targetType: 'lesson',
+        targetId: safeLessonId,
+        topic: course.academy,
+        durationMinutes: 0,
+        metadata: { courseCode: course.courseCode },
+      })
+      .catch(() => null);
+  }
   return syncUserCourseProgress(userId, course.id, safeLessonId);
 }
 
@@ -756,7 +799,9 @@ async function completeLessonAndSyncCourse(userId, lessonId) {
   const rows = await db
     .select({
       lessonId: learningLessons.id,
+      lessonCode: learningLessons.lessonCode,
       lessonStatus: learningLessons.status,
+      estimatedMinutes: learningLessons.estimatedMinutes,
       chapterId: learningLessons.chapterId,
       courseId: learningChapters.courseId,
     })
@@ -769,9 +814,38 @@ async function completeLessonAndSyncCourse(userId, lessonId) {
     return { notFound: true };
   }
 
+  const [existingProg] = await db
+    .select()
+    .from(userLessonProgress)
+    .where(and(eq(userLessonProgress.userId, userId), eq(userLessonProgress.lessonId, lessonId)))
+    .limit(1);
+
   const progress = await markLessonProgress(userId, lessonId, { completed: true });
+  if (!existingProg?.completed) {
+    await upgradeRepo
+      .recordLearningActivityEvent(userId, {
+        eventType: 'lesson_completed',
+        targetType: 'lesson',
+        targetId: lessonId,
+        topic: rows[0].lessonCode,
+        durationMinutes: Number(rows[0].estimatedMinutes) || 5,
+        metadata: { courseId: rows[0].courseId },
+      })
+      .catch(() => null);
+  }
+
   const courseProgress = await syncUserCourseProgress(userId, rows[0].courseId, lessonId);
-  return { notFound: false, progress, courseProgress };
+  const dashboard = await getUserLearningDashboard(userId, { includeRecommendations: false }).catch(
+    () => null
+  );
+  return {
+    notFound: false,
+    progress,
+    courseProgress,
+    newlyAwardedBadges: dashboard?.newlyAwardedBadges || [],
+    streak: dashboard?.streak || null,
+    dailyGoal: dashboard?.dailyGoal || null,
+  };
 }
 
 async function gradeAndRecordQuizAttempt(userId, quizId, submittedAnswers) {
@@ -781,38 +855,102 @@ async function gradeAndRecordQuizAttempt(userId, quizId, submittedAnswers) {
   const questions = Array.isArray(quiz.questions) ? quiz.questions : [];
   if (questions.length === 0) return { badRequest: 'Quiz has no scorable questions.' };
 
-  let answersMap = new Map();
+  const answersMap = new Map();
   if (Array.isArray(submittedAnswers)) {
     submittedAnswers.forEach((entry, idx) => {
       if (entry && typeof entry === 'object' && entry.questionId !== undefined) {
-        answersMap.set(String(entry.questionId), Number(entry.selectedOptionIndex));
+        answersMap.set(String(entry.questionId), {
+          single: entry.selectedOptionIndex !== undefined ? Number(entry.selectedOptionIndex) : null,
+          multi: Array.isArray(entry.selectedOptionIndices)
+            ? [...new Set(entry.selectedOptionIndices.map(Number).filter(Number.isInteger))].sort((a, b) => a - b)
+            : null,
+        });
       } else {
         const q = questions[idx];
-        if (q) answersMap.set(String(q.id || `q${idx + 1}`), Number(entry));
+        if (q) {
+          answersMap.set(String(q.id || `q${idx + 1}`), {
+            single: Number(entry),
+            multi: null,
+          });
+        }
       }
     });
   } else if (submittedAnswers && typeof submittedAnswers === 'object') {
     Object.entries(submittedAnswers).forEach(([qid, val]) => {
-      answersMap.set(String(qid), Number(val));
+      if (Array.isArray(val)) {
+        answersMap.set(String(qid), {
+          single: null,
+          multi: [...new Set(val.map(Number).filter(Number.isInteger))].sort((a, b) => a - b),
+        });
+      } else {
+        answersMap.set(String(qid), { single: Number(val), multi: null });
+      }
     });
   }
 
   let correctCount = 0;
+  const topicAgg = {};
+
   const feedback = questions.map((q, idx) => {
     const qId = String(q.id || `q${idx + 1}`);
-    const selectedIndex = answersMap.has(qId) ? answersMap.get(qId) : -1;
-    const isCorrect = Number.isInteger(selectedIndex) && selectedIndex === q.correctOptionIndex;
+    const format = q.format || 'multiple_choice';
+    const topic = String(q.topic || quiz.category || 'general').toLowerCase().trim();
+    const entry = answersMap.get(qId) || { single: null, multi: null };
+
+    let isCorrect = false;
+    let selectedOptionIndex = null;
+    let selectedOptionIndices = null;
+    let correctOptionIndex = Number.isInteger(q.correctOptionIndex) ? q.correctOptionIndex : null;
+    let correctOptionIndices = null;
+
+    if (format === 'multi_select' && Array.isArray(q.correctOptionIndices)) {
+      correctOptionIndices = [...new Set(q.correctOptionIndices.map(Number).filter(Number.isInteger))].sort((a, b) => a - b);
+      selectedOptionIndices = entry.multi || (Number.isInteger(entry.single) && entry.single >= 0 ? [entry.single] : []);
+      isCorrect =
+        selectedOptionIndices.length === correctOptionIndices.length &&
+        selectedOptionIndices.every((v, i) => v === correctOptionIndices[i]);
+    } else {
+      selectedOptionIndex = Number.isInteger(entry.single) && entry.single >= 0 ? entry.single : null;
+      isCorrect = selectedOptionIndex !== null && selectedOptionIndex === q.correctOptionIndex;
+    }
+
     if (isCorrect) correctCount += 1;
+
+    if (!topicAgg[topic]) {
+      topicAgg[topic] = { correct: 0, total: 0, pct: 0, recommendedLessonCodes: [] };
+    }
+    topicAgg[topic].total += 1;
+    if (isCorrect) topicAgg[topic].correct += 1;
+    if (q.recommendedLessonCode && !topicAgg[topic].recommendedLessonCodes.includes(q.recommendedLessonCode)) {
+      topicAgg[topic].recommendedLessonCodes.push(q.recommendedLessonCode);
+    }
+
     return {
       questionId: qId,
+      format,
+      topic,
+      prompt: q.prompt,
+      options: Array.isArray(q.options) ? q.options : [],
       correct: isCorrect,
-      selectedOptionIndex: Number.isInteger(selectedIndex) ? selectedIndex : null,
-      correctOptionIndex: q.correctOptionIndex,
+      selectedOptionIndex,
+      selectedOptionIndices,
+      correctOptionIndex,
+      correctOptionIndices,
+      recommendedLessonCode: q.recommendedLessonCode || null,
       explanation: isCorrect
         ? q.explanation || ''
         : q.incorrectExplanation || q.explanation || '',
     };
   });
+
+  const topicBreakdown = {};
+  const weakTopics = [];
+  for (const [topic, s] of Object.entries(topicAgg)) {
+    const pct = s.total > 0 ? Math.round((s.correct / s.total) * 100) : 0;
+    topicBreakdown[topic] = { ...s, pct };
+    if (pct < 75) weakTopics.push({ topic, ...s, pct });
+  }
+  weakTopics.sort((a, b) => a.pct - b.pct);
 
   const scorePct = Math.round((correctCount / questions.length) * 100);
   const passed = scorePct >= (Number(quiz.passingScorePct) || 70);
@@ -823,11 +961,48 @@ async function gradeAndRecordQuizAttempt(userId, quizId, submittedAnswers) {
     answers: feedback.map((f) => ({
       questionId: f.questionId,
       selectedOptionIndex: f.selectedOptionIndex,
+      selectedOptionIndices: f.selectedOptionIndices,
       correct: f.correct,
     })),
+    topicBreakdown,
+    feedbackSnapshot: feedback,
   });
 
+  await upgradeRepo
+    .recordLearningActivityEvent(userId, {
+      eventType: 'quiz_attempted',
+      targetType: 'quiz',
+      targetId: quiz.id,
+      topic: quiz.category || 'general',
+      durationMinutes: Math.max(2, Math.round(questions.length * 0.8)),
+      metadata: { scorePct, passed, courseId: quiz.courseId },
+    })
+    .catch(() => null);
+
   const courseProgress = quiz.courseId ? await syncUserCourseProgress(userId, quiz.courseId, null) : null;
+
+  // Lookup recommended revision lessons for missed topics
+  const recCodes = [...new Set(feedback.filter((f) => !f.correct && f.recommendedLessonCode).map((f) => f.recommendedLessonCode))];
+  let recommendedRevisionLessons = [];
+  if (recCodes.length > 0) {
+    const db = getDb();
+    recommendedRevisionLessons = await db
+      .select({
+        lessonId: learningLessons.id,
+        lessonCode: learningLessons.lessonCode,
+        title: learningLessons.title,
+        courseCode: learningCourses.courseCode,
+        courseTitle: learningCourses.title,
+      })
+      .from(learningLessons)
+      .innerJoin(learningChapters, eq(learningLessons.chapterId, learningChapters.id))
+      .innerJoin(learningCourses, eq(learningChapters.courseId, learningCourses.id))
+      .where(and(inArray(learningLessons.lessonCode, recCodes), eq(learningLessons.status, 'published')));
+  }
+
+  const dashboard = await getUserLearningDashboard(userId, { includeRecommendations: false }).catch(
+    () => null
+  );
 
   return {
     notFound: false,
@@ -838,7 +1013,13 @@ async function gradeAndRecordQuizAttempt(userId, quizId, submittedAnswers) {
     totalCount: questions.length,
     passingScorePct: Number(quiz.passingScorePct) || 70,
     feedback,
+    topicBreakdown,
+    weakTopics,
+    recommendedRevisionLessons,
     courseProgress,
+    newlyAwardedBadges: dashboard?.newlyAwardedBadges || [],
+    streak: dashboard?.streak || null,
+    dailyGoal: dashboard?.dailyGoal || null,
   };
 }
 
@@ -1089,7 +1270,7 @@ function computeLearningMilestones({
   ];
 }
 
-async function getUserLearningDashboard(userId) {
+async function getUserLearningDashboard(userId, { includeRecommendations = true } = {}) {
   const db = getDb();
   const [
     progressRows,
@@ -1101,6 +1282,12 @@ async function getUserLearningDashboard(userId) {
     chaptersAll,
     lessonsAll,
     quizzesAll,
+    pathsAll,
+    profile,
+    activityEvents,
+    flashcardRows,
+    recentlyViewed,
+    weakData,
   ] = await Promise.all([
     db
       .select()
@@ -1145,6 +1332,19 @@ async function getUserLearningDashboard(userId) {
         passingScorePct: learningQuizzes.passingScorePct,
       })
       .from(learningQuizzes),
+    includeRecommendations
+      ? db.select().from(learningPaths).where(eq(learningPaths.status, 'published')).orderBy(asc(learningPaths.sortOrder))
+      : Promise.resolve([]),
+    upgradeRepo.getUserLearningProfile(userId),
+    db
+      .select()
+      .from(learningActivityEvents)
+      .where(eq(learningActivityEvents.userId, userId))
+      .orderBy(desc(learningActivityEvents.createdAt))
+      .limit(500),
+    db.select().from(userFlashcardProgress).where(eq(userFlashcardProgress.userId, userId)),
+    includeRecommendations ? upgradeRepo.listUserRecentlyViewedLessons(userId, 8) : Promise.resolve([]),
+    includeRecommendations ? upgradeRepo.getUserWeakTopicsAndMissedQuestions(userId) : Promise.resolve({ topicScores: [], weakTopics: [] }),
   ]);
 
   const completedLessonIds = progressRows.filter((p) => p.completed).map((p) => p.lessonId);
@@ -1207,7 +1407,19 @@ async function getUserLearningDashboard(userId) {
   const completedCourses = [];
   const academiesExplored = new Set();
   const academyCompletedCounts = {};
+  const academyLessonCounts = {};
 
+  for (const lId of completedLessonIds) {
+    const lesson = lessonById.get(lId);
+    const ch = lesson ? chapterById.get(lesson.chapterId) : null;
+    const c = ch ? courseById.get(ch.courseId) : null;
+    if (c?.academy) {
+      academyLessonCounts[c.academy] = (academyLessonCounts[c.academy] || 0) + 1;
+      academiesExplored.add(c.academy);
+    }
+  }
+
+  let advancedCoursesCompleted = 0;
   for (const [courseId, cp] of trackedCourseMap.entries()) {
     const course = courseById.get(courseId);
     if (!course) continue;
@@ -1242,15 +1454,13 @@ async function getUserLearningDashboard(userId) {
       nextLessonTitle: nextLesson?.title || null,
       lastAccessedAt: cp.lastAccessedAt,
       completedAt: cp.completedAt || null,
-      certificateCode: isCompleted
-        ? cp.certificateCode || generateDeterministicCertificateCode(userId, course.courseCode)
-        : null,
-      certificateIssuedAt: cp.certificateIssuedAt || cp.completedAt || null,
+      isCompleted,
     };
 
     if (isCompleted) {
       completedCourses.push(item);
       academyCompletedCounts[course.academy] = (academyCompletedCounts[course.academy] || 0) + 1;
+      if (course.difficulty === 'advanced') advancedCoursesCompleted += 1;
     } else if (completedLessons > 0 || cp.lastLessonId || cp.lastAccessedAt) {
       coursesInProgress.push(item);
     }
@@ -1263,21 +1473,130 @@ async function getUserLearningDashboard(userId) {
   const passedQuizzesCount = new Set(
     attemptRows.filter((a) => a.passed).map((a) => a.quizId)
   ).size;
+  const bestScoresByQuiz = new Map();
+  for (const [qId, best] of bestByQuizId.entries()) {
+    bestScoresByQuiz.set(qId, Number(best.scorePct) || 0);
+  }
+  const quizzesAtOrAbove80 = Array.from(bestScoresByQuiz.values()).filter((s) => s >= 80).length;
   const avgQuizScore =
     attemptRows.length > 0
       ? Math.round(attemptRows.reduce((s, a) => s + (Number(a.scorePct) || 0), 0) / attemptRows.length)
       : null;
 
-  const milestones = computeLearningMilestones({
-    lessonsCompleted: completedLessonIds.length,
-    quizzesPassed: passedQuizzesCount,
-    coursesCompleted: completedCourses.length,
-    academiesExploredCount: academiesExplored.size,
-    academyCompletedCounts,
-    notesCount: notes.length,
+  const flashcardReviewsCount = flashcardRows.reduce((sum, r) => sum + (Number(r.reviewCount) || 0), 0);
+  const flashcardStats = {
+    totalCardsReviewed: flashcardRows.length,
+    totalReviewCount: flashcardReviewsCount,
+    understoodCount: flashcardRows.filter((r) => r.status === 'understood').length,
+    needsRevisionCount: flashcardRows.filter((r) => r.status === 'needs_revision').length,
+  };
+
+  const activityStats = computeStreakAndWeeklyActivity(activityEvents, {
+    timeZone: profile?.studyTimezone || 'UTC',
+    dailyGoalLessons: profile?.dailyGoalLessons || 2,
+    dailyGoalMinutes: profile?.dailyGoalMinutes || 15,
   });
 
+  const badgeResult = await syncUserLearningBadges(userId, {
+    lessonsCompleted: completedLessonIds.length,
+    coursesCompleted: completedCourses.length,
+    academiesExploredCount: academiesExplored.size,
+    academyLessonCounts,
+    academyCompletedCounts,
+    quizzesAtOrAbove80,
+    bestScoresByQuiz,
+    flashcardReviewsCount,
+    currentStreakDays: activityStats.streak.currentStreakDays,
+    longestStreakDays: activityStats.streak.longestStreakDays,
+    daysGoalAchievedCount: activityStats.dailyGoal.daysGoalAchievedCount,
+    advancedCoursesCompleted,
+    notesCount: notes.length,
+  }).catch(() => ({
+    badges: [],
+    earnedBadges: [],
+    upcomingBadges: [],
+    newlyAwardedBadges: [],
+    unseenCount: 0,
+  }));
+
+  // Optional personalized recommendations using real skin/hair profiles + learning signals
+  let recommendations = null;
+  if (includeRecommendations) {
+    let skinProfile = null;
+    let hairProfile = null;
+    try {
+      const SkinProfile = require('../../models/SkinProfile');
+      const HairProfile = require('../../models/HairProfile');
+      const [sp, hp] = await Promise.all([
+        SkinProfile.findOne({ userId }).catch(() => null),
+        HairProfile.findOne({ userId }).catch(() => null),
+      ]);
+      skinProfile = sp ? (typeof sp.toObject === 'function' ? sp.toObject() : sp) : null;
+      hairProfile = hp ? (typeof hp.toObject === 'function' ? hp.toObject() : hp) : null;
+    } catch {
+      // Optional enrichment only
+    }
+
+    const courseByCode = new Map(coursesAll.map((c) => [c.courseCode, c]));
+    const enrichedPaths = pathsAll.map((p) => ({
+      ...p,
+      courses: (Array.isArray(p.courseCodes) ? p.courseCodes : [])
+        .map((code) => courseByCode.get(code))
+        .filter(Boolean)
+        .map((c) => ({
+          id: c.id,
+          courseCode: c.courseCode,
+          title: c.title,
+          academy: c.academy,
+          difficulty: c.difficulty,
+          estimatedMinutes: c.estimatedMinutes,
+        })),
+    }));
+
+    const lessonsWithCourse = lessonsAll.map((l) => ({
+      ...l,
+      courseId: chapterById.get(l.chapterId)?.courseId || null,
+    }));
+
+    recommendations = buildPersonalizedRecommendations({
+      profile,
+      skinProfile,
+      hairProfile,
+      courses: coursesAll.map((c) => ({
+        ...c,
+        lessonCount: (chaptersByCourse.get(c.id) || []).reduce(
+          (acc, ch) => acc + (lessonsByChapter.get(ch.id) || []).length,
+          0
+        ),
+      })),
+      paths: enrichedPaths,
+      lessons: lessonsWithCourse,
+      coursesInProgress,
+      completedCourses,
+      weakTopics: weakData.weakTopics || [],
+      flashcardNeedsRevision: flashcardRows.filter((f) => f.status === 'needs_revision'),
+      bookmarks,
+    });
+  }
+
+  // Backward-compatible milestones view derived strictly from earned/locked badges
+  const milestones = badgeResult.badges.map((b) => ({
+    id: b.badgeCode,
+    title: b.title,
+    description: b.description,
+    unlocked: b.earned,
+    progressText: b.progressText,
+  }));
+
   return {
+    profile: profile || {
+      interests: [],
+      knowledgeLevel: 'beginner',
+      dailyGoalLessons: 2,
+      dailyGoalMinutes: 15,
+      studyTimezone: 'UTC',
+      onboardingCompleted: false,
+    },
     completedLessonIds,
     attempts: enrichedAttempts,
     summary: {
@@ -1285,14 +1604,32 @@ async function getUserLearningDashboard(userId) {
       totalPublishedLessons: lessonsAll.length,
       coursesStarted: coursesInProgress.length + completedCourses.length,
       coursesCompleted: completedCourses.length,
-      certificatesEarned: completedCourses.filter((c) => Boolean(c.certificateCode)).length,
+      badgesEarned: badgeResult.earnedBadges.length,
+      totalBadges: badgeResult.badges.length,
       quizzesAttempted: new Set(attemptRows.map((a) => a.quizId)).size,
       quizzesPassed: passedQuizzesCount,
       averageQuizScorePct: avgQuizScore,
       bookmarksCount: bookmarks.length,
       notesCount: notes.length,
       academiesExplored: academiesExplored.size,
+      currentStreakDays: activityStats.streak.currentStreakDays,
+      longestStreakDays: activityStats.streak.longestStreakDays,
+      flashcardsReviewed: flashcardStats.totalReviewCount,
     },
+    streak: activityStats.streak,
+    dailyGoal: activityStats.dailyGoal,
+    weeklySummary: activityStats.weeklySummary,
+    weeklyTotals: activityStats.weeklyTotals,
+    badges: badgeResult.badges,
+    earnedBadges: badgeResult.earnedBadges,
+    upcomingBadges: badgeResult.upcomingBadges,
+    newlyAwardedBadges: badgeResult.newlyAwardedBadges,
+    unseenBadgesCount: badgeResult.unseenCount,
+    flashcardStats,
+    topicScores: weakData.topicScores || [],
+    weakTopics: weakData.weakTopics || [],
+    recentlyViewed,
+    recommendations,
     recentCourse,
     coursesInProgress,
     completedCourses,
@@ -1577,6 +1914,10 @@ async function adminCreateOrUpdateLesson(payload, existingLessonIdOrCode = null)
   const db = getDb();
   const now = new Date();
 
+  if (payload.contentType === 'video') {
+    return { badRequest: 'Video lessons are not supported in RadiantSkincare Learning Hub.' };
+  }
+
   if (existingLessonIdOrCode) {
     const key = String(existingLessonIdOrCode).trim();
     const cond = isUuid(key) ? eq(learningLessons.id, key) : eq(learningLessons.lessonCode, key);
@@ -1589,6 +1930,9 @@ async function adminCreateOrUpdateLesson(payload, existingLessonIdOrCode = null)
     if (payload.body !== undefined) updates.body = String(payload.body);
     if (payload.sections !== undefined && typeof payload.sections === 'object') {
       updates.sections = payload.sections;
+    }
+    if (payload.visualAid !== undefined) {
+      updates.visualAid = payload.visualAid && typeof payload.visualAid === 'object' ? payload.visualAid : null;
     }
     if (Array.isArray(payload.sources)) updates.sources = payload.sources;
     if (Array.isArray(payload.glossaryTerms)) updates.glossaryTerms = payload.glossaryTerms;
@@ -1656,6 +2000,7 @@ async function adminCreateOrUpdateLesson(payload, existingLessonIdOrCode = null)
       sections: payload.sections && typeof payload.sections === 'object' ? payload.sections : {},
       sources: Array.isArray(payload.sources) ? payload.sources : [],
       glossaryTerms: Array.isArray(payload.glossaryTerms) ? payload.glossaryTerms : [],
+      visualAid: payload.visualAid && typeof payload.visualAid === 'object' ? payload.visualAid : null,
       estimatedMinutes: Math.max(2, Number(payload.estimatedMinutes) || 5),
       sortOrder: Number(payload.sortOrder) || 99,
       status: ['published', 'draft'].includes(payload.status) ? payload.status : 'draft',
@@ -1674,17 +2019,30 @@ async function adminUpsertCourseQuiz(courseIdOrCode, payload) {
   if (!course) return { notFound: true };
 
   const questions = Array.isArray(payload.questions)
-    ? payload.questions.map((q, idx) => ({
-        id: String(q.id || `q${idx + 1}`).slice(0, 32),
-        difficulty: ['beginner', 'intermediate', 'advanced'].includes(q.difficulty)
-          ? q.difficulty
-          : 'beginner',
-        prompt: String(q.prompt || '').trim().slice(0, 600),
-        options: Array.isArray(q.options) ? q.options.map((o) => String(o).trim().slice(0, 300)).slice(0, 6) : [],
-        correctOptionIndex: Math.max(0, Number(q.correctOptionIndex) || 0),
-        explanation: String(q.explanation || '').trim().slice(0, 800),
-        incorrectExplanation: String(q.incorrectExplanation || q.explanation || '').trim().slice(0, 800),
-      }))
+    ? payload.questions.map((q, idx) => {
+        const format = ['multiple_choice', 'scenario', 'true_false', 'multi_select'].includes(q.format)
+          ? q.format
+          : 'multiple_choice';
+        const correctOptionIndices =
+          format === 'multi_select' && Array.isArray(q.correctOptionIndices)
+            ? [...new Set(q.correctOptionIndices.map(Number).filter(Number.isInteger))].sort((a, b) => a - b)
+            : undefined;
+        return {
+          id: String(q.id || `q${idx + 1}`).slice(0, 32),
+          format,
+          topic: String(q.topic || 'general').trim().toLowerCase().slice(0, 64),
+          difficulty: ['beginner', 'intermediate', 'advanced'].includes(q.difficulty)
+            ? q.difficulty
+            : 'beginner',
+          prompt: String(q.prompt || '').trim().slice(0, 600),
+          options: Array.isArray(q.options) ? q.options.map((o) => String(o).trim().slice(0, 300)).slice(0, 6) : [],
+          correctOptionIndex: Math.max(0, Number(q.correctOptionIndex) || 0),
+          ...(correctOptionIndices ? { correctOptionIndices } : {}),
+          explanation: String(q.explanation || '').trim().slice(0, 800),
+          incorrectExplanation: String(q.incorrectExplanation || q.explanation || '').trim().slice(0, 800),
+          recommendedLessonCode: q.recommendedLessonCode ? String(q.recommendedLessonCode).slice(0, 80) : null,
+        };
+      })
     : [];
 
   if (questions.length === 0 || questions.some((q) => !q.prompt || q.options.length < 2)) {
@@ -1769,4 +2127,5 @@ module.exports = {
   adminReorderChapters,
   adminCreateOrUpdateLesson,
   adminUpsertCourseQuiz,
+  ...upgradeRepo,
 };

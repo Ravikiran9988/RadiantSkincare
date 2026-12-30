@@ -883,6 +883,11 @@ const learningPaths = pgTable(
     difficulty: varchar('difficulty', { length: 24 }).notNull().default('beginner'),
     estimatedMinutes: integer('estimated_minutes').notNull().default(120),
     courseCodes: jsonb('course_codes').notNull().default([]),
+    learningObjectives: jsonb('learning_objectives').notNull().default([]),
+    prerequisites: jsonb('prerequisites').notNull().default([]),
+    completionCriteria: text('completion_criteria'),
+    nextPathCodes: jsonb('next_path_codes').notNull().default([]),
+    domainTags: jsonb('domain_tags').notNull().default([]),
     sortOrder: integer('sort_order').notNull().default(0),
     status: varchar('status', { length: 24 }).notNull().default('published'),
     metadata: jsonb('metadata').notNull().default({}),
@@ -916,6 +921,9 @@ const learningCourses = pgTable(
     keyTakeaways: jsonb('key_takeaways').notNull().default([]),
     commonMistakes: jsonb('common_mistakes').notNull().default([]),
     featured: boolean('featured').notNull().default(false),
+    needsReview: boolean('needs_review').notNull().default(false),
+    reviewNote: text('review_note'),
+    lastReviewedAt: timestamp('last_reviewed_at', { withTimezone: true }),
     status: varchar('status', { length: 24 }).notNull().default('draft'),
     sortOrder: integer('sort_order').notNull().default(0),
     metadata: jsonb('metadata').notNull().default({}),
@@ -959,6 +967,7 @@ const learningLessons = pgTable(
     sections: jsonb('sections').notNull().default({}),
     sources: jsonb('sources').notNull().default([]),
     glossaryTerms: jsonb('glossary_terms').notNull().default([]),
+    visualAid: jsonb('visual_aid'),
     mediaMeta: jsonb('media_meta').notNull().default({}),
     estimatedMinutes: integer('estimated_minutes'),
     sortOrder: integer('sort_order').notNull().default(0),
@@ -1004,6 +1013,8 @@ const learningQuizAttempts = pgTable(
     scorePct: integer('score_pct').notNull(),
     passed: boolean('passed').notNull().default(false),
     answers: jsonb('answers').notNull().default([]),
+    topicBreakdown: jsonb('topic_breakdown').notNull().default({}),
+    feedbackSnapshot: jsonb('feedback_snapshot').notNull().default([]),
     attemptedAt: timestamp('attempted_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [index('learning_quiz_attempts_user_idx').on(t.userId, t.quizId)]
@@ -1084,6 +1095,154 @@ const userLessonNotes = pgTable(
   ]
 );
 
+const learningUserProfiles = pgTable(
+  'learning_user_profiles',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id').notNull(),
+    interests: jsonb('interests').notNull().default([]),
+    knowledgeLevel: varchar('knowledge_level', { length: 24 }).notNull().default('beginner'),
+    dailyGoalLessons: integer('daily_goal_lessons').notNull().default(2),
+    dailyGoalMinutes: integer('daily_goal_minutes').notNull().default(15),
+    studyTimezone: varchar('study_timezone', { length: 80 }).notNull().default('UTC'),
+    onboardingCompleted: boolean('onboarding_completed').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex('learning_user_profiles_user_unique_idx').on(t.userId)]
+);
+
+const learningFlashcardDecks = pgTable(
+  'learning_flashcard_decks',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    deckCode: varchar('deck_code', { length: 80 }).notNull(),
+    title: varchar('title', { length: 200 }).notNull(),
+    description: text('description'),
+    academy: varchar('academy', { length: 40 }).notNull(),
+    topic: varchar('topic', { length: 80 }).notNull(),
+    difficulty: varchar('difficulty', { length: 24 }).notNull().default('beginner'),
+    courseCode: varchar('course_code', { length: 80 }),
+    sortOrder: integer('sort_order').notNull().default(0),
+    status: varchar('status', { length: 24 }).notNull().default('published'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex('learning_flashcard_decks_code_unique_idx').on(t.deckCode),
+    index('learning_flashcard_decks_academy_status_idx').on(t.academy, t.status, t.sortOrder),
+  ]
+);
+
+const learningFlashcards = pgTable(
+  'learning_flashcards',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    cardCode: varchar('card_code', { length: 80 }).notNull(),
+    deckId: uuid('deck_id')
+      .notNull()
+      .references(() => learningFlashcardDecks.id, { onDelete: 'cascade' }),
+    frontQuestion: text('front_question').notNull(),
+    backAnswer: text('back_answer').notNull(),
+    hint: text('hint'),
+    topic: varchar('topic', { length: 80 }).notNull(),
+    difficulty: varchar('difficulty', { length: 24 }).notNull().default('beginner'),
+    lessonCode: varchar('lesson_code', { length: 80 }),
+    sortOrder: integer('sort_order').notNull().default(0),
+    status: varchar('status', { length: 24 }).notNull().default('published'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex('learning_flashcards_code_unique_idx').on(t.cardCode),
+    index('learning_flashcards_deck_sort_idx').on(t.deckId, t.sortOrder),
+    index('learning_flashcards_topic_idx').on(t.topic, t.status),
+  ]
+);
+
+const userFlashcardProgress = pgTable(
+  'user_flashcard_progress',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id').notNull(),
+    flashcardId: uuid('flashcard_id')
+      .notNull()
+      .references(() => learningFlashcards.id, { onDelete: 'cascade' }),
+    status: varchar('status', { length: 24 }).notNull().default('needs_revision'),
+    reviewCount: integer('review_count').notNull().default(0),
+    correctCount: integer('correct_count').notNull().default(0),
+    lastReviewedAt: timestamp('last_reviewed_at', { withTimezone: true }),
+    nextReviewAt: timestamp('next_review_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex('user_flashcard_progress_unique_idx').on(t.userId, t.flashcardId),
+    index('user_flashcard_progress_user_status_idx').on(t.userId, t.status),
+  ]
+);
+
+const learningBadgeDefinitions = pgTable(
+  'learning_badge_definitions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    badgeCode: varchar('badge_code', { length: 80 }).notNull(),
+    title: varchar('title', { length: 160 }).notNull(),
+    description: text('description').notNull(),
+    criteriaText: text('criteria_text').notNull(),
+    category: varchar('category', { length: 48 }).notNull().default('milestone'),
+    iconName: varchar('icon_name', { length: 40 }).notNull().default('award'),
+    accentTone: varchar('accent_tone', { length: 32 }).notNull().default('purple'),
+    ruleType: varchar('rule_type', { length: 48 }).notNull(),
+    threshold: integer('threshold').notNull().default(1),
+    ruleMeta: jsonb('rule_meta').notNull().default({}),
+    sortOrder: integer('sort_order').notNull().default(0),
+    status: varchar('status', { length: 24 }).notNull().default('active'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex('learning_badge_defs_code_unique_idx').on(t.badgeCode),
+    index('learning_badge_defs_status_sort_idx').on(t.status, t.sortOrder),
+  ]
+);
+
+const userLearningBadges = pgTable(
+  'user_learning_badges',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id').notNull(),
+    badgeCode: varchar('badge_code', { length: 80 }).notNull(),
+    awardedAt: timestamp('awarded_at', { withTimezone: true }).defaultNow().notNull(),
+    seenAt: timestamp('seen_at', { withTimezone: true }),
+    evidence: jsonb('evidence').notNull().default({}),
+  },
+  (t) => [
+    uniqueIndex('user_learning_badges_unique_idx').on(t.userId, t.badgeCode),
+    index('user_learning_badges_user_awarded_idx').on(t.userId, t.awardedAt),
+  ]
+);
+
+const learningActivityEvents = pgTable(
+  'learning_activity_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id').notNull(),
+    eventType: varchar('event_type', { length: 40 }).notNull(),
+    targetType: varchar('target_type', { length: 32 }),
+    targetId: varchar('target_id', { length: 120 }),
+    topic: varchar('topic', { length: 80 }),
+    durationMinutes: integer('duration_minutes').notNull().default(0),
+    dateKey: varchar('date_key', { length: 16 }).notNull(),
+    metadata: jsonb('metadata').notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index('learning_activity_user_date_idx').on(t.userId, t.dateKey),
+    index('learning_activity_user_type_created_idx').on(t.userId, t.eventType, t.createdAt),
+  ]
+);
+
 const featureFlags = pgTable('feature_flags', {
   key: varchar('key', { length: 80 }).primaryKey(),
   enabled: boolean('enabled').notNull().default(false),
@@ -1161,6 +1320,13 @@ module.exports = {
   userCourseProgress,
   learningBookmarks,
   userLessonNotes,
+  learningUserProfiles,
+  learningFlashcardDecks,
+  learningFlashcards,
+  userFlashcardProgress,
+  learningBadgeDefinitions,
+  userLearningBadges,
+  learningActivityEvents,
   featureFlags,
   migrationAuditRecords,
 };

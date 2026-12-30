@@ -3,6 +3,9 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { Icon } from '../components/GlowIcon.jsx';
 import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import FlashcardsSection from '../components/learning/FlashcardsSection.jsx';
+import RevisionModeSection from '../components/learning/RevisionModeSection.jsx';
+import LearnerDashboardSection from '../components/learning/LearnerDashboardSection.jsx';
 import {
   addLearningBookmark,
   getLearningCourses,
@@ -11,6 +14,7 @@ import {
   getLearningQuizById,
   getLearningQuizzes,
   removeLearningBookmark,
+  searchLearningHub,
   submitLearningQuiz,
 } from '../services/api.js';
 import {
@@ -25,9 +29,11 @@ import './LearningHub.css';
 const SUBVIEWS = [
   { id: 'overview', label: 'Overview & Academies', icon: 'sparkle' },
   { id: 'paths', label: 'Learning Paths', icon: 'target' },
-  { id: 'browse', label: 'Browse All Courses', icon: 'bulb' },
+  { id: 'browse', label: 'Browse Courses', icon: 'bulb' },
+  { id: 'flashcards', label: 'Flashcards', icon: 'layers' },
+  { id: 'revision', label: 'Revision Mode', icon: 'refresh' },
   { id: 'quizzes', label: 'Knowledge Checks', icon: 'checkCircle' },
-  { id: 'my-learning', label: 'My Learning', icon: 'user' },
+  { id: 'my-learning', label: 'My Learning', icon: 'award' },
 ];
 
 function LearningHub({ initialTab = null }) {
@@ -86,7 +92,11 @@ function LearningHub({ initialTab = null }) {
   const [quizResult, setQuizResult] = useState(null);
   const [submittingQuiz, setSubmittingQuiz] = useState(false);
 
-  // Authenticated progress / bookmarks / notes / milestones
+  // Global search results (academies, courses, lessons, flashcards, ingredients)
+  const [globalSearchData, setGlobalSearchData] = useState(null);
+  const [loadingGlobalSearch, setLoadingGlobalSearch] = useState(false);
+
+  // Authenticated progress / bookmarks / notes / badges / recommendations
   const [progressData, setProgressData] = useState(null);
   const catalogSectionRef = useRef(null);
 
@@ -220,16 +230,37 @@ function LearningHub({ initialTab = null }) {
     }
   };
 
-  const handleHeroSearch = (e) => {
+  const handleHeroSearch = async (e) => {
     e.preventDefault();
-    setSearchQuery(searchInput.trim());
+    const q = searchInput.trim();
+    setSearchQuery(q);
     setPage(1);
     setActiveView('browse');
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('tab', 'browse');
+      if (q) next.set('q', q);
+      else next.delete('q');
+      return next;
+    });
+    if (!q) {
+      setGlobalSearchData(null);
+      return;
+    }
+    setLoadingGlobalSearch(true);
+    try {
+      const res = await searchLearningHub({ q, academy: academy !== 'all' ? academy : undefined });
+      setGlobalSearchData(res?.data || null);
+    } catch {
+      setGlobalSearchData(null);
+    } finally {
+      setLoadingGlobalSearch(false);
+    }
   };
 
   const handleOpenQuiz = async (quizItem) => {
     try {
-      const { data } = await getLearningQuizById(quizItem.id);
+      const { data } = await getLearningQuizById(quizItem.id, { randomize: 'true' });
       setActiveQuiz(data?.quiz || null);
       setQuizAnswers({});
       setQuizResult(null);
@@ -238,21 +269,43 @@ function LearningHub({ initialTab = null }) {
     }
   };
 
+  const handleToggleMultiQuizOption = (questionId, optionIndex) => {
+    setQuizAnswers((prev) => {
+      const curr = Array.isArray(prev[questionId]) ? prev[questionId] : [];
+      const next = curr.includes(optionIndex)
+        ? curr.filter((x) => x !== optionIndex)
+        : [...curr, optionIndex].sort((a, b) => a - b);
+      return { ...prev, [questionId]: next };
+    });
+  };
+
   const handleSubmitStandaloneQuiz = async (e) => {
     e.preventDefault();
     if (!activeQuiz || !isLoggedIn) return;
     setSubmittingQuiz(true);
     try {
-      const answers = activeQuiz.questions.map((q) => ({
-        questionId: q.id,
-        selectedOptionIndex: Number(quizAnswers[q.id] ?? -1),
-      }));
+      const answers = activeQuiz.questions.map((q) =>
+        q.format === 'multi_select'
+          ? {
+              questionId: q.id,
+              selectedOptionIndices: Array.isArray(quizAnswers[q.id]) ? quizAnswers[q.id] : [],
+            }
+          : {
+              questionId: q.id,
+              selectedOptionIndex: Number(quizAnswers[q.id] ?? -1),
+            }
+      );
       const { data } = await submitLearningQuiz(activeQuiz.id, answers);
       setQuizResult(data);
       const prRes = await getLearningProgress();
       setProgressData(prRes?.data || null);
-      if (data?.passed) toast.success(`Passed with ${data.scorePct}%!`);
-      else toast.info(`Scored ${data?.scorePct || 0}%. Review the explanations and retry.`);
+      if (data?.newlyAwardedBadges?.length > 0) {
+        data.newlyAwardedBadges.forEach((b) => toast.success(`Badge earned: ${b.title}!`));
+      } else if (data?.passed) {
+        toast.success(`Passed with ${data.scorePct}%!`);
+      } else {
+        toast.info(`Scored ${data?.scorePct || 0}%. Review the explanations and retry.`);
+      }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to grade quiz.');
     } finally {
@@ -307,8 +360,8 @@ function LearningHub({ initialTab = null }) {
             <div style={{ marginBottom: '0.65rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', marginBottom: '0.25rem' }}>
                 <span>
-                  {prog.certificateCode
-                    ? 'Completed + Verified'
+                  {prog.isCompleted || (pct >= 100 && prog.quizPassed)
+                    ? 'Course Completed ✓'
                     : `${prog.completedLessonsCount || 0}/${prog.totalLessonsCount || c.lessonCount || 5} lessons`}
                 </span>
                 <strong>{pct}%</strong>
@@ -364,7 +417,7 @@ function LearningHub({ initialTab = null }) {
               <input
                 type="search"
                 className="lh-search-input"
-                placeholder="Search 50 courses (e.g. niacinamide, porosity, SPF, barrier, INCI)..."
+                placeholder={`Search ${overview.totals?.coursesCount || 56} courses, lessons, flashcards & ingredients...`}
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 aria-label="Search Learning Hub courses"
@@ -380,6 +433,7 @@ function LearningHub({ initialTab = null }) {
                 onClick={() => {
                   setSearchInput('');
                   setSearchQuery('');
+                  setGlobalSearchData(null);
                   setPage(1);
                 }}
               >
@@ -391,24 +445,116 @@ function LearningHub({ initialTab = null }) {
       </section>
 
       <div className="rh-shell" ref={catalogSectionRef}>
-        <nav className="lh-subnav" aria-label="Learning Hub sections">
+        <nav className="lh-subnav" aria-label="Learning Hub sections" role="tablist">
           {SUBVIEWS.map((tab) => (
             <button
               key={tab.id}
               type="button"
+              role="tab"
+              aria-selected={activeView === tab.id}
               className={`lh-subnav-btn${activeView === tab.id ? ' active' : ''}`}
               onClick={() => setActiveView(tab.id)}
             >
               <Icon name={tab.icon} size={15} />
               {tab.label}
-              {tab.id === 'my-learning' && isLoggedIn && progressData?.summary?.lessonsCompleted > 0 && (
+              {tab.id === 'my-learning' && isLoggedIn && (progressData?.summary?.badgesEarned || 0) > 0 && (
                 <span className="rh-badge rh-badge--success" style={{ marginLeft: '0.2rem' }}>
-                  {progressData.summary.lessonsCompleted}
+                  {progressData.summary.badgesEarned}
                 </span>
               )}
             </button>
           ))}
         </nav>
+
+        {/* Global Search Results Panel (Courses, Lessons, Academies, Flashcards & Ingredients) */}
+        {loadingGlobalSearch && (
+          <section className="lh-search-results" aria-live="polite">
+            <p className="rh-muted" style={{ margin: 0 }}>Searching courses, lessons, flashcards, and ingredients…</p>
+          </section>
+        )}
+        {!loadingGlobalSearch && globalSearchData && searchQuery && (
+          <section className="lh-search-results" aria-label="Global Learning Hub search results">
+            <div className="rh-header">
+              <div>
+                <h2 style={{ margin: 0, fontSize: '1.1rem' }}>
+                  Global Search Results for “{globalSearchData.query}” ({globalSearchData.totalResults})
+                </h2>
+                <p className="rh-muted" style={{ margin: '0.15rem 0 0', fontSize: '0.82rem' }}>
+                  Across academies, courses, individual lessons, flashcard decks, and the Ingredient Encyclopedia.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setGlobalSearchData(null)}
+              >
+                Hide Panel
+              </button>
+            </div>
+            {globalSearchData.totalResults === 0 ? (
+              <p className="rh-muted" style={{ margin: '0.75rem 0 0' }}>
+                No matches found. Try broader terms like “hydration”, “porosity”, “SPF”, or “niacinamide”.
+              </p>
+            ) : (
+              <>
+                {(globalSearchData.lessons || []).length > 0 && (
+                  <div className="lh-search-group">
+                    <h3>Matching Lessons ({globalSearchData.lessons.length})</h3>
+                    <div className="rh-stack">
+                      {globalSearchData.lessons.slice(0, 5).map((l) => (
+                        <div key={l.id} className="rh-step-row">
+                          <div>
+                            <strong>{l.title}</strong>
+                            <div className="rh-muted" style={{ fontSize: '0.8rem' }}>{l.courseTitle}</div>
+                          </div>
+                          <Link
+                            to={`/learning/courses/${encodeURIComponent(l.courseCode)}?lesson=${encodeURIComponent(l.id)}`}
+                            className="btn btn-secondary btn-sm"
+                          >
+                            Open Lesson
+                          </Link>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {(globalSearchData.ingredients || []).length > 0 && (
+                  <div className="lh-search-group">
+                    <h3>Relevant Ingredients ({globalSearchData.ingredients.length})</h3>
+                    <div className="lh-topic-pills">
+                      {globalSearchData.ingredients.map((ing) => (
+                        <Link
+                          key={ing.slug}
+                          to={`/ingredients/${encodeURIComponent(ing.slug)}`}
+                          className="rh-badge rh-badge--success"
+                        >
+                          {ing.name} ({ing.category || 'Ingredient'}) ↗
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {(globalSearchData.flashcardDecks || []).length > 0 && (
+                  <div className="lh-search-group">
+                    <h3>Flashcard Decks ({globalSearchData.flashcardDecks.length})</h3>
+                    <div className="lh-topic-pills">
+                      {globalSearchData.flashcardDecks.map((d) => (
+                        <button
+                          key={d.deckCode}
+                          type="button"
+                          className="lh-topic-chip"
+                          onClick={() => setActiveView('flashcards')}
+                        >
+                          {d.title}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        )}
 
         {/* SECTION A: Live Curriculum Stats */}
         <section className="lh-stat-strip" aria-label="Live curriculum totals">
@@ -606,6 +752,18 @@ function LearningHub({ initialTab = null }) {
                       <p style={{ margin: '0 0 0.6rem', fontSize: '0.8rem', color: 'var(--color-primary)' }}>
                         Best for: {p.targetAudience}
                       </p>
+                      {Array.isArray(p.learningObjectives) && p.learningObjectives.length > 0 && (
+                        <ul style={{ margin: '0 0 0.65rem', paddingLeft: '1.15rem', fontSize: '0.8rem', color: 'var(--color-body)' }}>
+                          {p.learningObjectives.slice(0, 3).map((obj, idx) => (
+                            <li key={idx}>{obj}</li>
+                          ))}
+                        </ul>
+                      )}
+                      {Array.isArray(p.prerequisites) && p.prerequisites.length > 0 && (
+                        <p className="rh-muted" style={{ margin: '0 0 0.5rem', fontSize: '0.78rem' }}>
+                          <strong>Recommended prerequisite:</strong> {p.prerequisites.join(', ')}
+                        </p>
+                      )}
                       <ol style={{ margin: 0, paddingLeft: '1.15rem', fontSize: '0.83rem', color: 'var(--color-body)' }}>
                         {p.courses.map((pc) => (
                           <li key={pc.courseCode} style={{ marginBottom: '0.2rem' }}>
@@ -615,6 +773,11 @@ function LearningHub({ initialTab = null }) {
                           </li>
                         ))}
                       </ol>
+                      {p.completionCriteria && (
+                        <p className="rh-muted" style={{ margin: '0.55rem 0 0', fontSize: '0.78rem' }}>
+                          <strong>Completion:</strong> {p.completionCriteria}
+                        </p>
+                      )}
                     </div>
                     <div style={{ paddingTop: '0.5rem' }}>
                       {isLoggedIn && (
@@ -804,6 +967,22 @@ function LearningHub({ initialTab = null }) {
           </section>
         )}
 
+        {/* FLASHCARDS TAB */}
+        {activeView === 'flashcards' && (
+          <FlashcardsSection
+            isLoggedIn={isLoggedIn}
+            onProgressChange={loadOverviewAndProgress}
+          />
+        )}
+
+        {/* REVISION MODE TAB */}
+        {activeView === 'revision' && (
+          <RevisionModeSection
+            isLoggedIn={isLoggedIn}
+            onProgressChange={loadOverviewAndProgress}
+          />
+        )}
+
         {/* KNOWLEDGE CHECKS TAB */}
         {activeView === 'quizzes' && (
           <section aria-label="Interactive Knowledge Checks">
@@ -843,24 +1022,38 @@ function LearningHub({ initialTab = null }) {
                 <form onSubmit={handleSubmitStandaloneQuiz}>
                   {activeQuiz.questions.map((q, idx) => (
                     <div key={q.id} style={{ marginBottom: '1rem' }}>
+                      <div className="lh-course-meta" style={{ marginBottom: '0.35rem' }}>
+                        <span className="rh-badge rh-badge--muted">{q.format === 'multi_select' ? 'Select all that apply' : q.format === 'true_false' ? 'True / False' : q.format === 'scenario' ? 'Scenario' : 'Multiple Choice'}</span>
+                        {q.topic && <span className="rh-badge rh-badge--info">Topic: {q.topic}</span>}
+                      </div>
                       <p style={{ fontWeight: 600, marginBottom: '0.45rem' }}>
                         {idx + 1}. {q.prompt}
                       </p>
-                      {q.options.map((opt, oi) => (
-                        <label
-                          key={`${q.id}-${oi}`}
-                          className={`lh-quiz-option${quizAnswers[q.id] === oi ? ' selected' : ''}`}
-                        >
-                          <input
-                            type="radio"
-                            name={`standalone-${q.id}`}
-                            checked={quizAnswers[q.id] === oi}
-                            onChange={() => setQuizAnswers((p) => ({ ...p, [q.id]: oi }))}
-                            disabled={!isLoggedIn}
-                          />
-                          <span>{opt}</span>
-                        </label>
-                      ))}
+                      {q.options.map((opt, oi) => {
+                        const isMulti = q.format === 'multi_select';
+                        const checked = isMulti
+                          ? Array.isArray(quizAnswers[q.id]) && quizAnswers[q.id].includes(oi)
+                          : quizAnswers[q.id] === oi;
+                        return (
+                          <label
+                            key={`${q.id}-${oi}`}
+                            className={`lh-quiz-option${checked ? ' selected' : ''}`}
+                          >
+                            <input
+                              type={isMulti ? 'checkbox' : 'radio'}
+                              name={`standalone-${q.id}`}
+                              checked={checked}
+                              onChange={() =>
+                                isMulti
+                                  ? handleToggleMultiQuizOption(q.id, oi)
+                                  : setQuizAnswers((p) => ({ ...p, [q.id]: oi }))
+                              }
+                              disabled={!isLoggedIn}
+                            />
+                            <span>{opt}</span>
+                          </label>
+                        );
+                      })}
                       {quizResult?.feedback && (() => {
                         const fb = quizResult.feedback.find((f) => f.questionId === q.id);
                         if (!fb) return null;
@@ -872,6 +1065,28 @@ function LearningHub({ initialTab = null }) {
                       })()}
                     </div>
                   ))}
+                  {quizResult?.topicBreakdown && (
+                    <div style={{ marginBottom: '0.85rem', display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                      {Object.entries(quizResult.topicBreakdown).map(([tName, stats]) => (
+                        <span key={tName} className={`rh-badge ${stats.pct >= 75 ? 'rh-badge--success' : 'rh-badge--warning'}`}>
+                          {tName}: {stats.pct}% ({stats.correct}/{stats.total})
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {(quizResult?.recommendedRevisionLessons || []).length > 0 && (
+                    <div className="lh-callout lh-callout--takeaway" style={{ marginBottom: '0.85rem' }}>
+                      <strong>Recommended Revision:</strong>{' '}
+                      {quizResult.recommendedRevisionLessons.map((rl, i) => (
+                        <span key={rl.lessonId}>
+                          {i > 0 ? ' · ' : ''}
+                          <Link to={`/learning/courses/${encodeURIComponent(rl.courseCode)}?lesson=${encodeURIComponent(rl.lessonId)}`}>
+                            {rl.title}
+                          </Link>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                   <div className="rh-actions">
                     <button
                       type="submit"
@@ -928,229 +1143,13 @@ function LearningHub({ initialTab = null }) {
 
         {/* MY LEARNING DASHBOARD TAB */}
         {activeView === 'my-learning' && (
-          <section aria-label="My Learning Personal Workspace">
-            {!isLoggedIn ? (
-              <div className="rh-panel">
-                <h2 style={{ marginTop: 0 }}>Sign in to unlock your personal Learning Workspace</h2>
-                <p className="rh-muted">
-                  Save lesson progress, earn verified completion records cleanly after finishing quizzes, bookmark courses or lessons, and keep private personal study notes.
-                </p>
-                <div className="rh-actions">
-                  <Link to="/login" className="btn btn-primary btn-sm">Sign In</Link>
-                  <Link to="/register" className="btn btn-secondary btn-sm">Create Free Account</Link>
-                </div>
-              </div>
-            ) : !progressData ? (
-              <div className="rh-panel"><p className="rh-muted">Loading your personal learning metrics…</p></div>
-            ) : (
-              <div className="rh-stack">
-                <div className="lh-stat-strip">
-                  <div className="lh-stat-tile">
-                    <span className="lh-stat-value">{progressData.summary?.lessonsCompleted ?? 0}</span>
-                    <span className="lh-stat-label">Lessons Completed</span>
-                  </div>
-                  <div className="lh-stat-tile">
-                    <span className="lh-stat-value">{progressData.summary?.coursesCompleted ?? 0}</span>
-                    <span className="lh-stat-label">Completed Courses</span>
-                  </div>
-                  <div className="lh-stat-tile">
-                    <span className="lh-stat-value">{progressData.summary?.certificatesEarned ?? 0}</span>
-                    <span className="lh-stat-label">Completion Certificates</span>
-                  </div>
-                  <div className="lh-stat-tile">
-                    <span className="lh-stat-value">
-                      {progressData.summary?.averageQuizScorePct !== null
-                        ? `${progressData.summary.averageQuizScorePct}%`
-                        : '—'}
-                    </span>
-                    <span className="lh-stat-label">Avg Quiz Score ({progressData.summary?.quizzesPassed ?? 0} passed)</span>
-                  </div>
-                  <div className="lh-stat-tile">
-                    <span className="lh-stat-value">{progressData.summary?.bookmarksCount ?? 0}</span>
-                    <span className="lh-stat-label">Saved Bookmarks</span>
-                  </div>
-                  <div className="lh-stat-tile">
-                    <span className="lh-stat-value">{progressData.summary?.notesCount ?? 0}</span>
-                    <span className="lh-stat-label">Personal Notes</span>
-                  </div>
-                </div>
-
-                {/* Courses in Progress */}
-                <section className="rh-panel">
-                  <h2 style={{ marginTop: 0 }}>In-Progress Courses ({progressData.coursesInProgress?.length || 0})</h2>
-                  {(progressData.coursesInProgress || []).length === 0 ? (
-                    <p className="rh-muted">No courses currently in progress — pick any starter course in Explore Academies!</p>
-                  ) : (
-                    <div className="lh-course-grid">
-                      {progressData.coursesInProgress.map((cp) => (
-                        <article key={cp.courseCode} className="lh-course-card">
-                          <div>
-                            <span className={`rh-badge ${getAcademyMeta(cp.academy).badgeClass}`}>
-                              {getAcademyMeta(cp.academy).shortLabel}
-                            </span>
-                            <h3 className="lh-course-title" style={{ marginTop: '0.45rem' }}>{cp.title}</h3>
-                            <p className="rh-muted" style={{ fontSize: '0.84rem' }}>
-                              {cp.completedLessonsCount}/{cp.totalLessonsCount} lessons · {cp.completionPct}%
-                            </p>
-                            <div className="lh-progress-track">
-                              <div className="lh-progress-fill" style={{ width: `${cp.completionPct}%` }} />
-                            </div>
-                          </div>
-                          <Link
-                            to={`/learning/courses/${encodeURIComponent(cp.courseCode)}`}
-                            className="btn btn-primary btn-sm"
-                          >
-                            Continue →
-                          </Link>
-                        </article>
-                      ))}
-                    </div>
-                  )}
-                </section>
-
-                {/* Completed Courses & Certificates */}
-                <section className="rh-panel">
-                  <h2 style={{ marginTop: 0 }}>Completed Courses &amp; Recognition ({progressData.completedCourses?.length || 0})</h2>
-                  {(progressData.completedCourses || []).length === 0 ? (
-                    <p className="rh-muted">Complete every lesson in a course and pass its knowledge check to earn a verified completion certificate ID.</p>
-                  ) : (
-                    <div className="lh-course-grid">
-                      {progressData.completedCourses.map((cc) => (
-                        <article key={cc.courseCode} className="lh-course-card">
-                          <div>
-                            <span className="rh-badge rh-badge--success">Completed ✓</span>
-                            <h3 className="lh-course-title" style={{ marginTop: '0.45rem' }}>{cc.title}</h3>
-                            <p className="rh-muted" style={{ fontSize: '0.84rem' }}>
-                              Best Quiz Score: {cc.bestScorePct ?? 100}% · Verification ID: <code>{cc.certificateCode}</code>
-                            </p>
-                          </div>
-                          <Link
-                            to={`/learning/courses/${encodeURIComponent(cc.courseCode)}`}
-                            className="btn btn-secondary btn-sm"
-                          >
-                            Revisit Course
-                          </Link>
-                        </article>
-                      ))}
-                    </div>
-                  )}
-                </section>
-
-                {/* Saved Bookmarks */}
-                <section className="rh-panel">
-                  <h2 style={{ marginTop: 0 }}>Saved Bookmarks ({progressData.bookmarks?.length || 0})</h2>
-                  {(progressData.bookmarks || []).length === 0 ? (
-                    <p className="rh-muted">Bookmark courses or specific lessons to revisit quick safety checklists.</p>
-                  ) : (
-                    <div className="rh-stack">
-                      {progressData.bookmarks.map((bm) => (
-                        <div key={bm.id} className="rh-step-row">
-                          <div>
-                            <span className="rh-badge rh-badge--info" style={{ marginRight: '0.45rem' }}>
-                              {bm.itemType}
-                            </span>
-                            <strong>{bm.lessonTitle || bm.courseTitle}</strong>
-                            <div className="rh-muted" style={{ fontSize: '0.82rem' }}>
-                              Course: {bm.courseTitle} ({getAcademyMeta(bm.academy).shortLabel})
-                            </div>
-                          </div>
-                          <div className="rh-actions">
-                            <Link
-                              to={`/learning/courses/${encodeURIComponent(bm.courseCode)}${bm.lessonId ? `?lesson=${encodeURIComponent(bm.lessonId)}` : ''}`}
-                              className="btn btn-secondary btn-sm"
-                            >
-                              Open
-                            </Link>
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
-                              onClick={async () => {
-                                await removeLearningBookmark(bm.id);
-                                const prRes = await getLearningProgress();
-                                setProgressData(prRes?.data || null);
-                              }}
-                            >
-                              Remove
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </section>
-
-                {/* Personal Notes */}
-                <section className="rh-panel">
-                  <h2 style={{ marginTop: 0 }}>My Private Study Notes ({progressData.notes?.length || 0})</h2>
-                  {(progressData.notes || []).length === 0 ? (
-                    <p className="rh-muted">Jot personal observations or shelf reminders inside any lesson reader.</p>
-                  ) : (
-                    <div className="rh-stack">
-                      {progressData.notes.map((n) => (
-                        <div key={n.id} className="rh-step-row">
-                          <div>
-                            <strong>{n.lessonTitle}</strong> · <span className="rh-muted">{n.courseTitle}</span>
-                            <p style={{ margin: '0.35rem 0 0', fontSize: '0.88rem' }}>{n.content}</p>
-                          </div>
-                          <Link
-                            to={`/learning/courses/${encodeURIComponent(n.courseCode)}?lesson=${encodeURIComponent(n.lessonId)}`}
-                            className="btn btn-secondary btn-sm"
-                          >
-                            Edit Note
-                          </Link>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </section>
-
-                {/* Recent Quiz Attempts */}
-                <section className="rh-panel">
-                  <h2 style={{ marginTop: 0 }}>Quiz Attempt History ({progressData.attempts?.length || 0})</h2>
-                  {(progressData.attempts || []).length === 0 ? (
-                    <p className="rh-muted">Complete a knowledge check quiz to inspect your score history.</p>
-                  ) : (
-                    <div className="rh-stack">
-                      {progressData.attempts.slice(0, 12).map((a) => (
-                        <div key={a.id} className="rh-step-row">
-                          <div>
-                            <strong>{a.quizTitle}</strong>
-                            <div className="rh-muted" style={{ fontSize: '0.82rem' }}>
-                              {a.courseTitle} · {a.attemptedAt ? new Date(a.attemptedAt).toLocaleString() : ''}
-                            </div>
-                          </div>
-                          <span className={`rh-badge ${a.passed ? 'rh-badge--success' : 'rh-badge--warning'}`}>
-                            {a.scorePct}% ({a.passed ? 'Passed' : 'Needs Review'})
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </section>
-
-                {/* Server-Computed Milestones */}
-                <section className="rh-panel">
-                  <h2 style={{ marginTop: 0 }}>Learning Milestones &amp; Achievements</h2>
-                  <div className="lh-milestone-grid">
-                    {(progressData.milestones || []).map((m) => (
-                      <article
-                        key={m.id}
-                        className={`lh-milestone-card${m.unlocked ? ' lh-milestone-card--unlocked' : ''}`}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                          <strong>{m.title}</strong>
-                          <span className={`rh-badge ${m.unlocked ? 'rh-badge--success' : 'rh-badge--muted'}`}>
-                            {m.unlocked ? 'Earned ✓' : m.progressText}
-                          </span>
-                        </div>
-                        <p className="rh-muted" style={{ margin: 0, fontSize: '0.84rem' }}>{m.description}</p>
-                      </article>
-                    ))}
-                  </div>
-                </section>
-              </div>
-            )}
-          </section>
+          <LearnerDashboardSection
+            isLoggedIn={isLoggedIn}
+            progressData={progressData}
+            onRefresh={loadOverviewAndProgress}
+            onOpenRevision={() => setActiveView('revision')}
+            onOpenFlashcards={() => setActiveView('flashcards')}
+          />
         )}
       </div>
     </div>

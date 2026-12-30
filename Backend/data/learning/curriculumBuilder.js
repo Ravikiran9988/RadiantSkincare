@@ -4,6 +4,7 @@
  */
 
 const { resolveSources } = require('./sources');
+const { getVisualAidForLesson } = require('./visualAids');
 
 function formatLessonPlainBody(sections, sources) {
   const parts = [
@@ -50,12 +51,19 @@ function buildLesson(raw, index) {
     body: formatLessonPlainBody(sections, sources),
     sources,
     glossaryTerms: Array.isArray(raw.glossary) ? raw.glossary : [],
+    visualAid: raw.visualAid || null,
   };
 }
 
 function buildCourse(spec, sortOrder) {
   const sources = resolveSources(spec.sourceIds || []);
-  const lessons = (spec.lessons || []).map((l, idx) => buildLesson(l, idx));
+  const lessons = (spec.lessons || []).map((l, idx) => {
+    const built = buildLesson(l, idx);
+    if (!built.visualAid) {
+      built.visualAid = getVisualAidForLesson(spec.courseCode, spec.academy, idx, null);
+    }
+    return built;
+  });
   const splitAt = spec.chapterSplitIndex || Math.ceil(lessons.length / 2);
   const ch1Lessons = lessons.slice(0, splitAt);
   const ch2Lessons = lessons.slice(splitAt);
@@ -111,17 +119,44 @@ function buildCourse(spec, sortOrder) {
       passingScorePct: spec.quiz?.passingScorePct || 70,
       randomizeOrder: Boolean(spec.quiz?.randomizeOrder),
       status: 'published',
-      questions: (spec.quiz?.questions || []).map((q, qi) => ({
-        id: q.id || `q${qi + 1}`,
-        difficulty: q.difficulty || (qi === 0 ? 'beginner' : qi < 3 ? 'intermediate' : 'advanced'),
-        prompt: q.prompt,
-        options: q.options,
-        correctOptionIndex: q.correctOptionIndex,
-        explanation: q.explanation,
-        incorrectExplanation:
-          q.incorrectExplanation ||
-          `Review the course lesson notes carefully: ${q.explanation}`,
-      })),
+      questions: (spec.quiz?.questions || []).map((q, qi) => {
+        const format = ['multiple_choice', 'scenario', 'true_false', 'multi_select'].includes(q.format)
+          ? q.format
+          : qi === 1 || /if |suppose |someone |scenario|you notice|your /i.test(q.prompt || '')
+            ? 'scenario'
+            : 'multiple_choice';
+        const topic =
+          q.topic ||
+          (Array.isArray(spec.tags) && spec.tags[qi % spec.tags.length]) ||
+          spec.academy ||
+          'general';
+        const lessonRef =
+          q.recommendedLessonCode ||
+          lessons[Math.min(qi, Math.max(0, lessons.length - 1))]?.lessonCode ||
+          null;
+        return {
+          id: q.id || `q${qi + 1}`,
+          format,
+          topic: String(topic).toLowerCase().trim(),
+          difficulty: q.difficulty || (qi === 0 ? 'beginner' : qi < 3 ? 'intermediate' : 'advanced'),
+          prompt: q.prompt,
+          options: q.options,
+          correctOptionIndex:
+            format === 'multi_select'
+              ? Array.isArray(q.correctOptionIndices)
+                ? q.correctOptionIndices[0] ?? 0
+                : Number(q.correctOptionIndex) || 0
+              : Number(q.correctOptionIndex) || 0,
+          ...(format === 'multi_select' && Array.isArray(q.correctOptionIndices)
+            ? { correctOptionIndices: [...q.correctOptionIndices].sort((a, b) => a - b) }
+            : {}),
+          explanation: q.explanation,
+          incorrectExplanation:
+            q.incorrectExplanation ||
+            `Review the course lesson notes carefully: ${q.explanation}`,
+          recommendedLessonCode: lessonRef,
+        };
+      }),
     },
   };
 }

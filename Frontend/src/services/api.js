@@ -259,8 +259,29 @@ export const getLearningCourses = (arg) => {
 export const getLearningCourseDetail = (courseCode) =>
   api.get(`/learning/courses/${encodeURIComponent(courseCode)}`);
 export const getLearningQuizzes = (params) => api.get('/learning/quizzes', { params });
-export const getLearningQuizById = (quizId) =>
-  api.get(`/learning/quizzes/${encodeURIComponent(quizId)}`);
+export const getLearningQuizById = (quizId, params) =>
+  api.get(`/learning/quizzes/${encodeURIComponent(quizId)}`, { params });
+export const searchLearningHub = (params) => api.get('/learning/search', { params });
+export const getLearningFlashcardDecks = (params) => api.get('/learning/flashcards', { params });
+export const getLearningFlashcardsProgress = () => api.get('/learning/flashcards/progress');
+export const getLearningFlashcardDeck = (deckCode) =>
+  api.get(`/learning/flashcards/decks/${encodeURIComponent(deckCode)}`);
+export const getLearningFlashcardDeckForStudy = (deckCode) =>
+  api.get(`/learning/flashcards/decks/${encodeURIComponent(deckCode)}/study`);
+export const reviewLearningFlashcard = (flashcardId, status) =>
+  api.post(`/learning/flashcards/${encodeURIComponent(flashcardId)}/review`, { status });
+export const getLearningRevision = () => api.get('/learning/revision');
+export const logLearningRevisionSession = (payload) =>
+  api.post('/learning/revision/session', payload);
+export const getLearningPreferences = () => api.get('/learning/preferences');
+export const saveLearningPreferences = (payload) => api.put('/learning/preferences', payload);
+export const getLearningRecommendations = () => api.get('/learning/recommendations');
+export const getLearningBadgesCatalog = () => api.get('/learning/badges');
+export const getMyLearningBadges = () => api.get('/learning/badges/mine');
+export const markLearningBadgesSeen = (badgeCodes = null) =>
+  api.post('/learning/badges/mark-seen', badgeCodes ? { badgeCodes } : {});
+export const getLearningRecentlyViewed = (limit = 8) =>
+  api.get('/learning/recently-viewed', { params: { limit } });
 export const getLearningProgress = () => api.get('/learning/progress');
 export const recordCourseVisit = (courseCode, lessonId = null) =>
   api.post(`/learning/courses/${encodeURIComponent(courseCode)}/visit`, { lessonId });
@@ -440,6 +461,38 @@ export const updateCmsLearningLesson = (lessonIdOrCode, payload) =>
   api.put(`/admin/cms/learning/lessons/${encodeURIComponent(lessonIdOrCode)}`, payload);
 export const saveCmsLearningQuiz = (courseIdOrCode, payload) =>
   api.put(`/admin/cms/learning/courses/${encodeURIComponent(courseIdOrCode)}/quiz`, payload);
+export const flagCmsLearningCourseReview = (courseIdOrCode, payload) =>
+  api.post(`/admin/cms/learning/courses/${encodeURIComponent(courseIdOrCode)}/review-flag`, payload);
+export const listCmsLearningAcademies = () => api.get('/admin/cms/learning/academies');
+export const saveCmsLearningAcademy = (payload, slug = null) =>
+  slug
+    ? api.put(`/admin/cms/learning/academies/${encodeURIComponent(slug)}`, payload)
+    : api.post('/admin/cms/learning/academies', payload);
+export const listCmsLearningPaths = () => api.get('/admin/cms/learning/paths');
+export const saveCmsLearningPath = (payload, pathCode = null) =>
+  pathCode
+    ? api.put(`/admin/cms/learning/paths/${encodeURIComponent(pathCode)}`, payload)
+    : api.post('/admin/cms/learning/paths', payload);
+export const listCmsLearningFlashcards = () => api.get('/admin/cms/learning/flashcards');
+export const saveCmsLearningFlashcardDeck = (payload, deckCode = null) =>
+  deckCode
+    ? api.put(`/admin/cms/learning/flashcards/decks/${encodeURIComponent(deckCode)}`, payload)
+    : api.post('/admin/cms/learning/flashcards/decks', payload);
+export const saveCmsLearningFlashcard = (deckCode, payload, cardCode = null) =>
+  cardCode
+    ? api.put(
+        `/admin/cms/learning/flashcards/decks/${encodeURIComponent(deckCode)}/cards/${encodeURIComponent(cardCode)}`,
+        payload
+      )
+    : api.post(`/admin/cms/learning/flashcards/decks/${encodeURIComponent(deckCode)}/cards`, payload);
+export const listCmsLearningBadges = () => api.get('/admin/cms/learning/badges');
+export const saveCmsLearningBadge = (payload, badgeCode = null) =>
+  badgeCode
+    ? api.put(`/admin/cms/learning/badges/${encodeURIComponent(badgeCode)}`, payload)
+    : api.post('/admin/cms/learning/badges', payload);
+export const getCmsLearningAnalytics = () => api.get('/admin/cms/learning/analytics');
+export const exportCmsLearningAnalyticsCsv = () =>
+  api.get('/admin/cms/learning/analytics/export', { responseType: 'blob' });
 
 // AI Beauty Assistant (Task 09 - Authenticated)
 export const getAssistantStatus = () => api.get('/assistant/status');

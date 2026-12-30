@@ -20,7 +20,18 @@ const {
   upsertUserLessonNote,
   deleteUserNote,
   getUserLearningDashboard,
+  getUserLearningProfile,
+  upsertUserLearningProfile,
+  recordLearningActivityEvent,
+  listUserRecentlyViewedLessons,
+  listFlashcardDecks,
+  getFlashcardDeckWithCards,
+  recordFlashcardReview,
+  getRevisionCenterData,
+  globalLearningSearch,
+  adminListBadgeDefinitions,
 } = require('../db/repositories/learningRepository');
+const { markUserBadgesSeen } = require('../services/learning/badgeService');
 
 const router = express.Router();
 
@@ -138,13 +149,94 @@ router.get('/quizzes/:quizId', async (req, res) => {
     }
     const quizRow = await getPublishedQuizById(req.params.quizId);
     if (!quizRow) return res.status(404).json({ message: 'Quiz not found.' });
+    const shouldRandomize =
+      req.query.randomize === 'true' ? true : req.query.randomize === 'false' ? false : quizRow.randomizeOrder;
     return res.json({
       success: true,
-      quiz: sanitizeQuizForPublic(quizRow, { randomize: quizRow.randomizeOrder }),
+      quiz: sanitizeQuizForPublic(quizRow, { randomize: shouldRandomize }),
     });
   } catch (err) {
     logger.error('GET /api/learning/quizzes/:quizId failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to load quiz.' });
+  }
+});
+
+router.get('/search', async (req, res) => {
+  try {
+    const result = await globalLearningSearch({
+      q: req.query.q || req.query.search || '',
+      academy: req.query.academy || '',
+      difficulty: req.query.difficulty || '',
+      limit: req.query.limit || 12,
+    });
+    return res.json({ success: true, ...result });
+  } catch (err) {
+    logger.error('GET /api/learning/search failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to search Learning Hub.' });
+  }
+});
+
+router.get('/flashcards', async (req, res) => {
+  try {
+    const items = await listFlashcardDecks({
+      academy: req.query.academy || '',
+      topic: req.query.topic || '',
+      difficulty: req.query.difficulty || '',
+      search: req.query.search || req.query.q || '',
+    });
+    return res.json({ success: true, items });
+  } catch (err) {
+    logger.error('GET /api/learning/flashcards failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load flashcard decks.' });
+  }
+});
+
+router.get('/flashcards/progress', auth, async (req, res) => {
+  try {
+    const decks = await listFlashcardDecks({ userId: req.user.id });
+    const rev = await getRevisionCenterData(req.user.id);
+    return res.json({
+      success: true,
+      decks,
+      needsRevisionCount: rev.flashcardsNeedingRevision.length,
+    });
+  } catch (err) {
+    logger.error('GET /api/learning/flashcards/progress failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load flashcard progress.' });
+  }
+});
+
+router.get('/flashcards/decks/:deckCode', async (req, res) => {
+  try {
+    const result = await getFlashcardDeckWithCards(req.params.deckCode, null);
+    if (!result) return res.status(404).json({ message: 'Flashcard deck not found.' });
+    return res.json({ success: true, ...result });
+  } catch (err) {
+    logger.error('GET /api/learning/flashcards/decks/:deckCode failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load flashcard deck.' });
+  }
+});
+
+router.get('/badges', async (_req, res) => {
+  try {
+    const all = await adminListBadgeDefinitions();
+    const active = all
+      .filter((b) => (b.status || 'active') === 'active')
+      .map((b) => ({
+        badgeCode: b.badgeCode,
+        title: b.title,
+        description: b.description,
+        criteriaText: b.criteriaText,
+        category: b.category,
+        iconName: b.iconName,
+        accentTone: b.accentTone,
+        threshold: b.threshold,
+        disclaimer: 'Learning activity milestone only — not a professional qualification or certificate.',
+      }));
+    return res.json({ success: true, items: active });
+  } catch (err) {
+    logger.error('GET /api/learning/badges failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load achievement badges.' });
   }
 });
 
@@ -193,6 +285,9 @@ router.post('/lessons/:id/complete', auth, writeLimiter, async (req, res) => {
       success: true,
       progress: result.progress,
       courseProgress: result.courseProgress,
+      newlyAwardedBadges: result.newlyAwardedBadges || [],
+      streak: result.streak || null,
+      dailyGoal: result.dailyGoal || null,
     });
   } catch (err) {
     logger.error('POST /api/learning/lessons/:id/complete failed', { message: err.message });
@@ -224,11 +319,172 @@ router.post('/quizzes/:id/attempt', auth, writeLimiter, async (req, res) => {
       totalCount: result.totalCount,
       passingScorePct: result.passingScorePct,
       feedback: result.feedback,
+      topicBreakdown: result.topicBreakdown,
+      weakTopics: result.weakTopics,
+      recommendedRevisionLessons: result.recommendedRevisionLessons,
       courseProgress: result.courseProgress,
+      newlyAwardedBadges: result.newlyAwardedBadges || [],
+      streak: result.streak || null,
+      dailyGoal: result.dailyGoal || null,
     });
   } catch (err) {
     logger.error('POST /api/learning/quizzes/:id/attempt failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to grade quiz attempt.' });
+  }
+});
+
+router.get('/preferences', auth, async (req, res) => {
+  try {
+    const profile = await getUserLearningProfile(req.user.id);
+    return res.json({
+      success: true,
+      profile: profile || {
+        interests: [],
+        knowledgeLevel: 'beginner',
+        dailyGoalLessons: 2,
+        dailyGoalMinutes: 15,
+        studyTimezone: 'UTC',
+        onboardingCompleted: false,
+      },
+    });
+  } catch (err) {
+    logger.error('GET /api/learning/preferences failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load learning preferences.' });
+  }
+});
+
+router.put('/preferences', auth, writeLimiter, async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const profile = await upsertUserLearningProfile(req.user.id, body);
+    return res.json({ success: true, profile });
+  } catch (err) {
+    logger.error('PUT /api/learning/preferences failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to save learning preferences.' });
+  }
+});
+
+router.get('/recommendations', auth, async (req, res) => {
+  try {
+    const dashboard = await getUserLearningDashboard(req.user.id, { includeRecommendations: true });
+    return res.json({
+      success: true,
+      profile: dashboard.profile,
+      recommendations: dashboard.recommendations,
+      weakTopics: dashboard.weakTopics,
+    });
+  } catch (err) {
+    logger.error('GET /api/learning/recommendations failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to compute learning recommendations.' });
+  }
+});
+
+router.post('/flashcards/:id/review', auth, writeLimiter, async (req, res) => {
+  try {
+    const cardId = String(req.params.id || '').trim();
+    const status = String(req.body?.status || '').trim();
+    const result = await recordFlashcardReview(req.user.id, cardId, status);
+    if (result.badRequest) return res.status(400).json({ message: result.badRequest });
+    if (result.notFound) return res.status(404).json({ message: 'Flashcard not found.' });
+
+    const dash = await getUserLearningDashboard(req.user.id, { includeRecommendations: false }).catch(
+      () => null
+    );
+    return res.json({
+      success: true,
+      progress: result.progress,
+      newlyAwardedBadges: dash?.newlyAwardedBadges || [],
+      streak: dash?.streak || null,
+      dailyGoal: dash?.dailyGoal || null,
+    });
+  } catch (err) {
+    logger.error('POST /api/learning/flashcards/:id/review failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to save flashcard review.' });
+  }
+});
+
+router.get('/flashcards/decks/:deckCode/study', auth, async (req, res) => {
+  try {
+    const result = await getFlashcardDeckWithCards(req.params.deckCode, req.user.id);
+    if (!result) return res.status(404).json({ message: 'Flashcard deck not found.' });
+    return res.json({ success: true, ...result });
+  } catch (err) {
+    logger.error('GET /api/learning/flashcards/decks/:deckCode/study failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load study deck.' });
+  }
+});
+
+router.get('/revision', auth, async (req, res) => {
+  try {
+    const data = await getRevisionCenterData(req.user.id);
+    return res.json({ success: true, ...data });
+  } catch (err) {
+    logger.error('GET /api/learning/revision failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load revision mode data.' });
+  }
+});
+
+router.post('/revision/session', auth, writeLimiter, async (req, res) => {
+  try {
+    const topic = req.body?.topic ? String(req.body.topic).slice(0, 80) : 'general';
+    const minutes = Math.max(1, Math.min(120, Number(req.body?.durationMinutes) || 5));
+    await recordLearningActivityEvent(req.user.id, {
+      eventType: 'revision_session',
+      targetType: 'revision',
+      targetId: topic,
+      topic,
+      durationMinutes: minutes,
+    });
+    const dash = await getUserLearningDashboard(req.user.id, { includeRecommendations: false });
+    return res.json({
+      success: true,
+      streak: dash.streak,
+      dailyGoal: dash.dailyGoal,
+      newlyAwardedBadges: dash.newlyAwardedBadges || [],
+    });
+  } catch (err) {
+    logger.error('POST /api/learning/revision/session failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to log revision session.' });
+  }
+});
+
+router.get('/badges/mine', auth, async (req, res) => {
+  try {
+    const dash = await getUserLearningDashboard(req.user.id, { includeRecommendations: false });
+    return res.json({
+      success: true,
+      badges: dash.badges,
+      earnedBadges: dash.earnedBadges,
+      upcomingBadges: dash.upcomingBadges,
+      newlyAwardedBadges: dash.newlyAwardedBadges,
+      unseenCount: dash.unseenBadgesCount,
+      streak: dash.streak,
+      dailyGoal: dash.dailyGoal,
+    });
+  } catch (err) {
+    logger.error('GET /api/learning/badges/mine failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load earned badges.' });
+  }
+});
+
+router.post('/badges/mark-seen', auth, writeLimiter, async (req, res) => {
+  try {
+    const badgeCodes = Array.isArray(req.body?.badgeCodes) ? req.body.badgeCodes : null;
+    const result = await markUserBadgesSeen(req.user.id, badgeCodes);
+    return res.json({ success: true, ...result });
+  } catch (err) {
+    logger.error('POST /api/learning/badges/mark-seen failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to update badge notifications.' });
+  }
+});
+
+router.get('/recently-viewed', auth, async (req, res) => {
+  try {
+    const items = await listUserRecentlyViewedLessons(req.user.id, Math.min(20, Number(req.query.limit) || 8));
+    return res.json({ success: true, items });
+  } catch (err) {
+    logger.error('GET /api/learning/recently-viewed failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load recently viewed lessons.' });
   }
 });
 
