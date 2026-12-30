@@ -44,7 +44,17 @@ test('computePathProgress calculates completed percentages strictly from complet
   assert.equal(halfDone.completedCourses, 2);
   assert.equal(halfDone.totalCourses, 4);
   assert.equal(halfDone.pct, 50);
+  assert.equal(halfDone.isCompleted, false);
   assert.equal(halfDone.nextCourseCode, 'skin-types-classification');
+
+  const fullyDone = computePathProgress(path, {
+    completedCourses: path.courses.map((c) => ({ courseCode: c.courseCode })),
+  });
+  assert.equal(fullyDone.completedCourses, 4);
+  assert.equal(fullyDone.totalCourses, 4);
+  assert.equal(fullyDone.pct, 100);
+  assert.equal(fullyDone.isCompleted, true);
+  assert.equal(fullyDone.nextCourseCode, null);
 });
 
 test('findOrderedLessons flattens chapters in sequence and buildCourseBookmarkLookup separates course vs lesson', () => {

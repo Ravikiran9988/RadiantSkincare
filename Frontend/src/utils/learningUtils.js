@@ -63,17 +63,27 @@ export function formatMinutesLabel(minutes) {
 
 export function computePathProgress(path, progressData) {
   if (!path || !Array.isArray(path.courses) || path.courses.length === 0) {
-    return { completedCourses: 0, totalCourses: 0, pct: 0, nextCourseCode: null };
+    return {
+      completedCourses: 0,
+      totalCourses: 0,
+      pct: 0,
+      isCompleted: false,
+      nextCourseCode: null,
+    };
   }
   const completedCodes = new Set(
     (progressData?.completedCourses || []).map((c) => c.courseCode)
   );
   const completedCount = path.courses.filter((c) => completedCodes.has(c.courseCode)).length;
-  const nextCourse = path.courses.find((c) => !completedCodes.has(c.courseCode)) || path.courses[0];
+  const isCompleted = completedCount >= path.courses.length;
+  const nextCourse = isCompleted
+    ? null
+    : path.courses.find((c) => !completedCodes.has(c.courseCode)) || null;
   return {
     completedCourses: completedCount,
     totalCourses: path.courses.length,
     pct: Math.round((completedCount / path.courses.length) * 100),
+    isCompleted,
     nextCourseCode: nextCourse?.courseCode || null,
   };
 }

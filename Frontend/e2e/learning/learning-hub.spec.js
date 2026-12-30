@@ -50,7 +50,7 @@ test.describe('Learning Hub Expansion End-to-End Verification', () => {
     await page.goto('/learn');
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/Personal Care Education & Academies/i);
     await expect(page.getByText(/Explore Six Academies/i)).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Cosmetic Safety & Evidence Literacy' }).or(page.getByText('Ingredient School').first())).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Cosmetic Safety & Evidence Literacy' })).toBeVisible();
 
     // Filter search via hero bar -> switches to Browse tab showing matching course
     await page.getByLabel('Search Learning Hub courses').fill('niacinamide');
@@ -228,6 +228,7 @@ test.describe('Learning Hub Expansion End-to-End Verification', () => {
     expect(pubPublicRes.status()).toBe(200);
 
     await page.getByRole('button', { name: /^Archive$/i }).click();
+    await expect(page.getByRole('button', { name: /^Publish Course$/i })).toBeVisible({ timeout: 10000 });
     const archPublicRes = await request.get(`${API_BASE}/api/learning/courses/${slug}`);
     expect(archPublicRes.status()).toBe(404);
   });

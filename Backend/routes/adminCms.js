@@ -45,6 +45,7 @@ const cmsLimiter = rateLimit({
 });
 
 router.use(auth);
+router.use(requireRole(ROLES.ADMIN));
 router.use(cmsLimiter);
 
 function toPlain(doc) {

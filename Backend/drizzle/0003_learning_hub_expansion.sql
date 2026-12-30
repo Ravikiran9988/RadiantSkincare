@@ -68,7 +68,9 @@ ALTER TABLE "learning_quizzes" ADD COLUMN IF NOT EXISTS "updated_at" timestamp w
 CREATE UNIQUE INDEX IF NOT EXISTS "learning_quizzes_code_unique_idx" ON "learning_quizzes" ("quiz_code") WHERE "quiz_code" IS NOT NULL;
 
 ALTER TABLE "learning_quiz_attempts" DROP CONSTRAINT IF EXISTS "learning_quiz_attempts_user_id_users_id_fk";
+ALTER TABLE "learning_quiz_attempts" DROP CONSTRAINT IF EXISTS "learning_quiz_attempts_user_id_fkey";
 ALTER TABLE "user_lesson_progress" DROP CONSTRAINT IF EXISTS "user_lesson_progress_user_id_users_id_fk";
+ALTER TABLE "user_lesson_progress" DROP CONSTRAINT IF EXISTS "user_lesson_progress_user_id_fkey";
 
 CREATE TABLE IF NOT EXISTS "user_course_progress" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
