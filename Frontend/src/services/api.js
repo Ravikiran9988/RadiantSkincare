@@ -167,10 +167,29 @@ export const getRecentlyViewedProducts = () =>
   api.get('/product-intelligence/recently-viewed');
 export const recordRecentlyViewedProduct = (productId) =>
   api.post('/product-intelligence/recently-viewed', { productId });
+export const getPIIngredientMetadata = () =>
+  api.get('/product-intelligence/ingredients/metadata');
 export const listPIIngredients = (params) =>
   api.get('/product-intelligence/ingredients', { params });
-export const getPIIngredientDetail = (ingredientId) =>
-  api.get(`/product-intelligence/ingredients/${encodeURIComponent(ingredientId)}`);
+export const getPIIngredientDetail = (ingredientId, params) =>
+  api.get(`/product-intelligence/ingredients/${encodeURIComponent(ingredientId)}`, { params });
+export const comparePIIngredients = (ingredientIds) =>
+  api.post('/product-intelligence/ingredients/compare', { ingredientIds });
+export const getSavedIngredients = () => api.get('/product-intelligence/saved-ingredients');
+export const saveIngredient = (ingredientId, note = '') =>
+  api.post('/product-intelligence/saved-ingredients', { ingredientId, note });
+export const removeSavedIngredient = (ingredientId) =>
+  api.delete(`/product-intelligence/saved-ingredients/${encodeURIComponent(ingredientId)}`);
+export const getRecentlyViewedIngredients = () =>
+  api.get('/product-intelligence/recently-viewed-ingredients');
+export const recordRecentlyViewedIngredient = (ingredientId) =>
+  api.post('/product-intelligence/recently-viewed-ingredients', { ingredientId });
+export const getSavedIngredientComparisons = () =>
+  api.get('/product-intelligence/saved-ingredient-comparisons');
+export const saveIngredientComparison = (payload) =>
+  api.post('/product-intelligence/saved-ingredient-comparisons', payload);
+export const deleteSavedIngredientComparison = (id) =>
+  api.delete(`/product-intelligence/saved-ingredient-comparisons/${encodeURIComponent(id)}`);
 export const analyzePIIngredients = (payload) =>
   api.post('/product-intelligence/ingredients/analyze', payload);
 export const getPICompatibilityRules = () =>
@@ -375,7 +394,8 @@ export const archiveCmsProduct = (productId, archived = true, reason = '') =>
   api.post(`/admin/cms/products/${encodeURIComponent(productId)}/archive`, { archived, reason });
 export const verifyCmsProduct = (productId, payload) =>
   api.post(`/admin/cms/products/${encodeURIComponent(productId)}/verify`, payload);
-export const listCmsIngredients = () => api.get('/admin/cms/ingredients');
+export const listCmsIngredients = (params) =>
+  api.get('/admin/cms/ingredients', { params });
 export const createCmsIngredient = (payload) => api.post('/admin/cms/ingredients', payload);
 export const updateCmsIngredient = (id, payload) =>
   api.put(`/admin/cms/ingredients/${encodeURIComponent(id)}`, payload);
