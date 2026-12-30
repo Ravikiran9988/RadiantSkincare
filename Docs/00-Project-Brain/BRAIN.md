@@ -54,10 +54,10 @@ The following are **STRICTLY EXCLUDED** (`DEPRECATED` if seen in Git history):
 
 ## Current Repository Snapshot (Quick Facts — `CURRENT`)
 
-- **Branch:** `feat/products-dashboard-catalog-expansion` (branched from `80e2ee60`; `origin/main` updated via PR #44).
+- **Branch:** `feat/ingredient-intelligence-dashboard-expansion` (branched from `feat/products-dashboard-catalog-expansion` at `c61b4a7a`; `origin/main` updated via PR #44).
 - **Stack:** React 19 + Vite 6 + React Router 7 + Chart.js 4 (`Frontend/`) | Express 5 + `pg` + Drizzle ORM + Multer 2 + Helmet 8 + `express-rate-limit` 7 (`Backend/`) | Neon PostgreSQL 16 | Hugging Face Router Inference API + Resend API (SMTP fallback) + OpenWeatherMap API.
-- **Catalog:** 318 non-branded formulation references (`210` skincare `PROD001`–`PROD210`, `24` `everydayEssentials` `ess-001`–`ess-024`, `84` haircare `HAIR001`–`HAIR084`), `52` curated ingredients (`906` `product_ingredients` links seeded in Neon PG), 8 `beginnerTips`, 29 `skincareTips` profile keys + 5 defaults, 5 core legacy `ingredientIntelligence` entries.
-- **Tests:** All 22 Backend test files passed (including live Neon PostgreSQL 16 integration suite `5/5`), Frontend unit tests (`16/16`), catalog validator (`validateProducts.js`, 318 items), recommender checks (`testRecommender.js`), ESLint (`0` errors), Vite production build (`0` errors), and Playwright E2E (`39/39` across desktop/tablet/mobile for Products, Public, and A11y suites).
+- **Catalog:** 318 non-branded formulation references (`210` skincare `PROD001`–`PROD210`, `24` `everydayEssentials` `ess-001`–`ess-024`, `84` haircare `HAIR001`–`HAIR084`), **`231`** distinct evidence-aware ingredients (`200` skincare-relevant, `161` haircare/scalp-relevant, `130` dual-domain; **`1029`** synced `product_ingredients` links seeded in Neon PG; `40` compatibility rules), 8 `beginnerTips`, 29 `skincareTips` profile keys + 5 defaults.
+- **Tests:** Products phase verified (`22` backend test files incl. live Neon PG integration `5/5`, Playwright `39/39`). Ingredients phase verified: `validateIngredients.js` (`231` distinct, `0` duplicates, `0` prohibited claims, `98%` catalog token match), `productIntelligence.test.js` + `adminCms.test.js` + `phase2Consistency.test.js` + `engagement.test.js` + `assistant.test.js` (`30/30`), Frontend `npm test` (`18/18`), `npm run lint` (`0` errors), `validateProducts.js` (`318`), `testRecommender.js`, `npm run build`, and Playwright E2E (`48/48` across desktop/tablet/mobile: A11y `9/9`, Public `21/21`, Products `9/9`, Ingredients `9/9`).
 - **Key Open Gaps:** See [`09-Audit-Reports/REPOSITORY_AUDIT.md`](../09-Audit-Reports/REPOSITORY_AUDIT.md) and [`06-Development/TECHNICAL_DEBT.md`](../06-Development/TECHNICAL_DEBT.md).
 
 ---
