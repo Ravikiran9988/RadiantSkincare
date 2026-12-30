@@ -1,20 +1,46 @@
 # Authentication Specification
 
-> **Status:** `CURRENT` (Task 01 implemented & unit-tested; live MongoDB/Resend `UNVERIFIED`) | **Last Verified:** 2026-12-19
+> **Status:** Implemented against PostgreSQL-backed account storage.  
+> **Last verified:** 30 December 2026.
 
-## Implemented Auth Lifecycle (`CURRENT`)
+## Account model
 
-1. **Registration (`POST /api/register`):** Validates `username` (2–80 chars), `EMAIL_REGEX` (≤ 160), password (`6`–`72` UTF-8 bytes). Always forces `role: 'user'` (ignores client privilege fields). Rejects verified duplicates (`400`) and pending unverified duplicates (`409 needsVerification`, zero silent overwrite). Hashes password & `crypto.randomInt(100000, 1000000)` OTP via `bcryptjs` (cost 10). Stores `Otp` (`purpose: 'email_verify'`, `expires: 300`). Sends email via Resend API (with placeholder guard & SMTP fallback). Rolls back `Otp` + new `User1` on delivery failure (`503`).
-2. **OTP Verification (`POST /api/verify-otp`):** Validates `EMAIL_REGEX` & 6-digit `OTP_REGEX`. Atomically increments `Otp.attempts` via `findOneAndUpdate({ _id, attempts: { $lt: 5 } }, { $inc: { attempts: 1 } })` preventing concurrent brute-force races. Deletes OTP & returns `429` at 5 attempts. Marks `isVerified: true` on match.
-3. **Resend OTP (`POST /api/resend-otp`):** Validates `EMAIL_REGEX`, enforces **60-second per-email cooldown** (`lastSentAt` → `429 retryAfterSeconds`), returns generic non-enumerating message for missing/verified/send-failure cases.
-4. **Login (`POST /api/login`):** Fetches `.select('+password')`, runs dummy bcrypt compare on missing user (timing mitigation), returns `401 Invalid credentials`, `403` if suspended, `403 needsVerification` if unverified. Signs `HS256` JWT `{ id, role, tokenVersion }` with `iss` (`radiant-skincare`), `aud` (`radiant-skincare-app`), and `JWT_EXPIRES_IN` (`7d`).
-5. **Logout (`POST /api/logout`):** Atomically increments `User1.tokenVersion`, revoking all issued JWTs immediately. Frontend calls `/api/logout` before clearing `localStorage`.
-6. **Password Reset (`POST /api/forgot-password`, `POST /api/reset-password`):** Non-enumerating `200`, 60s cooldown, `purpose: 'password_reset'` hashed 6-digit OTP (5-min TTL, atomic 5-attempt cap), updates password hash, increments `tokenVersion` (revokes all sessions).
-7. **Email Change (`POST /api/user/request-email-change`, `POST /api/user/verify-email-change`):** Requires `currentPassword`, stores `pendingEmail` (`select: false`), sends `purpose: 'email_change'` OTP to new email, atomically verifies, swaps email, increments `tokenVersion`, returns rotated JWT.
-8. **Password Change (`PUT /api/user/change-password`):** Rate-limited (`authLimiter`), checks `currentPassword`, rejects identical password, `6`–`72` bytes, increments `tokenVersion`, returns fresh JWT for current device while revoking others.
-9. **Profile, Preferences, Privacy & Onboarding:** `GET /api/user/me`, `PUT /api/user/update-profile` (username + validated preferences; blocks direct email swap & strips `role`), `PUT /api/user/privacy`, `PUT /api/user/onboarding` (complete or skip — optional!).
-10. **Client Session (`api.js`, `PrivateRoute.jsx`):** Excludes `/resend-otp`, `/forgot-password`, `/reset-password`, `/change-password` from 401 session wipe. Dispatches `auth:expired` on 401 so active `PrivateRoute` immediately redirects to `/login` with clear expiry feedback and `state.from`.
+- Registration creates a normal user account and assigns role user on the server.
+- Registration returns an authenticated session; mandatory OTP verification is not required.
+- The backend ignores client-supplied role and privilege fields.
+- Passwords are stored as bcrypt hashes.
+- Account suspension and token-version state are checked by authentication middleware.
+- Admin accounts are provisioned through the controlled Admin bootstrap/governance process.
 
-## Remaining Future Enhancements (`PLANNED`)
-- Optional `HttpOnly; Secure; SameSite=Lax` cookie + refresh token strategy (evaluate before WS 16 public launch).
-- Account deletion & export endpoints (`RS-142`).
+## Implemented lifecycle
+
+1. **Registration — POST /api/register:** Validates username, email, and password; rejects duplicate accounts; hashes the password; sets role user; creates the account; and returns a signed JWT. Email verification is optional and does not block account creation or login.
+2. **Login — POST /api/login:** Validates credentials and account state, then returns a signed HS256 JWT containing the account identity, current role, and token version.
+3. **Logout — POST /api/logout:** Increments the stored token version so previously issued tokens are revoked.
+4. **Optional email verification — POST /api/verify-otp and POST /api/resend-otp:** OTP verification remains available as an optional account email-verification flow. It is not a mandatory registration gate.
+5. **Password recovery — POST /api/forgot-password and POST /api/reset-password:** Uses a short-lived, hashed OTP, non-enumerating responses, resend throttling, and an attempt limit. Completing a password reset revokes prior sessions.
+6. **Email change — POST /api/user/request-email-change and POST /api/user/verify-email-change:** Requires re-authentication and verifies the new address before applying the change; the session token is rotated.
+7. **Password change — PUT /api/user/change-password:** Requires the current password and revokes previous sessions when the password is changed.
+8. **Profile, preferences, privacy, and onboarding:** Authenticated account operations cannot change the role or directly replace the verified email address.
+
+## Token verification
+
+Backend/middleware/auth.js verifies:
+- Bearer token presence and structure.
+- HS256 algorithm, configured JWT issuer and audience, and token expiry.
+- String account identifier and allowlisted role.
+- Current account existence, suspension status, and token version loaded from PostgreSQL.
+
+The server-side account role is authoritative. The middleware does not trust role values stored only in the browser or submitted by a client.
+
+## Rate limits and error handling
+
+Sensitive authentication, password, email-change, and recovery routes are rate-limited. OTP flows enforce a short validity window, attempt limits, and resend cooldowns. Responses must not expose stack traces, passwords, tokens, OTP hashes, or database credentials.
+
+## Deferred and environment-dependent work
+
+- Live Resend or SMTP delivery has not been verified in the production environment.
+- Optional cookie-based refresh-token architecture is not part of the current authentication contract.
+- Formal privacy/legal review and operational backup/restore verification remain release requirements.
+
+For role behavior, see USER_ROLES_AND_PERMISSIONS.md and AUTHORIZATION_AND_RBAC.md.
