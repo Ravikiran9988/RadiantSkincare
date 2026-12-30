@@ -50,7 +50,7 @@ const platformModules = [
     icon: "bottle",
     tone: "purple",
     title: "Product Library",
-    text: "Search and filter 132 validated non-branded skincare formulation references with usage and precaution notes.",
+    text: "Search and filter 318+ validated non-branded skincare, haircare, and essential formulation references with usage and precaution notes.",
     link: "/products",
     linkLabel: "Explore Products",
   },

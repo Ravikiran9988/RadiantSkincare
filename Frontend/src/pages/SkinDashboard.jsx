@@ -15,7 +15,7 @@ import './Dashboard.css';
 const SKIN_TOOLS = [
   { to: '/skincare-plan', icon: 'sparkle', title: 'AM/PM Skincare Plan', desc: 'Review morning and evening care suggestions.' },
   { to: '/routines', icon: 'checkCircle', title: 'Routine Studio', desc: 'Build tracked routines and daily checklists.' },
-  { to: '/products', icon: 'bottle', title: 'Product Explorer', desc: 'Browse 132 validated formulation references.' },
+  { to: '/products', icon: 'bottle', title: 'Products Dashboard', desc: 'Browse 234+ skincare & essential formulation references.' },
   { to: '/ingredients', icon: 'shield', title: 'Ingredients Guide', desc: 'Check cosmetic functions and cautions.' },
   { to: '/journal', icon: 'chart', title: 'Skin Journal', desc: 'Log private observations and check-ins.' },
   { to: '/progress', icon: 'calendar', title: 'Skin Progress', desc: 'Review recorded history and goals.' },

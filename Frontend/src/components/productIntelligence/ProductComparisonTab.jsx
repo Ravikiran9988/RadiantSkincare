@@ -231,9 +231,42 @@ function ProductComparisonTab({
                   ))}
                 </tr>
                 <tr>
+                  <td className="pi-table-row-label">Formulation &amp; Texture</td>
+                  {comparison.items.map((item) => (
+                    <td key={item.productId}>
+                      <div>{item.formulationType || item.subcategory || 'Formulation reference'}</div>
+                      <div className="pi-muted">Texture: {item.texture || 'Unspecified'}</div>
+                    </td>
+                  ))}
+                </tr>
+                <tr>
                   <td className="pi-table-row-label">Intended Use</td>
                   {comparison.items.map((item) => (
                     <td key={item.productId}>{item.intendedUse || 'Unavailable'}</td>
+                  ))}
+                </tr>
+                <tr>
+                  <td className="pi-table-row-label">Suitability Profile</td>
+                  {comparison.items.map((item) => (
+                    <td key={item.productId}>
+                      {item.domain === 'haircare'
+                        ? [
+                            item.suitabilityTags?.hairTypes?.length
+                              ? `Hair: ${item.suitabilityTags.hairTypes.join(', ')}`
+                              : null,
+                            item.suitabilityTags?.porosities?.length
+                              ? `Porosity: ${item.suitabilityTags.porosities.join(', ')}`
+                              : null,
+                            item.suitabilityTags?.scalpTypes?.length
+                              ? `Scalp: ${item.suitabilityTags.scalpTypes.join(', ')}`
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ') || 'Unavailable'
+                        : item.suitabilityTags?.skinTypes?.length
+                          ? `Skin: ${item.suitabilityTags.skinTypes.join(', ')}`
+                          : 'Unavailable'}
+                    </td>
                   ))}
                 </tr>
                 <tr>
@@ -256,15 +289,29 @@ function ProductComparisonTab({
                   <td className="pi-table-row-label">Timing / Usage</td>
                   {comparison.items.map((item) => (
                     <td key={item.productId}>
-                      <div>{item.routineTiming || 'See label'}</div>
+                      <div>
+                        {item.routineTiming || 'See label'}
+                        {item.usageFrequency ? ` · ${item.usageFrequency}` : ''}
+                      </div>
                       {item.usageInstructions && <div className="pi-muted">{item.usageInstructions}</div>}
                     </td>
                   ))}
                 </tr>
                 <tr>
-                  <td className="pi-table-row-label">Precautions</td>
+                  <td className="pi-table-row-label">Precautions &amp; Patch Test</td>
                   {comparison.items.map((item) => (
-                    <td key={item.productId}>{item.precautions || 'Follow label & patch test.'}</td>
+                    <td key={item.productId}>
+                      <div>{item.precautions || 'Follow label & patch test.'}</div>
+                      {item.patchTestGuidance && <div className="pi-muted" style={{ marginTop: '0.25rem' }}>{item.patchTestGuidance}</div>}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <td className="pi-table-row-label">Known Limitations</td>
+                  {comparison.items.map((item) => (
+                    <td key={item.productId}>
+                      {item.limitations?.length ? item.limitations[0] : 'Key ingredients only; retail INCI may vary.'}
+                    </td>
                   ))}
                 </tr>
                 <tr>

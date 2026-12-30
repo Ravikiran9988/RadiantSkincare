@@ -75,9 +75,15 @@ test.describe('Public routes, two-role navbar (Sign In / Sign Up), footer & 404'
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/Terms of Use/i);
   });
 
-  test('canonical /products explorer supports unified Hair Care domain filtering', async ({ page }) => {
+  test('canonical /products dashboard supports unified sections, URL filtering & Hair Care domain', async ({ page }) => {
     await page.goto('/products?domain=haircare');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText(/Your Products, Your Routine/i);
-    await expect(page.getByText(/Hair Care \(27\)/i)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/Products Discovery/i);
+    await expect(page.getByRole('button', { name: /Hair Care \(84\)/i }).first()).toBeVisible();
+    await page.getByRole('button', { name: /Everyday Essentials \(24\)/i }).first().click();
+    await expect(page).toHaveURL(/domain=essentials/);
+    await page.goto('/products/PROD134');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(/Oat Lipid Cleansing Balm/i);
+    await expect(page.getByText(/Formulation & Texture/i)).toBeVisible();
+    await expect(page.getByText(/Sources, Verification Status/i)).toBeVisible();
   });
 });

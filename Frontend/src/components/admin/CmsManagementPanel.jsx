@@ -26,8 +26,10 @@ import {
   updateCmsContentStatus,
   updateCmsIngredient,
   updateCmsProduct,
+  verifyCmsProduct,
 } from '../../services/api.js';
 import LearningCmsPanel from './LearningCmsPanel.jsx';
+import Modal from '../Modal.jsx';
 
 function triggerDownload(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -82,13 +84,29 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
     productName: '',
     domain: 'skincare',
     category: 'Cleanser',
+    subcategory: '',
+    formulationType: '',
+    texture: 'Cream',
     description: '',
     keyIngredientsText: '',
+    skinTypesText: '',
+    hairTypesText: '',
+    concernsText: '',
     routineTiming: 'AM | PM',
+    usageFrequency: '',
+    usageInstructions: '',
+    precautions: '',
+    patchTestGuidance: '',
+    dataSource: 'Curated editorial formulation reference',
+    brand: '',
     beginnerFriendly: false,
+    isEverydayEssential: false,
   });
   const [editingProduct, setEditingProduct] = useState(null);
+  const [previewProduct, setPreviewProduct] = useState(null);
   const [lookupProductId, setLookupProductId] = useState('');
+  const [refSearchResults, setRefSearchResults] = useState([]);
+  const [refSearching, setRefSearching] = useState(false);
 
   // Ingredient forms
   const [ingDraft, setIngDraft] = useState({
@@ -433,6 +451,41 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
   }
 
   if (mode === 'products') {
+    const startEditFromRecord = (p) =>
+      setEditingProduct({
+        ...p,
+        keyIngredientsText: (p.keyIngredients || []).join(', '),
+        skinTypesText: (p.skinTypes || []).join(', '),
+        hairTypesText: (p.hairTypes || []).join(', '),
+        concernsText: (p.concerns || []).join(', '),
+        subcategory: p.subcategory || '',
+        formulationType: p.formulationType || '',
+        texture: p.texture || '',
+        usageFrequency: p.usageFrequency || '',
+        usageInstructions: p.usageInstructions || '',
+        precautions: p.precautions || '',
+        patchTestGuidance: p.patchTestGuidance || '',
+        dataSource: p.dataSource || 'Curated editorial formulation reference',
+        brand: p.brand || '',
+        beginnerFriendly: Boolean(p.beginnerFriendly),
+        isEverydayEssential: Boolean(p.isEverydayEssential),
+        changeSummary: '',
+      });
+
+    const handleSearchReferences = async () => {
+      const q = lookupProductId.trim();
+      setRefSearching(true);
+      try {
+        const { data } = await listCmsProducts({ includeReference: 'true', q });
+        setRefSearchResults(data?.referenceItems || []);
+        setUnifiedCount(data?.unifiedCatalogCount ?? unifiedCount);
+      } catch (err) {
+        toast.error(err.response?.data?.message || 'Could not search reference catalogue.');
+      } finally {
+        setRefSearching(false);
+      }
+    };
+
     return (
       <div className="rh-stack">
         <section className="rh-panel">
@@ -448,10 +501,23 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
                     productName: editingProduct.productName,
                     domain: editingProduct.domain,
                     category: editingProduct.category,
+                    subcategory: editingProduct.subcategory,
+                    formulationType: editingProduct.formulationType,
+                    texture: editingProduct.texture,
                     description: editingProduct.description,
                     routineTiming: editingProduct.routineTiming,
+                    usageFrequency: editingProduct.usageFrequency,
+                    usageInstructions: editingProduct.usageInstructions,
+                    precautions: editingProduct.precautions,
+                    patchTestGuidance: editingProduct.patchTestGuidance,
+                    dataSource: editingProduct.dataSource,
+                    brand: editingProduct.brand || null,
                     beginnerFriendly: Boolean(editingProduct.beginnerFriendly),
+                    isEverydayEssential: Boolean(editingProduct.isEverydayEssential),
                     keyIngredients: parseList(editingProduct.keyIngredientsText),
+                    skinTypes: parseList(editingProduct.skinTypesText),
+                    hairTypes: parseList(editingProduct.hairTypesText),
+                    concerns: parseList(editingProduct.concernsText),
                     changeSummary: editingProduct.changeSummary || 'Updated via Admin CMS',
                   });
                   toast.success(`Updated ${editingProduct.productId}.`);
@@ -469,12 +535,39 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
                   <option value="haircare">Haircare</option>
                 </select>
                 <input type="text" className="form-input" placeholder="Category" required value={editingProduct.category} onChange={(e) => setEditingProduct((p) => ({ ...p, category: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Subcategory" value={editingProduct.subcategory} onChange={(e) => setEditingProduct((p) => ({ ...p, subcategory: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Formulation type" value={editingProduct.formulationType} onChange={(e) => setEditingProduct((p) => ({ ...p, formulationType: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Texture (e.g. Gel, Cream, Balm)" value={editingProduct.texture} onChange={(e) => setEditingProduct((p) => ({ ...p, texture: e.target.value }))} />
                 <input type="text" className="form-input" placeholder="Routine Timing (e.g. AM | PM)" value={editingProduct.routineTiming || ''} onChange={(e) => setEditingProduct((p) => ({ ...p, routineTiming: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Usage Frequency" value={editingProduct.usageFrequency} onChange={(e) => setEditingProduct((p) => ({ ...p, usageFrequency: e.target.value }))} />
               </div>
               <input type="text" className="form-input" style={{ marginBottom: '0.6rem' }} placeholder="Key ingredients (comma-separated)" value={editingProduct.keyIngredientsText || ''} onChange={(e) => setEditingProduct((p) => ({ ...p, keyIngredientsText: e.target.value }))} />
+              <div className="rh-form-grid">
+                <input type="text" className="form-input" placeholder="Skin types (comma-separated)" value={editingProduct.skinTypesText} onChange={(e) => setEditingProduct((p) => ({ ...p, skinTypesText: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Hair types (comma-separated)" value={editingProduct.hairTypesText} onChange={(e) => setEditingProduct((p) => ({ ...p, hairTypesText: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Concerns (comma-separated)" value={editingProduct.concernsText} onChange={(e) => setEditingProduct((p) => ({ ...p, concernsText: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Data source / citation" value={editingProduct.dataSource} onChange={(e) => setEditingProduct((p) => ({ ...p, dataSource: e.target.value }))} />
+              </div>
               <textarea className="form-input" style={{ marginBottom: '0.6rem' }} rows={2} placeholder="Description" value={editingProduct.description || ''} onChange={(e) => setEditingProduct((p) => ({ ...p, description: e.target.value }))} />
+              <div className="rh-form-grid">
+                <input type="text" className="form-input" placeholder="Usage instructions" value={editingProduct.usageInstructions} onChange={(e) => setEditingProduct((p) => ({ ...p, usageInstructions: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Precautions" value={editingProduct.precautions} onChange={(e) => setEditingProduct((p) => ({ ...p, precautions: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Patch test guidance" value={editingProduct.patchTestGuidance} onChange={(e) => setEditingProduct((p) => ({ ...p, patchTestGuidance: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Change summary (version history)" value={editingProduct.changeSummary || ''} onChange={(e) => setEditingProduct((p) => ({ ...p, changeSummary: e.target.value }))} />
+              </div>
+              <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginBottom: '0.7rem' }}>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <input type="checkbox" checked={Boolean(editingProduct.beginnerFriendly)} onChange={(e) => setEditingProduct((p) => ({ ...p, beginnerFriendly: e.target.checked }))} />
+                  Beginner friendly
+                </label>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <input type="checkbox" checked={Boolean(editingProduct.isEverydayEssential)} onChange={(e) => setEditingProduct((p) => ({ ...p, isEverydayEssential: e.target.checked }))} />
+                  Everyday essential
+                </label>
+              </div>
               <div className="rh-actions">
                 <button type="submit" className="btn btn-primary btn-sm">Save Product Update</button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPreviewProduct(editingProduct)}>Preview</button>
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => setEditingProduct(null)}>Cancel</button>
               </div>
             </form>
@@ -488,10 +581,22 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
                     productName: productDraft.productName,
                     domain: productDraft.domain,
                     category: productDraft.category,
+                    subcategory: productDraft.subcategory || productDraft.category,
+                    formulationType: productDraft.formulationType || 'Formulation reference',
+                    texture: productDraft.texture || 'Formulation',
                     description: productDraft.description,
                     routineTiming: productDraft.routineTiming,
+                    usageFrequency: productDraft.usageFrequency,
+                    usageInstructions: productDraft.usageInstructions,
+                    precautions: productDraft.precautions,
+                    patchTestGuidance: productDraft.patchTestGuidance,
+                    dataSource: productDraft.dataSource,
                     beginnerFriendly: productDraft.beginnerFriendly,
+                    isEverydayEssential: productDraft.isEverydayEssential,
                     keyIngredients: parseList(productDraft.keyIngredientsText),
+                    skinTypes: parseList(productDraft.skinTypesText),
+                    hairTypes: parseList(productDraft.hairTypesText),
+                    concerns: parseList(productDraft.concernsText),
                     verificationStatus: 'formulation_reference',
                   });
                   toast.success('Formulation reference created.');
@@ -500,10 +605,23 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
                     productName: '',
                     domain: 'skincare',
                     category: 'Cleanser',
+                    subcategory: '',
+                    formulationType: '',
+                    texture: 'Cream',
                     description: '',
                     keyIngredientsText: '',
+                    skinTypesText: '',
+                    hairTypesText: '',
+                    concernsText: '',
                     routineTiming: 'AM | PM',
+                    usageFrequency: '',
+                    usageInstructions: '',
+                    precautions: '',
+                    patchTestGuidance: '',
+                    dataSource: 'Curated editorial formulation reference',
+                    brand: '',
                     beginnerFriendly: false,
+                    isEverydayEssential: false,
                   });
                   loadMode();
                 } catch (err) {
@@ -519,10 +637,15 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
                   <option value="haircare">Haircare</option>
                 </select>
                 <input type="text" className="form-input" placeholder="Category (e.g. Cleanser, Shampoo)" required value={productDraft.category} onChange={(e) => setProductDraft((p) => ({ ...p, category: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Subcategory" value={productDraft.subcategory} onChange={(e) => setProductDraft((p) => ({ ...p, subcategory: e.target.value }))} />
+                <input type="text" className="form-input" placeholder="Texture (Gel, Cream, Balm, Oil…)" value={productDraft.texture} onChange={(e) => setProductDraft((p) => ({ ...p, texture: e.target.value }))} />
               </div>
               <input type="text" className="form-input" style={{ marginBottom: '0.6rem' }} placeholder="Key ingredients (comma-separated, e.g. Glycerin, Panthenol)" value={productDraft.keyIngredientsText} onChange={(e) => setProductDraft((p) => ({ ...p, keyIngredientsText: e.target.value }))} />
               <textarea className="form-input" style={{ marginBottom: '0.6rem' }} rows={2} placeholder="Non-branded cosmetic description" value={productDraft.description} onChange={(e) => setProductDraft((p) => ({ ...p, description: e.target.value }))} />
-              <button type="submit" className="btn btn-primary btn-sm">Add Formulation Reference</button>
+              <div className="rh-actions">
+                <button type="submit" className="btn btn-primary btn-sm">Add Formulation Reference</button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPreviewProduct(productDraft)}>Preview</button>
+              </div>
             </form>
           )}
         </section>
@@ -532,70 +655,74 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
         <section className="rh-panel">
           <div className="rh-header">
             <div>
-              <h2 style={{ margin: 0 }}>DB-Managed Product Records ({products.length})</h2>
+              <h2 style={{ margin: 0 }}>Canonical Catalogue Browser &amp; Overrides ({products.length} DB overrides)</h2>
               <p className="rh-muted">
-                Unified active catalog spans {unifiedCount ?? '167+'} skincare &amp; haircare formulations. Materialize any reference ID (e.g. PROD001, HAIR001) to edit or archive it.
+                Unified active catalog spans {unifiedCount ?? '318+'} skincare, haircare &amp; essential formulations. Search or load any reference ID (e.g. PROD134, HAIR028) to review, verify, edit, or archive it.
               </p>
             </div>
             <div className="rh-actions">
               <input
                 type="text"
                 className="form-input rh-filter-input"
-                placeholder="PROD001 or HAIR001…"
+                placeholder="Search ID, name, or category…"
                 value={lookupProductId}
                 onChange={(e) => setLookupProductId(e.target.value)}
               />
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => {
-                  const id = lookupProductId.trim().toUpperCase();
-                  if (!id) return;
-                  setEditingProduct({
-                    productId: id,
-                    productName: '',
-                    domain: id.startsWith('HAIR') ? 'haircare' : 'skincare',
-                    category: id.startsWith('HAIR') ? 'Shampoo' : 'Cleanser',
-                    description: '',
-                    routineTiming: 'AM | PM',
-                    keyIngredientsText: '',
-                  });
-                }}
-              >
-                Edit by ID
+              <button type="button" className="btn btn-secondary btn-sm" disabled={refSearching} onClick={handleSearchReferences}>
+                {refSearching ? 'Searching…' : 'Search Reference'}
               </button>
             </div>
           </div>
+          {refSearchResults.length > 0 && (
+            <div className="rh-stack" style={{ marginBottom: '1rem' }}>
+              <strong style={{ fontSize: '0.88rem' }}>Catalogue matches ({refSearchResults.length})</strong>
+              {refSearchResults.slice(0, 12).map((refItem) => (
+                <div key={refItem.productId} className="rh-step-row">
+                  <div>
+                    <strong>{refItem.productName}</strong> ({refItem.productId}) ·{' '}
+                    <span className="rh-muted">{refItem.domain} · {refItem.subcategory || refItem.category}</span>
+                  </div>
+                  <div className="rh-actions">
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPreviewProduct(refItem)}>Preview</button>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => startEditFromRecord(refItem)}>Edit / Materialize</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
           <div className="rh-stack">
             {products.map((p) => (
               <div key={p.productId} className="rh-step-row">
                 <div>
-                  <strong>{p.productName}</strong> ({p.productId}) · <span className="rh-muted">{p.domain} · {p.category}</span>
+                  <strong>{p.productName}</strong> ({p.productId}) · <span className="rh-muted">{p.domain} · {p.category}{p.texture ? ` · ${p.texture}` : ''}</span>
+                  {p.verificationNote && <div className="rh-muted" style={{ fontSize: '0.78rem' }}>{p.verificationNote}</div>}
                 </div>
                 <div className="rh-actions">
                   <span className={`rh-badge ${p.archived ? 'rh-badge--error' : 'rh-badge--info'}`}>
                     {p.archived ? 'Archived' : p.verificationStatus}
                   </span>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPreviewProduct(p)}>Preview</button>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => startEditFromRecord(p)}>Edit</button>
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
-                    onClick={() =>
-                      setEditingProduct({
-                        ...p,
-                        keyIngredientsText: (p.keyIngredients || []).join(', '),
-                        changeSummary: '',
-                      })
-                    }
+                    onClick={async () => {
+                      try {
+                        await verifyCmsProduct(p.productId, {
+                          verificationStatus: p.verificationStatus === 'verified' ? 'verified' : 'formulation_reference',
+                          dataSource: p.dataSource || 'Admin CMS verification review',
+                          verificationNote: `Reviewed via Admin CMS on ${new Date().toISOString().slice(0, 10)}.`,
+                        });
+                        toast.success(`Verified ${p.productId}.`);
+                        loadMode();
+                      } catch (err) {
+                        toast.error(err.response?.data?.message || 'Could not mark verified.');
+                      }
+                    }}
                   >
-                    Edit
+                    Mark Verified
                   </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => openVersionHistory('product', p.productId)}
-                  >
-                    Versions
-                  </button>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => openVersionHistory('product', p.productId)}>Versions</button>
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
@@ -616,6 +743,23 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
             ))}
           </div>
         </section>
+
+        <Modal isOpen={Boolean(previewProduct)} onClose={() => setPreviewProduct(null)} title={`Preview: ${previewProduct?.productName || previewProduct?.productId || 'Product'}`}>
+          {previewProduct && (
+            <div style={{ display: 'grid', gap: '0.55rem' }}>
+              <div><strong>ID:</strong> {previewProduct.productId || '(new)'} · <strong>Domain:</strong> {previewProduct.domain} · <strong>Category:</strong> {previewProduct.category}</div>
+              <div><strong>Subcategory / Texture:</strong> {previewProduct.subcategory || '—'} / {previewProduct.texture || '—'}</div>
+              <div><strong>Description:</strong> {previewProduct.description || '—'}</div>
+              <div><strong>Key Ingredients:</strong> {previewProduct.keyIngredientsText || (previewProduct.keyIngredients || []).join(', ') || '—'}</div>
+              <div><strong>Data Source:</strong> {previewProduct.dataSource || 'Pending attribution'}</div>
+              <div><strong>Usage:</strong> {previewProduct.usageInstructions || 'See label'}</div>
+              <div><strong>Precautions:</strong> {previewProduct.precautions || 'Standard cosmetic patch test'}</div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPreviewProduct(null)}>Close Preview</button>
+              </div>
+            </div>
+          )}
+        </Modal>
       </div>
     );
   }
