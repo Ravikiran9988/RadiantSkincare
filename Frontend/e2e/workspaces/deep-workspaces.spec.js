@@ -130,7 +130,7 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
       const hairSave = page.getByRole('button', { name: /^Save Plan$/i });
       await expect(hairSave).toBeEnabled({ timeout: 20000 });
       await hairSave.click();
-      await expect(page.getByText(/Haircare plan regenerated and saved|haircare plan is saved/i)).toBeVisible();
+      await expect(page.getByText(/Haircare plan saved\./i)).toBeVisible();
 
       const savedHairResponse = await request.get(`${API_BASE}/api/haircare-plan`, { headers: authHeaders });
       expect(savedHairResponse.status()).toBe(200);
