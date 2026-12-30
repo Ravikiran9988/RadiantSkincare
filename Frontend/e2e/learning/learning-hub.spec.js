@@ -228,6 +228,7 @@ test.describe('Learning Hub Expansion End-to-End Verification', () => {
     expect(pubPublicRes.status()).toBe(200);
 
     await page.getByRole('button', { name: /^Archive$/i }).click();
+    await expect(page.getByRole('button', { name: /^Publish Course$/i })).toBeVisible({ timeout: 10000 });
     const archPublicRes = await request.get(`${API_BASE}/api/learning/courses/${slug}`);
     expect(archPublicRes.status()).toBe(404);
   });
