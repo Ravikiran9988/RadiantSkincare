@@ -7,7 +7,11 @@ process.env.JWT_SECRET = 'phase4_security_test_secret_at_least_32_characters';
 process.env.NODE_ENV = 'test';
 process.env.FRONTEND_URL = 'http://localhost:5173';
 
+const bcrypt = require('bcryptjs');
 const User = require('../models/User1');
+const AuditLog = require('../models/AuditLog');
+const { bootstrapAdmin } = require('../scripts/bootstrapSuperAdmin');
+const { ALL_PERMISSIONS } = require('../services/admin/permissions');
 const { createApp } = require('../server');
 
 async function startTestServer() {
@@ -122,4 +126,49 @@ test('Phase 4 Security: POST /api/register rejects role/privilege mass assignmen
     audience: 'radiant-skincare-app',
   });
   assert.equal(decoded.role, 'user');
+});
+
+test('Phase 4 Admin Bootstrap: bootstrapAdmin writes via User1 store and records audit event', async (t) => {
+  const origFindOne = User.findOne;
+  const origCreate = User.create;
+  const origAuditCreate = AuditLog.create;
+  let storedUser = null;
+  let storedAudit = null;
+
+  User.findOne = async () => null;
+  User.create = async (payload) => {
+    storedUser = {
+      ...payload,
+      _id: '507f1f77bcf86cd799439012',
+      id: '507f1f77bcf86cd799439012',
+    };
+    return storedUser;
+  };
+  AuditLog.create = async (entry) => {
+    storedAudit = entry;
+    return entry;
+  };
+
+  t.after(() => {
+    User.findOne = origFindOne;
+    User.create = origCreate;
+    AuditLog.create = origAuditCreate;
+  });
+
+  const out = await bootstrapAdmin({
+    DATABASE_URL: 'postgresql://example:test@localhost:5432/db',
+    ADMIN_EMAIL: 'Bootstrap.Admin@Example.com',
+    ADMIN_USERNAME: 'Bootstrap Admin',
+    ADMIN_PASSWORD: 'StrongAdminPassword!2026',
+  });
+
+  assert.equal(out.status, 'created');
+  assert.ok(storedUser);
+  assert.equal(storedUser.email, 'bootstrap.admin@example.com');
+  assert.equal(storedUser.role, 'admin');
+  assert.equal(storedUser.isVerified, true);
+  assert.deepEqual(storedUser.adminPermissions, ALL_PERMISSIONS);
+  assert.equal(await bcrypt.compare('StrongAdminPassword!2026', storedUser.password), true);
+  assert.ok(storedAudit);
+  assert.equal(storedAudit.eventType, 'admin.bootstrapped');
 });

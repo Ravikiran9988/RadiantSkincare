@@ -1,21 +1,18 @@
 # Security Overview
 
-> **Status:** `CURRENT` (verified controls + open risks) | **Last Verified:** 2026-12-19  
-> **Current Audit:** [`../09-Audit-Reports/SECURITY_AUDIT.md`](../09-Audit-Reports/SECURITY_AUDIT.md) | **Historical Baseline:** [`../SECURITY_AUDIT.md`](../SECURITY_AUDIT.md)
+> **Status:** `CURRENT` (PostgreSQL 16 controls verified + remaining operational gates) | **Last Verified:** 2026-12-30 (main CI baseline from PR #40)
+> **Current Audit:** [`../09-Audit-Reports/SECURITY_AUDIT.md`](../09-Audit-Reports/SECURITY_AUDIT.md) | **Production Readiness:** [`../08-Deployment-Operations/PRODUCTION_READINESS.md`](../08-Deployment-Operations/PRODUCTION_READINESS.md)
 
 ## Implemented Controls (`CURRENT`)
 
-- **No Live Secrets on Disk:** Zero `.env` files committed; no hardcoded OpenWeatherMap, Resend, Hugging Face, MongoDB, or JWT production secrets in active source.
-- **HTTP Security:** `helmet()` enabled globally; strict `FRONTEND_URL` CORS allowlist (no wildcard non-prod bypass); `10mb` body limits; error messages hidden outside `development`.
-- **Rate Limiting:** `authLimiter` (`60 / 15m` per IP) on `/register`, `/verify-otp`, `/resend-otp`, `/login`; `aiLimiter` (`30 / 15m` per IP) on `/api/ai/*`.
-- **Authentication & RBAC:** `bcryptjs` cost `10` password & OTP hashing, `crypto.randomInt` 6-digit OTPs in 5-min TTL collection, `password: select false`, startup `JWT_SECRET` requirement (min 16 chars), `role: 'user'` JWT enforcement (`403` otherwise), protected `/ai-consultation`, `/dashboard`, `/profile`, and `/api/ai/*`, `/api/weather`.
-- **Upload Safety:** Multer 2 random hex filenames, anchored extension/MIME filter, 5 MB limit, JPEG/PNG/WebP magic-byte verification, ephemeral temp-file cleanup in `finally`, no static `/uploads` exposure.
-- **Private Hair Profiles & Plans (Tasks 04A & 04B):** `HairProfile` and `HaircarePlan` require `auth` and scope queries strictly to `req.user.id` (client-supplied `userId` ignored). Guest endpoints (`/api/haircare/education`, `/questionnaire`, `/catalog-status`, `/assessment/preview`) are stateless and never expose private preferences or persist records.
+- **No Live Secrets on Disk:** Zero `.env` files committed; no hardcoded OpenWeatherMap, Resend, Hugging Face, PostgreSQL, or JWT production secrets in active source.
+- **HTTP Security & Rate Limiting:** `helmet()` enabled globally (`X-Content-Type-Options: nosniff`, `Referrer-Policy`, etc.); strict `FRONTEND_URL` CORS allowlist (`403` JSON denial on untrusted origins); `10mb` body limits with safe `400` malformed-JSON error handling; `authLimiter` (`60 / 15m`) on auth & password/email/account endpoints; `aiLimiter` (`30 / 15m`) on `/api/ai/*`; `weatherLimiter` (`60 / 15m`) on `/api/weather`; `assistantLimiter` (`40 / 15m`) on assistant messaging; `adminActionLimiter` (`120 / 15m`) on `/api/admin/*`.
+- **Authentication, Two-Role RBAC & Bootstrap:** `bcryptjs` cost `10` password & OTP hashing, `crypto.randomInt` 6-digit OTPs with atomic `$inc` attempt caps, `algorithms: ['HS256']` JWT verification with `issuer`/`audience` and `tokenVersion` revocation, strict two-role model (`user` | `admin`) with granular admin governance permissions, `POST /api/register` server-enforced `role: 'user'` (verified against role-escalation attempts in `phase4Security.test.js`), and `bootstrapSuperAdmin.js` aligned with the active `User1`/`AuditLog` PostgreSQL persistence store.
+- **Upload Safety & Image Privacy:** `multer.memoryStorage()`, anchored extension/MIME filter, `5 MB` cap, JPEG/PNG/WebP magic-byte + format agreement checks, explicit opt-in consent requirement, `SKIN_IMAGE_RETENTION_DAYS=0` ephemeral discard default, and UUIDv4-safe owner-scoped `PrivateSkinImage` (`app_records`) storage with expiry purge & account-deletion cascade.
+- **Dependency Hygiene & CI Gates:** Backend & Frontend `npm audit --omit=dev` both report `0` production vulnerabilities (`nodemailer` `^11.4.1`), enforced in `.github/workflows/ci.yml` alongside `159` Backend unit/regression tests (including PostgreSQL 16 integration), live PostgreSQL 16 integration (`5/5`), and `51/51` Playwright E2E checks (`e2e.yml`).
 
-## Open Security Priorities (`PLANNED` · WS 1 / WS 15)
+## Remaining Operational / Legal Items Before Public Launch
 
-1. **Historical Credential Rotation (HIGH Operational):** `Backend/.env` from legacy commit `bd8bfa8` (`PORT`, `JWT_SECRET`, `MONGO_URI`, `EMAIL_USER`, `EMAIL_PASS`) and previously hardcoded OpenWeatherMap key must be confirmed rotated out-of-band.
-2. **Dependency Remediation:** Backend `npm audit` reports **9 vulnerabilities** (3 critical, 4 high, 2 moderate); Frontend reports **23 vulnerabilities** (3 critical, 13 high, 4 moderate, 3 low).
-3. **Auth Hardening:** Atomic `Otp.attempts` increment, rate-limit `PUT /api/user/change-password`, per-email cooldown on `/api/resend-otp`, protect unverified accounts from overwrite on `/register`, pin `algorithms: ['HS256']` in `jwt.verify`, raise `JWT_SECRET` minimum to `32` chars, add session revocation.
-4. **DoS & Disk Hygiene:** Bound `weatherCache` Map + add weather limiter, cap `checklist/item` and `/api/submit` array lengths, move `ai.js:16` `analysisType` check inside `try/finally`, purge legacy `/api/submit` disk images.
-5. **Information Disclosure:** Remove internal env names (`HF_TOKEN`, `MODEL1_URL`) and raw upstream error strings from client responses.
+1. **Historical Credential Rotation Confirmation:** Confirm out-of-band rotation of legacy `Backend/.env` (`bd8bfa8`) credentials and the old OpenWeather key prior to opening public registration.
+2. **External Error Tracking & Neon Backup/Restore Drill:** Finalize production error monitoring and execute/document a Neon PostgreSQL restore drill.
+3. **Formal Legal Review & Live Integration Smoke Tests:** Complete counsel review of [`DataHandlingNotice.jsx`](../../Frontend/src/pages/DataHandlingNotice.jsx) (`/privacy`) and [`TermsOfService.jsx`](../../Frontend/src/pages/TermsOfService.jsx) (`/terms`), and verify live Resend/SMTP, Hugging Face Inference Providers, and OpenWeatherMap endpoints in staging.
