@@ -39,7 +39,7 @@ function makeMessageId() {
 }
 
 // ===========================================================================
-// PUBLIC STATUS & GUEST STATELESS CHAT (Never claims to know guest profile)
+// PUBLIC READ-ONLY STATUS (No anonymous assistant chat — login required)
 // ===========================================================================
 
 router.get('/status', (_req, res) => {
@@ -58,38 +58,8 @@ router.get('/status', (_req, res) => {
   });
 });
 
-router.post('/guest-chat', assistantLimiter, async (req, res) => {
-  try {
-    const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
-    if (!message || message.length > MAX_MESSAGE_LENGTH) {
-      return res.status(400).json({ message: `message is required (max ${MAX_MESSAGE_LENGTH} characters).` });
-    }
-
-    const reply = await generateAssistantReply({ message, history: [], userId: null });
-    if (reply.status === 'failed') {
-      return res.status(502).json({ success: false, message: reply.error });
-    }
-
-    return res.json({
-      success: true,
-      ephemeral: true,
-      message: {
-        messageId: makeMessageId(),
-        role: 'assistant',
-        content: reply.content,
-        sources: reply.sources,
-        proposedAction: null,
-        status: 'completed',
-        providerMode: reply.providerMode,
-        safetyFlag: reply.safetyFlag,
-        personalized: false,
-        createdAt: new Date().toISOString(),
-      },
-    });
-  } catch (err) {
-    logger.error('POST /api/assistant/guest-chat failed', { message: err.message });
-    return res.status(500).json({ message: 'Failed to generate assistant response.' });
-  }
+router.all('/guest-chat', (_req, res) => {
+  return res.status(404).json({ message: 'API route not found' });
 });
 
 // ===========================================================================

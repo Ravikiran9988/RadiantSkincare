@@ -30,15 +30,15 @@ test.describe('Public routes, two-role navbar (Sign In / Sign Up), footer & 404'
     ]);
   });
 
-  test('removed guest routes display the friendly 404 Not Found page', async ({ page }) => {
-    for (const removed of ['/guest', '/guest/dashboard', '/this-route-does-not-exist-404']) {
+  test('removed guest and legacy role routes display the friendly 404 Not Found page', async ({ page }) => {
+    for (const removed of ['/guest', '/guest/dashboard', '/super-admin', '/this-route-does-not-exist-404']) {
       await page.goto(removed);
       await expect(page.getByRole('heading', { name: /couldn't find that page/i })).toBeVisible();
     }
   });
 
-  test('public module and assessment pages survive direct navigation and refresh', async ({ page }) => {
-    for (const path of ['/skin/assessment', '/haircare/assessment', '/products', '/ingredients', '/learn', '/about', '/login', '/register']) {
+  test('public module and education pages survive direct navigation and refresh', async ({ page }) => {
+    for (const path of ['/products', '/ingredients', '/learn', '/haircare', '/about', '/login', '/register']) {
       await page.goto(path);
       await page.reload();
       await expect(page.locator('#main-content')).toBeVisible();

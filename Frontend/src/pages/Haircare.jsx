@@ -141,7 +141,7 @@ function Haircare() {
         <nav className="hair-tabs" aria-label="Haircare sections">
           {[
             { id: 'education', label: 'Education Hub' },
-            { id: 'assessment', label: isAuthenticated ? 'Guided Assessment' : 'Try Self-Check Preview' },
+            { id: 'assessment', label: 'Guided Assessment' },
             { id: 'profile', label: 'Hair Profile' },
             { id: 'recommendations', label: 'Recommendations' },
           ].map((tab) => (
@@ -174,11 +174,25 @@ function Haircare() {
             {activeTab === 'education' && <HairEducationPanel education={education} />}
 
             {activeTab === 'assessment' && (
-              <HairManualAssessment
-                questionnaire={questionnaire}
-                isAuthenticated={isAuthenticated}
-                onEvaluate={handleEvaluateAssessment}
-              />
+              isAuthenticated ? (
+                <HairManualAssessment
+                  questionnaire={questionnaire}
+                  isAuthenticated={isAuthenticated}
+                  onEvaluate={handleEvaluateAssessment}
+                />
+              ) : (
+                <div className="hair-card">
+                  <h2 className="hair-card-title">Sign in for Guided Hair Assessment</h2>
+                  <p className="hair-body">
+                    Visitors can explore all Haircare Education guides publicly. Sign in or create a free account to
+                    take the guided multi-attribute hair assessment and save your results.
+                  </p>
+                  <div className="hair-chip-row">
+                    <Link to="/login" className="btn btn-primary">Sign In</Link>
+                    <Link to="/register" className="btn btn-secondary">Create Account</Link>
+                  </div>
+                </div>
+              )
             )}
 
             {activeTab === 'profile' && (

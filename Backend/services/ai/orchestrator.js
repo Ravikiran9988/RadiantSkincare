@@ -63,6 +63,7 @@ function isUnavailableError(err) {
   if (
     [
       'HF_NOT_CONFIGURED',
+      'HF_MODEL_UNCONFIGURED',
       'HF_TIMEOUT',
       'HF_AUTH_FAILED',
       'HF_MODEL_UNAVAILABLE',
@@ -171,7 +172,7 @@ function normalizeAiResult(raw = {}, context = {}) {
   const declaredUnclassified = Number.isInteger(sourceRaw.unclassifiedCount)
     ? Math.max(0, sourceRaw.unclassifiedCount)
     : 0;
-  const unclassifiedCount = Math.max(declaredUnclassified, derivedUnclassified);
+  let unclassifiedCount = Math.max(declaredUnclassified, derivedUnclassified);
 
   const skinSignals = normalizeSignals(sourceRaw.skinSignals);
 
@@ -337,12 +338,23 @@ function outcomeFailure(role, err) {
     ok: false,
     role,
     unavailable: isUnavailableError(err),
+    unconfigured: err?.code === 'HF_MODEL_UNCONFIGURED',
     label: ROLE_CONFIG[role]?.label || role,
   };
 }
 
 async function runRole(role, imageBuffer, mimeType) {
   try {
+    const configuredModel = getModelForRole(role);
+    if (!configuredModel) {
+      return {
+        ok: false,
+        role,
+        unavailable: true,
+        unconfigured: true,
+        label: ROLE_CONFIG[role]?.label || role,
+      };
+    }
     if (role === 'skinType') {
       const res = await analyzeSkinType(imageBuffer, mimeType);
       return { ok: true, role, result: res };
@@ -453,7 +465,12 @@ async function runSkinAnalysis({
 
   for (const outcome of outcomes) {
     if (!outcome.ok) {
-      if (outcome.unavailable) {
+      if (outcome.unconfigured) {
+        failureUnavailable += 1;
+        warnings.push(
+          `${outcome.label} is currently disabled because no validated cosmetic model is configured; use manual notes or the Manual Skin Assessment instead.`
+        );
+      } else if (outcome.unavailable) {
         failureUnavailable += 1;
         warnings.push(`${outcome.label} is temporarily unavailable.`);
       } else {

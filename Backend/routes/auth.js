@@ -481,7 +481,7 @@ router.post('/forgot-password', async (req, res) => {
 
   try {
     const user = await User.findOne({ email: cleanEmail });
-    if (!user || !user.isVerified || user.isSuspended) {
+    if (!user || user.isSuspended) {
       return res.json({ success: true, message: genericMessage });
     }
 
@@ -551,7 +551,7 @@ router.post('/reset-password', async (req, res) => {
 
   try {
     const user = await User.findOne({ email: cleanEmail });
-    if (!user || !user.isVerified || user.isSuspended) {
+    if (!user || user.isSuspended) {
       return res.status(400).json({ message: 'Invalid or expired reset code' });
     }
 
@@ -1012,16 +1012,16 @@ router.delete('/user/account', auth, async (req, res) => {
       return res.status(401).json({ message: 'Current password is incorrect' });
     }
 
-    // Prevent deleting the last active super_admin account
-    if (user.role === 'super_admin' && typeof User.countDocuments === 'function') {
-      const otherSuperAdmins = await User.countDocuments({
+    // Prevent deleting the last active administrator account
+    if (user.role === 'admin' && typeof User.countDocuments === 'function') {
+      const otherAdmins = await User.countDocuments({
         _id: { $ne: user._id },
-        role: 'super_admin',
+        role: 'admin',
         suspendedAt: null,
       });
-      if (otherSuperAdmins === 0) {
+      if (otherAdmins === 0) {
         return res.status(409).json({
-          message: 'Cannot delete the last active super-admin account.',
+          message: 'Cannot delete the last active administrator account.',
         });
       }
     }

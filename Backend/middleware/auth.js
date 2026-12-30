@@ -6,7 +6,6 @@ const { getEnv } = require('../config/env');
 const ROLES = Object.freeze({
   USER: 'user',
   ADMIN: 'admin',
-  SUPER_ADMIN: 'super_admin',
 });
 
 const ALLOWED_ROLES = new Set(Object.values(ROLES));
@@ -115,8 +114,7 @@ function requireOwnership(getOwnerId) {
   };
 }
 
-const requireAdmin = requireRole(ROLES.ADMIN, ROLES.SUPER_ADMIN);
-const requireSuperAdmin = requireRole(ROLES.SUPER_ADMIN);
+const requireAdmin = requireRole(ROLES.ADMIN);
 
 const optionalAuth = (req, res, next) => {
   if (!req.headers.authorization) {
@@ -132,6 +130,5 @@ module.exports.optionalAuth = optionalAuth;
 module.exports.requireRole = requireRole;
 module.exports.requireOwnership = requireOwnership;
 module.exports.requireAdmin = requireAdmin;
-module.exports.requireSuperAdmin = requireSuperAdmin;
 module.exports.ROLES = ROLES;
 module.exports.ALLOWED_ROLES = ALLOWED_ROLES;

@@ -31,7 +31,7 @@ const logger = require('../utils/logger');
 const User = require('../models/User1');
 const Otp = require('../models/otp');
 const auth = require('../middleware/auth');
-const { requireRole, requireOwnership, requireAdmin, requireSuperAdmin, ROLES } = auth;
+const { requireRole, requireOwnership, requireAdmin, ROLES } = auth;
 const { createApp } = require('../server');
 
 function extractOtpFromEmail(emailEntry) {
@@ -203,7 +203,6 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
   // Helper to run RBAC mini-app
   const rbacApp = express();
   rbacApp.get('/admin-only', auth, requireAdmin, (_req, res) => res.json({ ok: true }));
-  rbacApp.get('/super-only', auth, requireSuperAdmin, (_req, res) => res.json({ ok: true }));
   rbacApp.get('/owner/:userId', auth, requireOwnership((req) => req.params.userId), (_req, res) =>
     res.json({ ok: true })
   );
@@ -419,10 +418,6 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
       403
     );
     assert.equal(
-      (await fetch(`${rbacUrl}/super-only`, { headers: { Authorization: `Bearer ${aliceToken}` } })).status,
-      403
-    );
-    assert.equal(
       (await fetch(`${rbacUrl}/deny-default`, { headers: { Authorization: `Bearer ${aliceToken}` } })).status,
       403
     );
@@ -537,7 +532,7 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
     assert.equal(res.status, 401);
   });
 
-  await t.test('admin & super_admin role guards allow authorized roles only', async () => {
+  await t.test('admin role guard allows authorized admin role only and rejects legacy super_admin JWTs', async () => {
     const adminUser = await User.create({
       username: 'AdminUser',
       email: 'admin@example.com',
@@ -554,10 +549,60 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
       (await fetch(`${rbacUrl}/admin-only`, { headers: { Authorization: `Bearer ${adminToken}` } })).status,
       200
     );
+    const forgedLegacyToken = jwt.sign(
+      { id: adminUser._id.toString(), role: 'super_admin', tokenVersion: 0 },
+      process.env.JWT_SECRET,
+      { algorithm: 'HS256', issuer: 'radiant-skincare', audience: 'radiant-skincare-app' }
+    );
     assert.equal(
-      (await fetch(`${rbacUrl}/super-only`, { headers: { Authorization: `Bearer ${adminToken}` } })).status,
+      (await fetch(`${rbacUrl}/admin-only`, { headers: { Authorization: `Bearer ${forgedLegacyToken}` } })).status,
       403
     );
+  });
+
+  await t.test('password-only (unverified) non-suspended user can reset forgotten password while suspended user cannot', async () => {
+    const regRes = await fetch(`${baseUrl}/api/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'UnverifiedReset', email: 'resetunverified@example.com', password: 'initialPassword123' }),
+    });
+    assert.equal(regRes.status, 201);
+    const regBody = await regRes.json();
+    assert.equal(users.find((u) => u.email === 'resetunverified@example.com').isVerified, false);
+
+    const forgotRes = await fetch(`${baseUrl}/api/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'resetunverified@example.com' }),
+    });
+    assert.equal(forgotRes.status, 200);
+    const otpCode = extractOtpFromEmail(sentEmails[sentEmails.length - 1]);
+    assert.ok(otpCode, 'Forgot password must email OTP even when optional isVerified is false');
+
+    const resetRes = await fetch(`${baseUrl}/api/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'resetunverified@example.com', otp: otpCode, newPassword: 'updatedPassword456' }),
+    });
+    assert.equal(resetRes.status, 200);
+
+    // Prior JWT revoked on password reset
+    assert.equal(
+      (await fetch(`${baseUrl}/api/user/me`, { headers: { Authorization: `Bearer ${regBody.token}` } })).status,
+      401
+    );
+
+    // Suspended user cannot complete reset even if a stale OTP existed
+    const suspUser = users.find((u) => u.email === 'resetunverified@example.com');
+    suspUser.isSuspended = true;
+    const emailsBeforeSusp = sentEmails.length;
+    const suspForgot = await fetch(`${baseUrl}/api/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'resetunverified@example.com' }),
+    });
+    assert.equal(suspForgot.status, 200);
+    assert.equal(sentEmails.length, emailsBeforeSusp);
   });
 
   await t.test('password-based registration succeeds without depending on email delivery', async () => {

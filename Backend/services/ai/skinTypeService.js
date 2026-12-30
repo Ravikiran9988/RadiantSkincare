@@ -28,6 +28,12 @@ function sanitizeLabel(value) {
 
 async function analyzeSkinType(imageBuffer, mimeType) {
   const model = getModelForRole('skinType');
+  if (!model) {
+    const err = new Error('No validated skin type model is configured');
+    err.code = 'HF_MODEL_UNCONFIGURED';
+    err.unavailable = true;
+    throw err;
+  }
   const results = await hfService.inferImage(model, imageBuffer, mimeType);
 
   if (results === null || results === undefined) {

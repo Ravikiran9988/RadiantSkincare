@@ -194,7 +194,7 @@ test('Task 09: HTTP API guest/auth, cross-user isolation, action confirmation & 
   const baseUrl = `http://127.0.0.1:${port}`;
 
   try {
-    // Public status & guest chat (never personalized)
+    // Public status remains readable without authentication; anonymous guest-chat is removed
     const status = await requestJson(baseUrl, '/api/assistant/status');
     assert.equal(status.status, 200);
     assert.equal(status.data.mode, 'grounded_local_rag');
@@ -203,10 +203,7 @@ test('Task 09: HTTP API guest/auth, cross-user isolation, action confirmation & 
       method: 'POST',
       body: { message: 'Tell me about niacinamide' },
     });
-    assert.equal(guest.status, 200);
-    assert.equal(guest.data.ephemeral, true);
-    assert.equal(guest.data.message.personalized, false);
-    assert.ok(guest.data.message.sources.some((s) => s.sourceId === 'niacinamide'));
+    assert.equal(guest.status, 404);
 
     // Auth required for persistent conversations
     assert.equal((await requestJson(baseUrl, '/api/assistant/conversations')).status, 401);

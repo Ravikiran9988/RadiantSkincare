@@ -1,6 +1,6 @@
 const { createPgModel } = require('../db/pgModel');
 
-const USER_ROLES = ['user', 'admin', 'super_admin'];
+const USER_ROLES = ['user', 'admin'];
 const FOCUS_AREAS = ['skincare', 'haircare', 'ingredients', 'routines'];
 const ROUTINE_COMPLEXITY = ['minimal', 'balanced', 'detailed'];
 const FRAGRANCE_PREFERENCES = ['no_preference', 'fragrance_free'];

@@ -24,7 +24,7 @@ function triggerDownload(blob, filename) {
   URL.revokeObjectURL(url);
 }
 
-function CmsManagementPanel({ mode = 'content', isSuperAdmin = false }) {
+function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
   const [content, setContent] = useState([]);
   const [products, setProducts] = useState([]);
   const [ingredients, setIngredients] = useState([]);
@@ -59,14 +59,14 @@ function CmsManagementPanel({ mode = 'content', isSuperAdmin = false }) {
         if (auditFilter.actorRole) params.actorRole = auditFilter.actorRole;
         const { data } = await queryAuditExplorer(params);
         setAuditItems(data?.items || []);
-      } else if (mode === 'settings' && isSuperAdmin) {
+      } else if (mode === 'settings' && canManageSettings) {
         const { data } = await getPlatformSettings();
         setSettings(data?.settings || null);
       }
     } catch (err) {
       toast.error(err.response?.data?.message || `Unable to load ${mode}.`);
     }
-  }, [mode, auditFilter, isSuperAdmin]);
+  }, [mode, auditFilter, canManageSettings]);
 
   useEffect(() => {
     loadMode();
@@ -265,7 +265,7 @@ function CmsManagementPanel({ mode = 'content', isSuperAdmin = false }) {
     );
   }
 
-  if (mode === 'settings' && isSuperAdmin && settings) {
+  if (mode === 'settings' && canManageSettings && settings) {
     return (
       <section className="rh-panel">
         <h2 style={{ marginTop: 0 }}>Non-Secret Platform Settings</h2>

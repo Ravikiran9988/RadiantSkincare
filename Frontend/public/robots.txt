@@ -10,4 +10,3 @@ Disallow: /haircare-plan
 Disallow: /ai-consultation
 Disallow: /verify-otp
 Disallow: /admin
-Disallow: /super-admin

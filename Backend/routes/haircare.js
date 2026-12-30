@@ -112,8 +112,8 @@ router.get('/catalog-status', (_req, res) => {
   });
 });
 
-// POST /api/haircare/assessment/preview (Guest trial — stateless, no persistence)
-router.post('/assessment/preview', (req, res) => {
+// POST /api/haircare/assessment/preview (Authenticated stateless evaluation without overwriting profile)
+router.post('/assessment/preview', auth, (req, res) => {
   const evaluated = evaluateHairAssessmentAnswers(req.body?.answers);
   if (!evaluated.valid) {
     return res.status(400).json({
@@ -136,7 +136,6 @@ router.post('/assessment/preview', (req, res) => {
   return res.json({
     success: true,
     saved: false,
-    guestTrial: true,
     assessment: evaluated.assessment,
     recommendations,
   });

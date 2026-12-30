@@ -25,6 +25,12 @@ function parsePercent(value) {
  */
 async function analyzeSkinSignals(imageBuffer, mimeType) {
   const model = getModelForRole('skinSignals');
+  if (!model) {
+    const err = new Error('No validated skin signals model is configured');
+    err.code = 'HF_MODEL_UNCONFIGURED';
+    err.unavailable = true;
+    throw err;
+  }
   const results = await hfService.inferImage(model, imageBuffer, mimeType);
   const signals = emptySignals();
 

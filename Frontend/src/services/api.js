@@ -306,27 +306,27 @@ export const updateChallengeStatus = (challengeId, status) =>
   api.patch(`/engagement/challenges/${encodeURIComponent(challengeId)}/status`, { status });
 export const getAchievements = () => api.get('/engagement/achievements');
 
-// Admin & Super-admin Workspaces (Task 08A)
+// Admin Workspace & Governance (Two-role model: user | admin)
 export const getMyAdminPermissions = () => api.get('/admin/me/permissions');
 export const getAdminDashboard = () => api.get('/admin/dashboard');
+export const getAdminGovernanceDashboard = () => api.get('/admin/governance/dashboard');
 export const listAdminUsers = (params) => api.get('/admin/users', { params });
 export const getAdminUserSummary = (id) => api.get(`/admin/users/${encodeURIComponent(id)}`);
 export const suspendOrdinaryUser = (id, reason) =>
   api.patch(`/admin/users/${encodeURIComponent(id)}/suspend`, { reason });
 export const reactivateOrdinaryUser = (id, reason) =>
   api.patch(`/admin/users/${encodeURIComponent(id)}/reactivate`, { reason });
-export const getSuperAdminDashboard = () => api.get('/admin/super/dashboard');
-export const listSuperAdmins = (q) =>
-  api.get('/admin/super/admins', { params: q ? { q } : undefined });
-export const provisionAdminAccount = (payload) => api.post('/admin/super/admins', payload);
+export const listAdmins = (q) =>
+  api.get('/admin/admins', { params: q ? { q } : undefined });
+export const provisionAdminAccount = (payload) => api.post('/admin/admins', payload);
 export const updateAdminPermissions = (id, permissions) =>
-  api.patch(`/admin/super/admins/${encodeURIComponent(id)}/permissions`, { permissions });
+  api.patch(`/admin/admins/${encodeURIComponent(id)}/permissions`, { permissions });
 export const suspendAdminAccount = (id, reason) =>
-  api.patch(`/admin/super/admins/${encodeURIComponent(id)}/suspend`, { reason });
+  api.patch(`/admin/admins/${encodeURIComponent(id)}/suspend`, { reason });
 export const reactivateAdminAccount = (id) =>
-  api.patch(`/admin/super/admins/${encodeURIComponent(id)}/reactivate`);
-export const getRolesAndPermissions = () => api.get('/admin/super/roles');
-export const listAuditLogs = (params) => api.get('/admin/super/audit', { params });
+  api.patch(`/admin/admins/${encodeURIComponent(id)}/reactivate`);
+export const getRolesAndPermissions = () => api.get('/admin/roles');
+export const listAuditLogs = (params) => api.get('/admin/audit', { params });
 
 // Admin CMS, Products, Ingredients, Analytics, Audit Explorer & Platform Settings (Task 08B)
 export const listCmsContent = (params) => api.get('/admin/cms/content', { params });
@@ -349,10 +349,8 @@ export const exportAuditCsv = () => api.get('/admin/cms/audit/export', { respons
 export const getPlatformSettings = () => api.get('/admin/cms/settings');
 export const savePlatformSettings = (payload) => api.put('/admin/cms/settings', payload);
 
-// AI Beauty Assistant (Task 09)
+// AI Beauty Assistant (Task 09 - Authenticated)
 export const getAssistantStatus = () => api.get('/assistant/status');
-export const sendGuestAssistantMessage = (message) =>
-  api.post('/assistant/guest-chat', { message });
 export const listAssistantConversations = () => api.get('/assistant/conversations');
 export const createAssistantConversation = (title) =>
   api.post('/assistant/conversations', { title });
