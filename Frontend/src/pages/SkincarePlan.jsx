@@ -352,7 +352,7 @@ function SkincarePlan() {
 
   const handlePreviewRoutineDraft = async () => {
     if (!hasSavedPlan) {
-      toast.info('Save your plan first to preview the Task 06 routine handoff.');
+      toast.info('Save your plan first to preview the routine handoff.');
       return;
     }
     setDraftLoading(true);
@@ -785,7 +785,7 @@ function SkincarePlan() {
                     Saved Plan History &amp; Future Routine Handoff
                   </h2>
                   <p className="card-subtitle">
-                    Suggested plans stay separate from tracked daily routines. Daily checklists, calendars, streaks, and reminders belong to Routine Management (Task 06).
+                    Suggested plans stay separate from tracked daily routines. Daily checklists, calendars, streaks, and reminders live inside Routine Studio.
                   </p>
                 </div>
                 <span className="card-icon" aria-hidden="true">

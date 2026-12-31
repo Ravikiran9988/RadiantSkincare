@@ -749,20 +749,23 @@ function IngredientsDashboard() {
                       const isSaved = savedIds.has(String(ing.id).toLowerCase());
                       const isCompared = compareIds.includes(String(ing.id).toLowerCase());
                       return (
-                        <article key={ing.id} className="pi-card" style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', alignItems: 'flex-start' }}>
-                            <div style={{ minWidth: 0 }}>
-                              <h3 className="pi-card-title" style={{ margin: '0 0 0.15rem' }}>
-                                <Link to={`/ingredients/${encodeURIComponent(ing.id)}`} style={{ color: 'var(--color-heading)', textDecoration: 'none' }}>
-                                  {ing.name}
-                                </Link>
-                              </h3>
-                              <p className="pi-card-sub" style={{ margin: 0 }}>
-                                {ing.inciName && ing.inciName !== ing.name ? `${ing.inciName} · ` : ''}
-                                {ing.category}
-                              </p>
+                        <article key={ing.id} className="pi-card" style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.45rem', flexWrap: 'wrap', marginBottom: '0.25rem' }}>
+                              <span className="badge badge-purple" style={{ textTransform: 'capitalize' }}>
+                                {ing.domain === 'both' ? 'Skin & Hair' : ing.domain}
+                              </span>
+                              <span className={`pi-badge ${ev.cls}`}>{ev.shortText}</span>
                             </div>
-                            <span className={`pi-badge ${ev.cls}`}>{ev.shortText}</span>
+                            <h3 className="pi-card-title" style={{ margin: '0 0 0.15rem' }}>
+                              <Link to={`/ingredients/${encodeURIComponent(ing.id)}`} style={{ color: 'var(--color-heading)', textDecoration: 'none' }}>
+                                {ing.name}
+                              </Link>
+                            </h3>
+                            <p className="pi-card-sub" style={{ margin: 0 }}>
+                              {ing.inciName && ing.inciName !== ing.name ? `${ing.inciName} · ` : ''}
+                              {ing.category}
+                            </p>
                           </div>
 
                           <p className="pi-card-desc" style={{ margin: 0 }}>
@@ -770,9 +773,6 @@ function IngredientsDashboard() {
                           </p>
 
                           <div className="pi-tags">
-                            <span className="badge badge-purple" style={{ textTransform: 'capitalize' }}>
-                              {ing.domain === 'both' ? 'Skin & Hair' : ing.domain}
-                            </span>
                             {(ing.cosmeticFunctions || []).slice(0, 2).map((fn) => (
                               <button
                                 key={fn}

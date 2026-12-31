@@ -337,7 +337,7 @@ function DiscoverHub() {
                   <h2 style={{ margin: 0 }}>For You Feed ({feedItems.length})</h2>
                   <p className="rh-muted">Rule-based, explainable ranking using your profile and selected interests when signed in.</p>
                 </div>
-                <div className="rh-actions">
+                <div className="rh-header-filters">
                   <input
                     type="search"
                     className="form-input rh-filter-input"

@@ -283,8 +283,9 @@
 
 .plan-prefs-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
   gap: var(--space-4);
+  align-items: end;
 }
 
 .plan-add-step-grid {
@@ -321,8 +322,14 @@
 
 .plan-edu-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
+}
+
+@media (max-width: 720px) {
+  .plan-edu-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .plan-edu-card {

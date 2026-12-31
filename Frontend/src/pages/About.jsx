@@ -67,10 +67,12 @@ function About() {
         <section className="about-highlights" aria-label="What Radiant Skincare offers">
           {highlights.map((item) => (
             <div key={item.label} className="card card-hover about-highlight">
-              <span className={`icon-badge icon-badge--${item.tone}`} aria-hidden="true">
-                <Icon name={item.icon} size={23} />
-              </span>
-              <h2>{item.label}</h2>
+              <div className="about-card-head">
+                <span className={`icon-badge icon-badge--${item.tone}`} aria-hidden="true">
+                  <Icon name={item.icon} size={20} />
+                </span>
+                <h2>{item.label}</h2>
+              </div>
               <p>{item.detail}</p>
             </div>
           ))}
@@ -127,10 +129,12 @@ function About() {
           <div className="value-grid">
             {values.map((value) => (
               <article key={value.title} className="card card-hover value-card">
-                <span className={`icon-badge icon-badge--${value.tone}`} aria-hidden="true">
-                  <Icon name={value.icon} size={23} />
-                </span>
-                <h3>{value.title}</h3>
+                <div className="about-card-head">
+                  <span className={`icon-badge icon-badge--${value.tone}`} aria-hidden="true">
+                    <Icon name={value.icon} size={20} />
+                  </span>
+                  <h3>{value.title}</h3>
+                </div>
                 <p>{value.text}</p>
               </article>
             ))}
