@@ -80,7 +80,16 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
 
       const interest = page.getByRole('button', { name: 'skincare', exact: true });
       await interest.click();
-      await page.getByRole('button', { name: /Save Interests/i }).click();
+      const [savePrefsResponse] = await Promise.all([
+        page.waitForResponse(
+          (res) =>
+            res.url().includes('/api/engagement/preferences') &&
+            res.request().method() === 'PUT' &&
+            res.status() === 200
+        ),
+        page.getByRole('button', { name: /Save Interests/i }).click(),
+      ]);
+      expect(savePrefsResponse.ok()).toBe(true);
       const preferencesResponse = await request.get(`${API_BASE}/api/engagement/preferences`, {
         headers: { Authorization: `Bearer ${session.token}` },
       });
@@ -196,7 +205,15 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
       const conversations = await conversationsResponse.json();
       expect(conversations.items.length).toBeGreaterThan(0);
       const conversationId = conversations.items[0].id;
-      await page.getByRole('button', { name: `Delete ${conversations.items[0].title}` }).click();
+      await Promise.all([
+        page.waitForResponse(
+          (res) =>
+            res.url().includes(`/api/assistant/conversations/${conversationId}`) &&
+            res.request().method() === 'DELETE' &&
+            res.status() === 200
+        ),
+        page.getByRole('button', { name: `Delete ${conversations.items[0].title}` }).click(),
+      ]);
       const afterDelete = await request.get(`${API_BASE}/api/assistant/conversations`, { headers: authHeaders });
       expect((await afterDelete.json()).items.some((item) => item.id === conversationId)).toBe(false);
 
@@ -292,7 +309,8 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
     let ingredientRow = page.locator('.rh-step-row').filter({ hasText: ingredientId }).first();
     await expect(ingredientRow).toContainText(ingredientName);
     await ingredientRow.getByRole('button', { name: /^Edit$/i }).click();
-    await expect(page.locator('#cms-ingredient-sources-edit')).toHaveValue(sourceJson);
+    const actualSourceValue = await page.locator('#cms-ingredient-sources-edit').inputValue();
+    expect(JSON.parse(actualSourceValue)).toEqual(JSON.parse(sourceJson));
     const updatedSourceJson = JSON.stringify([{
       title: 'Updated E2E ingredient reference',
       publisher: 'RadiantSkincare test suite',

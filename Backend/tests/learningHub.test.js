@@ -330,4 +330,125 @@ test('Admin CMS rejects publish by admin lacking admin.content.publish and rejec
     }
   );
   assert.equal(videoLessonDenied.status, 400);
+
+  // Explicit certificate/credential terminology exclusion enforced by Badge CMS API
+  const certBadgeDenied = await callRoute(
+    baseUrl,
+    'POST',
+    '/api/admin/cms/learning/badges',
+    {
+      headers: { Authorization: `Bearer ${signToken(fullAdminId, 'admin')}` },
+      body: {
+        badgeCode: 'fake-cert-badge',
+        title: 'Skincare Milestone',
+        description: 'Earned after completing courses.',
+        criteriaText: 'Earn an official certificate credential.',
+        ruleType: 'courses_completed',
+        threshold: 3,
+      },
+    }
+  );
+  assert.equal(certBadgeDenied.status, 400);
+
+  // Unsupported badge ruleType rejected
+  const badRuleBadge = await callRoute(
+    baseUrl,
+    'POST',
+    '/api/admin/cms/learning/badges',
+    {
+      headers: { Authorization: `Bearer ${signToken(fullAdminId, 'admin')}` },
+      body: {
+        badgeCode: 'bad-rule-badge',
+        title: 'Mystery Milestone',
+        description: 'Test invalid rule.',
+        criteriaText: 'Do something unsupported.',
+        ruleType: 'manual_admin_award',
+        threshold: 1,
+      },
+    }
+  );
+  assert.equal(badRuleBadge.status, 400);
+});
+
+test('personalizationService is honestly deterministic, skips completed lessons, boosts lesson bookmarks, and respects prerequisites', () => {
+  const { buildPersonalizedRecommendations } = require('../services/learning/personalizationService');
+
+  const courses = [
+    {
+      id: 'c-basic',
+      courseCode: 'skin-basics',
+      title: 'Skin Basics',
+      academy: 'skincare',
+      category: 'Foundations',
+      difficulty: 'beginner',
+      estimatedMinutes: 20,
+      lessonCount: 2,
+      summary: 'Foundations',
+      topicTags: ['barrier', 'cleansing'],
+      prerequisites: [],
+      status: 'published',
+      featured: true,
+    },
+    {
+      id: 'c-bookmarked',
+      courseCode: 'ingredient-layering',
+      title: 'Ingredient Layering',
+      academy: 'ingredients',
+      category: 'Ingredients',
+      difficulty: 'beginner',
+      estimatedMinutes: 25,
+      lessonCount: 2,
+      summary: 'Layering basics',
+      topicTags: ['layering'],
+      prerequisites: [],
+      status: 'published',
+      featured: false,
+    },
+    {
+      id: 'c-prereq',
+      courseCode: 'advanced-acids',
+      title: 'Advanced Acids',
+      academy: 'ingredients',
+      category: 'Ingredients',
+      difficulty: 'advanced',
+      estimatedMinutes: 35,
+      lessonCount: 2,
+      summary: 'Acid literacy',
+      topicTags: ['acids'],
+      prerequisites: ['skin-basics'],
+      status: 'published',
+      featured: false,
+    },
+  ];
+  const lessons = [
+    { id: 'l-1', courseId: 'c-basic', lessonCode: 'sb-1', title: 'Intro' },
+    { id: 'l-2', courseId: 'c-basic', lessonCode: 'sb-2', title: 'Barrier' },
+    { id: 'l-3', courseId: 'c-bookmarked', lessonCode: 'il-1', title: 'Layering 1' },
+    { id: 'l-4', courseId: 'c-bookmarked', lessonCode: 'il-2', title: 'Layering 2' },
+    { id: 'l-5', courseId: 'c-prereq', lessonCode: 'aa-1', title: 'Acids 1' },
+  ];
+
+  const rec = buildPersonalizedRecommendations({
+    profile: { interests: ['ingredients'], knowledgeLevel: 'beginner' },
+    courses,
+    paths: [],
+    lessons,
+    completedLessonIds: ['l-1', 'l-2', 'l-3'],
+    coursesInProgress: [],
+    completedCourses: [],
+    weakTopics: [],
+    flashcardNeedsRevision: [],
+    bookmarks: [{ itemType: 'lesson', courseId: 'c-bookmarked', lessonId: 'l-3' }],
+  });
+
+  assert.equal(rec.engine, 'deterministic_rules');
+  assert.equal(rec.aiAssisted, false);
+  assert.match(rec.engineNote, /no external AI model/i);
+  assert.equal(rec.recommendedCourses[0].courseCode, 'ingredient-layering');
+  assert.ok(
+    rec.recommendedCourses[0].reasons.some((r) => /bookmarked a lesson/i.test(r)),
+    'Expected bookmarked lesson reason'
+  );
+  // nextBestLesson MUST skip completed lesson l-3 and pick l-4!
+  assert.equal(rec.nextBestLesson.lessonId, 'l-4');
 });

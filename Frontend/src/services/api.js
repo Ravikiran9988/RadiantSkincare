@@ -485,6 +485,8 @@ export const saveCmsLearningFlashcard = (deckCode, payload, cardCode = null) =>
         payload
       )
     : api.post(`/admin/cms/learning/flashcards/decks/${encodeURIComponent(deckCode)}/cards`, payload);
+export const reorderCmsLearningFlashcards = (deckCode, cardCodes) =>
+  api.put(`/admin/cms/learning/flashcards/decks/${encodeURIComponent(deckCode)}/reorder`, { cardCodes });
 export const listCmsLearningBadges = () => api.get('/admin/cms/learning/badges');
 export const saveCmsLearningBadge = (payload, badgeCode = null) =>
   badgeCode

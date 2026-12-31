@@ -430,6 +430,55 @@ test(
         const analytics = await learningRepo.adminGetLearningAnalytics();
         assert.ok(analytics.totals.activeLearners >= 1);
         assert.ok(analytics.totals.totalCourseCompletions >= 1);
+
+        // Quiz pagination reaches all 56 published quizzes across pages with filters & empty state
+        const qPage1 = await learningRepo.listPublishedQuizzes({ page: 1, limit: 12 });
+        const qPage3 = await learningRepo.listPublishedQuizzes({ page: 3, limit: 12 });
+        const qPageLast = await learningRepo.listPublishedQuizzes({ page: qPage1.pagination.totalPages, limit: 12 });
+        assert.ok(qPage1.pagination.total >= 56);
+        assert.equal(qPage1.items.length, 12);
+        assert.equal(qPage3.items.length, 12);
+        assert.ok(qPageLast.items.length >= 1);
+        assert.equal(qPage1.pagination.totalPages, Math.ceil(qPage1.pagination.total / 12));
+        const qEmpty = await learningRepo.listPublishedQuizzes({ search: 'zzz_no_such_quiz_xyz', page: 1, limit: 12 });
+        assert.equal(qEmpty.items.length, 0);
+        assert.equal(qEmpty.pagination.total, 0);
+
+        // CMS validation guards: video visual aid, invalid reference URL, quiz bounds, path references
+        const badVisual = await learningRepo.adminCreateOrUpdateLesson({
+          courseCode: 'skincare-myths-vs-facts',
+          lessonCode: `bad-vid-${suffix}`,
+          title: 'Bad Video Aid',
+          visualAid: { type: 'video', title: 'Disallowed' },
+        });
+        assert.ok(badVisual.badRequest);
+
+        const badSource = await learningRepo.adminCreateOrUpdateLesson({
+          courseCode: 'skincare-myths-vs-facts',
+          lessonCode: `bad-src-${suffix}`,
+          title: 'Bad Source Lesson',
+          sources: [{ title: 'Bad', publisher: 'X', url: 'javascript:alert(1)' }],
+        });
+        assert.ok(badSource.badRequest);
+
+        const badQuizIdx = await learningRepo.adminUpsertCourseQuiz('skincare-myths-vs-facts', {
+          title: 'Invalid Quiz',
+          questions: [{ prompt: 'Q1?', options: ['A', 'B'], correctOptionIndex: 5 }],
+        });
+        assert.ok(badQuizIdx.badRequest);
+
+        const badPathRef = await learningRepo.adminUpsertPath({
+          pathCode: `bad-path-${suffix}`,
+          title: 'Bad Path',
+          courseCodes: ['nonexistent-course-xyz'],
+        });
+        assert.ok(badPathRef.badRequest);
+
+        const selfPathRef = await learningRepo.adminUpsertPath({
+          pathCode: 'beginner-skincare-journey',
+          prerequisites: ['beginner-skincare-journey'],
+        });
+        assert.ok(selfPathRef.badRequest);
       } finally {
         await userRepo.deleteUserAccountCascade(studentA.id, studentA.email);
         await userRepo.deleteUserAccountCascade(studentB.id, studentB.email);

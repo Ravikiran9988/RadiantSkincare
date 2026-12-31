@@ -85,12 +85,22 @@ function LearningHub({ initialTab = null }) {
     facets: { topics: [], difficulties: [] },
   });
 
-  // Standalone Knowledge Checks view
+  // Standalone Knowledge Checks view (paginated across all published quizzes)
   const [quizzesList, setQuizzesList] = useState([]);
+  const [quizPagination, setQuizPagination] = useState({ page: 1, limit: 12, total: 0, totalPages: 1 });
+  const [quizAcademy, setQuizAcademy] = useState('all');
+  const [quizDifficulty, setQuizDifficulty] = useState('all');
+  const [quizSearchInput, setQuizSearchInput] = useState('');
+  const [quizSearch, setQuizSearch] = useState('');
+  const [quizPage, setQuizPage] = useState(1);
+  const [loadingQuizzes, setLoadingQuizzes] = useState(false);
+  const [quizError, setQuizError] = useState('');
   const [activeQuiz, setActiveQuiz] = useState(null);
   const [quizAnswers, setQuizAnswers] = useState({});
   const [quizResult, setQuizResult] = useState(null);
   const [submittingQuiz, setSubmittingQuiz] = useState(false);
+  const quizRequestRef = useRef(0);
+  const catalogRequestRef = useRef(0);
 
   // Global search results (academies, courses, lessons, flashcards, ingredients)
   const [globalSearchData, setGlobalSearchData] = useState(null);
@@ -130,6 +140,7 @@ function LearningHub({ initialTab = null }) {
   }, [isLoggedIn]);
 
   const loadCatalogCourses = useCallback(async () => {
+    const reqId = ++catalogRequestRef.current;
     setLoadingCourses(true);
     try {
       const res = await getLearningCourses({
@@ -142,30 +153,51 @@ function LearningHub({ initialTab = null }) {
         page,
         limit: 12,
       });
+      if (reqId !== catalogRequestRef.current) return;
       setCatalogData({
         items: res?.data?.items || res?.data?.courses || [],
         pagination: res?.data?.pagination || { page: 1, limit: 12, total: 0, totalPages: 1 },
         facets: res?.data?.facets || { topics: [], difficulties: [] },
       });
     } catch {
-      toast.error('Unable to filter courses right now.');
+      if (reqId === catalogRequestRef.current) {
+        toast.error('Unable to filter courses right now.');
+      }
     } finally {
-      setLoadingCourses(false);
+      if (reqId === catalogRequestRef.current) setLoadingCourses(false);
     }
   }, [academy, searchQuery, difficulty, topic, maxMinutes, sortBy, page]);
 
   const loadQuizzes = useCallback(async () => {
+    const reqId = ++quizRequestRef.current;
+    setLoadingQuizzes(true);
+    setQuizError('');
     try {
       const res = await getLearningQuizzes({
-        academy: academy !== 'all' ? academy : undefined,
-        difficulty: difficulty !== 'all' ? difficulty : undefined,
-        limit: 24,
+        academy: quizAcademy !== 'all' ? quizAcademy : undefined,
+        difficulty: quizDifficulty !== 'all' ? quizDifficulty : undefined,
+        search: quizSearch.trim() || undefined,
+        page: quizPage,
+        limit: 12,
       });
+      if (reqId !== quizRequestRef.current) return;
       setQuizzesList(res?.data?.items || []);
-    } catch {
+      setQuizPagination(
+        res?.data?.pagination || {
+          page: quizPage,
+          limit: 12,
+          total: (res?.data?.items || []).length,
+          totalPages: 1,
+        }
+      );
+    } catch (err) {
+      if (reqId !== quizRequestRef.current) return;
       setQuizzesList([]);
+      setQuizError(err?.response?.data?.message || 'Unable to load knowledge checks right now.');
+    } finally {
+      if (reqId === quizRequestRef.current) setLoadingQuizzes(false);
     }
-  }, [academy, difficulty]);
+  }, [quizAcademy, quizDifficulty, quizSearch, quizPage]);
 
   useEffect(() => {
     loadOverviewAndProgress();
@@ -988,11 +1020,90 @@ function LearningHub({ initialTab = null }) {
           <section aria-label="Interactive Knowledge Checks">
             <div className="lh-section-header">
               <div>
-                <h2 className="lh-section-title">Interactive Knowledge Checks ({quizzesList.length})</h2>
+                <h2 className="lh-section-title">
+                  Interactive Knowledge Checks ({quizPagination.total} quizzes)
+                </h2>
                 <p className="lh-section-subtitle">
-                  Practice with server-graded cosmetic quizzes. Sign in to record scores toward course graduation.
+                  Browse all published server-graded cosmetic quizzes across every academy. Sign in to record scores toward learning milestones.
                 </p>
               </div>
+            </div>
+
+            <div className="lh-filter-panel">
+              <div className="lh-filter-row">
+                <div>
+                  <label className="form-label" htmlFor="lh-quiz-academy">Academy</label>
+                  <select
+                    id="lh-quiz-academy"
+                    className="form-select"
+                    value={quizAcademy}
+                    onChange={(e) => {
+                      setQuizAcademy(e.target.value);
+                      setQuizPage(1);
+                    }}
+                  >
+                    <option value="all">All 6 Academies</option>
+                    {overview.academies.map((a) => (
+                      <option key={a.slug} value={a.slug}>{a.title}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="form-label" htmlFor="lh-quiz-diff">Difficulty</label>
+                  <select
+                    id="lh-quiz-diff"
+                    className="form-select"
+                    value={quizDifficulty}
+                    onChange={(e) => {
+                      setQuizDifficulty(e.target.value);
+                      setQuizPage(1);
+                    }}
+                  >
+                    <option value="all">All Levels</option>
+                    <option value="beginner">Beginner</option>
+                    <option value="intermediate">Intermediate</option>
+                    <option value="advanced">Advanced</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="form-label" htmlFor="lh-quiz-search">Search Quizzes</label>
+                  <form
+                    style={{ display: 'flex', gap: '0.4rem' }}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      setQuizSearch(quizSearchInput.trim());
+                      setQuizPage(1);
+                    }}
+                  >
+                    <input
+                      id="lh-quiz-search"
+                      type="search"
+                      className="form-input"
+                      placeholder="e.g. sunscreen, porosity, niacinamide"
+                      value={quizSearchInput}
+                      onChange={(e) => setQuizSearchInput(e.target.value)}
+                    />
+                    <button type="submit" className="btn btn-secondary btn-sm">Go</button>
+                  </form>
+                </div>
+              </div>
+              {(quizAcademy !== 'all' || quizDifficulty !== 'all' || quizSearch) && (
+                <div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => {
+                      setQuizAcademy('all');
+                      setQuizDifficulty('all');
+                      setQuizSearchInput('');
+                      setQuizSearch('');
+                      setQuizPage(1);
+                    }}
+                  >
+                    Reset Quiz Filters
+                  </button>
+                </div>
+              )}
             </div>
 
             {activeQuiz && (
@@ -1105,39 +1216,84 @@ function LearningHub({ initialTab = null }) {
               </div>
             )}
 
-            <div className="lh-course-grid">
-              {quizzesList.map((q) => (
-                <article key={q.id} className="lh-course-card">
-                  <div>
-                    <div className="lh-course-meta" style={{ marginBottom: '0.45rem' }}>
-                      <span className={`rh-badge ${getAcademyMeta(q.academy).badgeClass}`}>
-                        {getAcademyMeta(q.academy).shortLabel}
-                      </span>
-                      <span className="rh-badge rh-badge--muted">{q.difficulty}</span>
+            {quizError && (
+              <section className="rh-panel" role="alert">
+                <p style={{ margin: '0 0 0.6rem', color: 'var(--color-error)' }}>{quizError}</p>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={loadQuizzes}>
+                  Retry Loading Quizzes
+                </button>
+              </section>
+            )}
+
+            {loadingQuizzes ? (
+              <section className="rh-panel"><p className="rh-muted">Loading knowledge checks…</p></section>
+            ) : !quizError && quizzesList.length === 0 ? (
+              <section className="rh-panel">
+                <p className="rh-muted">No published quizzes match your current filters.</p>
+              </section>
+            ) : (
+              <>
+                <div className="lh-course-grid">
+                  {quizzesList.map((q) => (
+                    <article key={q.id} className="lh-course-card">
+                      <div>
+                        <div className="lh-course-meta" style={{ marginBottom: '0.45rem' }}>
+                          <span className={`rh-badge ${getAcademyMeta(q.academy).badgeClass}`}>
+                            {getAcademyMeta(q.academy).shortLabel}
+                          </span>
+                          <span className="rh-badge rh-badge--muted">{q.difficulty}</span>
+                        </div>
+                        <h3 className="lh-course-title">{q.title}</h3>
+                        <p className="rh-muted" style={{ fontSize: '0.86rem', margin: '0.35rem 0' }}>
+                          Course: {q.courseTitle} · {q.questionCount} questions (Pass ≥ {q.passingScorePct}%)
+                        </p>
+                      </div>
+                      <div className="rh-actions">
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={() => handleOpenQuiz(q)}
+                        >
+                          Take Quiz
+                        </button>
+                        <Link
+                          to={`/learning/courses/${encodeURIComponent(q.courseCode)}`}
+                          className="btn btn-secondary btn-sm"
+                        >
+                          Study Course
+                        </Link>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+
+                {quizPagination.totalPages > 1 && (
+                  <nav className="lh-pagination" aria-label="Knowledge checks pagination">
+                    <span className="rh-muted">
+                      Page {quizPagination.page} of {quizPagination.totalPages} ({quizPagination.total} total quizzes)
+                    </span>
+                    <div className="rh-actions">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={quizPagination.page <= 1 || loadingQuizzes}
+                        onClick={() => setQuizPage((p) => Math.max(1, p - 1))}
+                      >
+                        ← Previous Quizzes
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={quizPagination.page >= quizPagination.totalPages || loadingQuizzes}
+                        onClick={() => setQuizPage((p) => Math.min(quizPagination.totalPages, p + 1))}
+                      >
+                        Next Quizzes →
+                      </button>
                     </div>
-                    <h3 className="lh-course-title">{q.title}</h3>
-                    <p className="rh-muted" style={{ fontSize: '0.86rem', margin: '0.35rem 0' }}>
-                      Course: {q.courseTitle} · {q.questionCount} questions (Pass ≥ {q.passingScorePct}%)
-                    </p>
-                  </div>
-                  <div className="rh-actions">
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      onClick={() => handleOpenQuiz(q)}
-                    >
-                      Take Quiz
-                    </button>
-                    <Link
-                      to={`/learning/courses/${encodeURIComponent(q.courseCode)}`}
-                      className="btn btn-secondary btn-sm"
-                    >
-                      Study Course
-                    </Link>
-                  </div>
-                </article>
-              ))}
-            </div>
+                  </nav>
+                )}
+              </>
+            )}
           </section>
         )}
 

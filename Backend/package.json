@@ -8,7 +8,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migratePostgres.js",
     "db:seed": "node scripts/seedReferenceData.js && node scripts/seedLearningHub.js",
-    "db:verify": "node scripts/verifyNeon.js"
+    "db:verify": "node scripts/verifyNeon.js",
+    "db:verify-catalog": "node scripts/verifyCatalogCounts.js",
+    "db:release": "node scripts/migratePostgres.js && node scripts/seedReferenceData.js && node scripts/seedRoutineTemplates.js && node scripts/seedLearningHub.js && node scripts/verifyCatalogCounts.js"
   },
   "keywords": [],
   "author": "",

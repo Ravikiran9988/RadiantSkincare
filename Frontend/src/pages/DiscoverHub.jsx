@@ -73,6 +73,9 @@ function DiscoverHub() {
   // Saved & Interests
   const [savedItems, setSavedItems] = useState([]);
   const [prefs, setPrefs] = useState({ interests: [], climatePreference: '', hideAchievements: false });
+  const [savingPrefs, setSavingPrefs] = useState(false);
+  const prefsDirtyRef = useRef(false);
+  const prefsRequestRef = useRef(0);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedFeedQuery(feedQuery), 250);
@@ -145,6 +148,7 @@ function DiscoverHub() {
   }, []);
 
   const loadSavedAndPrefs = useCallback(async () => {
+    const reqId = ++prefsRequestRef.current;
     if (!readAuth()) {
       setSavedItems([]);
       setPrefs({ interests: [], climatePreference: '', hideAchievements: false });
@@ -152,10 +156,15 @@ function DiscoverHub() {
     }
     try {
       const [sRes, pRes] = await Promise.all([getSavedContent(), getEngagementPreferences()]);
+      if (reqId !== prefsRequestRef.current) return;
       setSavedItems(sRes.data?.items || []);
-      if (pRes.data?.preferences) setPrefs(pRes.data.preferences);
+      if (pRes.data?.preferences && !prefsDirtyRef.current) {
+        setPrefs(pRes.data.preferences);
+      }
     } catch {
-      toast.error('Unable to load your saved content and preferences.');
+      if (reqId === prefsRequestRef.current) {
+        toast.error('Unable to load your saved content and preferences.');
+      }
     }
   }, []);
 
@@ -225,6 +234,7 @@ function DiscoverHub() {
   };
 
   const toggleInterest = (tag) => {
+    prefsDirtyRef.current = true;
     setPrefs((p) => {
       const list = p.interests || [];
       return {
@@ -235,11 +245,17 @@ function DiscoverHub() {
   };
 
   const handleSavePrefs = async () => {
+    if (savingPrefs) return;
+    setSavingPrefs(true);
     try {
-      await saveEngagementPreferences(prefs);
+      const { data } = await saveEngagementPreferences(prefs);
+      prefsDirtyRef.current = false;
+      if (data?.preferences) setPrefs(data.preferences);
       toast.success('Interests saved! Your For You feed will reflect them.');
     } catch {
       toast.error('Could not save preferences.');
+    } finally {
+      setSavingPrefs(false);
     }
   };
 
@@ -615,8 +631,13 @@ function DiscoverHub() {
                       <option value="cold">Cold</option>
                       <option value="mild">Mild</option>
                     </select>
-                    <button type="button" className="btn btn-primary btn-sm" onClick={handleSavePrefs}>
-                      Save Interests
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={savingPrefs}
+                      onClick={handleSavePrefs}
+                    >
+                      {savingPrefs ? 'Saving…' : 'Save Interests'}
                     </button>
                   </div>
                 </section>

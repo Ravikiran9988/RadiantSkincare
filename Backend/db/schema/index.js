@@ -1049,7 +1049,9 @@ const userCourseProgress = pgTable(
     completionPct: integer('completion_pct').notNull().default(0),
     startedAt: timestamp('started_at', { withTimezone: true }).defaultNow().notNull(),
     completedAt: timestamp('completed_at', { withTimezone: true }),
+    /** @deprecated Unused legacy nullable columns retained only for non-destructive backward compatibility; certificates are excluded. */
     certificateCode: varchar('certificate_code', { length: 80 }),
+    /** @deprecated Unused legacy nullable column retained only for non-destructive backward compatibility. */
     certificateIssuedAt: timestamp('certificate_issued_at', { withTimezone: true }),
     lastAccessedAt: timestamp('last_accessed_at', { withTimezone: true }).defaultNow().notNull(),
   },

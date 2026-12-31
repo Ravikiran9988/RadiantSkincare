@@ -10,25 +10,44 @@ function compareIngredients(ingredients = [], catalog = []) {
     return { valid: false, error: 'Select between 2 and 4 ingredients to compare.' };
   }
 
-  const rows = ingredients.map((ing) => {
-    const ev = getEvidenceMeta(ing.evidenceLevel);
-    const matchingProducts = [];
-    for (const p of Array.isArray(catalog) ? catalog : []) {
-      const keyList = Array.isArray(p.keyIngredients) ? p.keyIngredients : [];
-      const hit = keyList.some((tok) => {
+  // Memoize token matching once per unique ingredient token across the catalog
+  // to avoid O(selected * catalog * keyIngredients * KB) event-loop stalls.
+  const targetIds = new Set(ingredients.map((i) => i.id));
+  const sampleProductsByIngId = new Map(ingredients.map((i) => [i.id, []]));
+  const tokenCache = new Map();
+  let filledCount = 0;
+
+  for (const p of Array.isArray(catalog) ? catalog : []) {
+    if (filledCount >= targetIds.size) break;
+    const keyList = Array.isArray(p.keyIngredients) ? p.keyIngredients : [];
+    const matchedThisProduct = new Set();
+    for (const tok of keyList) {
+      const key = String(tok || '').trim().toLowerCase();
+      if (!key) continue;
+      let matchedId = tokenCache.get(key);
+      if (matchedId === undefined) {
         const m = matchIngredientToken(tok);
-        return m?.status === 'recognized' && m.ingredient.id === ing.id;
-      });
-      if (hit) {
-        matchingProducts.push({
+        matchedId = m?.status === 'recognized' ? m.ingredient.id : null;
+        tokenCache.set(key, matchedId);
+      }
+      if (!matchedId || !targetIds.has(matchedId) || matchedThisProduct.has(matchedId)) continue;
+      matchedThisProduct.add(matchedId);
+      const bucket = sampleProductsByIngId.get(matchedId);
+      if (bucket.length < 4) {
+        bucket.push({
           productId: p.productId,
           productName: p.productName || p.name,
           category: p.category,
           domain: p.domain,
         });
+        if (bucket.length === 4) filledCount += 1;
       }
-      if (matchingProducts.length >= 4) break;
     }
+  }
+
+  const rows = ingredients.map((ing) => {
+    const ev = getEvidenceMeta(ing.evidenceLevel);
+    const matchingProducts = sampleProductsByIngId.get(ing.id) || [];
 
     return {
       id: ing.id,
