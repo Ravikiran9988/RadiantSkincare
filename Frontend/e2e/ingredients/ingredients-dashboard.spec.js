@@ -1,7 +1,8 @@
 /* global process */
 import { test, expect } from '@playwright/test';
 
-const API_BASE = process.env.PLAYWRIGHT_API_URL || 'http://127.0.0.1:5000/api';
+const RAW_API_URL = (process.env.PLAYWRIGHT_API_URL || 'http://127.0.0.1:5000/api').replace(/\/+$/, '');
+const API_BASE = RAW_API_URL.endsWith('/api') ? RAW_API_URL : `${RAW_API_URL}/api`;
 
 test.describe('Ingredients Encyclopedia & Intelligence Dashboard', () => {
   test('displays live 231-ingredient stats, category chips, domain filter, search, advanced filters, URL sync & sorting', async ({ page }) => {

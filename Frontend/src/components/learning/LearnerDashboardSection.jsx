@@ -449,10 +449,63 @@ function LearnerDashboardSection({ isLoggedIn, progressData, onRefresh, onOpenRe
       </section>
 
       {/* Personalized Recommended Courses with Clear Explanations */}
+      {(recommendations.personalizedRoadmap || []).length > 0 && (
+        <section className="rh-panel">
+          <div className="rh-header">
+            <div>
+              <h2 style={{ margin: 0 }}>Your Active &amp; Recommended Learning Paths</h2>
+              <p className="rh-muted" style={{ margin: '0.2rem 0 0', fontSize: '0.82rem' }}>
+                {recommendations.engineNote ||
+                  'Paths ranked deterministically from your selected interests, level, prerequisites, and completed courses.'}
+              </p>
+            </div>
+          </div>
+          <div className="lh-path-grid" style={{ marginTop: '0.85rem', marginBottom: 0 }}>
+            {recommendations.personalizedRoadmap.slice(0, 4).map((p) => (
+              <article key={p.pathCode} className="lh-path-card">
+                <div>
+                  <div className="lh-course-meta" style={{ marginBottom: '0.45rem' }}>
+                    <span className="rh-badge rh-badge--purple">{p.difficulty}</span>
+                    <span className="rh-badge rh-badge--info">{p.completedCourses}/{p.totalCourses} courses</span>
+                    {!p.prerequisitesMet && (p.prerequisites || []).length > 0 && (
+                      <span className="rh-badge rh-badge--warning">Prerequisite recommended</span>
+                    )}
+                  </div>
+                  <h3 className="lh-course-title">{p.title}</h3>
+                  <ul className="lh-reason-list">
+                    {(p.matchReasons || []).slice(0, 2).map((r, idx) => (
+                      <li key={idx}>{r}</li>
+                    ))}
+                  </ul>
+                  <div className="lh-progress-track" style={{ marginTop: '0.6rem' }}>
+                    <div className="lh-progress-fill" style={{ width: `${p.pct || 0}%` }} />
+                  </div>
+                </div>
+                {p.nextCourseCode && (
+                  <Link
+                    to={`/learning/courses/${encodeURIComponent(p.nextCourseCode)}`}
+                    className="btn btn-secondary btn-sm"
+                  >
+                    {p.completedCourses > 0 ? 'Continue Path →' : 'Start Path →'}
+                  </Link>
+                )}
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
       {(recommendations.recommendedCourses || []).length > 0 && (
         <section className="rh-panel">
-          <h2 style={{ marginTop: 0 }}>Recommended For You</h2>
-          <div className="lh-course-grid">
+          <div className="rh-header">
+            <div>
+              <h2 style={{ margin: 0 }}>Recommended For You</h2>
+              <p className="rh-muted" style={{ margin: '0.2rem 0 0', fontSize: '0.8rem' }}>
+                Rule-based personalization using your real activity, interests, quiz gaps, and bookmarks (no external AI model claimed).
+              </p>
+            </div>
+          </div>
+          <div className="lh-course-grid" style={{ marginTop: '0.85rem' }}>
             {recommendations.recommendedCourses.map((rc) => (
               <article key={rc.courseCode} className="lh-course-card">
                 <div>

@@ -870,9 +870,39 @@ async function adminUpsertPath(payload = {}, existingPathCode = null) {
   const prerequisites = Array.isArray(payload.prerequisites)
     ? [...new Set(payload.prerequisites.map((c) => String(c || '').trim()).filter(Boolean))]
     : existing?.prerequisites || [];
+  const nextPathCodes = Array.isArray(payload.nextPathCodes)
+    ? [...new Set(payload.nextPathCodes.map((c) => String(c || '').trim()).filter(Boolean))]
+    : existing?.nextPathCodes || [];
   const domainTags = Array.isArray(payload.domainTags)
     ? payload.domainTags.map((x) => String(x || '').trim().toLowerCase()).filter(Boolean)
     : existing?.domainTags || [];
+
+  if (courseCodes.length > 0) {
+    const validCourses = await db
+      .select({ courseCode: learningCourses.courseCode })
+      .from(learningCourses)
+      .where(inArray(learningCourses.courseCode, courseCodes));
+    const validCourseSet = new Set(validCourses.map((c) => c.courseCode));
+    const invalidCourses = courseCodes.filter((c) => !validCourseSet.has(c));
+    if (invalidCourses.length > 0) {
+      return { badRequest: `Unknown course code(s) in path: ${invalidCourses.join(', ')}` };
+    }
+  }
+  if (prerequisites.includes(pathCode) || nextPathCodes.includes(pathCode)) {
+    return { badRequest: 'A learning path cannot reference itself as a prerequisite or next path.' };
+  }
+  const refPaths = [...new Set([...prerequisites, ...nextPathCodes])];
+  if (refPaths.length > 0) {
+    const validPaths = await db
+      .select({ pathCode: learningPaths.pathCode })
+      .from(learningPaths)
+      .where(inArray(learningPaths.pathCode, refPaths));
+    const validPathSet = new Set(validPaths.map((p) => p.pathCode));
+    const invalidPaths = refPaths.filter((p) => !validPathSet.has(p));
+    if (invalidPaths.length > 0) {
+      return { badRequest: `Unknown path reference(s): ${invalidPaths.join(', ')}` };
+    }
+  }
 
   if (existing) {
     const [updated] = await db
@@ -896,6 +926,7 @@ async function adminUpsertPath(payload = {}, existingPathCode = null) {
         courseCodes,
         learningObjectives,
         prerequisites,
+        nextPathCodes,
         domainTags,
         updatedAt: now,
       })
@@ -918,7 +949,7 @@ async function adminUpsertPath(payload = {}, existingPathCode = null) {
       learningObjectives,
       prerequisites,
       completionCriteria: String(payload.completionCriteria || 'Complete all courses and quizzes in this track.').slice(0, 600),
-      nextPathCodes: Array.isArray(payload.nextPathCodes) ? payload.nextPathCodes : [],
+      nextPathCodes,
       domainTags,
       sortOrder: Number(payload.sortOrder) || 99,
       status: ['published', 'draft', 'archived'].includes(payload.status) ? payload.status : 'draft',
@@ -1015,9 +1046,20 @@ async function adminUpsertFlashcard(deckIdOrCode, payload = {}, existingCardCode
       .where(eq(learningFlashcards.cardCode, existingCardCode))
       .limit(1);
     if (!existing) return { notFound: true };
+    let targetDeckId = existing.deckId;
+    if (payload.targetDeckCode && String(payload.targetDeckCode).trim() !== deck.deckCode) {
+      const [targetDeck] = await db
+        .select()
+        .from(learningFlashcardDecks)
+        .where(eq(learningFlashcardDecks.deckCode, String(payload.targetDeckCode).trim()))
+        .limit(1);
+      if (!targetDeck) return { badRequest: 'Target flashcard deck not found.' };
+      targetDeckId = targetDeck.id;
+    }
     const [updated] = await db
       .update(learningFlashcards)
       .set({
+        deckId: targetDeckId,
         ...(payload.frontQuestion !== undefined ? { frontQuestion: String(payload.frontQuestion).slice(0, 800) } : {}),
         ...(payload.backAnswer !== undefined ? { backAnswer: String(payload.backAnswer).slice(0, 1500) } : {}),
         ...(payload.hint !== undefined ? { hint: payload.hint ? String(payload.hint).slice(0, 300) : null } : {}),
@@ -1025,6 +1067,7 @@ async function adminUpsertFlashcard(deckIdOrCode, payload = {}, existingCardCode
         ...(payload.difficulty !== undefined && VALID_LEVELS.has(payload.difficulty)
           ? { difficulty: payload.difficulty }
           : {}),
+        ...(payload.sortOrder !== undefined ? { sortOrder: Number(payload.sortOrder) || 0 } : {}),
         ...(payload.status !== undefined && ['published', 'draft', 'archived'].includes(payload.status)
           ? { status: payload.status }
           : {}),
@@ -1060,6 +1103,30 @@ async function adminUpsertFlashcard(deckIdOrCode, payload = {}, existingCardCode
   return { card: created, created: true };
 }
 
+async function adminReorderFlashcards(deckCode, orderedCardCodes = []) {
+  const db = getDb();
+  const [deck] = await db
+    .select()
+    .from(learningFlashcardDecks)
+    .where(eq(learningFlashcardDecks.deckCode, String(deckCode || '').trim()))
+    .limit(1);
+  if (!deck) return { notFound: true };
+  for (let i = 0; i < orderedCardCodes.length; i += 1) {
+    const code = String(orderedCardCodes[i] || '').trim();
+    if (!code) continue;
+    await db
+      .update(learningFlashcards)
+      .set({ sortOrder: i + 1, updatedAt: new Date() })
+      .where(and(eq(learningFlashcards.deckId, deck.id), eq(learningFlashcards.cardCode, code)));
+  }
+  const cards = await db
+    .select()
+    .from(learningFlashcards)
+    .where(eq(learningFlashcards.deckId, deck.id))
+    .orderBy(asc(learningFlashcards.sortOrder));
+  return { deck, cards };
+}
+
 async function adminListBadgeDefinitions() {
   const db = getDb();
   const [defs, awardCounts] = await Promise.all([
@@ -1082,12 +1149,15 @@ async function adminUpsertBadgeDefinition(payload = {}, existingBadgeCode = null
   if (!badgeCode) return { badRequest: 'Valid badgeCode or title is required.' };
   if (
     /certificate|credential|license|certified|diploma/i.test(
-      `${payload.title || ''} ${payload.description || ''}`
+      `${payload.title || ''} ${payload.description || ''} ${payload.criteriaText || ''}`
     )
   ) {
     return {
       badRequest: 'Achievement badges represent learning milestones only — never certificates or professional qualifications.',
     };
+  }
+  if (payload.ruleType !== undefined && !VALID_RULE_TYPES.has(payload.ruleType)) {
+    return { badRequest: `Unsupported badge ruleType: ${payload.ruleType}` };
   }
   const now = new Date();
   const [existing] = await db
@@ -1355,6 +1425,7 @@ module.exports = {
   adminListFlashcardDecks,
   adminUpsertFlashcardDeck,
   adminUpsertFlashcard,
+  adminReorderFlashcards,
   adminListBadgeDefinitions,
   adminUpsertBadgeDefinition,
   adminFlagCourseReview,

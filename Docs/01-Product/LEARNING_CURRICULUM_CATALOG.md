@@ -1,83 +1,52 @@
 # RadiantSkincare Learning Hub — Complete Curriculum Catalog
 
-> **Status:** `CURRENT` | **Verified Totals:** 6 Academies · 6 Learning Paths · 50 Courses · 100 Chapters · 250 Lessons · 50 Quizzes (250 Questions)  
+> **Status:** `CURRENT` | **Last Verified:** 2026-12-31 (`feat/learning-hub-final-readiness`, verified via `npm run db:verify-catalog` and `validateLearningEcosystem()`)  
+> **Verified Totals:** 6 Academies · 9 Learning Paths · 56 Courses · 112 Chapters · 280 Lessons · 56 Quizzes (280 Questions) · 12 Flashcard Decks (96 Flashcards) · 14 Achievement Badge Definitions  
+> **Explicit Exclusions:** Zero completion certificates, zero certificate IDs/verification pages, zero video lessons, zero paid course tiers.  
 > **Source Modules:** [`Backend/data/learning/`](../../Backend/data/learning/index.js) · [`seedLearningHub.js`](../../Backend/scripts/seedLearningHub.js)
 
-Each course includes 2 structured chapters, 5 comprehensive 10-part lessons, live-verified references (`aad.org`, `fda.gov`, `medlineplus.gov`, `cir-safety.org`, `pmc.ncbi.nlm.nih.gov`), and a 5-question server-graded quiz.
+Each course contains 2 ordered chapters, 5 structured 10-part lessons, accessible non-video visual aids where configured, live-verified educational references (`aad.org`, `fda.gov`, `medlineplus.gov`, `cir-safety.org`, `pmc.ncbi.nlm.nih.gov`), and a 5-question server-graded quiz.
 
-## 1. Six Guided Learning Paths
+## 1. Nine Guided Learning Paths
 
-1. **`beginner-skincare-journey`** — *Beginner Skincare Journey* (`6` courses, `150` min): `skincare-fundamentals` -> `skin-structure-barrier` -> `skin-types-classification` -> `manual-skin-assessment-guide` -> `three-step-routine-mastery` -> `am-pm-skincare-routines`
-2. **`haircare-fundamentals-journey`** — *Haircare Fundamentals Journey* (`6` courses, `155` min): `haircare-fundamentals` -> `hair-structure-scalp-basics` -> `curl-patterns-texture-guide` -> `thickness-density-porosity` -> `scalp-tendencies-care` -> `weekly-wash-day-planning`
-3. **`ingredient-literacy-journey`** — *Ingredient Literacy Journey* (`7` courses, `195` min): `ingredient-school` -> `surfactants-and-cleansers` -> `humectants-hydration-science` -> `emollients-and-occlusives` -> `niacinamide-explained` -> `ceramides-and-barrier-lipids` -> `preservatives-fragrance-layering`
-4. **`product-selection-journey`** — *Product Selection Journey* (`6` courses, `155` min): `product-education` -> `cleanser-formulations-guide` -> `moisturizer-textures-guide` -> `sunscreen-labels-spf-guide` -> `label-literacy-claims-budget` -> `cosmetic-vs-medical-claims`
-5. **`routine-mastery-journey`** — *Personal Care Routine Mastery* (`6` courses, `155` min): `am-pm-schedule-design` -> `product-layering-absorption` -> `gradual-product-introduction` -> `seasonal-climate-care-adaptation` -> `routine-tracking-personal-journaling` -> `usage-directions-realistic-goals`
-6. **`cosmetic-safety-literacy`** — *Cosmetic Safety & Evidence Literacy* (`7` courses, `185` min): `cosmetic-safety-foundations` -> `cautious-patch-testing` -> `recognizing-irritation-discontinuation` -> `storage-expiry-pao-management` -> `scientific-evidence-ingredient-research` -> `ai-analysis-limitations-privacy` -> `when-to-seek-professional-care`
+| # | Path Code | Title | Courses | Est. Min | Difficulty | Prerequisites |
+|---|---|---|---|---|---|---|
+| 1 | `beginner-skincare-journey` | Beginner Skincare Journey | 7 | 175 | beginner | None |
+| 2 | `skin-types-understanding-journey` | Skin Types, Sensitivity & Barrier Understanding | 5 | 145 | intermediate | `beginner-skincare-journey` |
+| 3 | `haircare-fundamentals-journey` | Haircare Fundamentals Journey | 7 | 180 | beginner | None |
+| 4 | `haircare-ingredients-products-journey` | Hair Types, Scalp Care & Haircare Products | 6 | 160 | intermediate | `haircare-fundamentals-journey` |
+| 5 | `ingredient-literacy-journey` | Ingredient Literacy & Compatibility Journey | 8 | 220 | intermediate | `beginner-skincare-journey` |
+| 6 | `product-selection-journey` | Product Selection & Label Literacy Journey | 7 | 185 | beginner | None |
+| 7 | `routine-mastery-journey` | Personal Care Routine Mastery | 6 | 155 | intermediate | `beginner-skincare-journey` |
+| 8 | `cosmetic-safety-literacy` | Cosmetic Safety & Evidence Literacy | 7 | 185 | intermediate | None |
+| 9 | `advanced-skin-hair-mastery` | Advanced Skincare & Haircare Knowledge | 6 | 195 | advanced | `ingredient-literacy-journey`, `haircare-ingredients-products-journey` |
 
-## 2. Academy 1: Skincare Foundations (`skincare` — 8 Courses / 40 Lessons)
+## 2. Six Academies & All 56 Courses (280 Lessons / 56 Quizzes)
 
-1. `skincare-fundamentals` — Skincare Fundamentals for Beginners *(Featured; preserves legacy `skin-101-core-steps`, `skin-101-patch-testing`, etc.)*
-2. `skin-structure-barrier` — Skin Structure & The Protective Barrier
-3. `skin-types-classification` — Understanding Skin Types: Normal, Oily, Dry & Combination
-4. `sensitivity-vs-skin-type` — Skin Sensitivity as an Independent Dimension
-5. `manual-skin-assessment-guide` — Guided Manual Skin-Type Assessment & Blotting Method
-6. `hydration-vs-oiliness` — Hydration, Dehydration vs. Excess Surface Oil
-7. `am-pm-skincare-routines` — Building Calm Morning & Evening Skincare Routines
-8. `sunscreen-and-concern-basics` — Daily Sun Habits & Cosmetic Skin Concern Literacy
+### Academy 1: Skincare Foundations (`skincare` — 9 Courses / 45 Lessons)
+`skincare-fundamentals` *(legacy codes preserved)*, `skin-structure-barrier`, `skin-types-classification`, `sensitivity-vs-skin-type`, `manual-skin-assessment-guide`, `hydration-vs-oiliness`, `am-pm-skincare-routines`, `sunscreen-and-concern-basics`, `skincare-myths-vs-facts`
 
-## 3. Academy 2: Haircare Foundations (`haircare` — 8 Courses / 40 Lessons)
+### Academy 2: Haircare Foundations (`haircare` — 10 Courses / 50 Lessons)
+`haircare-fundamentals` *(legacy codes preserved)*, `hair-structure-scalp-basics`, `curl-patterns-texture-guide`, `thickness-density-porosity`, `scalp-tendencies-care`, `shampoo-conditioner-science`, `weekly-wash-day-planning`, `masks-leaveins-frizz-care`, `haircare-myths-vs-facts`, `porosity-moisture-protein-balance`
 
-9. `haircare-fundamentals` — Haircare Fundamentals: Scalp, Lengths & Daily Habits *(Featured; preserves legacy `hair-101-scalp-lengths`, `hair-101-detangling`, etc.)*
-10. `hair-structure-scalp-basics` — Hair Shaft Biology & Scalp Follicle Anatomy
-11. `curl-patterns-texture-guide` — Straight, Wavy, Curly & Coily Textures Explained
-12. `thickness-density-porosity` — Strand Thickness, Density & Practical Hair Porosity
-13. `scalp-tendencies-care` — Scalp Tendencies: Oily, Dry, Sensitive & Flaking Awareness
-14. `shampoo-conditioner-science` — Cleansing vs. Conditioning: Choosing Rinse-Off Formats
-15. `weekly-wash-day-planning` — Building Manageable Wash-Day & Between-Wash Plans
-16. `masks-leaveins-frizz-care` — Leave-Ins, Hair Masks, Oils & Frizz Management
+### Academy 3: Ingredient School (`ingredients` — 12 Courses / 60 Lessons)
+`ingredient-school` *(legacy codes preserved)*, `surfactants-and-cleansers`, `humectants-hydration-science`, `emollients-and-occlusives`, `niacinamide-explained`, `vitamin-c-and-antioxidants`, `retinoids-cosmetic-guide`, `aha-bha-exfoliating-acids`, `ceramides-and-barrier-lipids`, `preservatives-fragrance-layering`, `haircare-ingredients-guide`, `ingredient-compatibility-matrix`
 
-## 4. Academy 3: Ingredient School (`ingredients` — 10 Courses / 50 Lessons)
+### Academy 4: Product Education (`products` — 9 Courses / 45 Lessons)
+`product-education` *(legacy codes preserved)*, `cleanser-formulations-guide`, `moisturizer-textures-guide`, `sunscreen-labels-spf-guide`, `serums-essences-toners`, `shampoos-conditioners-treatments`, `label-literacy-claims-budget`, `cosmetic-vs-medical-claims`, `comparing-products-effectively`
 
-17. `ingredient-school` — Reading Cosmetic Labels & Ingredient Lists *(Featured; preserves legacy `ing-101-functions`, `ing-101-caution`, etc.)*
-18. `surfactants-and-cleansers` — Surfactants & Cleansing Agents Explained
-19. `humectants-hydration-science` — Humectants: Glycerin, Hyaluronic Acid & Panthenol
-20. `emollients-and-occlusives` — Emollients, Fatty Alcohols & Occlusive Sealing
-21. `niacinamide-explained` — Niacinamide & Cosmetic Barrier Support
-22. `vitamin-c-and-antioxidants` — Vitamin C, Derivatives & Formulation Stability
-23. `retinoids-cosmetic-guide` — Retinoids & Mild Vitamin-A Cosmetic Literacy
-24. `aha-bha-exfoliating-acids` — AHAs & BHAs: Gentle Exfoliation Safety
-25. `ceramides-and-barrier-lipids` — Ceramides, Cholesterol & Skin-Identical Lipids
-26. `preservatives-fragrance-layering` — Preservatives, Fragrance Sensitivities & Layering Compatibility
+### Academy 5: Routine Building & Personal Care (`routines` — 8 Courses / 40 Lessons)
+`three-step-routine-mastery`, `am-pm-schedule-design`, `product-layering-absorption`, `gradual-product-introduction`, `seasonal-climate-care-adaptation`, `routine-tracking-personal-journaling`, `usage-directions-realistic-goals`, `wash-day-and-weekly-cadence`
 
-## 5. Academy 4: Product Education (`products` — 8 Courses / 40 Lessons)
+### Academy 6: Cosmetic Safety & Evidence Literacy (`safety` — 8 Courses / 40 Lessons)
+`cosmetic-safety-foundations`, `cautious-patch-testing`, `recognizing-irritation-discontinuation`, `storage-expiry-pao-management`, `scientific-evidence-ingredient-research`, `ai-analysis-limitations-privacy`, `when-to-seek-professional-care`, `sun-uv-safety-literacy`
 
-27. `product-education` — Evaluating Personal Care Products Honestly *(Featured; preserves legacy `prod-101-references`, `prod-101-missing-info`, etc.)*
-28. `cleanser-formulations-guide` — Cleanser Formulations: Gels, Creams & Balms
-29. `moisturizer-textures-guide` — Moisturizer Textures: Lotions, Gels & Creams
-30. `sunscreen-labels-spf-guide` — Sunscreen Labels, SPF, Broad Spectrum & Usage *(Featured)*
-31. `serums-essences-toners` — Serums, Essences, Toners & Spot Liquids
-32. `shampoos-conditioners-treatments` — Shampoos, Conditioners, Masks & Hair Oils
-33. `label-literacy-claims-budget` — Label Literacy, Buzzwords & Honest Budgeting
-34. `cosmetic-vs-medical-claims` — Cosmetic vs. Medical Claims: Reading Intended Use
+## 3. Twelve Flashcard Decks (96 Flashcards — 8 Cards Each)
 
-## 6. Academy 5: Routine Building & Personal Care (`routines` — 8 Courses / 40 Lessons)
+`deck-skin-barrier`, `deck-skin-types-spf`, `deck-skincare-myths`, `deck-hair-structure`, `deck-scalp-washday`, `deck-haircare-myths`, `deck-moisture-ingredients`, `deck-actives-deep`, `deck-compatibility`, `deck-inci-reading`, `deck-routines-layering`, `deck-safety-evidence`
 
-35. `three-step-routine-mastery` — Mastering the Sustainable Three-Step Routine *(Featured)*
-36. `am-pm-schedule-design` — Designing Practical AM/PM & Weekly Schedules
-37. `product-layering-absorption` — Product Layering, Thinnest-to-Thickest & Absorption
-38. `gradual-product-introduction` — Introducing New Products Safely One at a Time
-39. `seasonal-climate-care-adaptation` — Adapting Skin & Hair Care to Seasons & Climate
-40. `routine-tracking-personal-journaling` — Routine Tracking, Journaling & Meaningful Progress
-41. `usage-directions-realistic-goals` — Following Usage Directions & Setting Realistic Goals
-42. `wash-day-and-weekly-cadence` — Organizing Wash Days & Weekly Hair Care Cadence
+## 4. Fourteen Achievement Badge Definitions (Learning Milestones Only)
 
-## 7. Academy 6: Cosmetic Safety & Evidence Literacy (`safety` — 8 Courses / 40 Lessons)
+`first-lesson`, `first-course`, `learning-explorer`, `skincare-starter`, `haircare-starter`, `ingredient-explorer`, `quiz-master`, `revision-champion`, `consistency-streak-3`, `consistency-streak-7`, `daily-goal-achieved`, `academy-milestone`, `advanced-learner`, `mindful-note-keeper`
 
-43. `cosmetic-safety-foundations` — Cosmetic Safety Literacy: Facts Over Fearmongering *(Featured)*
-44. `cautious-patch-testing` — How to Run a Practical Consumer Patch Test *(Featured)*
-45. `recognizing-irritation-discontinuation` — Recognizing Irritation, Over-Exfoliation & Stopping Early
-46. `storage-expiry-pao-management` — Product Storage, PAO Symbols & Expiry Management
-47. `scientific-evidence-ingredient-research` — Evaluating Scientific Studies & Ingredient Research
-48. `ai-analysis-limitations-privacy` — Understanding AI Skin Tools, Limitations & Privacy
-49. `when-to-seek-professional-care` — Recognizing Cosmetic Limits & Seeking Professional Care
-50. `sun-uv-safety-literacy` — Sun & UV Safety Beyond the Bottle
+All badges are computed server-side from verified learner activity and persisted idempotently in `user_learning_badges`. They represent personal learning activity and milestones only — never certificates or professional qualifications.

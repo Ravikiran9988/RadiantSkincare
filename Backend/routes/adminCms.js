@@ -737,8 +737,8 @@ function validateHttpSources(rawSources) {
       title,
       publisher,
       url: url || null,
-      date: s.date ? sanitizeCmsText(s.date, 40) : null,
-      note: sanitizeCmsText(s.note || '', 300),
+      ...(s.date ? { date: sanitizeCmsText(s.date, 40) } : {}),
+      ...(s.note ? { note: sanitizeCmsText(s.note, 300) } : {}),
     });
   }
   return { valid: true, sources: clean };
@@ -1552,6 +1552,9 @@ router.post('/learning/lessons', requirePermission('admin.content.create'), asyn
       sections: body.sections,
       visualAid: body.visualAid,
       sources: body.sources,
+      glossaryTerms: Array.isArray(body.glossaryTerms)
+        ? body.glossaryTerms.map((x) => sanitizeCmsText(x, 80)).filter(Boolean)
+        : undefined,
       estimatedMinutes: body.estimatedMinutes,
       status: 'draft',
     });
@@ -1597,6 +1600,9 @@ router.put('/learning/lessons/:lessonIdOrCode', requirePermission('admin.content
         visualAid: body.visualAid,
         contentType: body.contentType,
         sources: body.sources,
+        glossaryTerms: Array.isArray(body.glossaryTerms)
+          ? body.glossaryTerms.map((x) => sanitizeCmsText(x, 80)).filter(Boolean)
+          : undefined,
         estimatedMinutes: body.estimatedMinutes,
         status: body.status,
       },
@@ -1693,6 +1699,8 @@ router.post('/learning/academies', requirePermission('admin.content.create'), as
       tagline: sanitizeCmsText(body.tagline || '', 240),
       description: sanitizeCmsText(body.description || '', 2000),
       difficultyRange: sanitizeCmsText(body.difficultyRange || 'Beginner to Advanced', 64),
+      iconName: body.iconName !== undefined ? sanitizeCmsText(body.iconName, 40) : undefined,
+      sortOrder: body.sortOrder !== undefined ? Number(body.sortOrder) : undefined,
       status: body.status === 'published' && !(req.user.effectivePermissions || []).includes('admin.content.publish')
         ? 'draft'
         : body.status,
@@ -1716,13 +1724,16 @@ router.post('/learning/academies', requirePermission('admin.content.create'), as
 router.put('/learning/academies/:slug', requirePermission('admin.content.update'), async (req, res) => {
   try {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const perms = req.user.effectivePermissions || [];
     const resObj = await learningRepo.adminUpsertAcademy(
       {
         title: body.title !== undefined ? sanitizeCmsText(body.title, 160) : undefined,
         tagline: body.tagline !== undefined ? sanitizeCmsText(body.tagline, 240) : undefined,
         description: body.description !== undefined ? sanitizeCmsText(body.description, 2000) : undefined,
         difficultyRange: body.difficultyRange !== undefined ? sanitizeCmsText(body.difficultyRange, 64) : undefined,
-        status: body.status === 'published' && !(req.user.effectivePermissions || []).includes('admin.content.publish')
+        iconName: body.iconName !== undefined ? sanitizeCmsText(body.iconName, 40) : undefined,
+        sortOrder: body.sortOrder !== undefined ? Number(body.sortOrder) : undefined,
+        status: body.status === 'published' && !perms.includes('admin.content.publish')
           ? undefined
           : body.status,
       },
@@ -1792,6 +1803,8 @@ router.put('/learning/paths/:pathCode', requirePermission('admin.content.update'
         ...body,
         title: body.title !== undefined ? sanitizeCmsText(body.title, 200) : undefined,
         summary: body.summary !== undefined ? sanitizeCmsText(body.summary, 2000) : undefined,
+        targetAudience: body.targetAudience !== undefined ? sanitizeCmsText(body.targetAudience, 160) : undefined,
+        completionCriteria: body.completionCriteria !== undefined ? sanitizeCmsText(body.completionCriteria, 600) : undefined,
         status: body.status === 'published' && !(req.user.effectivePermissions || []).includes('admin.content.publish')
           ? undefined
           : body.status,
@@ -1909,11 +1922,40 @@ router.put('/learning/flashcards/decks/:deckCode/cards/:cardCode', requirePermis
       },
       req.params.cardCode
     );
+    if (resObj.badRequest) return res.status(400).json({ message: resObj.badRequest });
     if (resObj.notFound) return res.status(404).json({ message: 'Deck or card not found.' });
+    await recordAuditEvent({
+      eventType: 'cms.learning.flashcard.updated',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'learning_flashcard',
+      targetResourceId: resObj.card.cardCode,
+      result: 'success',
+    });
     return res.json({ success: true, card: resObj.card });
   } catch (err) {
     logger.error('PUT /api/admin/cms/learning/flashcards/decks/:deckCode/cards/:cardCode failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to update flashcard.' });
+  }
+});
+
+router.put('/learning/flashcards/decks/:deckCode/reorder', requirePermission('admin.content.update'), async (req, res) => {
+  try {
+    const ordered = Array.isArray(req.body?.cardCodes) ? req.body.cardCodes : [];
+    const resObj = await learningRepo.adminReorderFlashcards(req.params.deckCode, ordered);
+    if (resObj.notFound) return res.status(404).json({ message: 'Flashcard deck not found.' });
+    await recordAuditEvent({
+      eventType: 'cms.learning.flashcard_deck.reordered',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'learning_flashcard_deck',
+      targetResourceId: req.params.deckCode,
+      result: 'success',
+    });
+    return res.json({ success: true, deck: resObj.deck, cards: resObj.cards });
+  } catch (err) {
+    logger.error('PUT /api/admin/cms/learning/flashcards/decks/:deckCode/reorder failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to reorder flashcards.' });
   }
 });
 

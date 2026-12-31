@@ -50,14 +50,14 @@ RadiantSkincare is an educational beauty companion, not a healthcare service or 
 
 - Guided manual hair assessment and hair profile workflows.
 - Haircare plans, routines, category recommendations, and haircare education.
-- The unified catalogue includes 27 non-branded haircare formulation references across nine categories.
+- The unified catalogue includes 84 non-branded haircare formulation references across nine categories (`HAIR001`–`HAIR084`).
 - AI hair-image assessment is not currently offered as a verified production feature.
 
 ### Products and ingredients
 
-- One unified catalogue with 167 formulation-reference entries: 132 skincare references, 8 everyday essentials, and 27 haircare references.
+- One unified catalogue with 318 formulation-reference entries: 210 skincare references, 24 everyday essentials, and 84 haircare references.
 - Search, filtering, sorting, pagination, comparison, and personal saved references.
-- 52 curated ingredient records and 22 documented ingredient-compatibility rules.
+- 231 distinct curated ingredient records (200 skincare-relevant, 161 haircare/scalp-relevant, 130 dual-domain) and 40 documented ingredient-compatibility rules.
 - Ingredient analysis and suitability explanations are educational and depend on the quality and completeness of catalogue data.
 
 These are reference records, not retail SKUs. Do not infer a brand, live price, inventory, purchase link, or guaranteed efficacy from a catalogue entry.
@@ -73,7 +73,7 @@ These are reference records, not retail SKUs. Do not infer a brand, live price, 
 ### Discover, Learn, and AI Assistant
 
 - Discovery feed, educational content, tips, ingredient spotlights, challenges, and achievements.
-- A structured Learning Hub with academy/course/lesson/quiz functionality under active expansion.
+- A complete non-clinical **Learning Hub** (`/learn`, `/learn/dashboard`, `/learning/courses/:courseCode`): **6 academies**, **9 guided learning paths**, **56 courses**, **112 chapters**, **280 structured 10-part lessons**, **56 server-graded quizzes** (**280 questions**, paginated 12/page across all quizzes), **12 flashcard decks** (**96 flashcards**), **Revision Mode**, **14 idempotent milestone achievement badges** (zero certificates and zero video lessons), deterministic rule-based personalization (`aiAssisted: false`), and full Admin Learning CMS editors.
 - Authenticated AI Beauty Assistant with retrieval-grounded content and non-medical safety boundaries.
 - External language-model behavior remains unverified; a supported local fallback is used where available.
 
@@ -189,6 +189,8 @@ Apply migrations, seed reference data, and verify connectivity:
 npm run db:migrate
 npm run db:seed
 npm run db:verify
+npm run db:verify-catalog
+npm run db:release   # migrate + idempotent seeds + verifyCatalogCounts (uses DATABASE_URL_UNPOOLED for migrations)
 ~~~
 
 ### 3. Configure the frontend
@@ -270,6 +272,8 @@ npm test
 npm run db:migrate
 npm run db:seed
 npm run db:verify
+npm run db:verify-catalog
+npm run db:release   # migrate + idempotent seeds + verifyCatalogCounts (uses DATABASE_URL_UNPOOLED for migrations)
 ~~~
 
 The GitHub Actions backend job uses PostgreSQL 16, applies Drizzle migrations, seeds deterministic reference data, verifies database readiness, runs a production dependency audit, and executes the backend test suite.

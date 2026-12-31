@@ -110,10 +110,13 @@ function scoreCourseForLearner(course, ctx) {
     score -= 10;
   }
 
-  // Slight boost if bookmarked
+  // Slight boost if course or any lesson inside it is bookmarked
   if (ctx.bookmarkedCourseIds.has(course.id)) {
     score += 10;
     reasons.push('You bookmarked this course');
+  } else if (ctx.bookmarkedLessonCourseIds && ctx.bookmarkedLessonCourseIds.has(course.id)) {
+    score += 8;
+    reasons.push('You bookmarked a lesson in this course');
   }
 
   return {
@@ -129,6 +132,7 @@ function buildPersonalizedRecommendations({
   courses = [],
   paths = [],
   lessons = [],
+  completedLessonIds = [],
   coursesInProgress = [],
   completedCourses = [],
   weakTopics = [],
@@ -148,10 +152,14 @@ function buildPersonalizedRecommendations({
     ? profile.knowledgeLevel
     : 'beginner';
 
+  const completedLessonSet = new Set(completedLessonIds || []);
   const completedCourseCodes = new Set(completedCourses.map((c) => c.courseCode));
   const inProgressCodes = new Set(coursesInProgress.map((c) => c.courseCode));
   const bookmarkedCourseIds = new Set(
     bookmarks.filter((b) => b.itemType === 'course' && b.courseId).map((b) => b.courseId)
+  );
+  const bookmarkedLessonCourseIds = new Set(
+    bookmarks.filter((b) => b.itemType === 'lesson' && b.courseId).map((b) => b.courseId)
   );
   const revisionTopics = [
     ...new Set(flashcardNeedsRevision.map((f) => String(f.topic || '').toLowerCase()).filter(Boolean)),
@@ -164,6 +172,7 @@ function buildPersonalizedRecommendations({
     hairProfile,
     completedCourseCodes,
     bookmarkedCourseIds,
+    bookmarkedLessonCourseIds,
     weakTopics,
     revisionTopics,
   };
@@ -312,18 +321,20 @@ function buildPersonalizedRecommendations({
     if (recommendedRevisionLessons.length >= 6) break;
   }
 
-  // 4. Next-Best-Lesson decision (clear hierarchy + honest explanation)
+  // 4. Next-Best-Lesson decision (never suggests already-completed lessons except explicit weak-topic revision!)
   let nextBestLesson = null;
-  if (coursesInProgress.length > 0 && coursesInProgress[0].nextLessonId) {
-    const active = coursesInProgress[0];
+  const activeWithUnreadLesson = coursesInProgress.find(
+    (c) => c.nextLessonId && !completedLessonSet.has(c.nextLessonId)
+  );
+  if (activeWithUnreadLesson) {
     nextBestLesson = {
-      courseCode: active.courseCode,
-      courseTitle: active.title,
-      academy: active.academy,
-      lessonId: active.nextLessonId,
-      lessonCode: active.nextLessonCode,
-      lessonTitle: active.nextLessonTitle,
-      reason: `Continue your active course (${active.completedLessonsCount}/${active.totalLessonsCount} lessons completed).`,
+      courseCode: activeWithUnreadLesson.courseCode,
+      courseTitle: activeWithUnreadLesson.title,
+      academy: activeWithUnreadLesson.academy,
+      lessonId: activeWithUnreadLesson.nextLessonId,
+      lessonCode: activeWithUnreadLesson.nextLessonCode,
+      lessonTitle: activeWithUnreadLesson.nextLessonTitle,
+      reason: `Continue your active course (${activeWithUnreadLesson.completedLessonsCount}/${activeWithUnreadLesson.totalLessonsCount} lessons completed).`,
       source: 'continue_course',
     };
   } else if (recommendedRevisionLessons.length > 0) {
@@ -339,21 +350,31 @@ function buildPersonalizedRecommendations({
       source: 'revision_gap',
     };
   } else if (recommendedCourses.length > 0) {
-    const topCourse = recommendedCourses[0];
-    const firstLesson = lessons.find((l) => l.courseId === topCourse.courseId) || null;
-    nextBestLesson = {
-      courseCode: topCourse.courseCode,
-      courseTitle: topCourse.title,
-      academy: topCourse.academy,
-      lessonId: firstLesson?.id || null,
-      lessonCode: firstLesson?.lessonCode || null,
-      lessonTitle: firstLesson?.title || topCourse.title,
-      reason: topCourse.reasons[0] || 'Recommended next course for your learning goals.',
-      source: 'recommended_course',
-    };
+    for (const topCourse of recommendedCourses) {
+      const nextUnread =
+        lessons.find((l) => l.courseId === topCourse.courseId && !completedLessonSet.has(l.id)) ||
+        null;
+      if (nextUnread) {
+        nextBestLesson = {
+          courseCode: topCourse.courseCode,
+          courseTitle: topCourse.title,
+          academy: topCourse.academy,
+          lessonId: nextUnread.id,
+          lessonCode: nextUnread.lessonCode,
+          lessonTitle: nextUnread.title,
+          reason: topCourse.reasons[0] || 'Recommended next course for your learning goals.',
+          source: 'recommended_course',
+        };
+        break;
+      }
+    }
   }
 
   return {
+    engine: 'deterministic_rules',
+    aiAssisted: false,
+    engineNote:
+      'Recommendations are calculated deterministically from your selected interests, knowledge level, completed lessons, quiz accuracy, bookmarks, and saved profiles — no external AI model is used.',
     effectiveInterests,
     knowledgeLevel,
     hasSavedPreferences: Boolean(profile),

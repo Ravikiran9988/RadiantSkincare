@@ -1571,6 +1571,7 @@ async function getUserLearningDashboard(userId, { includeRecommendations = true 
       })),
       paths: enrichedPaths,
       lessons: lessonsWithCourse,
+      completedLessonIds,
       coursesInProgress,
       completedCourses,
       weakTopics: weakData.weakTopics || [],
@@ -1910,12 +1911,81 @@ async function adminReorderChapters(courseIdOrCode, orderedChapterIds = []) {
   return { chapters };
 }
 
+function validateLessonSourcesArray(rawSources) {
+  if (!Array.isArray(rawSources)) return { valid: true, sources: undefined };
+  const clean = [];
+  for (const s of rawSources.slice(0, 20)) {
+    if (!s || typeof s !== 'object') continue;
+    const title = String(s.title || '').trim().slice(0, 200);
+    const publisher = String(s.publisher || '').trim().slice(0, 160);
+    const url = String(s.url || '').trim();
+    if (!title || !publisher || !url) {
+      return { valid: false, error: 'Each lesson reference must include title, publisher, and URL.' };
+    }
+    try {
+      const parsed = new URL(url);
+      if (!['http:', 'https:'].includes(parsed.protocol)) {
+        return { valid: false, error: `Reference URL must use http or https: ${url}` };
+      }
+    } catch {
+      return { valid: false, error: `Invalid reference URL: ${url}` };
+    }
+    clean.push({
+      id: s.id ? String(s.id).slice(0, 80) : title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60),
+      title,
+      publisher,
+      url,
+      ...(s.reviewedDate ? { reviewedDate: String(s.reviewedDate).slice(0, 32) } : {}),
+    });
+  }
+  return { valid: true, sources: clean };
+}
+
+function rebuildPlainLessonBody(sections = {}, sources = []) {
+  const parts = [];
+  if (sections.introduction) parts.push(`## 1. Introduction\n${sections.introduction}`);
+  if (Array.isArray(sections.learningObjectives) && sections.learningObjectives.length > 0) {
+    parts.push(`## 2. Learning Objectives\n${sections.learningObjectives.map((x) => `- ${x}`).join('\n')}`);
+  }
+  if (sections.detailedExplanation) parts.push(`## 3. Detailed Explanation\n${sections.detailedExplanation}`);
+  if (Array.isArray(sections.practicalExamples) && sections.practicalExamples.length > 0) {
+    parts.push(`## 4. Practical Examples\n${sections.practicalExamples.map((x) => `- ${x}`).join('\n')}`);
+  }
+  if (Array.isArray(sections.stepByStep) && sections.stepByStep.length > 0) {
+    parts.push(`## 5. Step-by-Step Guidance\n${sections.stepByStep.map((x, idx) => `${idx + 1}. ${x}`).join('\n')}`);
+  }
+  if (Array.isArray(sections.commonMistakes) && sections.commonMistakes.length > 0) {
+    parts.push(`## 6. Common Mistakes\n${sections.commonMistakes.map((x) => `- ${x}`).join('\n')}`);
+  }
+  if (sections.precautions) parts.push(`## 7. Important Precautions\n${sections.precautions}`);
+  if (Array.isArray(sections.keyTakeaways) && sections.keyTakeaways.length > 0) {
+    parts.push(`## 8. Key Takeaways\n${sections.keyTakeaways.map((x) => `- ${x}`).join('\n')}`);
+  }
+  if (Array.isArray(sections.relatedTopics) && sections.relatedTopics.length > 0) {
+    parts.push(`## 9. Related Topics\n${sections.relatedTopics.join(' · ')}`);
+  }
+  if (Array.isArray(sources) && sources.length > 0) {
+    parts.push(`## 10. References & Further Reading\n${sources.map((s) => `- ${s.publisher}: ${s.title} (${s.url})`).join('\n')}`);
+  }
+  return parts.join('\n\n');
+}
+
 async function adminCreateOrUpdateLesson(payload, existingLessonIdOrCode = null) {
   const db = getDb();
   const now = new Date();
 
   if (payload.contentType === 'video') {
     return { badRequest: 'Video lessons are not supported in RadiantSkincare Learning Hub.' };
+  }
+  if (payload.visualAid && typeof payload.visualAid === 'object' && payload.visualAid.type === 'video') {
+    return { badRequest: 'Video visual aids are not supported in RadiantSkincare Learning Hub.' };
+  }
+
+  let validatedSources;
+  if (payload.sources !== undefined) {
+    const check = validateLessonSourcesArray(payload.sources);
+    if (!check.valid) return { badRequest: check.error };
+    validatedSources = check.sources;
   }
 
   if (existingLessonIdOrCode) {
@@ -1925,16 +1995,33 @@ async function adminCreateOrUpdateLesson(payload, existingLessonIdOrCode = null)
     if (!existing) return { notFound: true };
 
     const updates = { updatedAt: now };
-    if (payload.title !== undefined) updates.title = String(payload.title).slice(0, 200);
+    if (payload.title !== undefined) {
+      const cleanTitle = String(payload.title).trim().slice(0, 200);
+      if (!cleanTitle) return { badRequest: 'Lesson title cannot be empty.' };
+      updates.title = cleanTitle;
+    }
     if (payload.summary !== undefined) updates.summary = String(payload.summary).slice(0, 2000);
-    if (payload.body !== undefined) updates.body = String(payload.body);
+    // Merge structured sections without losing existing fields
+    let nextSections = existing.sections && typeof existing.sections === 'object' ? { ...existing.sections } : {};
     if (payload.sections !== undefined && typeof payload.sections === 'object') {
-      updates.sections = payload.sections;
+      nextSections = { ...nextSections, ...payload.sections };
+      if (validatedSources !== undefined) nextSections.references = validatedSources;
+      updates.sections = nextSections;
+    } else if (validatedSources !== undefined) {
+      nextSections = { ...nextSections, references: validatedSources };
+      updates.sections = nextSections;
+    }
+    const effectiveSources = validatedSources !== undefined ? validatedSources : existing.sources || [];
+    if (validatedSources !== undefined) updates.sources = validatedSources;
+    if (payload.body !== undefined && payload.sections === undefined) {
+      updates.body = String(payload.body);
+    } else if (payload.sections !== undefined || validatedSources !== undefined) {
+      const rebuilt = rebuildPlainLessonBody(nextSections, effectiveSources);
+      updates.body = rebuilt || String(payload.body ?? existing.body ?? '');
     }
     if (payload.visualAid !== undefined) {
       updates.visualAid = payload.visualAid && typeof payload.visualAid === 'object' ? payload.visualAid : null;
     }
-    if (Array.isArray(payload.sources)) updates.sources = payload.sources;
     if (Array.isArray(payload.glossaryTerms)) updates.glossaryTerms = payload.glossaryTerms;
     if (payload.estimatedMinutes !== undefined) {
       updates.estimatedMinutes = Math.max(2, Number(payload.estimatedMinutes) || 5);
@@ -2018,35 +2105,55 @@ async function adminUpsertCourseQuiz(courseIdOrCode, payload) {
   const [course] = await db.select().from(learningCourses).where(condition).limit(1);
   if (!course) return { notFound: true };
 
-  const questions = Array.isArray(payload.questions)
-    ? payload.questions.map((q, idx) => {
-        const format = ['multiple_choice', 'scenario', 'true_false', 'multi_select'].includes(q.format)
-          ? q.format
-          : 'multiple_choice';
-        const correctOptionIndices =
-          format === 'multi_select' && Array.isArray(q.correctOptionIndices)
-            ? [...new Set(q.correctOptionIndices.map(Number).filter(Number.isInteger))].sort((a, b) => a - b)
-            : undefined;
-        return {
-          id: String(q.id || `q${idx + 1}`).slice(0, 32),
-          format,
-          topic: String(q.topic || 'general').trim().toLowerCase().slice(0, 64),
-          difficulty: ['beginner', 'intermediate', 'advanced'].includes(q.difficulty)
-            ? q.difficulty
-            : 'beginner',
-          prompt: String(q.prompt || '').trim().slice(0, 600),
-          options: Array.isArray(q.options) ? q.options.map((o) => String(o).trim().slice(0, 300)).slice(0, 6) : [],
-          correctOptionIndex: Math.max(0, Number(q.correctOptionIndex) || 0),
-          ...(correctOptionIndices ? { correctOptionIndices } : {}),
-          explanation: String(q.explanation || '').trim().slice(0, 800),
-          incorrectExplanation: String(q.incorrectExplanation || q.explanation || '').trim().slice(0, 800),
-          recommendedLessonCode: q.recommendedLessonCode ? String(q.recommendedLessonCode).slice(0, 80) : null,
-        };
-      })
-    : [];
-
-  if (questions.length === 0 || questions.some((q) => !q.prompt || q.options.length < 2)) {
-    return { badRequest: 'Quiz must have at least one question with prompt and >= 2 options.' };
+  const rawQuestions = Array.isArray(payload.questions) ? payload.questions : [];
+  if (rawQuestions.length === 0) {
+    return { badRequest: 'Quiz must have at least one question.' };
+  }
+  const questions = [];
+  for (let idx = 0; idx < rawQuestions.length; idx += 1) {
+    const q = rawQuestions[idx] || {};
+    const prompt = String(q.prompt || '').trim().slice(0, 600);
+    const options = Array.isArray(q.options)
+      ? q.options.map((o) => String(o || '').trim().slice(0, 300)).filter(Boolean).slice(0, 6)
+      : [];
+    if (!prompt) {
+      return { badRequest: `Question ${idx + 1} is missing its prompt.` };
+    }
+    if (options.length < 2) {
+      return { badRequest: `Question ${idx + 1} must include at least 2 non-empty answer options.` };
+    }
+    const format = ['multiple_choice', 'scenario', 'true_false', 'multi_select'].includes(q.format)
+      ? q.format
+      : 'multiple_choice';
+    const rawIdx = Number(q.correctOptionIndex);
+    let correctOptionIndex = Number.isInteger(rawIdx) ? rawIdx : 0;
+    let correctOptionIndices;
+    if (format === 'multi_select') {
+      correctOptionIndices = Array.isArray(q.correctOptionIndices)
+        ? [...new Set(q.correctOptionIndices.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < options.length))].sort((a, b) => a - b)
+        : [];
+      if (correctOptionIndices.length === 0) {
+        return { badRequest: `Multi-select question ${idx + 1} must select at least 1 valid correct option.` };
+      }
+      correctOptionIndex = correctOptionIndices[0];
+    } else if (correctOptionIndex < 0 || correctOptionIndex >= options.length) {
+      return { badRequest: `Question ${idx + 1} has an out-of-range correctOptionIndex.` };
+    }
+    questions.push({
+      id: String(q.id || `q${idx + 1}`).slice(0, 32),
+      format,
+      topic: String(q.topic || 'general').trim().toLowerCase().slice(0, 64),
+      difficulty: ['beginner', 'intermediate', 'advanced'].includes(q.difficulty)
+        ? q.difficulty
+        : 'beginner',
+      prompt,
+      options,
+      correctOptionIndex,
+      ...(correctOptionIndices ? { correctOptionIndices } : {}),
+      explanation: String(q.explanation || '').trim().slice(0, 800),
+      incorrectExplanation: String(q.incorrectExplanation || q.explanation || '').trim().slice(0, 800),
+      recommendedLessonCode: q.recommendedLessonCode ? String(q.recommendedLessonCode).slice(0, 80) : null,
+    });
   }
 
   const now = new Date();

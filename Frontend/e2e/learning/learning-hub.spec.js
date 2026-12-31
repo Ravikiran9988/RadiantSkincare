@@ -89,6 +89,26 @@ test.describe('Learning Hub Expansion End-to-End Verification', () => {
     // Switch lesson inside curriculum sidebar
     await page.getByRole('button', { name: /Introducing New Products Calmly/i }).click();
     await expect(page.getByRole('heading', { level: 2, name: /Introducing New Products Calmly/i })).toBeVisible();
+
+    // 3. Knowledge Checks tab paginates through ALL published quizzes (>= 56) & resets page on filter change
+    await page.goto('/learn?tab=quizzes');
+    await expect(page.getByRole('heading', { name: /Interactive Knowledge Checks \(56 quizzes\)/i })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/Page 1 of 5 \(56 total quizzes\)/i)).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: /Next Quizzes/i }).click();
+    await expect(page.getByText(/Page 2 of 5/i)).toBeVisible({ timeout: 10000 });
+    await page.getByLabel(/^Academy$/i).selectOption('ingredients');
+    await expect(page.getByRole('heading', { name: /Interactive Knowledge Checks \(12 quizzes\)/i })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('navigation', { name: /Knowledge checks pagination/i })).toHaveCount(0);
+    await page.getByRole('button', { name: /Reset Quiz Filters/i }).click();
+    await expect(page.getByText(/Page 1 of 5/i)).toBeVisible({ timeout: 10000 });
+    for (let nextP = 2; nextP <= 5; nextP += 1) {
+      await page.getByRole('button', { name: /Next Quizzes/i }).click();
+      await expect(page.getByText(new RegExp(`Page ${nextP} of 5`, 'i'))).toBeVisible({ timeout: 10000 });
+    }
+    await expect(page.getByRole('button', { name: /Next Quizzes/i })).toBeDisabled();
+    await page.getByLabel(/Search Quizzes/i).fill('zzz_no_such_quiz_xyz');
+    await page.getByRole('button', { name: /^Go$/i }).click();
+    await expect(page.getByText(/No published quizzes match your current filters/i)).toBeVisible({ timeout: 10000 });
   });
 
   test('student progress, quiz grading, badges, streaks, flashcards, revision, bookmarks, notes persistence & cross-user isolation', async ({
