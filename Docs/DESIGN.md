@@ -77,7 +77,7 @@ and are imported before the global stylesheet in `Frontend/src/main.jsx`. Use
 | --- | --- | --- |
 | `--color-heading` | `#2D3748` | Headings, strong values |
 | `--color-body` | `#4A5568` | Body copy |
-| `--color-muted` | `#6B7280` | Secondary text, hints, metadata |
+| `--color-muted` | `#525866` | Secondary text, hints, metadata (darkened from `#6B7280` for WCAG 2.2 AA contrast on lavender and soft-pink washes) |
 
 #### Status
 
