@@ -528,7 +528,7 @@ function createPgModel(modelName, options = {}) {
            WHERE model_name = $1
              AND data->>'email' = $2
              AND data->>'purpose' = $3
-             AND (expires_at IS NULL OR expires_at > now())
+             AND COALESCE(expires_at, NULLIF(data->>'expiresAt', '')::timestamptz, created_at + interval '5 minutes') > now()
            ORDER BY created_at DESC
            LIMIT 1
            FOR UPDATE
