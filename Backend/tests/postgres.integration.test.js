@@ -7,6 +7,8 @@ const RUN_PG = process.env.RUN_POSTGRES_INTEGRATION === '1';
 
 const { closePostgresPool } = require('../db/pool');
 const userRepo = require('../db/repositories/userRepository');
+const UserModel = require('../models/User1');
+const OtpModel = require('../models/otp');
 const skinRepo = require('../db/repositories/skinRepository');
 const hairRepo = require('../db/repositories/hairRepository');
 const dashboardRepo = require('../db/repositories/dashboardRepository');
@@ -58,6 +60,33 @@ test(
         isVerified: true,
       });
       assert.equal(userA.email, emailA);
+
+      // Legacy-compatible User1 routes and normalized repositories must share
+      // the exact same canonical users row and UUID.
+      const throughLegacyModel = await UserModel.findById(userA.id).select('+password');
+      assert.equal(String(throughLegacyModel._id), userA.id);
+      assert.equal(throughLegacyModel.email, emailA);
+      assert.equal(throughLegacyModel.password, pwHash);
+      await UserModel.findByIdAndUpdate(userA.id, {
+        $set: { preferences: { routineComplexity: 'minimal' }, profilePicture: 'profile-test' },
+      }, { new: true });
+      const throughRepository = await userRepo.findUserById(userA.id);
+      assert.equal(throughRepository.preferences.routineComplexity, 'minimal');
+      const legacyProfile = await UserModel.findById(userA.id);
+      assert.equal(legacyProfile.profilePicture, 'profile-test');
+
+      const otpRecord = await OtpModel.create({
+        email: emailA,
+        purpose: 'password_reset',
+        otpHash: pwHash,
+        attempts: 0,
+        expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+        lastSentAt: new Date(),
+      });
+      assert.equal((await userRepo.findActiveOtp(emailA, 'password_reset')).id, otpRecord._id);
+      assert.equal((await OtpModel.consumeAttempt({ email: emailA, purpose: 'password_reset', maxAttempts: 2 })).attempts, 1);
+      await OtpModel.deleteMany({ email: emailA, purpose: 'password_reset' });
+      assert.equal(await userRepo.findActiveOtp(emailA, 'password_reset'), null);
 
       await assert.rejects(() =>
         userRepo.createUser({ username: 'Dup', email: emailA, passwordHash: pwHash })
