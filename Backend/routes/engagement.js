@@ -20,11 +20,12 @@ const RoutineLog = require('../models/RoutineLog');
 const PatchTestRecord = require('../models/PatchTestRecord');
 const ReminderPreference = require('../models/ReminderPreference');
 
+const { getIngredientSpotlights } = require('../services/engagement/curatedContentCatalog');
 const {
-  getPublishedContent,
-  getPublishedContentById,
-  getIngredientSpotlights,
-} = require('../services/engagement/curatedContentCatalog');
+  listPublishedContent,
+  getPublishedContentByIdAsync,
+  getPublishedCollections,
+} = require('../services/engagement/contentCatalogService');
 const {
   getPublishedChallenges,
   getPublishedChallengeById,
@@ -34,7 +35,7 @@ const {
   evaluateAchievementDefinitions,
 } = require('../services/engagement/achievementRules');
 const {
-  getDailyTip,
+  getDailyTipsPair,
   buildPersonalizedFeed,
 } = require('../services/engagement/personalizationService');
 const { getLocalDateParts, isValidDateKey, normalizeTimeZone } = require('../services/routineManagement/timezoneUtils');
@@ -133,26 +134,29 @@ async function evaluateAndPersistAchievements(userId) {
 
 router.get('/content', optionalAuth, async (req, res) => {
   try {
-    const { domain = 'all', q = '', contentType = '', page = 1, limit = 12 } = req.query || {};
+    const { domain = 'all', q = '', contentType = '', category = '', page = 1, limit = 12 } = req.query || {};
     const qLower = String(q || '').trim().toLowerCase();
-    const published = getPublishedContent().filter((item) => {
+    const allPublished = await listPublishedContent();
+    const published = allPublished.filter((item) => {
       if (domain && domain !== 'all' && item.domain !== domain) return false;
       if (contentType && item.contentType !== contentType) return false;
+      if (category && item.category !== category) return false;
       if (qLower) {
         const hay = [item.title, item.summary, item.category, ...(item.tags || [])].join(' ').toLowerCase();
         if (!hay.includes(qLower)) return false;
       }
       return true;
     });
-    const safeLimit = Math.min(30, Math.max(1, Number(limit) || 12));
+    const safeLimit = Math.min(48, Math.max(1, Number(limit) || 12));
     const total = published.length;
     const totalPages = Math.max(1, Math.ceil(total / safeLimit));
     const safePage = Math.min(totalPages, Math.max(1, Number(page) || 1));
     const start = (safePage - 1) * safeLimit;
     return res.json({
       success: true,
+      source: 'canonical_cms_pipeline',
       pagination: { page: safePage, limit: safeLimit, total, totalPages },
-      categories: [...new Set(getPublishedContent().map((i) => i.category))],
+      categories: [...new Set(allPublished.map((i) => i.category))],
       items: published.slice(start, start + safeLimit),
     });
   } catch (err) {
@@ -161,10 +165,38 @@ router.get('/content', optionalAuth, async (req, res) => {
   }
 });
 
-router.get('/content/:contentId', (req, res) => {
-  const item = getPublishedContentById(String(req.params.contentId || '').trim());
-  if (!item) return res.status(404).json({ message: 'Published content item not found.' });
-  return res.json({ success: true, item });
+router.get('/content/:contentId', async (req, res) => {
+  try {
+    const item = await getPublishedContentByIdAsync(String(req.params.contentId || '').trim());
+    if (!item) return res.status(404).json({ message: 'Published content item not found.' });
+    const allPublished = await listPublishedContent();
+    const related = allPublished
+      .filter((other) => other.contentId !== item.contentId && (other.domain === item.domain || other.category === item.category))
+      .slice(0, 4)
+      .map((r) => ({
+        contentId: r.contentId,
+        title: r.title,
+        summary: r.summary,
+        category: r.category,
+        domain: r.domain,
+        contentType: r.contentType,
+        readingMinutes: r.readingMinutes,
+      }));
+    return res.json({ success: true, item, relatedContent: related });
+  } catch (err) {
+    logger.error('GET /api/engagement/content/:id failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load content item' });
+  }
+});
+
+router.get('/collections', async (_req, res) => {
+  try {
+    const collections = await getPublishedCollections();
+    return res.json({ success: true, items: collections });
+  } catch (err) {
+    logger.error('GET /api/engagement/collections failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load editorial collections' });
+  }
 });
 
 router.get('/ingredient-spotlights', (req, res) => {
@@ -180,11 +212,15 @@ router.get('/daily-tip', optionalAuth, async (req, res) => {
   try {
     const context = await loadOptionalContext(req);
     const dateKey = getLocalDateParts(new Date(), context.timeZone).dateKey;
-    const tip = getDailyTip(context, dateKey);
+    const published = await listPublishedContent();
+    const pair = getDailyTipsPair(context, dateKey, published);
     return res.json({
       success: true,
       authenticated: Boolean(req.user?.id),
-      tip,
+      tip: pair.tip,
+      skincareTip: pair.skincareTip,
+      haircareTip: pair.haircareTip,
+      dateKey: pair.dateKey,
     });
   } catch (err) {
     logger.error('GET /api/engagement/daily-tip failed', { message: err.message });
@@ -195,8 +231,17 @@ router.get('/daily-tip', optionalAuth, async (req, res) => {
 router.get('/feed', optionalAuth, async (req, res) => {
   try {
     const context = await loadOptionalContext(req);
-    const { domain = 'all', q = '', contentType = '', page = 1, limit = 12 } = req.query || {};
-    const feed = buildPersonalizedFeed(context, { domain, q, contentType, page, limit });
+    const { domain = 'all', q = '', contentType = '', sort = 'for-you', page = 1, limit = 12 } = req.query || {};
+    const published = await listPublishedContent();
+    const feed = buildPersonalizedFeed(context, {
+      domain,
+      q,
+      contentType,
+      sort,
+      page,
+      limit,
+      publishedItems: published,
+    });
     return res.json({
       success: true,
       authenticated: Boolean(req.user?.id),
@@ -293,10 +338,11 @@ router.put('/preferences', auth, async (req, res) => {
 router.post('/interactions', auth, async (req, res) => {
   try {
     const { contentId, action } = req.body || {};
-    if (!contentId || !['view', 'read', 'dismiss', 'undismiss'].includes(action)) {
-      return res.status(400).json({ message: 'contentId and valid action (view, read, dismiss, undismiss) are required.' });
+    const allowedActions = ['view', 'read', 'dismiss', 'undismiss', 'complete_tip', 'helpful', 'not_helpful'];
+    if (!contentId || !allowedActions.includes(action)) {
+      return res.status(400).json({ message: `contentId and valid action (${allowedActions.join(', ')}) are required.` });
     }
-    const target = getPublishedContentById(String(contentId).trim());
+    const target = await getPublishedContentByIdAsync(String(contentId).trim());
     if (!target) return res.status(404).json({ message: 'Published content item not found.' });
 
     let pref = await UserContentPreference.findOne({ userId: req.user.id });
@@ -310,18 +356,30 @@ router.post('/interactions', auth, async (req, res) => {
     const viewed = new Set(pref.viewedContentIds || []);
     const read = new Set(pref.readContentIds || []);
     const dismissed = new Set(pref.dismissedContentIds || []);
+    const completedTips = new Set(pref.completedTipIds || []);
+    const helpfulVotes = pref.helpfulVotes && typeof pref.helpfulVotes === 'object' ? { ...pref.helpfulVotes } : {};
 
     if (action === 'view') viewed.add(target.contentId);
     if (action === 'read') {
       read.add(target.contentId);
       viewed.add(target.contentId);
     }
+    if (action === 'complete_tip') {
+      completedTips.add(target.contentId);
+      read.add(target.contentId);
+      viewed.add(target.contentId);
+    }
     if (action === 'dismiss') dismissed.add(target.contentId);
     if (action === 'undismiss') dismissed.delete(target.contentId);
+    if (action === 'helpful' || action === 'not_helpful') {
+      helpfulVotes[target.contentId] = action;
+    }
 
     pref.viewedContentIds = [...viewed].slice(-100);
     pref.readContentIds = [...read].slice(-100);
     pref.dismissedContentIds = [...dismissed].slice(-100);
+    pref.completedTipIds = [...completedTips].slice(-150);
+    pref.helpfulVotes = helpfulVotes;
     await pref.save();
 
     return res.json({ success: true, preferences: toPlain(pref) });

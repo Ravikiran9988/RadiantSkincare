@@ -16,6 +16,8 @@ const RecentlyViewedIngredient = require('../models/RecentlyViewedIngredient');
 const SavedIngredientComparison = require('../models/SavedIngredientComparison');
 const SavedProductComparison = require('../models/SavedProductComparison');
 const RecentlyViewedProduct = require('../models/RecentlyViewedProduct');
+const UserContentPreference = require('../models/UserContentPreference');
+const { getRelatedContentForIngredient } = require('../services/engagement/contentCatalogService');
 const {
   SKINCARE_CATEGORIES,
   HAIRCARE_CATEGORIES,
@@ -937,6 +939,114 @@ router.post('/ingredients/compare', async (req, res) => {
   }
 });
 
+function editDistance(a, b, maxDist = 2) {
+  const s1 = String(a || '');
+  const s2 = String(b || '');
+  if (Math.abs(s1.length - s2.length) > maxDist) return maxDist + 1;
+  const dp = Array.from({ length: s1.length + 1 }, () => new Array(s2.length + 1).fill(0));
+  for (let i = 0; i <= s1.length; i += 1) dp[i][0] = i;
+  for (let j = 0; j <= s2.length; j += 1) dp[0][j] = j;
+  for (let i = 1; i <= s1.length; i += 1) {
+    let rowMin = maxDist + 1;
+    for (let j = 1; j <= s2.length; j += 1) {
+      const cost = s1[i - 1] === s2[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+      if (dp[i][j] < rowMin) rowMin = dp[i][j];
+    }
+    if (rowMin > maxDist) return maxDist + 1;
+  }
+  return dp[s1.length][s2.length];
+}
+
+// GET /api/product-intelligence/ingredients/suggest?q= (typo-tolerant suggestions)
+router.get('/ingredients/suggest', async (req, res) => {
+  try {
+    const q = String(req.query.q || '').trim().toLowerCase();
+    if (q.length < 2) return res.json({ success: true, suggestions: [] });
+    const all = await getUnifiedIngredients();
+    const scored = [];
+    for (const ing of all) {
+      if (ing.archived) continue;
+      const names = [ing.name, ing.inciName, ...(ing.aliases || [])].filter(Boolean).map((n) => String(n).toLowerCase());
+      let best = 0;
+      for (const n of names) {
+        if (n.startsWith(q)) best = Math.max(best, 100 - Math.min(n.length, 40));
+        else if (n.includes(q)) best = Math.max(best, 70);
+        else if (q.length >= 4) {
+          const dist = editDistance(q, n.slice(0, Math.max(q.length + 1, n.length)), 2);
+          if (dist <= 2) best = Math.max(best, 55 - dist * 12);
+        }
+      }
+      if (best > 0) scored.push({ id: ing.id, name: ing.name, inciName: ing.inciName || ing.name, category: ing.category, domain: ing.domain, score: best });
+    }
+    scored.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+    return res.json({ success: true, suggestions: scored.slice(0, 8) });
+  } catch (err) {
+    logger.error('GET /api/product-intelligence/ingredients/suggest failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to generate ingredient suggestions' });
+  }
+});
+
+// GET & PUT /api/product-intelligence/ingredient-preferences (private, req.user.id)
+router.get('/ingredient-preferences', auth, async (req, res) => {
+  try {
+    const doc = await UserContentPreference.findOne({ userId: req.user.id });
+    const plain = toPlain(doc) || {};
+    return res.json({
+      success: true,
+      preferences: {
+        avoidedIngredients: Array.isArray(plain.avoidedIngredients) ? plain.avoidedIngredients : [],
+        preferredIngredients: Array.isArray(plain.preferredIngredients) ? plain.preferredIngredients : [],
+        irritatingIngredients: Array.isArray(plain.irritatingIngredients) ? plain.irritatingIngredients : [],
+        ingredientNotes: plain.ingredientNotes && typeof plain.ingredientNotes === 'object' ? plain.ingredientNotes : {},
+      },
+    });
+  } catch (err) {
+    logger.error('GET /ingredient-preferences failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load ingredient preferences' });
+  }
+});
+
+router.put('/ingredient-preferences', auth, async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const sanitizeList = (arr) =>
+      Array.isArray(arr)
+        ? [...new Set(arr.map((s) => String(s || '').trim().toLowerCase().slice(0, 80)).filter(Boolean))].slice(0, 50)
+        : [];
+    const update = {};
+    if (body.avoidedIngredients !== undefined) update.avoidedIngredients = sanitizeList(body.avoidedIngredients);
+    if (body.preferredIngredients !== undefined) update.preferredIngredients = sanitizeList(body.preferredIngredients);
+    if (body.irritatingIngredients !== undefined) update.irritatingIngredients = sanitizeList(body.irritatingIngredients);
+    if (body.ingredientNotes && typeof body.ingredientNotes === 'object' && !Array.isArray(body.ingredientNotes)) {
+      const cleanNotes = {};
+      for (const [k, v] of Object.entries(body.ingredientNotes).slice(0, 50)) {
+        const key = String(k || '').trim().toLowerCase().slice(0, 80);
+        if (key && typeof v === 'string') cleanNotes[key] = v.trim().slice(0, 500);
+      }
+      update.ingredientNotes = cleanNotes;
+    }
+    const saved = await UserContentPreference.findOneAndUpdate(
+      { userId: req.user.id },
+      { $set: { userId: req.user.id, ...update } },
+      { upsert: true, new: true, runValidators: true }
+    );
+    const plain = toPlain(saved) || {};
+    return res.json({
+      success: true,
+      preferences: {
+        avoidedIngredients: Array.isArray(plain.avoidedIngredients) ? plain.avoidedIngredients : [],
+        preferredIngredients: Array.isArray(plain.preferredIngredients) ? plain.preferredIngredients : [],
+        irritatingIngredients: Array.isArray(plain.irritatingIngredients) ? plain.irritatingIngredients : [],
+        ingredientNotes: plain.ingredientNotes && typeof plain.ingredientNotes === 'object' ? plain.ingredientNotes : {},
+      },
+    });
+  } catch (err) {
+    logger.error('PUT /ingredient-preferences failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to save ingredient preferences' });
+  }
+});
+
 // GET /api/product-intelligence/ingredients/:ingredientId
 router.get('/ingredients/:ingredientId', async (req, res) => {
   try {
@@ -1034,10 +1144,13 @@ router.get('/ingredients/:ingredientId', async (req, res) => {
       evidenceLabel: getEvidenceMeta(rec.evidenceLevel).label,
     };
 
+    const relatedContent = await getRelatedContentForIngredient(rec.id, rec.name, 6);
+
     return res.json({
       success: true,
       ingredient: enrichedIngredient,
       relatedIngredientRecords,
+      relatedContent,
       compatibilityRules,
       relatedProducts: filteredProducts.slice(0, 36),
       relatedProductStats: {
@@ -1064,9 +1177,20 @@ router.post('/ingredients/analyze', optionalAuth, async (req, res) => {
       return res.status(400).json({ message: 'domain must be skincare, haircare, or both' });
     }
     const sources = await loadOptionalUserSources(req);
+    let prefExclusions = [];
+    if (req.user?.id) {
+      const prefDoc = await UserContentPreference.findOne({ userId: req.user.id }).catch(() => null);
+      const plainPref = toPlain(prefDoc);
+      if (plainPref) {
+        prefExclusions = [
+          ...(Array.isArray(plainPref.avoidedIngredients) ? plainPref.avoidedIngredients : []),
+          ...(Array.isArray(plainPref.irritatingIngredients) ? plainPref.irritatingIngredients : []),
+        ];
+      }
+    }
     const mergedExclusions = getCombinedExclusions(
       sources,
-      Array.isArray(exclusions) ? exclusions : []
+      [...(Array.isArray(exclusions) ? exclusions : []), ...prefExclusions]
     );
     const result = analyzeIngredientList(ingredientList, {
       domain,
@@ -1100,9 +1224,20 @@ router.post('/ingredients/compatibility', optionalAuth, async (req, res) => {
   try {
     const { ingredients, exclusions = [], isSensitive } = req.body || {};
     const sources = await loadOptionalUserSources(req);
+    let prefExclusions = [];
+    if (req.user?.id) {
+      const prefDoc = await UserContentPreference.findOne({ userId: req.user.id }).catch(() => null);
+      const plainPref = toPlain(prefDoc);
+      if (plainPref) {
+        prefExclusions = [
+          ...(Array.isArray(plainPref.avoidedIngredients) ? plainPref.avoidedIngredients : []),
+          ...(Array.isArray(plainPref.irritatingIngredients) ? plainPref.irritatingIngredients : []),
+        ];
+      }
+    }
     const mergedExclusions = getCombinedExclusions(
       sources,
-      Array.isArray(exclusions) ? exclusions : []
+      [...(Array.isArray(exclusions) ? exclusions : []), ...prefExclusions]
     );
     const sensitiveFlag =
       typeof isSensitive === 'boolean'
