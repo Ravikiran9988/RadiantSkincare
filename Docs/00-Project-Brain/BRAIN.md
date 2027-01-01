@@ -1,6 +1,6 @@
 # RadiantSkincare — Project Brain
 
-> **Status:** `CURRENT` (Central Entry Point) | **Last Verified:** 2026-12-31  
+> **Status:** `CURRENT` (Central Entry Point) | **Last Verified:** 2027-01-01 (`main` `1bd30077`, post-PR #75 & PR #76)  
 > **Brand:** RadiantSkincare — *Your Personal Skincare & Beauty Companion*  
 > **Tagline:** *Understand your skin. Care for your hair. Build your beauty routine.*
 
@@ -54,11 +54,12 @@ The following are **STRICTLY EXCLUDED** (`DEPRECATED` if seen in Git history):
 
 ## Current Repository Snapshot (Quick Facts — `CURRENT`)
 
-- **Branch:** `feat/ingredient-intelligence-dashboard-expansion` (branched from `feat/products-dashboard-catalog-expansion` at `c61b4a7a`; `origin/main` updated via PR #44).
-- **Stack:** React 19 + Vite 6 + React Router 7 + Chart.js 4 (`Frontend/`) | Express 5 + `pg` + Drizzle ORM + Multer 2 + Helmet 8 + `express-rate-limit` 7 (`Backend/`) | Neon PostgreSQL 16 | Hugging Face Router Inference API + Resend API (SMTP fallback) + OpenWeatherMap API.
-- **Catalog:** 318 non-branded formulation references (`210` skincare `PROD001`–`PROD210`, `24` `everydayEssentials` `ess-001`–`ess-024`, `84` haircare `HAIR001`–`HAIR084`), **`231`** distinct evidence-aware ingredients (`200` skincare-relevant, `161` haircare/scalp-relevant, `130` dual-domain; **`1029`** synced `product_ingredients` links seeded in Neon PG; `40` compatibility rules), 8 `beginnerTips`, 29 `skincareTips` profile keys + 5 defaults.
-- **Tests:** Products phase verified (`22` backend test files incl. live Neon PG integration `5/5`, Playwright `39/39`). Ingredients phase verified: `validateIngredients.js` (`231` distinct, `0` duplicates, `0` prohibited claims, `98%` catalog token match), `productIntelligence.test.js` + `adminCms.test.js` + `phase2Consistency.test.js` + `engagement.test.js` + `assistant.test.js` (`30/30`), Frontend `npm test` (`18/18`), `npm run lint` (`0` errors), `validateProducts.js` (`318`), `testRecommender.js`, `npm run build`, and Playwright E2E (`48/48` across desktop/tablet/mobile: A11y `9/9`, Public `21/21`, Products `9/9`, Ingredients `9/9`).
-- **Key Open Gaps:** See [`09-Audit-Reports/REPOSITORY_AUDIT.md`](../09-Audit-Reports/REPOSITORY_AUDIT.md) and [`06-Development/TECHNICAL_DEBT.md`](../06-Development/TECHNICAL_DEBT.md).
+- **Branch:** `main` (`1bd30077` — includes PR #75 Ingredients/Discover CMS/Daily Tips & PR #76 First-Admin Bootstrap CLI).
+- **Stack:** React 19 + Vite 6 + React Router 7 + Chart.js 4 (`Frontend/`) | Express 5 + `pg` + Drizzle ORM + Multer 2 + Helmet 8 + `express-rate-limit` 7 (`Backend/`) | Neon PostgreSQL 16 | Groq / Hugging Face Router Inference API + Resend API (SMTP fallback) + OpenWeatherMap API.
+- **Catalog & Knowledge:** 318 non-branded formulation references (`210` skincare `PROD001`–`PROD210`, `24` `everydayEssentials` `ess-001`–`ess-024`, `84` haircare `HAIR001`–`HAIR084`), **`231`** distinct evidence-aware ingredients (`200` skincare-relevant, `161` haircare/scalp-relevant, `130` dual-domain; **`1029`** synced `product_ingredients` links in Neon PG; **`52`** compatibility rules), **47** curated Discover entries (`dailyTipsData.js`) + **8** editorial collections, Learning Hub (`6` academies, `9` paths, `56` courses, `280` lessons, `56` quizzes, `12` decks / `96` cards, `14` badges), RAG V3 (`676` code corpus records / `923` chunks), `8` `beginnerTips`, `29` `skincareTips` profile keys + `5` defaults.
+- **Live Neon PG Snapshot (read-only 2027-01-01):** `catalog_products=318`, `ingredients=231`, `product_ingredients=1029`, Learning Hub `6/9/56/280/56/96/14`, `users=42`, `admins=1` (sole active admin via PR #76). **Pending live sync:** `0007_rag_v3_knowledge_fts.sql` (`rag_ingestion_runs` missing), `rag:ingest` (`632`/`879` live vs `676`/`923` in code), `seedCuratedContent.js` (`ContentItem=0`), `pgvector` extension not installed.
+- **Tests:** PR #75 (`dadf1c47`) passed CI (`53149457931`) and Playwright E2E (`53149458001`). PR #76 (`1bd30077`) passed 17/17 targeted auth/RBAC/bootstrap tests. `feat/intelligent-platform-batches-1-5` verified locally: Backend `npm test` `198/199` (`0` fail, `1` skipped), `validateIngredients.js` (`231`, `98%`), `rag:eval` **`108/108` (`100.0%` across all metrics incl. missing-knowledge honesty, `14.15 ms` avg)**, Frontend `lint` `0`, `test` `18/18`, `validateProducts.js` (`318`), `testRecommender.js`, `build` PASS. Live Groq/HF/Resend/OpenWeather remain `UNVERIFIED`.
+- **Key Open Gaps:** See [`01-Product/FEATURE_STATUS.md`](../01-Product/FEATURE_STATUS.md), [`09-Audit-Reports/REPOSITORY_AUDIT.md`](../09-Audit-Reports/REPOSITORY_AUDIT.md), and [`06-Development/TECHNICAL_DEBT.md`](../06-Development/TECHNICAL_DEBT.md).
 
 ---
 
