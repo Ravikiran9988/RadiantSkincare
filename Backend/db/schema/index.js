@@ -74,7 +74,7 @@ const otpVerifications = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [
-    index('otp_email_purpose_idx').on(t.email, t.purpose),
+    uniqueIndex('otp_verifications_email_purpose_unique_idx').on(t.email, t.purpose),
     index('otp_expires_at_idx').on(t.expiresAt),
   ]
 );
