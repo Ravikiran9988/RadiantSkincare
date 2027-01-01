@@ -173,9 +173,9 @@ test('RAG V3 hybrid retrieval handles exact INCI/alias, domain separation, hair 
   }
 });
 
-test('RAG V3 prompt V3 & validateCitations enforce mode distinctions and strip hallucinated markers', () => {
+test('RAG V4 prompt & validateCitations enforce mode distinctions and strip hallucinated markers', () => {
   const skinPrompt = buildAssistantSystemPrompt('skin');
-  assert.match(skinPrompt, /RADIANTSKINCARE_RAG_PROMPT_V3/);
+  assert.match(skinPrompt, /RADIANTSKINCARE_RAG_PROMPT_V4/);
   assert.match(skinPrompt, /skin type vs skin concern/i);
 
   const hairPrompt = buildAssistantSystemPrompt('hair');
