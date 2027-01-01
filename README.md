@@ -9,7 +9,7 @@ Understand your skin. Care for your hair. Build your beauty routine.
 
 RadiantSkincare is a full-stack skincare, haircare, ingredient education, and personal-care platform. It combines guided assessments, educational recommendations, a formulation-reference catalogue, routine planning, personal tracking, learning content, and an AI Beauty Assistant.
 
-> **Project status — 1 January 2027:** Active development; not yet cleared for public production. Current `main` (`1bd30077`) includes PR #75 (Ingredients, Discover CMS, Daily Tips & Collections; CI run `53149457931` and Playwright E2E run `53149458001` passed on `dadf1c47`) and PR #76 (hardened one-time first-admin bootstrap CLI). External AI, email, weather, pending Neon migration/ingestion/seed steps (`0007_rag_v3_knowledge_fts.sql`, `rag:ingest`, `seedCuratedContent.js`), privacy, accessibility, backup/recovery, and launch operations still need live verification.
+> **Project status — 1 January 2027:** Active development; **not yet cleared for public production**. The current `main` head is `4b79aa4` (PR #83). On this exact commit, GitHub Actions reported Backend **206/206 passed** (including PostgreSQL 16 integration, 0 skipped), Frontend **19/19 passed**, production-dependency audits **0 vulnerabilities**, and the Playwright release gate completed with **92 passed and 1 flaky test that passed on retry**. Neon PostgreSQL has the current catalogue and Learning Hub seeds plus the completed RAG V3 ingestion (**676 records / 923 chunks**). Live provider smoke tests, historical credential-rotation confirmation, backup/restore, monitoring, and formal legal review remain launch gates.
 
 ---
 
@@ -35,7 +35,7 @@ RadiantSkincare is an educational beauty companion, not a healthcare service or 
 - Password recovery and account email-change verification use OTP flows.
 - JWT authentication, server-side session revocation, account suspension checks, and ownership enforcement.
 - Exactly two application roles: registered User and Admin.
-- Public informational pages can be browsed without an account, but there are no guest accounts, guest dashboards, temporary guest sessions, or guest-to-user conversion flows.
+- Public informational pages can be browsed without an account. The supported authenticated roles are only User and Admin; there is no guest role, guest dashboard, or guest-to-user conversion flow.
 - Admin permissions protect user management, catalogue/content management, governance, and audit capabilities.
 
 ### Skin care
@@ -114,7 +114,7 @@ flowchart TB
 | Database | Neon PostgreSQL; pooled runtime URL and direct migration URL |
 | Authentication | JWT (HS256), bcryptjs, token-version revocation |
 | API security | Helmet, CORS allowlist, express-rate-limit, upload validation |
-| AI | Hugging Face inference where configured; deterministic recommendation and compatibility services |
+| AI | Groq-backed Beauty Assistant where configured; Hugging Face image inference where configured; grounded deterministic fallback and recommendation services |
 | Email | Resend with optional Nodemailer SMTP fallback |
 | Weather | OpenWeatherMap through a backend proxy |
 | Quality | Node.js test runner, ESLint, PostgreSQL integration tests, Playwright E2E, GitHub Actions |
@@ -293,18 +293,51 @@ npm run build
 
 ### Playwright E2E
 
-The Playwright suite is in Frontend/e2e and runs on pull requests targeting main and through manual workflow dispatch. It covers desktop, tablet, and mobile Chromium projects.
+The Playwright suite is in `Frontend/e2e`, uses the pinned `@playwright/test` dev dependency, and runs on pull requests targeting `main`, pushes to `main`, and manual workflow dispatch. It covers desktop, tablet, and mobile Chromium projects.
 
-**Latest verified release-gate checks (1 January 2027):**
-- PR #75 (`dadf1c47`, Ingredients / Discover CMS / Daily Tips & Collections): Backend & Frontend CI (`53149457931`) and Playwright E2E release gate (`53149458001`) passed.
-- PR #76 (`1bd30077`, one-time first-admin bootstrap CLI): 17/17 targeted auth/RBAC/bootstrap tests passed and live Neon sole-admin bootstrap verified.
-- Earlier PR #40 baseline (30 December 2026): Backend + PostgreSQL 16 integration `159/159`, Playwright `51/51`, Frontend checks, and production backend dependency audit passed.
+**Latest verified GitHub Actions evidence (1 January 2027, commit `4b79aa4`):**
+- [Backend and frontend CI](https://github.com/Ravikiran9988/RadiantSkincare/actions/runs/53162734726): Backend **206/206 passed**, including the PostgreSQL 16 full repository integration suite (**0 skipped**); Frontend **19/19 passed**; lint, catalogue validation, recommendation checks, production build, and both `npm audit --omit=dev` checks passed.
+- [Playwright E2E release gate](https://github.com/Ravikiran9988/RadiantSkincare/actions/runs/53162734850): 93 tests executed across desktop, tablet, and mobile Chromium; **92 passed and 1 was reported flaky after passing on retry**. The flaky case is the Admin CMS product/ingredient create-edit-version-archive journey in `Frontend/e2e/workspaces/deep-workspaces.spec.js`.
+- Production dependency audits reported **0 vulnerabilities**. This is specifically the `--omit=dev` result; it is not a claim that the complete development-tool dependency tree has no advisories.
 
-Note on live Neon sync (read-only verified 1 January 2027): `catalog_products=318`, `ingredients=231`, `product_ingredients=1029`, Learning Hub `6/9/56/280/56/96/14`, and `admins=1` are up to date; `0007_rag_v3_knowledge_fts.sql` (`rag_ingestion_runs` absent), `rag:ingest` (Neon currently has `632`/`879` vs code `676`/`923`), and `seedCuratedContent.js` (`ContentItem=0`) still need to be run after approval.
+### Database and RAG verification
 
-Two E2E automation improvements remain open: Playwright is currently installed as a pinned temporary CI dependency rather than being declared in Frontend/package.json and package-lock.json; and the E2E workflow currently triggers on pull requests and manual dispatch, not every push to main. These are documented rather than hidden.
+The Neon `radiantskincare` database was verified on 1 January 2027:
+- PostgreSQL 16; 66 public tables. The Drizzle schema declares 65 tables; the additional `app_records` table is intentionally managed by the PostgreSQL compatibility-model adapter rather than a Drizzle `pgTable` declaration.
+- Catalogue: 318 product/formulation references, 231 ingredients, and 1,029 product-ingredient links.
+- Learning Hub: 6 academies, 9 paths, 56 courses, 112 chapters, 280 lessons, 56 quizzes, 12 flashcard decks, 96 flashcards, and 14 badge definitions.
+- RAG: 676 knowledge records and 923 chunks. The latest full re-index job completed successfully on 1 January 2027.
 
-The main CI workflow runs on branch pushes and pull requests to main. The Playwright release-gate workflow runs on pull requests to main and manual dispatch.
+The offline RAG evaluation report records 108 evaluation queries passing. This validates deterministic retrieval, routing, safety, follow-up resolution, missing-knowledge behavior, and local grounded citations; it does **not** prove live Groq/Hugging Face answer faithfulness or live production request-path latency.
+
+### Local checks
+
+From `Backend`:
+
+~~~bash
+npm ci
+npm test
+npm run db:migrate
+npm run db:seed
+npm run db:verify
+npm run db:verify-catalog
+~~~
+
+The full PostgreSQL integration suite is enabled by the repository CI workflow against a disposable PostgreSQL 16 service. For local execution, use an isolated test database—not production—and set `RUN_POSTGRES_INTEGRATION=1` before `npm test`.
+
+From `Frontend`:
+
+~~~bash
+npm ci
+npm test
+npm run lint
+node scripts/validateProducts.js
+node scripts/testRecommender.js
+npm run build
+npx playwright test
+~~~
+
+The main CI workflow runs on branch pushes and pull requests to `main`. The Playwright release-gate workflow runs on pushes to `main`, pull requests to `main`, and manual dispatch. CI uses disposable PostgreSQL credentials and does not validate live Neon, Render, Vercel, Groq, Hugging Face, Resend/SMTP, or OpenWeatherMap production integrations.
 
 ## Security, privacy, and AI limitations
 
