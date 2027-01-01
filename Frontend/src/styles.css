@@ -1396,7 +1396,9 @@ button {
 .footer-links a {
   display: inline-flex;
   align-items: center;
-  min-height: 2rem;
+  min-width: 44px;
+  min-height: 2.75rem;
+  padding: 0.25rem;
   color: var(--color-body);
   font-size: var(--font-size-sm);
   text-decoration: none;
