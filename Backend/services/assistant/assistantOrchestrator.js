@@ -144,6 +144,7 @@ async function generateAssistantReply({
   const groqApiKey = getGroqApiKey();
   const hfToken = getHfToken();
 
+  const safeAssistantMode = ['beauty', 'skin', 'hair'].includes(assistantMode) ? assistantMode : 'beauty';
   const systemInstruction = buildAssistantSystemPrompt(safeAssistantMode);
   const { contextJson, sources: retrievedSources } = buildAssistantContext({ retrieval, personal });
   const allSources = [
