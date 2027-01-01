@@ -489,6 +489,47 @@ function createPgModel(modelName, options = {}) {
 
   Model.modelName = modelName;
 
+  // Atomically consume a single OTP attempt in PostgreSQL. The row lock and
+  // predicate are evaluated by the database, so concurrent requests cannot
+  // all pass the attempt cap.
+  Model.consumeAttempt = async ({ email, purpose, maxAttempts }) => {
+    const pool = getPostgresPool();
+    const result = await pool.query(
+      `UPDATE app_records
+       SET data = jsonb_set(
+         data,
+         '{attempts}',
+         to_jsonb(COALESCE(NULLIF(data->>'attempts', '')::integer, 0) + 1),
+         true
+       ),
+       updated_at = now()
+       WHERE model_name = $1
+         AND record_id = (
+           SELECT record_id
+           FROM app_records
+           WHERE model_name = $1
+             AND data->>'email' = $2
+             AND data->>'purpose' = $3
+             AND (expires_at IS NULL OR expires_at > now())
+           ORDER BY created_at DESC
+           LIMIT 1
+           FOR UPDATE
+         )
+         AND COALESCE(NULLIF(data->>'attempts', '')::integer, 0) < $4
+       RETURNING record_id, data, created_at, updated_at`,
+      [modelName, email, purpose, maxAttempts]
+    );
+    const row = result.rows[0];
+    if (!row) return null;
+    return wrapDoc(Model, {
+      ...(row.data || {}),
+      _id: row.record_id,
+      id: row.record_id,
+      createdAt: row.data?.createdAt || row.created_at?.toISOString?.() || new Date().toISOString(),
+      updatedAt: row.data?.updatedAt || row.updated_at?.toISOString?.() || new Date().toISOString(),
+    });
+  };
+
   Model.find = (filter = {}) =>
     makeQuery(async (state) => {
       let rows = (await fetchAllRows(filter)).filter((r) => matchesFilter(r, filter));
