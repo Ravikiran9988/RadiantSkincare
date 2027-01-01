@@ -373,6 +373,10 @@ function wrapDoc(Model, raw, { lean = false } = {}) {
       if (Model.prototype && typeof Model.prototype.save === 'function' && Model.prototype.save !== Object.prototype.save) {
         return Model.prototype.save.call(doc);
       }
+      if (typeof Model.persistDocument === 'function') {
+        doc.updatedAt = new Date().toISOString();
+        return Model.persistDocument(doc);
+      }
       const pool = getPostgresPool();
       doc.updatedAt = new Date().toISOString();
       const userId = doc.userId ? String(doc.userId) : null;
@@ -416,8 +420,231 @@ function createPgModel(modelName, options = {}) {
     hiddenFields = [],
   } = options;
 
+  function mapCanonicalUserRow(row) {
+    const profile = row.legacy_profile && typeof row.legacy_profile === 'object'
+      ? row.legacy_profile
+      : {};
+    return {
+      ...profile,
+      _id: row.id,
+      id: row.id,
+      username: row.username,
+      email: row.email,
+      password: row.password_hash,
+      role: row.role,
+      adminPermissions: Array.isArray(row.admin_permissions) ? row.admin_permissions : [],
+      isVerified: Boolean(row.is_verified),
+      tokenVersion: Number(row.token_version) || 0,
+      pendingEmail: row.pending_email || null,
+      isSuspended: Boolean(row.suspended_at),
+      suspendedAt: row.suspended_at ? new Date(row.suspended_at).toISOString() : null,
+      suspensionReason: row.suspension_reason || '',
+      lastLoginAt: row.last_login_at ? new Date(row.last_login_at).toISOString() : null,
+      onboarding: row.onboarding || {},
+      preferences: row.preferences || {},
+      privacy: row.privacy || {},
+      createdAt: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString(),
+      updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : new Date().toISOString(),
+    };
+  }
+
+  async function persistCanonicalUser(doc, { insertOnly = false, unsetFields = [] } = {}) {
+    const pool = getPostgresPool();
+    const id = String(doc._id || doc.id || '');
+    if (!UUID_RE.test(id)) {
+      const err = new Error('User account ID must be a PostgreSQL UUID.');
+      err.code = 'INVALID_USER_ID';
+      throw err;
+    }
+
+    const existingResult = insertOnly
+      ? { rows: [] }
+      : await pool.query('SELECT * FROM users WHERE id = $1::uuid LIMIT 1', [id]);
+    const existing = existingResult.rows[0] ? mapCanonicalUserRow(existingResult.rows[0]) : {};
+    const incoming = Object.fromEntries(Object.entries(clone(doc) || {}).filter(([, value]) => value !== undefined));
+    const merged = { ...existing, ...incoming };
+    for (const field of unsetFields) deleteByPath(merged, field);
+    const email = String(merged.email || '').trim().toLowerCase();
+    const username = String(merged.username || '').trim().slice(0, 80);
+    const passwordHash = merged.password || merged.passwordHash || existing.password;
+    if (!email || !username || !passwordHash) {
+      const err = new Error('User account requires username, email, and password hash.');
+      err.code = 'INVALID_USER_RECORD';
+      throw err;
+    }
+    const role = merged.role === 'admin' ? 'admin' : merged.role === 'user' || !merged.role ? 'user' : null;
+    if (!role) {
+      const err = new Error('Unsupported account role. Only user and admin are allowed.');
+      err.code = 'INVALID_USER_ROLE';
+      throw err;
+    }
+    const suspendedAt = Object.prototype.hasOwnProperty.call(incoming, 'isSuspended')
+      ? (incoming.isSuspended ? (merged.suspendedAt || new Date().toISOString()) : null)
+      : (merged.suspendedAt || null);
+    const known = new Set([
+      '_id','id','username','email','password','passwordHash','role','adminPermissions',
+      'isVerified','tokenVersion','pendingEmail','isSuspended','suspendedAt',
+      'suspensionReason','lastLoginAt','onboarding','preferences','privacy',
+      'createdAt','updatedAt','legacyProfile','otp',
+    ]);
+    const legacyProfile = {};
+    for (const [key, value] of Object.entries(merged)) {
+      if (!known.has(key) && value !== undefined) legacyProfile[key] = value;
+    }
+    if (insertOnly) {
+      await pool.query(
+        `INSERT INTO users (
+          id, username, email, password_hash, role, admin_permissions, is_verified,
+          token_version, pending_email, suspended_at, suspension_reason, last_login_at,
+          onboarding, preferences, privacy, legacy_profile, created_at, updated_at
+        ) VALUES (
+          $1::uuid, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10::timestamptz,
+          $11, $12::timestamptz, $13::jsonb, $14::jsonb, $15::jsonb, $16::jsonb,
+          $17::timestamptz, now()
+        )`,
+        [
+          id, username, email, passwordHash, role,
+          JSON.stringify(Array.isArray(merged.adminPermissions) ? merged.adminPermissions : []),
+          Boolean(merged.isVerified), Math.max(0, Number(merged.tokenVersion) || 0),
+          merged.pendingEmail || null, suspendedAt, merged.suspensionReason || null,
+          merged.lastLoginAt || null,
+          JSON.stringify(merged.onboarding || { completed: false, skipped: false, completedAt: null }),
+          JSON.stringify(merged.preferences || {}),
+          JSON.stringify(merged.privacy || {}),
+          JSON.stringify(legacyProfile),
+          merged.createdAt || new Date().toISOString(),
+        ]
+      );
+    } else {
+      await pool.query(
+        `INSERT INTO users (
+          id, username, email, password_hash, role, admin_permissions, is_verified,
+          token_version, pending_email, suspended_at, suspension_reason, last_login_at,
+          onboarding, preferences, privacy, legacy_profile, created_at, updated_at
+        ) VALUES (
+          $1::uuid, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10::timestamptz,
+          $11, $12::timestamptz, $13::jsonb, $14::jsonb, $15::jsonb, $16::jsonb,
+          $17::timestamptz, now()
+        )
+        ON CONFLICT (id) DO UPDATE SET
+          username = EXCLUDED.username, email = EXCLUDED.email,
+          password_hash = EXCLUDED.password_hash, role = EXCLUDED.role,
+          admin_permissions = EXCLUDED.admin_permissions, is_verified = EXCLUDED.is_verified,
+          token_version = EXCLUDED.token_version, pending_email = EXCLUDED.pending_email,
+          suspended_at = EXCLUDED.suspended_at, suspension_reason = EXCLUDED.suspension_reason,
+          last_login_at = EXCLUDED.last_login_at, onboarding = EXCLUDED.onboarding,
+          preferences = EXCLUDED.preferences, privacy = EXCLUDED.privacy,
+          legacy_profile = EXCLUDED.legacy_profile, updated_at = now()`,
+        [
+          id, username, email, passwordHash, role,
+          JSON.stringify(Array.isArray(merged.adminPermissions) ? merged.adminPermissions : []),
+          Boolean(merged.isVerified), Math.max(0, Number(merged.tokenVersion) || 0),
+          merged.pendingEmail || null, suspendedAt, merged.suspensionReason || null,
+          merged.lastLoginAt || null,
+          JSON.stringify(merged.onboarding || { completed: false, skipped: false, completedAt: null }),
+          JSON.stringify(merged.preferences || {}),
+          JSON.stringify(merged.privacy || {}),
+          JSON.stringify(legacyProfile),
+          merged.createdAt || new Date().toISOString(),
+        ]
+      );
+    }
+    const saved = await pool.query('SELECT * FROM users WHERE id = $1::uuid LIMIT 1', [id]);
+    return wrapDoc(Model, applyDefaultRedaction(mapCanonicalUserRow(saved.rows[0]), null));
+  }
+
+  function mapOtpRow(row) {
+    return {
+      _id: row.id,
+      id: row.id,
+      email: row.email,
+      purpose: row.purpose,
+      otpHash: row.otp_hash,
+      attempts: Number(row.attempts) || 0,
+      expiresAt: new Date(row.expires_at).toISOString(),
+      lastSentAt: row.last_sent_at ? new Date(row.last_sent_at).toISOString() : null,
+      createdAt: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString(),
+      updatedAt: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString(),
+    };
+  }
+
+  async function persistOtpDocument(doc, { insertOnly = false } = {}) {
+    const pool = getPostgresPool();
+    const id = String(doc._id || doc.id || '');
+    if (!UUID_RE.test(id)) throw new Error('OTP record ID must be a PostgreSQL UUID.');
+    const email = String(doc.email || '').trim().toLowerCase();
+    const purpose = String(doc.purpose || 'register').trim();
+    const otpHash = String(doc.otpHash || '');
+    const expiresAt = new Date(doc.expiresAt);
+    if (!email || !purpose || !otpHash || Number.isNaN(expiresAt.getTime())) {
+      throw new Error('OTP record requires email, purpose, hash, and valid expiry.');
+    }
+    if (insertOnly) {
+      await pool.query(
+        `INSERT INTO otp_verifications (id, email, purpose, otp_hash, attempts, expires_at, last_sent_at, created_at)
+         VALUES ($1::uuid, $2, $3, $4, $5, $6::timestamptz, $7::timestamptz, $8::timestamptz)`,
+        [id, email, purpose, otpHash, Math.max(0, Number(doc.attempts) || 0), expiresAt, doc.lastSentAt || new Date(), doc.createdAt || new Date()]
+      );
+    } else {
+      await pool.query(
+        `UPDATE otp_verifications
+         SET email = $2, purpose = $3, otp_hash = $4, attempts = $5,
+             expires_at = $6::timestamptz, last_sent_at = $7::timestamptz
+         WHERE id = $1::uuid`,
+        [id, email, purpose, otpHash, Math.max(0, Number(doc.attempts) || 0), expiresAt, doc.lastSentAt || new Date()]
+      );
+    }
+    const saved = await pool.query('SELECT * FROM otp_verifications WHERE id = $1::uuid LIMIT 1', [id]);
+    return saved.rows[0] ? wrapDoc(Model, mapOtpRow(saved.rows[0])) : null;
+  }
+
   async function fetchAllRows(filter) {
     const pool = getPostgresPool();
+    if (modelName === 'Otp') {
+      const params = [];
+      const clauses = [];
+      const id = filter && (filter._id || filter.id);
+      if (typeof id === 'string') {
+        if (!UUID_RE.test(id)) return [];
+        params.push(id);
+        clauses.push(`id = $${params.length}::uuid`);
+      }
+      if (typeof filter?.email === 'string') {
+        params.push(filter.email.trim().toLowerCase());
+        clauses.push(`email = $${params.length}`);
+      }
+      if (typeof filter?.purpose === 'string') {
+        params.push(filter.purpose);
+        clauses.push(`purpose = $${params.length}`);
+      }
+      const where = clauses.length ? ` WHERE ${clauses.join(' AND ')}` : '';
+      const result = await pool.query(`SELECT * FROM otp_verifications${where} ORDER BY created_at DESC`, params);
+      return result.rows.map(mapOtpRow);
+    }
+    if (modelName === 'User1') {
+      const params = [];
+      const clauses = [];
+      const id = filter && (filter._id || filter.id);
+      if (typeof id === 'string') {
+        if (!UUID_RE.test(id)) return [];
+        params.push(id);
+        clauses.push(`id = $${params.length}::uuid`);
+      }
+      if (typeof filter?.email === 'string') {
+        params.push(filter.email.trim().toLowerCase());
+        clauses.push(`email = $${params.length}`);
+      }
+      if (typeof filter?.role === 'string') {
+        params.push(filter.role);
+        clauses.push(`role = $${params.length}`);
+      }
+      if (typeof filter?.isSuspended === 'boolean') {
+        clauses.push(filter.isSuspended ? 'suspended_at IS NOT NULL' : 'suspended_at IS NULL');
+      }
+      const where = clauses.length ? ` WHERE ${clauses.join(' AND ')}` : '';
+      const result = await pool.query(`SELECT * FROM users${where} ORDER BY created_at DESC`, params);
+      return result.rows.map(mapCanonicalUserRow);
+    }
     const params = [modelName];
     let whereSql = `model_name = $1 AND (expires_at IS NULL OR expires_at > now())`;
     if (filter && typeof filter === 'object') {
@@ -476,13 +703,20 @@ function createPgModel(modelName, options = {}) {
     if (!uniqueFields.length) return;
     for (const fieldSpec of uniqueFields) {
       const fields = Array.isArray(fieldSpec) ? fieldSpec : [fieldSpec];
-      const values = fields.map((f) => getByPath(candidate, f));
+      const values = fields.map((field) => {
+        const value = getByPath(candidate, field);
+        return ['User1', 'Otp'].includes(modelName) && field === 'email' ? String(value || '').trim().toLowerCase() : value;
+      });
       if (values.some((v) => v === undefined || v === null || v === '')) continue;
       const lookup = Object.fromEntries(fields.map((field, idx) => [field, values[idx]]));
       const rows = await fetchAllRows(lookup);
       const conflict = rows.find((r) => {
         if (excludeId && String(r._id) === String(excludeId)) return false;
-        return fields.every((f, idx) => String(getByPath(r, f)) === String(values[idx]));
+        return fields.every((field, idx) => {
+          const actual = getByPath(r, field);
+          const comparable = ['User1', 'Otp'].includes(modelName) && field === 'email' ? String(actual || '').trim().toLowerCase() : actual;
+          return String(comparable) === String(values[idx]);
+        });
       });
       if (conflict) {
         const err = new Error(`Duplicate key on ${modelName}(${fields.join(',')})`);
@@ -506,12 +740,23 @@ function createPgModel(modelName, options = {}) {
   }
 
   Model.modelName = modelName;
+  if (modelName === 'User1') Model.persistDocument = (doc) => persistCanonicalUser(doc);
+  if (modelName === 'Otp') Model.persistDocument = (doc) => persistOtpDocument(doc);
 
   // Atomically consume a single OTP attempt in PostgreSQL. The row lock and
   // predicate are evaluated by the database, so concurrent requests cannot
   // all pass the attempt cap.
   Model.consumeAttempt = async ({ email, purpose, maxAttempts }) => {
     const pool = getPostgresPool();
+    if (modelName === 'Otp') {
+      const result = await pool.query(
+        `UPDATE otp_verifications SET attempts = attempts + 1
+         WHERE email = $1 AND purpose = $2 AND expires_at > now() AND attempts < $3
+         RETURNING *`,
+        [String(email || '').trim().toLowerCase(), purpose, maxAttempts]
+      );
+      return result.rows[0] ? wrapDoc(Model, mapOtpRow(result.rows[0])) : null;
+    }
     const result = await pool.query(
       `UPDATE app_records
        SET data = jsonb_set(
@@ -591,12 +836,18 @@ function createPgModel(modelName, options = {}) {
       await checkUnique(doc);
       const userId = doc.userId ? String(doc.userId) : null;
       const expiresAt = doc.expiresAt ? new Date(doc.expiresAt) : null;
-      await pool.query(
-        `INSERT INTO app_records (model_name, record_id, user_id, data, expires_at, created_at, updated_at)
-         VALUES ($1, $2, $3, $4::jsonb, $5, $6::timestamptz, now())`,
-        [modelName, doc._id, userId, JSON.stringify(doc), expiresAt, doc.createdAt]
-      );
-      created.push(wrapDoc(Model, doc));
+      if (modelName === 'User1') {
+        await persistCanonicalUser(doc, { insertOnly: true });
+      } else if (modelName === 'Otp') {
+        await persistOtpDocument(doc, { insertOnly: true });
+      } else {
+        await pool.query(
+          `INSERT INTO app_records (model_name, record_id, user_id, data, expires_at, created_at, updated_at)
+           VALUES ($1, $2, $3, $4::jsonb, $5, $6::timestamptz, now())`,
+          [modelName, doc._id, userId, JSON.stringify(doc), expiresAt, doc.createdAt]
+        );
+      }
+      created.push(wrapDoc(Model, applyDefaultRedaction(doc, null)));
     }
     return isArray ? created : created[0];
   };
@@ -633,11 +884,17 @@ function createPgModel(modelName, options = {}) {
       const pool = getPostgresPool();
       const userId = next.userId ? String(next.userId) : null;
       const expiresAt = next.expiresAt ? new Date(next.expiresAt) : null;
-      await pool.query(
-        `UPDATE app_records SET user_id = $3, data = $4::jsonb, expires_at = $5, updated_at = now()
-         WHERE model_name = $1 AND record_id = $2`,
-        [modelName, String(target._id), userId, JSON.stringify(next), expiresAt]
-      );
+      if (modelName === 'User1') {
+        await persistCanonicalUser(next, { unsetFields: Object.keys(update?.$unset || {}) });
+      } else if (modelName === 'Otp') {
+        await persistOtpDocument(next);
+      } else {
+        await pool.query(
+          `UPDATE app_records SET user_id = $3, data = $4::jsonb, expires_at = $5, updated_at = now()
+           WHERE model_name = $1 AND record_id = $2`,
+          [modelName, String(target._id), userId, JSON.stringify(next), expiresAt]
+        );
+      }
       const out = opts.new ? next : target;
       return wrapDoc(Model, applyDefaultRedaction(out, state.selectSpec), { lean: state.leanVal });
     });
@@ -659,11 +916,17 @@ function createPgModel(modelName, options = {}) {
       next.id = row._id;
       const userId = next.userId ? String(next.userId) : null;
       const expiresAt = next.expiresAt ? new Date(next.expiresAt) : null;
-      await pool.query(
-        `UPDATE app_records SET user_id = $3, data = $4::jsonb, expires_at = $5, updated_at = now()
-         WHERE model_name = $1 AND record_id = $2`,
-        [modelName, String(row._id), userId, JSON.stringify(next), expiresAt]
-      );
+      if (modelName === 'User1') {
+        await persistCanonicalUser(next, { unsetFields: Object.keys(update?.$unset || {}) });
+      } else if (modelName === 'Otp') {
+        await persistOtpDocument(next);
+      } else {
+        await pool.query(
+          `UPDATE app_records SET user_id = $3, data = $4::jsonb, expires_at = $5, updated_at = now()
+           WHERE model_name = $1 AND record_id = $2`,
+          [modelName, String(row._id), userId, JSON.stringify(next), expiresAt]
+        );
+      }
     }
     return { acknowledged: true, matchedCount: rows.length, modifiedCount: rows.length };
   };
@@ -674,10 +937,16 @@ function createPgModel(modelName, options = {}) {
       const target = rows[0] || null;
       if (!target) return null;
       const pool = getPostgresPool();
-      await pool.query(`DELETE FROM app_records WHERE model_name = $1 AND record_id = $2`, [
-        modelName,
-        String(target._id),
-      ]);
+      if (modelName === 'User1') {
+        await pool.query('DELETE FROM users WHERE id = $1::uuid', [String(target._id)]);
+      } else if (modelName === 'Otp') {
+        await pool.query('DELETE FROM otp_verifications WHERE id = $1::uuid', [String(target._id)]);
+      } else {
+        await pool.query(`DELETE FROM app_records WHERE model_name = $1 AND record_id = $2`, [
+          modelName,
+          String(target._id),
+        ]);
+      }
       return wrapDoc(Model, applyDefaultRedaction(target, state.selectSpec), { lean: state.leanVal });
     });
 
@@ -693,10 +962,16 @@ function createPgModel(modelName, options = {}) {
     if (!rows.length) return { acknowledged: true, deletedCount: 0 };
     const pool = getPostgresPool();
     const ids = rows.map((r) => String(r._id));
-    await pool.query(`DELETE FROM app_records WHERE model_name = $1 AND record_id = ANY($2::text[])`, [
-      modelName,
-      ids,
-    ]);
+    if (modelName === 'User1') {
+      await pool.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [ids]);
+    } else if (modelName === 'Otp') {
+      await pool.query('DELETE FROM otp_verifications WHERE id = ANY($1::uuid[])', [ids]);
+    } else {
+      await pool.query(`DELETE FROM app_records WHERE model_name = $1 AND record_id = ANY($2::text[])`, [
+        modelName,
+        ids,
+      ]);
+    }
     return { acknowledged: true, deletedCount: ids.length };
   };
 

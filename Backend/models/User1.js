@@ -7,7 +7,7 @@ const FRAGRANCE_PREFERENCES = ['no_preference', 'fragrance_free'];
 const BUDGET_RANGES = ['any', 'budget', 'mid_range', 'premium'];
 const CLIMATE_PREFERENCES = ['', 'humid', 'dry', 'sunny', 'cold', 'mild'];
 
-const Model = createPgModel('User1', {"uniqueFields":["email"],"hiddenFields":["password"]});
+const Model = createPgModel('User1', {"uniqueFields":["email"],"hiddenFields":["password","otp"]});
 
 module.exports = Model;
 module.exports.USER_ROLES = USER_ROLES;

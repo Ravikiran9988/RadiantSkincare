@@ -1,3 +1,4 @@
+const { sql } = require('drizzle-orm');
 const {
   pgTable,
   uuid,
@@ -10,6 +11,7 @@ const {
   jsonb,
   uniqueIndex,
   index,
+  check,
   primaryKey,
 } = require('drizzle-orm/pg-core');
 
@@ -24,6 +26,7 @@ const users = pgTable(
     username: varchar('username', { length: 80 }).notNull(),
     email: varchar('email', { length: 255 }).notNull(),
     passwordHash: text('password_hash').notNull(),
+    legacyProfile: jsonb('legacy_profile').notNull().default({}),
     role: varchar('role', { length: 24 }).notNull().default('user'),
     adminPermissions: jsonb('admin_permissions').notNull().default([]),
     isVerified: boolean('is_verified').notNull().default(false),
@@ -55,8 +58,9 @@ const users = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [
-    uniqueIndex('users_email_unique_idx').on(t.email),
+    uniqueIndex('users_email_normalized_unique_idx').on(sql`lower(${t.email})`),
     index('users_role_idx').on(t.role),
+    check('users_role_user_admin_check', sql`${t.role} IN ('user', 'admin')`),
   ]
 );
 
@@ -73,7 +77,7 @@ const otpVerifications = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [
-    index('otp_email_purpose_idx').on(t.email, t.purpose),
+    uniqueIndex('otp_verifications_email_purpose_unique_idx').on(t.email, t.purpose),
     index('otp_expires_at_idx').on(t.expiresAt),
   ]
 );

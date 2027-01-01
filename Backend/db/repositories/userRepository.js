@@ -39,11 +39,19 @@ async function createUser({
   adminPermissions = [],
 }) {
   const db = getDb();
+  const cleanUsername = String(username || '').trim().slice(0, 80);
+  const cleanEmail = normalizeEmail(email);
+  if (!cleanUsername || !cleanEmail || !passwordHash) {
+    throw new Error('User account requires username, email, and password hash.');
+  }
+  if (!['user', 'admin'].includes(role)) {
+    throw new Error('Unsupported account role. Only user and admin are allowed.');
+  }
   const [created] = await db
     .insert(users)
     .values({
-      username: String(username || '').trim().slice(0, 80),
-      email: normalizeEmail(email),
+      username: cleanUsername,
+      email: cleanEmail,
       passwordHash,
       role,
       adminPermissions,
@@ -55,9 +63,14 @@ async function createUser({
 
 async function updateUserById(id, patch) {
   const db = getDb();
+  const safePatch = { ...patch };
+  if (safePatch.email !== undefined) safePatch.email = normalizeEmail(safePatch.email);
+  if (safePatch.role !== undefined && !['user', 'admin'].includes(safePatch.role)) {
+    throw new Error('Unsupported account role. Only user and admin are allowed.');
+  }
   const [updated] = await db
     .update(users)
-    .set({ ...patch, updatedAt: new Date() })
+    .set({ ...safePatch, updatedAt: new Date() })
     .where(eq(users.id, id))
     .returning();
   return updated || null;
