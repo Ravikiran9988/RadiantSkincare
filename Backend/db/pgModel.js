@@ -551,8 +551,74 @@ function createPgModel(modelName, options = {}) {
     return wrapDoc(Model, mapCanonicalUserRow(saved.rows[0]));
   }
 
+  function mapOtpRow(row) {
+    return {
+      _id: row.id,
+      id: row.id,
+      email: row.email,
+      purpose: row.purpose,
+      otpHash: row.otp_hash,
+      attempts: Number(row.attempts) || 0,
+      expiresAt: new Date(row.expires_at).toISOString(),
+      lastSentAt: row.last_sent_at ? new Date(row.last_sent_at).toISOString() : null,
+      createdAt: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString(),
+      updatedAt: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString(),
+    };
+  }
+
+  async function persistOtpDocument(doc, { insertOnly = false } = {}) {
+    const pool = getPostgresPool();
+    const id = String(doc._id || doc.id || '');
+    if (!UUID_RE.test(id)) throw new Error('OTP record ID must be a PostgreSQL UUID.');
+    const email = String(doc.email || '').trim().toLowerCase();
+    const purpose = String(doc.purpose || 'register').trim();
+    const otpHash = String(doc.otpHash || '');
+    const expiresAt = new Date(doc.expiresAt);
+    if (!email || !purpose || !otpHash || Number.isNaN(expiresAt.getTime())) {
+      throw new Error('OTP record requires email, purpose, hash, and valid expiry.');
+    }
+    if (insertOnly) {
+      await pool.query(
+        `INSERT INTO otp_verifications (id, email, purpose, otp_hash, attempts, expires_at, last_sent_at, created_at)
+         VALUES ($1::uuid, $2, $3, $4, $5, $6::timestamptz, $7::timestamptz, $8::timestamptz)`,
+        [id, email, purpose, otpHash, Math.max(0, Number(doc.attempts) || 0), expiresAt, doc.lastSentAt || new Date(), doc.createdAt || new Date()]
+      );
+    } else {
+      await pool.query(
+        `UPDATE otp_verifications
+         SET email = $2, purpose = $3, otp_hash = $4, attempts = $5,
+             expires_at = $6::timestamptz, last_sent_at = $7::timestamptz
+         WHERE id = $1::uuid`,
+        [id, email, purpose, otpHash, Math.max(0, Number(doc.attempts) || 0), expiresAt, doc.lastSentAt || new Date()]
+      );
+    }
+    const saved = await pool.query('SELECT * FROM otp_verifications WHERE id = $1::uuid LIMIT 1', [id]);
+    return saved.rows[0] ? wrapDoc(Model, mapOtpRow(saved.rows[0])) : null;
+  }
+
   async function fetchAllRows(filter) {
     const pool = getPostgresPool();
+    if (modelName === 'Otp') {
+      const params = [];
+      const clauses = [];
+      const id = filter && (filter._id || filter.id);
+      if (typeof id === 'string') {
+        if (!UUID_RE.test(id)) return [];
+        params.push(id);
+        clauses.push(`id = ${params.length}::uuid`);
+      }
+      if (typeof filter?.email === 'string') {
+        params.push(filter.email.trim().toLowerCase());
+        clauses.push(`email = ${params.length}`);
+      }
+      if (typeof filter?.purpose === 'string') {
+        params.push(filter.purpose);
+        clauses.push(`purpose = ${params.length}`);
+      }
+      const where = clauses.length ? ` WHERE ${clauses.join(' AND ')}` : '';
+      const result = await pool.query(`SELECT * FROM otp_verifications${where} ORDER BY created_at DESC`, params);
+      return result.rows.map(mapOtpRow);
+    }
     if (modelName === 'User1') {
       const params = [];
       const clauses = [];
@@ -666,12 +732,22 @@ function createPgModel(modelName, options = {}) {
 
   Model.modelName = modelName;
   if (modelName === 'User1') Model.persistDocument = (doc) => persistCanonicalUser(doc);
+  if (modelName === 'Otp') Model.persistDocument = (doc) => persistOtpDocument(doc);
 
   // Atomically consume a single OTP attempt in PostgreSQL. The row lock and
   // predicate are evaluated by the database, so concurrent requests cannot
   // all pass the attempt cap.
   Model.consumeAttempt = async ({ email, purpose, maxAttempts }) => {
     const pool = getPostgresPool();
+    if (modelName === 'Otp') {
+      const result = await pool.query(
+        `UPDATE otp_verifications SET attempts = attempts + 1
+         WHERE email = $1 AND purpose = $2 AND expires_at > now() AND attempts < $3
+         RETURNING *`,
+        [String(email || '').trim().toLowerCase(), purpose, maxAttempts]
+      );
+      return result.rows[0] ? wrapDoc(Model, mapOtpRow(result.rows[0])) : null;
+    }
     const result = await pool.query(
       `UPDATE app_records
        SET data = jsonb_set(
@@ -753,6 +829,8 @@ function createPgModel(modelName, options = {}) {
       const expiresAt = doc.expiresAt ? new Date(doc.expiresAt) : null;
       if (modelName === 'User1') {
         await persistCanonicalUser(doc, { insertOnly: true });
+      } else if (modelName === 'Otp') {
+        await persistOtpDocument(doc, { insertOnly: true });
       } else {
         await pool.query(
           `INSERT INTO app_records (model_name, record_id, user_id, data, expires_at, created_at, updated_at)
@@ -799,6 +877,8 @@ function createPgModel(modelName, options = {}) {
       const expiresAt = next.expiresAt ? new Date(next.expiresAt) : null;
       if (modelName === 'User1') {
         await persistCanonicalUser(next);
+      } else if (modelName === 'Otp') {
+        await persistOtpDocument(next);
       } else {
         await pool.query(
           `UPDATE app_records SET user_id = $3, data = $4::jsonb, expires_at = $5, updated_at = now()
@@ -848,6 +928,8 @@ function createPgModel(modelName, options = {}) {
       const pool = getPostgresPool();
       if (modelName === 'User1') {
         await pool.query('DELETE FROM users WHERE id = $1::uuid', [String(target._id)]);
+      } else if (modelName === 'Otp') {
+        await pool.query('DELETE FROM otp_verifications WHERE id = $1::uuid', [String(target._id)]);
       } else {
         await pool.query(`DELETE FROM app_records WHERE model_name = $1 AND record_id = $2`, [
           modelName,
@@ -871,6 +953,8 @@ function createPgModel(modelName, options = {}) {
     const ids = rows.map((r) => String(r._id));
     if (modelName === 'User1') {
       await pool.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [ids]);
+    } else if (modelName === 'Otp') {
+      await pool.query('DELETE FROM otp_verifications WHERE id = ANY($1::uuid[])', [ids]);
     } else {
       await pool.query(`DELETE FROM app_records WHERE model_name = $1 AND record_id = ANY($2::text[])`, [
         modelName,
