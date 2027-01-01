@@ -20,22 +20,6 @@ const FITZPATRICK_TYPES = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'Unsure'];
 const UNDERTONES = ['', 'Warm', 'Cool', 'Neutral', 'Unsure'];
 const CLIMATE_VALUES = ['', 'humid', 'dry', 'sunny', 'cold', 'mild'];
 
-const originField = (extra = {}) => ({
-  origin: {
-    type: String,
-    enum: FIELD_ORIGINS,
-    default: 'unknown',
-  },
-  confidence: { type: Number, min: 0, max: 100, default: null },
-  sourceAssessmentId: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'SkinAssessment',
-    default: null,
-  },
-  updatedAt: { type: Date, default: null },
-  ...extra,
-});
-
 const Model = createPgModel('SkinProfile', {"uniqueFields":["userId"],"hiddenFields":[]});
 
 module.exports = Model;
