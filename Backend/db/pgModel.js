@@ -420,12 +420,29 @@ function createPgModel(modelName, options = {}) {
     const pool = getPostgresPool();
     const params = [modelName];
     let whereSql = `model_name = $1 AND (expires_at IS NULL OR expires_at > now())`;
-    if (filter && typeof filter === 'object' && filter.userId && typeof filter.userId === 'string') {
-      params.push(String(filter.userId));
-      whereSql += ` AND user_id = $${params.length}`;
-    } else if (filter && typeof filter === 'object' && (filter._id || filter.id) && typeof (filter._id || filter.id) === 'string') {
-      params.push(String(filter._id || filter.id));
-      whereSql += ` AND record_id = $${params.length}`;
+    if (filter && typeof filter === 'object') {
+      if (typeof filter.userId === 'string') {
+        params.push(String(filter.userId));
+        whereSql += ` AND user_id = ${params.length}`;
+      }
+      if (typeof (filter._id || filter.id) === 'string') {
+        params.push(String(filter._id || filter.id));
+        whereSql += ` AND record_id = ${params.length}`;
+      }
+      // Push common scalar filters into PostgreSQL instead of loading every
+      // record for a model and filtering in application memory.
+      for (const [field, value] of Object.entries(filter)) {
+        if (['userId', '_id', 'id'].includes(field) || !/^[A-Za-z][A-Za-z0-9_]*$/.test(field)) continue;
+        if (value === null || ['string', 'number', 'boolean'].includes(typeof value)) {
+          params.push(String(value));
+          whereSql += ` AND data->>'${field}' = ${params.length}`;
+        } else if (value && typeof value === 'object' && !Array.isArray(value)) {
+          if (Object.keys(value).length === 1 && Object.prototype.hasOwnProperty.call(value, '$ne')) {
+            params.push(String(value.$ne));
+            whereSql += ` AND data->>'${field}' IS DISTINCT FROM ${params.length}`;
+          }
+        }
+      }
     }
     const res = await pool.query(
       `SELECT record_id, data, created_at, updated_at FROM app_records WHERE ${whereSql} ORDER BY created_at DESC`,
