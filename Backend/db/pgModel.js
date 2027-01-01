@@ -374,6 +374,7 @@ function wrapDoc(Model, raw, { lean = false } = {}) {
         return Model.prototype.save.call(doc);
       }
       if (typeof Model.persistDocument === 'function') {
+        doc.updatedAt = new Date().toISOString();
         return Model.persistDocument(doc);
       }
       const pool = getPostgresPool();
