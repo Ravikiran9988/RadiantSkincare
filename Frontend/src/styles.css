@@ -933,17 +933,18 @@ button {
 .nav-links {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   flex: 1 1 auto;
   min-width: 0;
-  gap: 0.35rem;
+  gap: 0.75rem;
 }
 
 .nav-main-links {
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  gap: 0.08rem;
+  margin-inline: auto;
+  gap: 0.25rem;
 }
 
 .nav-link {
@@ -951,14 +952,14 @@ button {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
-  gap: 0.28rem;
-  padding: 0.44rem 0.62rem;
+  gap: 0.3rem;
+  padding: 0.48rem 0.72rem;
   border: none;
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--color-body);
   font-family: inherit;
-  font-size: 0.855rem;
+  font-size: 0.86rem;
   font-weight: var(--font-weight-medium);
   line-height: 1.25;
   text-decoration: none;
@@ -1006,9 +1007,9 @@ button {
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  gap: 0.45rem;
-  margin-left: 0.35rem;
-  padding-left: 0.7rem;
+  gap: 0.5rem;
+  margin-left: 0;
+  padding-left: 0.85rem;
   border-left: 1px solid var(--color-border);
   white-space: nowrap;
 }
@@ -1100,14 +1101,48 @@ button {
   flex-direction: column;
   gap: 2px;
   width: max-content;
-  min-width: 248px;
-  max-width: min(320px, calc(100vw - 2rem));
-  padding: 0.45rem;
+  min-width: 262px;
+  max-width: min(332px, calc(100vw - 2rem));
+  padding: 0.55rem;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 1px solid rgba(107, 70, 193, 0.14);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
+  box-shadow: 0 16px 38px -10px rgba(45, 55, 72, 0.14), 0 4px 12px -4px rgba(107, 70, 193, 0.08);
   animation: nav-pop 160ms ease-out;
+}
+
+.nav-menu-section-label {
+  padding: 0.32rem 0.65rem 0.18rem;
+  color: var(--color-muted);
+  font-size: 0.66rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.07em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.nav-menu-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-style: normal;
+}
+
+.nav-menu-link .nav-soon-badge {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 0.12rem 0.45rem;
+  border-radius: var(--radius-full);
+  background: #f3eeff;
+  border: 1px solid rgba(107, 70, 193, 0.18);
+  color: var(--color-primary);
+  font-size: 0.64rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  text-transform: uppercase;
 }
 
 .nav-dropdown-left {
@@ -1163,7 +1198,7 @@ button {
   transition: color var(--transition-fast), background var(--transition-fast);
 }
 
-.nav-menu-link span {
+.nav-menu-link > span {
   display: flex;
   flex-direction: column;
   gap: 0.12rem;
@@ -1197,13 +1232,16 @@ button {
 }
 
 .nav-menu-link-disabled {
+  color: var(--color-body);
+  cursor: default;
+}
+
+.nav-menu-link-disabled .icon {
   color: var(--color-muted);
-  opacity: 0.72;
-  cursor: not-allowed;
 }
 
 .nav-menu-link-disabled:hover {
-  color: var(--color-muted);
+  color: var(--color-body);
   background: transparent;
 }
 
@@ -1617,10 +1655,18 @@ button {
 }
 
 @media (min-width: 1121px) and (max-width: 1320px) {
+  .nav-links {
+    gap: 0.45rem;
+  }
+
+  .nav-main-links {
+    gap: 0.14rem;
+  }
+
   .nav-link {
-    padding: 0.42rem 0.44rem;
-    font-size: 0.815rem;
-    gap: 0.2rem;
+    padding: 0.42rem 0.5rem;
+    font-size: 0.82rem;
+    gap: 0.22rem;
   }
 
   .navbar .logo {
@@ -1628,14 +1674,49 @@ button {
   }
 
   .nav-actions {
-    margin-left: 0.25rem;
-    padding-left: 0.55rem;
-    gap: 0.35rem;
+    margin-left: 0;
+    padding-left: 0.6rem;
+    gap: 0.38rem;
   }
 
   .nav-actions .btn {
     padding: 0.42rem 0.75rem;
     font-size: 0.815rem;
+  }
+}
+
+@media (min-width: 1121px) and (max-width: 1200px) {
+  .navbar-container {
+    gap: 0.45rem;
+    padding-inline: 0.85rem;
+  }
+
+  .nav-links {
+    gap: 0.3rem;
+  }
+
+  .nav-main-links {
+    gap: 0.06rem;
+  }
+
+  .nav-link {
+    padding: 0.38rem 0.36rem;
+    font-size: 0.79rem;
+    gap: 0.16rem;
+  }
+
+  .navbar .logo {
+    font-size: 1.08rem;
+  }
+
+  .nav-actions {
+    padding-left: 0.45rem;
+    gap: 0.3rem;
+  }
+
+  .nav-actions .btn {
+    padding: 0.38rem 0.62rem;
+    font-size: 0.79rem;
   }
 }
 
@@ -1673,6 +1754,7 @@ button {
     flex-direction: column;
     align-items: stretch;
     width: 100%;
+    margin-inline: 0;
     gap: 2px;
   }
 
