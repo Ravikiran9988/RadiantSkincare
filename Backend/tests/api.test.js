@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const jwt = require('jsonwebtoken');
 const { randomUUID } = require('crypto');
+const { randomUUID } = require('crypto');
 
 process.env.JWT_SECRET = process.env.JWT_SECRET || 'test_jwt_secret_key_for_unit_tests_32chars';
 process.env.NODE_ENV = 'test';
@@ -35,7 +36,7 @@ test('Backend API Security, RBAC, AI, Weather & Health Suite', async (t) => {
   const originalFindById = User.findById;
 
   const env = getEnv();
-  const fakeUserId = '507f1f77bcf86cd799439011';
+  const fakeUserId = randomUUID();
   const userDoc = {
     _id: { toString: () => fakeUserId },
     role: 'user',
@@ -148,7 +149,7 @@ test('Backend API Security, RBAC, AI, Weather & Health Suite', async (t) => {
   await t.test('POST /api/ai/analyze-skin requires photo-processing consent when an image is uploaded', async () => {
     const form = new FormData();
     form.append('image', new Blob([Buffer.from('test-image-placeholder')], { type: 'image/png' }), 'skin.png');
-    form.append('analysisType', 'Complete Skin Analysis');
+    form.append('analysisType', 'Skin Type');
     const res = await fetch(`${baseUrl}/api/ai/analyze-skin`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${userToken}` },
