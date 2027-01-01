@@ -2288,4 +2288,33 @@ button {
   .btn-sm {
     padding: 0.46rem 0.82rem;
   }
+
+  .workspace-page,
+  .plan-page,
+  .hair-page,
+  .pi-page {
+    padding-top: 1.5rem;
+  }
+
+  .workspace-hero-card {
+    padding: 0.95rem 1.35rem;
+  }
+
+  .workspace-hero-card h1 {
+    font-size: clamp(1.55rem, 2.5vw, 2rem) !important;
+  }
+
+  .workspace-hero-card p {
+    line-height: 1.45;
+  }
+
+  .plan-hero h1,
+  .hair-hero h1 {
+    font-size: clamp(1.6rem, 3vw, 2.2rem);
+  }
+
+  .pi-hero {
+    padding-top: 2rem;
+    padding-bottom: 1.5rem;
+  }
 }

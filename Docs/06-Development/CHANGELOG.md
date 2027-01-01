@@ -5,7 +5,7 @@
 ## [Unreleased] — Dashboard Feature Hub & Desktop Density (`2027-01-01`)
 - Added a complete Dashboard module directory covering daily care, discovery and learning, Product Intelligence, skincare/haircare plans, profiles, notifications, progress, and both care workspaces.
 - Replaced the split Plan & Manage / Explore & Learn lists with responsive grouped module cards so the Dashboard exposes the full app surface without duplicating deep-page workflows.
-- Reduced desktop shell density through compact navigation, card, button, and Dashboard spacing while preserving the existing visual identity and mobile layouts.
+- Reduced desktop shell density through compact navigation, card, button, hero, and Dashboard spacing across shared workspace pages while preserving the existing visual identity and mobile layouts.
 - Verified: Backend `200/201` passed with `1` PostgreSQL integration test skipped without explicit integration configuration; Frontend `19/19`, lint, build, `validateProducts.js`, and `testRecommender.js` passed.
 
 ## [Unreleased] — Ingredients Dashboard & 231-Ingredient Encyclopedia Expansion (`2026-12-31`)
