@@ -199,17 +199,17 @@ async function verifyAndConsumeOtp(email, purpose, cleanOtp) {
   if (!incremented) {
     const latest = await Otp.findOne({ email, purpose });
     if (!latest || new Date(latest.expiresAt || new Date(new Date(latest.createdAt).getTime() + 5 * 60 * 1000)) <= new Date()) {
-      await Otp.deleteMany({ email, purpose });
+      if (latest?._id) await Otp.deleteOne({ _id: latest._id });
       return { ok: false, status: 400, message: 'OTP expired or not found. Please request a new code.' };
     }
-    await Otp.deleteMany({ email, purpose });
+    await Otp.deleteOne({ _id: latest._id });
     return { ok: false, status: 429, message: 'Too many failed attempts. Please request a new OTP.' };
   }
 
   const isMatch = await bcrypt.compare(cleanOtp, incremented.otp);
   if (!isMatch) {
     if (incremented.attempts >= MAX_OTP_ATTEMPTS) {
-      await Otp.deleteMany({ email, purpose });
+      await Otp.deleteOne({ _id: incremented._id });
       return { ok: false, status: 429, message: 'Too many failed attempts. Please request a new OTP.' };
     }
     return {
@@ -220,7 +220,13 @@ async function verifyAndConsumeOtp(email, purpose, cleanOtp) {
     };
   }
 
-  await Otp.deleteMany({ email, purpose });
+  // The attempt counter alone does not make a correct code single-use:
+  // two concurrent requests can both compare the same hash successfully.
+  // Delete the exact row conditionally; only the request that removes it wins.
+  const consumed = await Otp.deleteOne({ _id: incremented._id });
+  if (!consumed?.deletedCount) {
+    return { ok: false, status: 400, message: 'OTP expired or already used. Please request a new code.' };
+  }
   return { ok: true, doc: incremented };
 }
 

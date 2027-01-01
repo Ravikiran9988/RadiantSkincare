@@ -119,6 +119,22 @@ test(
       assert.equal(legacyOtpRecord.otp, pwHash);
       await OtpModel.deleteMany({ email: emailA, purpose: 'email_verify' });
 
+      const singleUseOtp = await OtpModel.create({
+        email: emailA,
+        purpose: 'email_verify',
+        otp: pwHash,
+        expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+      });
+      const concurrentDeletes = await Promise.all([
+        OtpModel.deleteOne({ _id: singleUseOtp._id }),
+        OtpModel.deleteOne({ _id: singleUseOtp._id }),
+      ]);
+      assert.deepEqual(
+        concurrentDeletes.map((result) => result.deletedCount).sort(),
+        [0, 1],
+        'Only one concurrent request may claim the same OTP row'
+      );
+
       await assert.rejects(() =>
         userRepo.createUser({ username: 'Dup', email: emailA, passwordHash: pwHash })
       );
