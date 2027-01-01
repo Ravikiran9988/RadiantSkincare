@@ -90,6 +90,15 @@ function mapIngredientToRecord(ing) {
 function mapCompatibilityRuleToRecord(rule) {
   const ingA = rule.pair[0];
   const ingB = rule.pair[1];
+  const pairIngredients = [ingA, ingB]
+    .map((id) => INGREDIENT_KB.find((ingredient) => ingredient.id === id))
+    .filter(Boolean);
+  const pairDomains = pairIngredients.map((ingredient) => ingredient.domain || 'both');
+  const pairCareDomain = pairDomains.some((domain) => domain === 'haircare') && !pairDomains.some((domain) => domain === 'skincare')
+    ? 'hair'
+    : pairDomains.some((domain) => domain === 'skincare') && !pairDomains.some((domain) => domain === 'haircare')
+      ? 'skin'
+      : 'both';
   const precautionsText = Array.isArray(rule.precautions) && rule.precautions.length
     ? ` Precautions: ${rule.precautions.join(' ')}`
     : '';
@@ -123,7 +132,7 @@ function mapCompatibilityRuleToRecord(rule) {
       ruleId: rule.id,
       pair: [...rule.pair],
       classification: rule.classification,
-      careDomain: 'skin',
+      careDomain: pairCareDomain,
     },
   });
 }
