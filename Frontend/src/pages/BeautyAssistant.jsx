@@ -526,7 +526,13 @@ function BeautyAssistant() {
                   checked={includePersonalContext}
                   onChange={(e) => setIncludePersonalContext(e.target.checked)}
                 />
-                <span>Include my saved skin/hair profile, plans, routine &amp; shelf context</span>
+                <span>
+                  {assistantMode === 'skin'
+                    ? 'Include my saved skin profile, skincare plan, and skincare products/routines'
+                    : assistantMode === 'hair'
+                      ? 'Include my saved hair profile, haircare plan, and haircare products/routines'
+                      : 'Include only saved care profiles and routines relevant to this question'}
+                </span>
               </label>
               <div style={{ fontSize: '0.78rem', color: 'var(--color-muted)' }}>
                 {statusInfo?.streamingSupported === false
