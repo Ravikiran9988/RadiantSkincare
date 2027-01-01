@@ -95,6 +95,82 @@ ON CONFLICT (id) DO UPDATE SET
   legacy_profile = EXCLUDED.legacy_profile,
   updated_at = EXCLUDED.updated_at;
 
+-- Move OTP state into its normalized PostgreSQL table as part of the same
+-- authentication cutover. Passwords and OTP hashes remain one-way hashes.
+DO $
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM app_records
+    WHERE model_name = 'Otp'
+      AND record_id !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'users_role_user_admin_check'
+  ) THEN
+    ALTER TABLE users
+      ADD CONSTRAINT users_role_user_admin_check CHECK (role IN ('user', 'admin'));
+  END IF;
+END $$;
+
+CREATE INDEX IF NOT EXISTS users_email_lower_idx ON users (lower(email));
+
+  ) THEN
+    RAISE EXCEPTION 'Canonical OTP migration stopped: Otp contains non-UUID IDs.';
+  END IF;
+END $;
+
+UPDATE otp_verifications SET email = lower(trim(email));
+DELETE FROM otp_verifications WHERE expires_at <= now();
+
+DO $
+BEGIN
+  IF EXISTS (
+    SELECT lower(trim(email)), purpose
+    FROM otp_verifications
+    GROUP BY lower(trim(email)), purpose
+    HAVING count(*) > 1
+  ) THEN
+    RAISE EXCEPTION 'Canonical OTP migration stopped: duplicate normalized OTP rows exist.';
+  END IF;
+END $;
+
+CREATE UNIQUE INDEX IF NOT EXISTS otp_verifications_email_purpose_unique_idx
+  ON otp_verifications (email, purpose);
+
+INSERT INTO otp_verifications (
+  id, email, purpose, otp_hash, attempts, expires_at, last_sent_at, created_at
+)
+SELECT
+  record_id::uuid,
+  lower(trim(data->>'email')),
+  COALESCE(NULLIF(data->>'purpose', ''), 'register'),
+  COALESCE(data->>'otpHash', ''),
+  GREATEST(COALESCE(NULLIF(data->>'attempts', '')::integer, 0), 0),
+  COALESCE(expires_at, NULLIF(data->>'expiresAt', '')::timestamptz, created_at + interval '5 minutes'),
+  COALESCE(NULLIF(data->>'lastSentAt', '')::timestamptz, created_at),
+  created_at
+FROM app_records
+WHERE model_name = 'Otp'
+  AND NULLIF(trim(data->>'email'), '') IS NOT NULL
+  AND COALESCE(NULLIF(data->>'otpHash', ''), '') <> ''
+  AND COALESCE(expires_at, NULLIF(data->>'expiresAt', '')::timestamptz, created_at + interval '5 minutes') > now()
+ON CONFLICT (email, purpose) DO UPDATE SET
+  otp_hash = EXCLUDED.otp_hash,
+  attempts = EXCLUDED.attempts,
+  expires_at = EXCLUDED.expires_at,
+  last_sent_at = EXCLUDED.last_sent_at,
+  created_at = EXCLUDED.created_at;
+
+DELETE FROM app_records WHERE model_name = 'Otp';
+
+-- User1 and Otp are no longer stored in the generic compatibility table.
+DROP INDEX IF EXISTS app_records_users_email_unique_idx;
+DROP INDEX IF EXISTS app_records_users_role_status_idx;
+DROP INDEX IF EXISTS app_records_otp_lookup_idx;
+DROP INDEX IF EXISTS app_records_otp_email_purpose_unique_idx;
+
 -- User1 is now a compatibility model over users, not a second app_records identity.
 DELETE FROM app_records WHERE model_name = 'User1';
 
