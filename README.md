@@ -9,7 +9,7 @@ Understand your skin. Care for your hair. Build your beauty routine.
 
 RadiantSkincare is a full-stack skincare, haircare, ingredient education, and personal-care platform. It combines guided assessments, educational recommendations, a formulation-reference catalogue, routine planning, personal tracking, learning content, and an AI Beauty Assistant.
 
-> **Project status — 30 December 2026:** Active development; not yet cleared for public production. The merged main branch has passing backend, frontend, and Playwright checks from PR #40. External AI, email, weather, production database, privacy, accessibility, backup/recovery, and launch operations still need environment-level verification.
+> **Project status — 1 January 2027:** Active development; not yet cleared for public production. Current `main` (`1bd30077`) includes PR #75 (Ingredients, Discover CMS, Daily Tips & Collections; CI run `53149457931` and Playwright E2E run `53149458001` passed on `dadf1c47`) and PR #76 (hardened one-time first-admin bootstrap CLI). External AI, email, weather, pending Neon migration/ingestion/seed steps (`0007_rag_v3_knowledge_fts.sql`, `rag:ingest`, `seedCuratedContent.js`), privacy, accessibility, backup/recovery, and launch operations still need live verification.
 
 ---
 
@@ -57,7 +57,7 @@ RadiantSkincare is an educational beauty companion, not a healthcare service or 
 
 - One unified catalogue with 318 formulation-reference entries: 210 skincare references, 24 everyday essentials, and 84 haircare references.
 - Search, filtering, sorting, pagination, comparison, and personal saved references.
-- 231 distinct curated ingredient records (200 skincare-relevant, 161 haircare/scalp-relevant, 130 dual-domain) and 40 documented ingredient-compatibility rules.
+- 231 distinct curated ingredient records (200 skincare-relevant, 161 haircare/scalp-relevant, 130 dual-domain) and **52** documented ingredient-compatibility rules (plus typo-tolerant suggestions, redundant-active warnings, and private personal ingredient preferences).
 - Ingredient analysis and suitability explanations are educational and depend on the quality and completeness of catalogue data.
 
 These are reference records, not retail SKUs. Do not infer a brand, live price, inventory, purchase link, or guaranteed efficacy from a catalogue entry.
@@ -72,10 +72,10 @@ These are reference records, not retail SKUs. Do not infer a brand, live price, 
 
 ### Discover, Learn, and AI Assistant
 
-- Discovery feed, educational content, tips, ingredient spotlights, challenges, and achievements.
+- Discovery feed powered by a single CMS-first publishing pipeline (`ContentItem` DB overrides + curated fallback), **47** published curated entries (`dailyTipsData.js`), deterministic dual daily featured tips (skincare + haircare), **8** editorial collections, challenges, and achievements.
 - A complete non-clinical **Learning Hub** (`/learn`, `/learn/dashboard`, `/learning/courses/:courseCode`): **6 academies**, **9 guided learning paths**, **56 courses**, **112 chapters**, **280 structured 10-part lessons**, **56 server-graded quizzes** (**280 questions**, paginated 12/page across all quizzes), **12 flashcard decks** (**96 flashcards**), **Revision Mode**, **14 idempotent milestone achievement badges** (zero certificates and zero video lessons), deterministic rule-based personalization (`aiAssisted: false`), and full Admin Learning CMS editors.
-- Authenticated AI Beauty Assistant with retrieval-grounded content and non-medical safety boundaries.
-- External language-model behavior remains unverified; a supported local fallback is used where available.
+- Authenticated AI Beauty Assistant (Beauty, Skin, and Hair modes) with RAG V3 (**676** code corpus records / **923** chunks, BM25 + INCI/alias + compatibility matching + optional PostgreSQL FTS), citations, conversation history, feedback, and non-medical safety boundaries. Live Groq/Hugging Face faithfulness, `pgvector` semantic retrieval, and response streaming (`streamingSupported: false`) remain open.
+- External language-model behavior remains unverified; a supported local source-grounded fallback is used when external tokens are unconfigured.
 
 ### Admin
 
@@ -295,12 +295,12 @@ npm run build
 
 The Playwright suite is in Frontend/e2e and runs on pull requests targeting main and through manual workflow dispatch. It covers desktop, tablet, and mobile Chromium projects.
 
-**Verified on PR #40 (30 December 2026):**
-- Backend unit/regression and PostgreSQL 16 integration tests: 159 passed, 0 failed, 0 skipped.
-- Playwright E2E: 51 passed across the three viewport projects.
-- Frontend tests, lint, catalogue validation, recommendation checks, and production build: passed.
-- Production backend dependency audit: 0 vulnerabilities.
-- Vercel check for the PR commit: success.
+**Latest verified release-gate checks (1 January 2027):**
+- PR #75 (`dadf1c47`, Ingredients / Discover CMS / Daily Tips & Collections): Backend & Frontend CI (`53149457931`) and Playwright E2E release gate (`53149458001`) passed.
+- PR #76 (`1bd30077`, one-time first-admin bootstrap CLI): 17/17 targeted auth/RBAC/bootstrap tests passed and live Neon sole-admin bootstrap verified.
+- Earlier PR #40 baseline (30 December 2026): Backend + PostgreSQL 16 integration `159/159`, Playwright `51/51`, Frontend checks, and production backend dependency audit passed.
+
+Note on live Neon sync (read-only verified 1 January 2027): `catalog_products=318`, `ingredients=231`, `product_ingredients=1029`, Learning Hub `6/9/56/280/56/96/14`, and `admins=1` are up to date; `0007_rag_v3_knowledge_fts.sql` (`rag_ingestion_runs` absent), `rag:ingest` (Neon currently has `632`/`879` vs code `676`/`923`), and `seedCuratedContent.js` (`ContentItem=0`) still need to be run after approval.
 
 Two E2E automation improvements remain open: Playwright is currently installed as a pinned temporary CI dependency rather than being declared in Frontend/package.json and package-lock.json; and the E2E workflow currently triggers on pull requests and manual dispatch, not every push to main. These are documented rather than hidden.
 
