@@ -151,9 +151,8 @@ const Navbar = () => {
     setMyCareOpen(false);
     setIngredientsOpen(false);
     setAssistantOpen(false);
-    
     focusOnOpenRef.current = null;
-  }, [location.pathname]);
+  }, [location.pathname, location.search]);
 
   const closeMenus = () => {
     setIsOpen(false);
@@ -166,6 +165,9 @@ const Navbar = () => {
 
   const handleMenuToggle = () => {
     setAccountOpen(false);
+    setMyCareOpen(false);
+    setIngredientsOpen(false);
+    setAssistantOpen(false);
     setIsOpen((previous) => !previous);
   };
 
@@ -409,8 +411,8 @@ const Navbar = () => {
                     aria-expanded={myCareOpen}
                     aria-controls="my-care-menu"
                     onClick={() => {
+                      setIngredientsOpen(false);
                       setAssistantOpen(false);
-                      
                       setMyCareOpen((prev) => !prev);
                     }}
                     onKeyDown={(e) => {
@@ -445,17 +447,6 @@ const Navbar = () => {
                     </div>
                   )}
                 </div>
-                <div className="nav-account nav-my-care" ref={myCareRef}>
-                  <button type="button" className="nav-link nav-my-care-trigger" aria-haspopup="menu" aria-expanded={myCareOpen} aria-controls="my-care-menu" onClick={() => { setIngredientsOpen(false); setAssistantOpen(false); setMyCareOpen((v) => !v); }}>
-                    My Care ▾
-                  </button>
-                  {myCareOpen && <div id="my-care-menu" className="nav-account-menu" role="menu" aria-label="My Care">
-                    <NavLink to="/routines" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="clipboard" size={16}/><span>Routine Studio</span></NavLink>
-                    <NavLink to="/shelf" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="bottle" size={16}/><span>My Shelf</span></NavLink>
-                    <NavLink to="/planner" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="calendar" size={16}/><span>Planner</span></NavLink>
-                    <NavLink to="/journal" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="chart" size={16}/><span>Journal &amp; Progress</span></NavLink>
-                  </div>}
-                </div>
                 <NavLink to="/learn" className={navLinkClass} onClick={closeMenus}>Learn</NavLink>
                 <div className="nav-account nav-ai-assistant" ref={assistantRef}>
                   <button type="button" className={`nav-link nav-ai-assistant-trigger${location.pathname.startsWith('/assistant') || location.pathname.startsWith('/ai-consultation') ? ' active' : ''}`} aria-haspopup="menu" aria-expanded={assistantOpen} aria-controls="ai-assistant-menu" onClick={() => { setMyCareOpen(false); setIngredientsOpen(false); setAssistantOpen((v) => !v); }}>
@@ -469,50 +460,6 @@ const Navbar = () => {
                     <NavLink to="/ai-consultation" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="scan-face" size={16}/><span><strong>AI Skin Detection</strong><small>Photo-based skin screening</small></span></NavLink>
                     <div className="nav-menu-link nav-menu-link-disabled" role="menuitem" aria-disabled="true"><Icon name="sparkles" size={16}/><span><strong>AI Hair Detection</strong><small>Coming soon · Model not connected yet</small></span></div>
                   </div>}
-                </div>
-                <div className="nav-account nav-ai-assistant" ref={assistantRef}>
-                  <button
-                    type="button"
-                    className={`nav-link nav-ai-assistant-trigger${location.pathname.startsWith('/assistant') ? ' active' : ''}`}
-                    aria-haspopup="menu"
-                    aria-expanded={assistantOpen}
-                    aria-controls="ai-assistant-menu"
-                    onClick={() => {
-                      setMyCareOpen(false);
-                      
-                      setAssistantOpen((previous) => !previous);
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Escape') setAssistantOpen(false);
-                    }}
-                  >
-                    AI Assistant <span aria-hidden="true">▾</span>
-                  </button>
-                  {assistantOpen && (
-                    <div id="ai-assistant-menu" className="nav-account-menu" role="menu" aria-label="AI Assistant">
-                      <NavLink to="/assistant" role="menuitem" className={menuLinkClass} onClick={closeMenus}>
-                        <Icon name="sparkle" size={16} />
-                        <span><strong>AI Beauty Assistant</strong><small>All-round beauty guidance</small></span>
-                      </NavLink>
-                      <NavLink to="/assistant?mode=skin" role="menuitem" className={menuLinkClass} onClick={closeMenus}>
-                        <Icon name="scan-face" size={16} />
-                        <span><strong>AI Skin Assistant</strong><small>Skin routines and ingredients</small></span>
-                      </NavLink>
-                      <NavLink to="/assistant?mode=hair" role="menuitem" className={menuLinkClass} onClick={closeMenus}>
-                        <Icon name="sparkles" size={16} />
-                        <span><strong>AI Hair Assistant</strong><small>Hair and scalp care guidance</small></span>
-                      </NavLink>
-                      <div className="nav-menu-divider" role="separator" />
-                      <NavLink to="/ai-consultation" role="menuitem" className={menuLinkClass} onClick={closeMenus}>
-                        <Icon name="scan-face" size={16} />
-                        <span><strong>AI Skin Detection</strong><small>Photo-based skin screening</small></span>
-                      </NavLink>
-                      <div className="nav-menu-link nav-menu-link-disabled" role="menuitem" aria-disabled="true">
-                        <Icon name="sparkles" size={16} />
-                        <span><strong>AI Hair Detection</strong><small>Coming soon · Model not connected yet</small></span>
-                      </div>
-                    </div>
-                  )}
                 </div>
               </>
             ) : (
