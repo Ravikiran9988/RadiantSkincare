@@ -71,7 +71,7 @@ function buildGroundedLocalAnswer({ query, intent, retrieval, personal, retrieve
 
   if (!personal.hasPersonalContext) {
     parts.push(
-      '*Note: I do not have a saved skin or hair profile for this conversation yet, so this is general educational guidance.*'
+      '*Note: No relevant saved profile or routine context was available for this question, so this is general educational guidance.*'
     );
   }
 
@@ -184,7 +184,7 @@ async function generateAssistantReply({
     history,
   });
   const personal = userId && includePersonalContext !== false
-    ? await loadAuthorizedPersonalContext(userId, intent, safeAssistantMode, retrieval.detectedDomain)
+    ? await loadAuthorizedPersonalContext(userId, intent, safeAssistantMode, retrieval.detectedDomain, message)
     : { hasPersonalContext: false, summaryLines: [], sources: [], data: {} };
 
   const proposedAction = maybeBuildProposedAction(intent, retrieval, Boolean(userId));
