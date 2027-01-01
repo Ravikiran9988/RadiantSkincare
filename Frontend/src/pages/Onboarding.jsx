@@ -218,7 +218,11 @@ const Onboarding = () => {
             </div>
           </div>
 
-          <section className="onboarding-care-section" aria-labelledby="onboarding-care-profile-title">
+          <section
+            className="onboarding-care-section"
+            aria-labelledby="onboarding-care-profile-title"
+            style={{ display: 'grid', gap: '1rem', padding: '1rem', border: '1px solid rgba(107, 70, 193, 0.14)', borderRadius: '14px', background: 'linear-gradient(135deg, #ffffff 0%, #faf7ff 70%, #fdf5fb 100%)' }}
+          >
             <div className="form-field">
               <h2 id="onboarding-care-profile-title" style={{ margin: 0, fontSize: '1.08rem' }}>Skin &amp; Hair Starting Point</h2>
               <p className="form-hint" style={{ margin: '0.2rem 0 0' }}>
