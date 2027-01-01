@@ -28,6 +28,37 @@ const EXPLORE_LEARN = [
   { to: '/assistant', icon: 'sparkle', title: 'AI Assistant', desc: 'Non-medical guidance' },
 ];
 
+const DASHBOARD_MODULE_GROUPS = [
+  {
+    title: 'Daily care',
+    description: 'Build, schedule and review your routines.',
+    items: [
+      ...PLAN_MANAGE,
+      { to: '/notifications', icon: 'alert', title: 'Notifications', desc: 'Reminders & routine updates' },
+    ],
+  },
+  {
+    title: 'Explore & learn',
+    description: 'Understand products, ingredients and care guidance.',
+    items: [
+      ...EXPLORE_LEARN,
+      { to: '/intelligence', icon: 'copy', title: 'Product Intelligence', desc: 'Compare & check compatibility' },
+      { to: '/discover', icon: 'sparkle', title: 'Discover', desc: 'Tips, guides & collections' },
+    ],
+  },
+  {
+    title: 'Plans & profiles',
+    description: 'Open your personalised care workspaces.',
+    items: [
+      { to: '/skincare-plan', icon: 'sparkle', title: 'Skincare Plan', desc: 'AM/PM plan & active steps' },
+      { to: '/haircare-plan', icon: 'leaf', title: 'Haircare Plan', desc: 'Wash-day plan & care steps' },
+      { to: '/skin/dashboard', icon: 'scan', title: 'Skin Dashboard', desc: 'Assessment & skin profile' },
+      { to: '/haircare/dashboard', icon: 'leaf', title: 'Hair Dashboard', desc: 'Progress, notes & assessments' },
+      { to: '/profile', icon: 'user', title: 'Profile & privacy', desc: 'Account, preferences & data' },
+    ],
+  },
+];
+
 function Dashboard() {
   const [username, setUsername] = useState(() => localStorage.getItem('username') || 'there');
   const [loading, setLoading] = useState(true);
@@ -140,7 +171,7 @@ function Dashboard() {
 
   return (
     <div className="dashboard-page">
-      <div className="dashboard-container" style={{ display: 'grid', gap: '1.5rem' }}>
+      <div className="dashboard-container dashboard-shell">
         {/* 1. Welcome Header */}
         <header
           style={{
@@ -377,58 +408,40 @@ function Dashboard() {
           )}
         </section>
 
-        {/* 4. Plan & Manage + Explore & Learn */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-            gap: '1.15rem',
-          }}
-        >
-          <section className="card" aria-labelledby="plan-manage-heading">
-            <h2 id="plan-manage-heading" className="card-title" style={{ marginBottom: '0.85rem' }}>
-              Plan &amp; Manage
-            </h2>
-            <div style={{ display: 'grid', gap: '0.65rem' }}>
-              {PLAN_MANAGE.map((item) => (
-                <Link key={item.to} to={item.to} className="dashboard-link-row">
-                  <span className="dashboard-link-row-icon" aria-hidden="true">
-                    <Icon name={item.icon} size={18} />
-                  </span>
-                  <div className="dashboard-link-row-body">
-                    <strong className="dashboard-link-row-title">{item.title}</strong>
-                    <span className="dashboard-link-row-desc">{item.desc}</span>
-                  </div>
-                  <span className="dashboard-link-row-arrow" aria-hidden="true">
-                    <Icon name="arrowRight" size={14} />
-                  </span>
-                </Link>
-              ))}
+        {/* 4. Complete module directory */}
+        <section className="card dashboard-module-hub" aria-labelledby="module-hub-heading">
+          <div className="dashboard-module-hub-heading">
+            <div>
+              <h2 id="module-hub-heading" className="card-title">Everything in RadiantSkincare</h2>
+              <p className="card-subtitle">Every workspace, tool and learning area is one click away.</p>
             </div>
-          </section>
-
-          <section className="card" aria-labelledby="explore-learn-heading">
-            <h2 id="explore-learn-heading" className="card-title" style={{ marginBottom: '0.85rem' }}>
-              Explore &amp; Learn
-            </h2>
-            <div style={{ display: 'grid', gap: '0.65rem' }}>
-              {EXPLORE_LEARN.map((item) => (
-                <Link key={item.to} to={item.to} className="dashboard-link-row">
-                  <span className="dashboard-link-row-icon" aria-hidden="true">
-                    <Icon name={item.icon} size={18} />
-                  </span>
-                  <div className="dashboard-link-row-body">
-                    <strong className="dashboard-link-row-title">{item.title}</strong>
-                    <span className="dashboard-link-row-desc">{item.desc}</span>
-                  </div>
-                  <span className="dashboard-link-row-arrow" aria-hidden="true">
-                    <Icon name={item.icon === 'sparkle' ? 'arrowRight' : 'arrowRight'} size={14} />
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </section>
-        </div>
+            <Link to="/progress" className="btn btn-secondary btn-sm">Open Progress</Link>
+          </div>
+          <div className="dashboard-module-groups">
+            {DASHBOARD_MODULE_GROUPS.map((group) => (
+              <div key={group.title} className="dashboard-module-group">
+                <h3>{group.title}</h3>
+                <p>{group.description}</p>
+                <div className="dashboard-module-list">
+                  {group.items.map((item) => (
+                    <Link key={item.to} to={item.to} className="dashboard-module-link">
+                      <span className="dashboard-link-row-icon" aria-hidden="true">
+                        <Icon name={item.icon} size={17} />
+                      </span>
+                      <span className="dashboard-link-row-body">
+                        <strong className="dashboard-link-row-title">{item.title}</strong>
+                        <span className="dashboard-link-row-desc">{item.desc}</span>
+                      </span>
+                      <span className="dashboard-link-row-arrow" aria-hidden="true">
+                        <Icon name="arrowRight" size={13} />
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
 
         {/* 5. Unified Recent Activity Timeline */}
         <section className="card" aria-labelledby="recent-activity-heading" style={{ display: 'grid', gap: '0.85rem' }}>

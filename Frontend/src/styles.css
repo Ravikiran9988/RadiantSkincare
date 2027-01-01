@@ -2261,3 +2261,31 @@ button {
 .content-disclaimer {
   text-wrap: pretty;
 }
+
+/* Keep the desktop shell airy without making every page feel enlarged. */
+@media (min-width: 1200px) {
+  :root {
+    --navbar-height: 68px;
+  }
+
+  .navbar-container {
+    max-width: 1280px;
+  }
+
+  .nav-link {
+    padding: 0.42rem 0.62rem;
+    font-size: 0.82rem;
+  }
+
+  .card {
+    padding: 1.15rem;
+  }
+
+  .btn {
+    padding: 0.68rem 1.15rem;
+  }
+
+  .btn-sm {
+    padding: 0.46rem 0.82rem;
+  }
+}
