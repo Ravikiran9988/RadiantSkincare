@@ -1,0 +1,5 @@
+import React, { useEffect, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
+import { getPublicCareSnapshot } from '../services/api.js';
+export default function CareSnapshot() { const { token } = useParams(); const [snapshot, setSnapshot] = useState(null); const [error, setError] = useState(''); useEffect(() => { getPublicCareSnapshot(token).then((res) => setSnapshot(res.data?.snapshot)).catch(() => setError('This snapshot is unavailable or has expired.')); }, [token]); return <div className="dashboard-page"><div className="dashboard-container"><WorkspaceHeader variant="lavender" eyebrow="Read-only snapshot" title={snapshot?.title || 'Care snapshot'} subtitle="This shared view is read-only and contains only the selected routine or comparison data." />{error ? <div className="alert alert-error" role="alert">{error}</div> : snapshot && <pre className="card" style={{ whiteSpace: 'pre-wrap', overflow: 'auto' }}>{JSON.stringify(snapshot.payload, null, 2)}</pre>}</div></div>; }

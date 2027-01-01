@@ -75,6 +75,7 @@ const Footer = () => {
               <Link to="/shelf">My Shelf</Link>
               <Link to="/planner">Planner</Link>
               <Link to="/progress">Progress</Link>
+              <Link to="/care-tools">Care Tools</Link>
               <Link to="/learn">Learning Hub</Link>
               <Link to="/profile">Privacy &amp; Profile</Link>
               <Link to="/privacy">Privacy Policy</Link>

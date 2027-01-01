@@ -315,6 +315,25 @@ export const updateShelfProduct = (id, payload) =>
   api.put(`/routine-hub/shelf/${encodeURIComponent(id)}`, payload);
 export const deleteShelfProduct = (id) =>
   api.delete(`/routine-hub/shelf/${encodeURIComponent(id)}`);
+export const logShelfUsage = (id, payload) =>
+  api.post(`/routine-hub/shelf/${encodeURIComponent(id)}/usage`, payload);
+export const getCareToolTips = (params) => api.get('/care-tools/tips', { params });
+export const getCareEducationGuides = () => api.get('/care-tools/education');
+export const calculateSunscreenAmount = (payload) => api.post('/care-tools/sunscreen-calculator', payload);
+export const getCareToolPreferences = () => api.get('/care-tools/preferences');
+export const saveCareToolPreferences = (payload) => api.put('/care-tools/preferences', payload);
+export const triggerUvReminder = (uvIndex) => api.post('/care-tools/uv-reminder', { uvIndex });
+export const getActiveStrengthPlanner = () => api.get('/care-tools/active-planner');
+export const saveActiveStrengthPlanner = (payload) => api.post('/care-tools/active-planner', payload);
+export const getHairProgressInsights = (days = 90) => api.get('/care-tools/hair-insights', { params: { days } });
+export const getMonthlyCareReport = (month) => api.get('/care-tools/monthly-report', { params: month ? { month } : undefined });
+export const createRoutineSnapshot = (routineId) => api.post('/care-tools/shares/routine', { routineId });
+export const createComparisonSnapshot = (productIds) => api.post('/care-tools/shares/comparison', { productIds });
+export const getPublicCareSnapshot = (token) => api.get(`/care-tools/shares/${encodeURIComponent(token)}`);
+export const listProgressPhotos = () => api.get('/care-tools/photos');
+export const uploadProgressPhoto = (formData) => api.post('/care-tools/photos', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+export const fetchProgressPhotoImage = (id) => api.get(`/care-tools/photos/${encodeURIComponent(id)}/image`, { responseType: 'blob' });
+export const deleteProgressPhoto = (id) => api.delete(`/care-tools/photos/${encodeURIComponent(id)}`);
 export const listPatchTests = () => api.get('/routine-hub/patch-tests');
 export const createPatchTest = (payload) => api.post('/routine-hub/patch-tests', payload);
 export const updatePatchTest = (id, payload) =>

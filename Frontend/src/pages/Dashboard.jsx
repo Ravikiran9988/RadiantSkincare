@@ -18,6 +18,7 @@ const PLAN_MANAGE = [
   { to: '/shelf', icon: 'bottle', title: 'My Shelf', desc: 'Manage owned products' },
   { to: '/planner', icon: 'calendar', title: 'Personal Care Planner', desc: 'Daily & weekly schedule' },
   { to: '/journal', icon: 'chart', title: 'Journal & Progress', desc: 'Notes, goals & history' },
+  { to: '/care-tools', icon: 'sparkle', title: 'Care Tools', desc: 'Sun, education & planning tools' },
 ];
 
 const EXPLORE_LEARN = [
@@ -273,6 +274,7 @@ function Dashboard() {
                     ? `${skinToday.filter((i) => i.completed).length} of ${skinToday.length} done`
                     : 'No schedule'}
               </span>
+              {!loading && skinToday.length > 0 && <div className="care-progress" aria-label={`${Math.round((skinToday.filter((i) => i.completed).length / skinToday.length) * 100)}% of skin routine complete`}><span style={{ width: `${(skinToday.filter((i) => i.completed).length / skinToday.length) * 100}%` }} /></div>}
             </div>
             <div className="dashboard-status-pill">
               <strong style={{ display: 'block', marginBottom: '0.2rem', color: 'var(--color-heading)' }}>Hair Routine</strong>
@@ -283,6 +285,7 @@ function Dashboard() {
                     ? `${hairToday.filter((i) => i.completed).length} of ${hairToday.length} done`
                     : 'No schedule'}
               </span>
+              {!loading && hairToday.length > 0 && <div className="care-progress" aria-label={`${Math.round((hairToday.filter((i) => i.completed).length / hairToday.length) * 100)}% of hair routine complete`}><span style={{ width: `${(hairToday.filter((i) => i.completed).length / hairToday.length) * 100}%` }} /></div>}
             </div>
             <div className="dashboard-status-pill">
               <strong style={{ display: 'block', marginBottom: '0.2rem', color: 'var(--color-heading)' }}>Learning Progress</strong>

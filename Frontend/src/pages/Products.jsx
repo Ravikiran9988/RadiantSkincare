@@ -137,7 +137,8 @@ function Products() {
         init.ingredient ||
         init.routineTiming ||
         init.verificationStatus ||
-        init.hasVerifiedPrice
+        init.hasVerifiedPrice ||
+        init.minimalIngredientOnly
     );
   });
 
@@ -239,6 +240,7 @@ function Products() {
       routineTiming: { routineTiming: '' },
       verificationStatus: { verificationStatus: '' },
       fragranceFreeOnly: { fragranceFreeOnly: false },
+      minimalIngredientOnly: { minimalIngredientOnly: false },
       beginnerOnly: { beginnerOnly: false },
       hasVerifiedPrice: { hasVerifiedPrice: false },
     };
@@ -941,6 +943,14 @@ function Products() {
                 onClick={() => updateFilters({ fragranceFreeOnly: !filters.fragranceFreeOnly })}
               >
                 Fragrance-Free Claimed
+              </button>
+              <button
+                type="button"
+                className="chip"
+                aria-pressed={filters.minimalIngredientOnly}
+                onClick={() => updateFilters({ minimalIngredientOnly: !filters.minimalIngredientOnly })}
+              >
+                Minimal Ingredient List
               </button>
               <button
                 type="button"
