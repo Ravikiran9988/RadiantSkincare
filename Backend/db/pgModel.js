@@ -605,15 +605,15 @@ function createPgModel(modelName, options = {}) {
       if (typeof id === 'string') {
         if (!UUID_RE.test(id)) return [];
         params.push(id);
-        clauses.push(`id = ${params.length}::uuid`);
+        clauses.push(`id = $${params.length}::uuid`);
       }
       if (typeof filter?.email === 'string') {
         params.push(filter.email.trim().toLowerCase());
-        clauses.push(`email = ${params.length}`);
+        clauses.push(`email = $${params.length}`);
       }
       if (typeof filter?.purpose === 'string') {
         params.push(filter.purpose);
-        clauses.push(`purpose = ${params.length}`);
+        clauses.push(`purpose = $${params.length}`);
       }
       const where = clauses.length ? ` WHERE ${clauses.join(' AND ')}` : '';
       const result = await pool.query(`SELECT * FROM otp_verifications${where} ORDER BY created_at DESC`, params);
@@ -626,11 +626,11 @@ function createPgModel(modelName, options = {}) {
       if (typeof id === 'string') {
         if (!UUID_RE.test(id)) return [];
         params.push(id);
-        clauses.push(`id = ${params.length}::uuid`);
+        clauses.push(`id = $${params.length}::uuid`);
       }
       if (typeof filter?.email === 'string') {
         params.push(filter.email.trim().toLowerCase());
-        clauses.push(`email = ${params.length}`);
+        clauses.push(`email = $${params.length}`);
       }
       if (typeof filter?.role === 'string') {
         params.push(filter.role);
