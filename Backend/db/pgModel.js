@@ -846,7 +846,7 @@ function createPgModel(modelName, options = {}) {
           [modelName, doc._id, userId, JSON.stringify(doc), expiresAt, doc.createdAt]
         );
       }
-      created.push(wrapDoc(Model, doc));
+      created.push(wrapDoc(Model, applyDefaultRedaction(doc, null)));
     }
     return isArray ? created : created[0];
   };
