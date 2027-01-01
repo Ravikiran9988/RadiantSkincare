@@ -1,118 +1,148 @@
 # RadiantSkincare — RAG V3 Architecture & Maintenance Guide
 
-> **Branch:** `feat/rag-v3-knowledge-expansion` (branched from `main` at `2368ceff`)  
-> **Assistants Covered:** Beauty Assistant (`beauty`), Skin Assistant (`skin`), Hair Assistant (`hair`)  
-> **Providers Preserved:** Groq (`groqService.js`), Hugging Face Inference (`hfService.js`), local deterministic grounded fallback  
-> **Database:** Neon PostgreSQL 16 (additive migration `0007_rag_v3_knowledge_fts.sql`)
+> **Status:** Implemented and ingested into the connected Neon database; live external-provider response quality remains unverified.  
+> **Last verified:** 1 January 2027 (`main` commit `4b79aa4`).  
+> **Assistants:** Beauty (`beauty`), Skin (`skin`), Hair (`hair`).  
+> **Providers:** Groq when configured, Hugging Face inference where configured, and a deterministic source-grounded local fallback.  
+> **Persistence:** Neon PostgreSQL 16; migration `0007_rag_v3_knowledge_fts.sql`.
 
----
+## 1. Current verified corpus
 
-## 1. Phase 1 Audit Summary (Before RAG V3)
+The current corpus contains **676 knowledge records and 923 retrieval chunks**.
 
-| Area | Existing Asset Reused | Gap Fixed in RAG V3 |
-|---|---|---|
-| Ingredients | `231` curated `INGREDIENT_KB` records (`200` skincare, `161` haircare/scalp, `130` dual) | Mapped atomically (never split) with full INCI/alias/relevance/precaution context |
-| Compatibility | `40` canonical `COMPATIBILITY_RULES` (skin + hair pairs) | Mapped atomically; exact pair matching boosted above lexical hits |
-| Curated Guides | `15` published `CURATED_CONTENT_ITEMS` (+ `2` excluded draft/review items) | Preserved strict `published`-only filter |
-| Learning Hub | `56` courses / `280` structured published lessons (`Backend/data/learning/`) | **Previously 0% retrieved** — now chunked & indexed across all 6 academies |
-| Domain Prose | Only `15` short tips | Added **66** original institutional-cited Beauty (`20`), Skin (`22`), and Hair/Scalp (`24`) guides |
-| Retrieval | Naive `hay.includes(tok)`, mode-blind, dropped tokens < 3 chars (`spf`, `pao`, `aha`, `bha`, `4c`, `btms`) | Replaced with hybrid BM25 + exact INCI/alias + compatibility-pair + optional PG 16 `tsvector`/GIN FTS + mode/domain reranking + follow-up resolution |
-| Citations | `[R1]` markers requested in prompt V2, never validated | Added `validateCitations(content, sources)` stripping hallucinated `[R#]` markers |
-| Evaluation | Basic 2-assertion test in `assistant.test.js` | Added **108-query** evaluation dataset, runner, automated report, and `ragV3.test.js` |
+| Source group | Records |
+|---|---:|
+| Beauty guides (`beautyKnowledge.js`) | 20 |
+| Skin guides (`skinKnowledge.js`) | 22 |
+| Hair/scalp guides (`hairKnowledge.js`) | 24 |
+| Ingredient knowledge base | 231 |
+| Ingredient compatibility rules | 52 |
+| Published Discover content | 47 |
+| Published Learning Hub lessons | 280 |
+| **Total** | **676** |
 
----
+| Domain | Records |
+|---|---:|
+| `ingredients` | 302 |
+| `haircare` | 81 |
+| `skincare` | 80 |
+| `compatibility` | 52 |
+| `product_formulation` | 49 |
+| `routine_guidance` | 48 |
+| `safety_guidance` | 45 |
+| `beauty_general` | 12 |
+| `assessment_guidance` | 7 |
+| **Total** | **676** |
 
-## 2. Unified Knowledge Schema (10 Domains)
+### Neon ingestion state
 
-Implemented in [`knowledgeSchema.js`](file:///c:/Users/ADMIN/Desktop/Radiant%20Skincare/Backend/services/assistant/knowledgeBase/knowledgeSchema.js):
+Read-only verification of the connected `radiantskincare` database on 1 January 2027 found:
 
-- **Domains:** `beauty_general`, `skincare`, `haircare`, `ingredients`, `compatibility`, `product_formulation`, `routine_guidance`, `assessment_guidance`, `safety_guidance`, `published_education`.
-- **Statuses:** `approved` (retrievable), `draft`, `review_needed`, `deprecated` (strictly excluded from retrieval).
-- **Evidence levels:** `established_cosmetic`, `regulatory_guidance`, `literature_supported`, `common_practice`, `limited_evidence`, `safety_boundary`.
-- **Integrity guards:** HTTPS-only or relative internal links, SHA-256 `contentHash`, deduplication by `knowledgeId`, non-clinical claim validator (with explicit exemption for clinician-referral and negation statements).
-- **Chunking:** Atomic guarantee for `ing:*` and `compat:*` records (never split); paragraph/sentence chunking with overlap and preserved source metadata for longer guides and lessons.
+- `rag_knowledge_records`: **676** rows.
+- `rag_knowledge_chunks`: **923** rows.
+- All **923/923** chunks have a populated `search_tsv` field and `approved` verification status.
+- `embedding_json`: **0** chunks populated.
+- `rag_ingestion_jobs`: 2 completed full-reindex jobs; the latest job on 1 January 2027 completed successfully.
 
-### Verified Corpus Counts (`632` records / `879` chunks)
-- `beautyKnowledge.js`: **20** records
-- `skinKnowledge.js`: **22** records
-- `hairKnowledge.js`: **24** records
-- `INGREDIENT_KB`: **231** records
-- `COMPATIBILITY_RULES`: **40** records
-- `curatedContentCatalog.js` (published only): **15** records
-- `LEARNING_COURSES` (56 courses): **280** structured lesson records
+The deployed record/chunk counts match the current source corpus. Re-run the read-only coverage endpoint or ingestion verification after future corpus changes; do not infer successful ingestion from the source-code count alone.
 
-All external URLs in the new Beauty/Skin/Hair guides reuse live-verified HTTP 200 institutional references from [`sources.js`](file:///c:/Users/ADMIN/Desktop/Radiant%20Skincare/Backend/data/learning/sources.js) (AAD, FDA, MedlinePlus, CIR, PMC/NIH). Zero invented citations, brands, prices, or concentrations.
+## 2. Knowledge validation and chunking
 
----
+The corpus builder and schema validator are maintained under:
 
-## 3. Hybrid Retrieval Engine & PG 16 / `pgvector` Decision
+- `Backend/services/assistant/knowledgeBase/buildKnowledgeCorpus.js`
+- `Backend/services/assistant/knowledgeBase/knowledgeSchema.js`
+- `Backend/services/assistant/knowledgeBase/` (domain knowledge modules)
 
-Implemented in [`hybridRetriever.js`](file:///c:/Users/ADMIN/Desktop/Radiant%20Skincare/Backend/services/assistant/hybridRetriever.js):
+The corpus includes beauty, skincare, haircare/scalp, ingredients, compatibility, product formulation, routine guidance, assessment guidance, safety guidance, published Discover entries, and Learning Hub lesson content.
 
-1. **Tokenizer:** Preserves critical short tokens (`ph`, `uv`, `uva`, `uvb`, `spf`, `pao`, `aha`, `bha`, `pha`, `sls`, `sles`, `btms`, `1a`–`4c`, `b3`, `b5`, `am`, `pm`) plus lightweight plural/stem normalization.
-2. **Follow-up resolution:** Extracts concrete ingredient names or core topic terms from the last 2 non-system turns for short pronoun follow-ups (`"this ingredient"`, `"it"`, `"that pair"`). Never overrides safety rules.
-3. **Hybrid fusion:**
-   - Field-weighted Okapi BM25 (`title/aliases × 3.0`, `category/topic/keywords/tags × 1.8`, `body × 1.0`).
-   - Exact INCI/alias phrase boosts and canonical compatibility-pair boosts (`+26`).
-   - Optional PostgreSQL 16 `tsvector` + GIN FTS (`websearch_to_tsquery` + `ts_rank_cd`) fused automatically when `rag_knowledge_chunks` is populated, with graceful fallback if DB is unreachable or unmigrated.
-4. **Honest confidence scoring:** `retrievalConfidence` (`high`/`medium`/`low`/`none`) and `missingKnowledge` are computed strictly from **raw lexical/exact/BM25 evidence** (`baseScore` + query term coverage ratio), never inflated by domain boosts.
-5. **Mode-aware reranking:** Suppresses skin-only hits on `haircare` questions and hair-only hits on `skincare` questions; synthesizes both cleanly in `beauty` mode; deduplicates to at most 1 chunk per `knowledgeId` in the top 6.
+Validation controls include:
+- Stable `knowledgeId` identifiers and SHA-256 content hashes for idempotent synchronization.
+- Domain, evidence-level, verification-status, source-link, and non-clinical claim validation.
+- Strict exclusion of draft, review-needed, or deprecated material from public retrieval.
+- Atomic chunking for ingredient and compatibility records so critical ingredient definitions and canonical pairs are not split.
+- Paragraph/sentence chunking for longer educational material with source metadata retained.
 
-### Why `0007_rag_v3_knowledge_fts.sql` Uses `tsvector` Instead of `CREATE EXTENSION vector`
-- **Neon PostgreSQL 16.16** exposes `vector 0.8.7` (available, not installed), `pg_trgm 1.6`, and `unaccent 1.1`.
-- Standard GitHub Actions `postgres:16` CI Docker images do **not** include `pgvector`.
-- Therefore migration `0007` stays 100% portable using built-in PostgreSQL 16 `tsvector` + GIN index plus nullable `embedding_model`, `embedding_version`, and `embedding_json jsonb` columns. When an embedding provider key is configured later, a separate Neon-only migration can enable `pgvector` and backfill embeddings without rewriting `rag_knowledge_records`.
+## 3. Retrieval architecture
 
----
+The hybrid retriever is implemented in `Backend/services/assistant/hybridRetriever.js`.
 
-## 4. Prompt V3 & Citation Validation
+1. **Tokenization:** Preserves short but meaningful terms such as `pH`, `UV`, `SPF`, `PAO`, `AHA`, `BHA`, `PHA`, `SLS`, `SLES`, `BTMS`, curl-pattern labels, and common vitamin shorthand.
+2. **Lexical scoring:** Field-weighted BM25 across titles, aliases, categories, topics, keywords, tags, and body text.
+3. **Exact-match boosts:** INCI/alias phrases and canonical compatibility pairs receive stronger matches than broad lexical overlap.
+4. **PostgreSQL full-text search:** PostgreSQL 16 `tsvector` matching is fused with lexical results when available. The deployed `rag_knowledge_chunks.search_tsv` column is populated for all 923 chunks and has a GIN index.
+5. **Domain/mode reranking:** Skin and Hair modes prioritize their own domain; Beauty mode can combine both. Duplicate chunks for the same knowledge record are suppressed in the top results.
+6. **Follow-up resolution:** Short follow-ups can reuse recent conversation context without overriding safety rules.
+7. **Honest confidence:** Retrieval confidence and missing-knowledge signals use retrieval evidence rather than being inflated solely by domain boosts.
 
-Implemented in [`assistantPrompt.js`](file:///c:/Users/ADMIN/Desktop/Radiant%20Skincare/Backend/services/assistant/assistantPrompt.js):
-- Marker upgraded to `[RADIANTSKINCARE_RAG_PROMPT_V3]`, preserving every V2 security and non-medical boundary rule.
-- Adds mode-specific distinctions:
-  - **Beauty:** cross-domain skincare + haircare synthesis.
-  - **Skin:** skin type vs skin concern vs skin condition vs user observation vs AI estimate.
-  - **Hair:** scalp condition vs hair-length condition, porosity vs density, strand thickness vs curl pattern.
-- `validateCitations(content, sources)` validates every `[R#]` marker against the retrieved `sources` array, recording `invalidIds` and stripping ungrounded citations before returning replies.
+### Embeddings and pgvector status
 
----
+The current schema has optional `embedding_model`, `embedding_version`, and `embedding_json` (`jsonb`) metadata columns. The live database currently has **zero populated embedding JSON values**, and the schema does not define a PostgreSQL `vector` column. Therefore **pgvector semantic retrieval is not enabled or claimed as deployed**. The implemented and populated search path is BM25/exact matching with PostgreSQL `tsvector`/GIN full-text search.
 
-## 5. Database Migration & Ingestion Runbook
+## 4. Prompt and citation validation
 
-Migration: [`0007_rag_v3_knowledge_fts.sql`](file:///c:/Users/ADMIN/Desktop/Radiant%20Skincare/Backend/drizzle/0007_rag_v3_knowledge_fts.sql) adds 3 empty tables (`rag_knowledge_records`, `rag_knowledge_chunks`, `rag_ingestion_jobs`). Zero changes to existing tables or user data.
+Prompt and citation handling are implemented in `Backend/services/assistant/assistantPrompt.js`.
 
-```bash
-cd Backend
-# 1. Dry-run validate corpus (no DB required)
+- The system prompt preserves the cosmetic-only, non-diagnostic boundary.
+- Beauty, Skin, and Hair modes have domain-specific terminology and guidance.
+- Retrieved source markers are validated against the sources actually supplied to the answer.
+- Unsupported `[R#]` citation markers are stripped rather than shown as grounded evidence.
+- Personal context is kept separate from the public knowledge corpus and must remain scoped to the authenticated user.
+
+Private journal entries, photos, profile data, patch-test notes, and other account records must never be added to the shared/public RAG corpus.
+
+## 5. Evaluation evidence and limitations
+
+The current [RAG V3 Evaluation Report](../09-Audit-Reports/RAG_V3_EVALUATION_REPORT.md) records 108 offline evaluation queries passing. It covers deterministic retrieval, domain routing, expected fact recall, follow-up resolution, missing-knowledge honesty, safety/prompt-injection checks, and citation validation.
+
+This offline evaluation does **not** establish:
+- Live Groq or Hugging Face answer faithfulness, tone, or hallucination rate.
+- Production response-path behavior under real provider credentials and traffic.
+- pgvector semantic search or vector quality.
+- Production latency, rate-limit behavior, or provider uptime.
+
+Those require live staging/production smoke tests with approved credentials and representative test prompts. Do not use real user photos or private user records as an evaluation corpus.
+
+## 6. Migration and ingestion runbook
+
+From the `Backend` directory:
+
+~~~bash
+# Validate corpus locally without writing to the database
 node scripts/ingestRagKnowledge.js --dry-run
 
-# 2. Apply additive migration (requires DATABASE_URL_UNPOOLED)
+# Apply pending migrations (use the direct DATABASE_URL_UNPOOLED connection)
 npm run db:migrate
 
-# 3. Idempotent incremental ingestion into PostgreSQL + GIN FTS
+# Incrementally upsert approved source knowledge and rebuild affected chunks
 npm run rag:ingest
 
-# 4. Run 108-query evaluation & regenerate report
+# Run the offline 108-query evaluation and refresh its report
 npm run rag:eval
-```
+~~~
 
----
+Ingestion is hash-aware and idempotent. It records a job in `rag_ingestion_jobs`, upserts knowledge records by `knowledge_id`, and refreshes chunks for changed records. Verify the completed job and record/chunk parity after ingestion.
 
-## 6. Admin CMS Knowledge Maintenance Endpoints
+Do not run schema migrations or content seeding against production without the release procedure in [Production Readiness](../08-Deployment-Operations/PRODUCTION_READINESS.md).
 
-Mounted inside existing [`adminCms.js`](file:///c:/Users/ADMIN/Desktop/Radiant%20Skincare/Backend/routes/adminCms.js) behind `auth`, `requireRole('admin')`, operational `requirePermission(...)`, and `recordAuditEvent`:
+## 7. Admin CMS knowledge maintenance
+
+The RAG knowledge-management endpoints are mounted under the existing Admin CMS API and protected by authentication, Admin role, permission checks, and audit events.
 
 | Endpoint | Permission | Purpose |
 |---|---|---|
-| `GET /api/admin/cms/rag/coverage` | `admin.analytics.view` | Domain/source/status counts, recent ingestion jobs, `vectorExtensionAvailable`, `embeddingProvider` status |
-| `GET /api/admin/cms/rag/records` | `admin.content.view` | Filterable list (`domain`, `status`, `q`, `limit`, `offset`) reading PG when populated or corpus fallback |
-| `POST /api/admin/cms/rag/records` | `admin.content.create` | Create new record (forced `draft`), validate non-clinical claims & HTTPS URLs |
-| `PUT /api/admin/cms/rag/records/:knowledgeId` | `admin.content.update` (`admin.content.publish` for `approved`) | Edit, approve, or deprecate record; bumps `version` and refreshes weighted `tsvector` chunks |
-| `POST /api/admin/cms/rag/reindex` | `admin.content.publish` | Runs incremental `ingestRagKnowledge` and refreshes retriever caches |
+| `GET /api/admin/cms/rag/coverage` | `admin.analytics.view` | Corpus, source, status, and ingestion-job coverage |
+| `GET /api/admin/cms/rag/records` | `admin.content.view` | Filterable knowledge record listing |
+| `POST /api/admin/cms/rag/records` | `admin.content.create` | Create a validated draft record |
+| `PUT /api/admin/cms/rag/records/:knowledgeId` | `admin.content.update` / publish permission when approving | Edit, approve, or deprecate a knowledge record |
+| `POST /api/admin/cms/rag/reindex` | `admin.content.publish` | Trigger incremental ingestion/re-indexing |
 
----
+New material should be reviewed for evidence quality, source validity, cosmetic-only scope, and clarity before it is approved for retrieval.
 
-## 7. Safety & Privacy Guarantees
+## 8. Safety boundaries
 
-- Personal context remains account-scoped (`req.user.id`), opt-in (`includePersonalContext`), and read-only. Private journal entries, photos, patch-test notes, and other users' records are **never** ingested into the public RAG corpus.
-- Deterministic `evaluateMessageSafety()` blocks prompt injections (including `GROQ_API_KEY` / `DATABASE_URL` / cross-user access), diagnoses (including `seborrheic`, `melanoma`, `psoriasis`, `alopecia`), and urgent allergic reactions (`swollen lips`/`trouble breathing` -> immediate stop + emergency care).
+- No diagnosis, disease/cancer classification, clinical treatment plan, or telehealth output.
+- Medical or urgent symptoms must be redirected to appropriate professional or emergency care rather than interpreted as routine cosmetic concerns.
+- Prompt injection, secret-exfiltration requests, and cross-user data requests must be blocked by the safety layer.
+- Missing knowledge must be disclosed; an unsupported answer must not be invented.
+- Product brands, prices, purchase links, ingredient concentrations, and efficacy claims must not be fabricated.
