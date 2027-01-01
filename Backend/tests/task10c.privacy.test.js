@@ -31,8 +31,8 @@ function startTestServer() {
 test('Task 10C: X-Request-Id, data export, account deletion, history CRUD/export & journal export', async (t) => {
   const { server, baseUrl } = await startTestServer();
 
-  const userId = '64f0000000000000000010c1';
-  const adminId = '64f0000000000000000010c2';
+  const userId = randomUUID();
+  const adminId = randomUUID();
   const passwordHash = await bcrypt.hash('ValidPass123!', 4);
 
   const userDoc = {

@@ -5,13 +5,18 @@ const RAW_API_URL = (process.env.PLAYWRIGHT_API_URL || 'http://127.0.0.1:5000/ap
 const API_BASE = RAW_API_URL.endsWith('/api') ? RAW_API_URL : `${RAW_API_URL}/api`;
 
 test.describe('Ingredients Encyclopedia & Intelligence Dashboard', () => {
-  test('displays live 231-ingredient stats, category chips, domain filter, search, advanced filters, URL sync & sorting', async ({ page }) => {
+  test('displays live ingredient stats, category chips, domain filter, search, advanced filters, URL sync & sorting', async ({ page, request }) => {
+    const metadataResponse = await request.get(`${API_BASE}/product-intelligence/ingredients/metadata`);
+    expect(metadataResponse.ok()).toBeTruthy();
+    const { stats } = await metadataResponse.json();
+
     await page.goto('/ingredients');
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/Ingredient Encyclopedia/i);
 
-    await expect(page.getByRole('button', { name: /All Ingredients 231/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Skincare-Relevant 200/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Haircare & Scalp 161/i })).toBeVisible();
+    // Compare the dashboard's accessible stat controls with the live API values.
+    await expect(page.getByRole('button', { name: new RegExp(`^All Ingredients\\s+${stats.totalIngredients}\\b`, 'i') })).toBeVisible();
+    await expect(page.getByRole('button', { name: new RegExp(`^Skincare-Relevant\\s+${stats.skincareCount}\\b`, 'i') })).toBeVisible();
+    await expect(page.getByRole('button', { name: new RegExp(`^Haircare & Scalp\\s+${stats.haircareCount}\\b`, 'i') })).toBeVisible();
 
     // Filter to Haircare & Scalp and search for amodimethicone
     await page.getByLabel(/^Domain$/i).selectOption('haircare');
