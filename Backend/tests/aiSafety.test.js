@@ -89,7 +89,7 @@ test('Phase 1 AI Reliability: missing/unserved HF models return UNAVAILABLE with
     const result = await runSkinAnalysis({
       imageBuffer: Buffer.from([0x89, 0x50, 0x4e, 0x47]),
       mimeType: 'image/png',
-      analysisType: 'Complete Skin Analysis',
+      analysisType: 'Skin Type',
     });
 
     assert.equal(result.status, 'UNAVAILABLE');

@@ -21,10 +21,10 @@ test.describe('Public routes, two-role navbar (Sign In / Sign Up), footer & 404'
     const links = page.locator('header.navbar .nav-main-links a');
     await expect(links).toHaveText([
       'Home',
+      'Discover',
       'Skin Care',
       'Hair Care',
       'Products',
-      'Ingredients',
       'Learn',
       'About',
     ]);
