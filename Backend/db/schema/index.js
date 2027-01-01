@@ -24,6 +24,7 @@ const users = pgTable(
     username: varchar('username', { length: 80 }).notNull(),
     email: varchar('email', { length: 255 }).notNull(),
     passwordHash: text('password_hash').notNull(),
+    legacyProfile: jsonb('legacy_profile').notNull().default({}),
     role: varchar('role', { length: 24 }).notNull().default('user'),
     adminPermissions: jsonb('admin_permissions').notNull().default([]),
     isVerified: boolean('is_verified').notNull().default(false),
