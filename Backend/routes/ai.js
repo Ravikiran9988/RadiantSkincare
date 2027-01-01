@@ -67,7 +67,7 @@ router.post('/analyze-skin', auth, upload.single('image'), async (req, res) => {
     if (rawAnalysisType !== undefined && typeof rawAnalysisType !== 'string') {
       return res.status(400).json({ success: false, status: 'FAILED', message: 'Invalid analysisType requested' });
     }
-    const analysisType = (rawAnalysisType || 'Complete Skin Analysis').trim();
+    const analysisType = (rawAnalysisType || 'Skin Type').trim();
     if (!VALID_ANALYSIS_TYPES.has(analysisType)) {
       return res.status(400).json({ success: false, status: 'FAILED', message: 'Invalid analysisType requested' });
     }
@@ -86,10 +86,7 @@ router.post('/analyze-skin', auth, upload.single('image'), async (req, res) => {
       });
     }
 
-    const skinIssues = sanitizeString(
-      typeof req.body?.skinIssues === 'string' ? req.body.skinIssues : '',
-      500
-    );
+    // This endpoint now performs image-only skin type classification; ignore legacy concern notes.
 
     const imageValidation = validateUploadedImage({
       buffer: req.file.buffer,
@@ -139,7 +136,7 @@ router.post('/analyze-skin', auth, upload.single('image'), async (req, res) => {
       mimeType: imageValidation.metadata.mimeType,
       originalName: sanitizeOriginalName(req.file.originalname),
       analysisType,
-      skinIssues,
+      skinIssues: '',
     });
 
     const modelMeta = sanitizeModelMeta(rawAnalysis?.modelMeta);
