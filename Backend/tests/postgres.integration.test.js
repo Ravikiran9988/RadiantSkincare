@@ -343,13 +343,13 @@ test(
     await t.test('Expanded Learning Hub catalog queries, server quiz grading, badges, flashcards, revision, bookmarks & notes isolation', async () => {
       const suffix = Date.now();
       const studentA = await userRepo.createUser({
-        name: 'Learner A',
+        username: 'Learner A',
         email: `learn-a-${suffix}@example.com`,
         passwordHash: '$2a$10$abcdefghijklmnopqrstuv',
         isVerified: true,
       });
       const studentB = await userRepo.createUser({
-        name: 'Learner B',
+        username: 'Learner B',
         email: `learn-b-${suffix}@example.com`,
         passwordHash: '$2a$10$abcdefghijklmnopqrstuv',
         isVerified: true,
