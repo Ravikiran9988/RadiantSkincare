@@ -32,15 +32,18 @@ test(
     const suffix = crypto.randomBytes(4).toString('hex');
     const emailA = `pg-int-a-${suffix}@invalid.local`;
     const emailB = `pg-int-b-${suffix}@invalid.local`;
+    const emailC = `pg-int-c-${suffix}@invalid.local`;
     const pwHash = await bcrypt.hash('TestPass123!', 4);
 
     let userA = null;
     let userB = null;
+    let userC = null;
 
     t.after(async () => {
       try {
         if (userA) await userRepo.deleteUserAccountCascade(userA.id, emailA);
         if (userB) await userRepo.deleteUserAccountCascade(userB.id, emailB);
+        if (userC) await userRepo.deleteUserAccountCascade(userC._id, emailC);
       } finally {
         await closePostgresPool().catch(() => {});
       }
@@ -60,6 +63,18 @@ test(
         isVerified: true,
       });
       assert.equal(userA.email, emailA);
+
+      // Registration's compatibility model must create the same canonical row.
+      userC = await UserModel.create({
+        username: 'PG User C',
+        email: emailC.toUpperCase(),
+        password: pwHash,
+        role: 'user',
+        isVerified: true,
+      });
+      const registeredCanonical = await userRepo.findUserByEmail(emailC);
+      assert.equal(registeredCanonical.id, userC._id);
+      assert.equal(registeredCanonical.email, emailC);
 
       // Legacy-compatible User1 routes and normalized repositories must share
       // the exact same canonical users row and UUID.
