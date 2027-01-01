@@ -20,18 +20,21 @@ import './RoutineHub.css';
 
 const ASSISTANT_MODES = {
   beauty: {
+    icon: 'sparkle',
     eyebrow: 'AI Beauty Assistant',
     title: 'Your Personal Skincare & Haircare Companion',
     subtitle: 'Ask about skin and hair profiles, cosmetic ingredients, compatibility rules, routines, or product references.',
     starters: ['Help me build a balanced skincare and haircare routine.', 'Explain ingredient compatibility.', 'How should I introduce a new product safely?', 'Compare skincare and haircare routine basics.'],
   },
   skin: {
+    icon: 'scan',
     eyebrow: 'AI Skin Assistant',
     title: 'Your Personal Skin-Care Guide',
     subtitle: 'Get focused guidance on skin types, skincare routines, ingredients, product compatibility and everyday skin-care habits.',
     starters: ['Help me understand my skin type.', 'Build a simple morning and evening skincare routine.', 'Explain Niacinamide and Salicylic Acid compatibility.', 'How can I introduce a new skincare product safely?'],
   },
   hair: {
+    icon: 'leaf',
     eyebrow: 'AI Hair Assistant',
     title: 'Your Personal Hair-Care Guide',
     subtitle: 'Get focused guidance on hair characteristics, scalp care, hair routines, ingredients and product-use habits.',
@@ -288,6 +291,27 @@ function BeautyAssistant() {
           subtitle={`${modeConfig.subtitle} Responses are grounded in RadiantSkincare knowledge.`}
         />
 
+        <nav className="assistant-mode-switcher" aria-label="Choose AI assistant mode">
+          <span className="assistant-mode-label">Assistant mode</span>
+          <div className="assistant-mode-options">
+            {Object.entries(ASSISTANT_MODES).map(([mode, config]) => (
+              <Link
+                key={mode}
+                to={mode === 'beauty' ? '/assistant' : `/assistant?mode=${mode}`}
+                className={`assistant-mode-link${assistantMode === mode ? ' is-active' : ''}`}
+                aria-current={assistantMode === mode ? 'page' : undefined}
+              >
+                <Icon name={config.icon} size={16} />
+                <span>{config.eyebrow.replace('AI ', '')}</span>
+              </Link>
+            ))}
+          </div>
+          <Link to="/ai-consultation" className="assistant-detection-link">
+            <Icon name="scan" size={15} />
+            <span>Skin Detection</span>
+          </Link>
+        </nav>
+
         {statusInfo && (
           <div className={`rh-notice${statusInfo.enabled === false ? ' rh-notice--warn' : ''}`} role={statusInfo.enabled === false ? 'alert' : undefined}>
             <Icon name="shield" size={18} />
@@ -333,9 +357,10 @@ function BeautyAssistant() {
                         className="btn btn-secondary btn-sm"
                         style={{ padding: '0.2rem 0.45rem' }}
                         aria-label={`Delete ${c.title}`}
+                        title="Delete conversation"
                         onClick={() => handleDeleteConversation(c.id, c.title)}
                       >
-                        ×
+                        <Icon name="close" size={14} />
                       </button>
                     </div>
                   ))}

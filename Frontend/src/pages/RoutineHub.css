@@ -424,6 +424,70 @@
   align-items: stretch;
 }
 
+.assistant-mode-switcher {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  padding: 0.55rem 0.65rem;
+  background: var(--color-surface);
+  border: 1px solid rgba(107, 70, 193, 0.14);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+.assistant-mode-label {
+  padding-inline: 0.35rem;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+.assistant-mode-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.assistant-mode-link,
+.assistant-detection-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  padding: 0.42rem 0.72rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  color: var(--color-body);
+  font-size: 0.8rem;
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.assistant-mode-link:hover,
+.assistant-mode-link:focus-visible,
+.assistant-detection-link:hover,
+.assistant-detection-link:focus-visible {
+  background: var(--color-primary-soft);
+  border-color: rgba(107, 70, 193, 0.2);
+  color: var(--color-primary);
+}
+
+.assistant-mode-link.is-active {
+  background: var(--gradient-brand);
+  color: #ffffff;
+  box-shadow: var(--shadow-xs);
+}
+
+.assistant-detection-link {
+  margin-left: auto;
+  border-color: rgba(107, 70, 193, 0.2);
+  color: var(--color-primary);
+}
+
 .assistant-sidebar-btn {
   background: none;
   border: none;
@@ -446,12 +510,20 @@
   .assistant-layout--with-sidebar {
     grid-template-columns: 1fr;
   }
+
+  .assistant-detection-link {
+    margin-left: 0;
+  }
 }
 
 @media (max-width: 768px) {
   .rh-hero { padding: var(--space-7) var(--space-4) var(--space-5); }
   .rh-shell { padding: 0; }
   .rh-panel { padding: var(--space-4); }
+  .assistant-mode-switcher { align-items: flex-start; flex-direction: column; }
+  .assistant-mode-options { width: 100%; }
+  .assistant-mode-link { flex: 1 1 auto; justify-content: center; }
+  .assistant-detection-link { width: 100%; justify-content: center; }
   .rh-tabs {
     overflow-x: auto;
     flex-wrap: nowrap;
