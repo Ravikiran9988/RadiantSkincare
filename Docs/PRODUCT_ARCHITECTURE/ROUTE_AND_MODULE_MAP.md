@@ -1,47 +1,82 @@
 # Complete Route & Module Map
 
-> **Status:** `CURRENT + PROPOSED` | **Verified against `Frontend/src/App.jsx`:** 2026-12-20
+> **Status:** `CURRENT` | **Verified against `main` (`1bd30077`):** 2027-01-01  
+> **Roles:** Strictly `user` and `admin` (no `super_admin` route or guest accounts/guest chat).
 
-## 1. Existing Active Frontend Routes (`21` Routes + `*` Fallback)
+## 1. Active Frontend Routes (`Frontend/src/App.jsx` — `45` `<Route>` entries)
 
-| Route | Component | Current Access | Module |
+`18` public rendered routes + `22` protected rendered routes + `4` redirects + `1` catch-all (`*`).
+
+| Route | Component / Target | Access | Module |
 |---|---|---|---|
-| `/` | `Herosection.jsx` | Public | Landing |
-| `/about` | `About.jsx` | Public | Info |
+| `/` | `Herosection.jsx` | Public | Landing (WS 16 deferred) |
 | `/login` | `Login.jsx` | Public | Auth |
 | `/register` | `RegisterWithOTP.jsx` | Public | Auth |
-| `/verify-otp` | `VerifyOTP.jsx` | Public | Auth |
+| `/verify-otp` | `VerifyOTP.jsx` | Public | Auth (optional email verification) |
 | `/forgot-password` | `ForgotPassword.jsx` | Public | Auth |
-| `/products` | `Products.jsx` | Public | Product Explorer |
-| `/intelligence` | `ProductIntelligence.jsx` | Public | Ingredient Intelligence |
-| `/haircare` | `Haircare.jsx` | Public (auth for save) | Hair Care |
-| `/discover` | `DiscoverHub.jsx` | Public (auth for save/progress) | Learning / Discover |
-| `/assistant` | `BeautyAssistant.jsx` | Public (guest-chat) / Auth (full) | AI Assistant |
-| `/onboarding` | `Onboarding.jsx` | Protected (`PrivateRoute`) | Onboarding |
-| `/ai-consultation` | `AIConsultation.jsx` | Protected | Skin Analysis |
+| `/about` | `About.jsx` | Public | Info |
+| `/privacy` | `DataHandlingNotice.jsx` | Public | Legal / Privacy |
+| `/privacy-policy` | `<Navigate to="/privacy" />` | Redirect | Legal alias |
+| `/terms` | `TermsOfService.jsx` | Public | Legal / Terms |
+| `/terms-of-service` | `<Navigate to="/terms" />` | Redirect | Legal alias |
+| `/products` | `Products.jsx` | Public | Product Explorer (`318` refs) |
+| `/products/:productId` | `ProductDetail.jsx` | Public | Product Detail (12 sections) |
+| `/ingredients` | `IngredientsDashboard.jsx` | Public | Ingredient Explorer (`231` KB) |
+| `/ingredients/:ingredientId` | `IngredientDetail.jsx` | Public | Ingredient Detail (19 sections) |
+| `/intelligence` | `ProductIntelligence.jsx` | Public | Analyzer / Compatibility / Compare |
+| `/discover` | `DiscoverHub.jsx` | Public (auth to save/track) | Discover, Tips & Collections |
+| `/learn` | `LearningHub.jsx` | Public | Learning Hub |
+| `/learn/dashboard` | `LearningHub.jsx` | Protected (`PrivateRoute`) | Learner Dashboard |
+| `/learning/courses` | `LearningHub.jsx` | Public | Course Catalog |
+| `/learning/courses/:courseCode` | `LearningCourseDetail.jsx` | Public (auth to track) | Course & Lesson Reader |
+| `/haircare` | `Haircare.jsx` | Public | Haircare Hub & Education |
+| `/haircare/overview` | `<Navigate to="/haircare/dashboard" />` | Redirect | Haircare alias |
+| `/skin` | `<Navigate to="/skin/dashboard" />` | Redirect | Skin alias |
+| `/onboarding` | `Onboarding.jsx` | Protected | Optional Onboarding |
 | `/dashboard` | `Dashboard.jsx` | Protected | Main User Dashboard |
-| `/skincare-plan` | `SkincarePlan.jsx` | Protected | Skin Care |
-| `/haircare-plan` | `HaircarePlan.jsx` | Protected | Hair Care |
-| `/routines` | `RoutineHub.jsx` | Protected | Routine Studio & My Shelf |
-| `/journal` | `JournalHub.jsx` | Protected | Journal & Progress |
-| `/profile` | `Profile.jsx` | Protected | Profile, Export & Delete |
-| `/admin` | `AdminConsole.jsx` | Protected (Admin RBAC server-side) | Admin Portal |
-| `/super-admin` | `SuperAdminConsole.jsx` | Protected (Super-admin RBAC server-side) | Super-admin Control Plane |
+| `/skin/dashboard` | `SkinDashboard.jsx` | Protected | Skin Workspace |
+| `/skin/assessment` | `SkinTypeAssessment.jsx` | Protected | Skin Assessment Hub |
+| `/skin/assessment/manual` | `ManualSkinAssessment.jsx` | Protected | Manual Skin Assessment |
+| `/skin/assessment/ai` | `AIConsultation.jsx` | Protected | AI Skin Screening |
+| `/ai-consultation` | `AIConsultation.jsx` | Protected | AI Skin Screening (alias) |
+| `/skincare-plan` | `SkincarePlan.jsx` | Protected | Skincare Plan |
+| `/haircare/dashboard` | `HairDashboard.jsx` | Protected | Hair Workspace |
+| `/haircare/assessment` | `HairTypeAssessment.jsx` | Protected | Hair Assessment (6-attribute manual) |
+| `/haircare/assessment/manual` | `ManualHairAssessment.jsx` | Protected | Manual Hair Assessment |
+| `/haircare-plan` | `HaircarePlan.jsx` | Protected | Haircare Plan |
+| `/routines` | `RoutineHub.jsx` | Protected | Routine Studio |
+| `/shelf` | `RoutineHub.jsx` (`defaultTab="shelf"`) | Protected | Personal Product Shelf |
+| `/planner` | `PersonalCarePlanner.jsx` | Protected | Personal Care Planner |
+| `/journal` | `JournalHub.jsx` | Protected | Beauty Journal |
+| `/progress` | `JournalHub.jsx` (`defaultTab="insights"`) | Protected | Progress Insights |
+| `/assistant` | `BeautyAssistant.jsx` | Protected (`guest-chat` returns `404`) | AI Beauty / Skin / Hair Assistant |
+| `/notifications` | `Notifications.jsx` | Protected | Notification Center |
+| `/profile` | `Profile.jsx` | Protected | Profile, Security & Exports |
+| `/admin` | `AdminConsole.jsx` | Protected (Admin RBAC server-side) | Admin & CMS Console |
+| `*` | `NotFound.jsx` | Public | 404 Fallback |
 
-*(Unused legacy page file: `Frontend/src/pages/Home.jsx` — safe to remove in Prompt 4 cleanup.)*
+## 2. Active Backend Route Modules (`Backend/routes/` — `19` Files, `280` Handlers)
 
-## 2. Proposed New Module Routes (Prompts 3–8)
+| File | Handlers | Notes |
+|---|---|---|
+| `adminCms.js` | 59 | Content, Products, Ingredients, Challenges, Learning Hub, Versions, Analytics, Audit, Settings (no collections CRUD yet) |
+| `productIntelligence.js` | 35 | Unified catalog, ingredients, suggestions, preferences, compare, INCI analyzer, saved/recently-viewed |
+| `learning.js` | 32 | Academies, paths, courses, lessons, quizzes (paginated), flashcards, badges, dashboard |
+| `routineManagement.js` | 29 | Tracked routines, logs, calendar, shelf, patch tests, notifications |
+| `engagement.js` | 19 | Feed, content, 8 collections, dual daily tips, challenges, saved, achievements |
+| `auth.js` | 16 | Register, login, optional verify OTP, password reset, email change, profile, export, delete |
+| `journalHub.js` | 16 | Entries, daily check-ins (incl. hair fields), goals, product experiences, insights, export |
+| `admin.js` | 14 | Users, admin governance, roles/permissions |
+| `haircare.js` | 12 | Hair profile, assessment, recommendations |
+| `assistant.js` | 11 | Status (`streamingSupported: false`), conversations, RAG messages, feedback (`guest-chat` → `404`) |
+| `dashboardRoutes.js` | 8 | Data, activity, checklist, history add/export/delete-one/clear-all |
+| `haircarePlan.js` | 8 | Weekly haircare plan |
+| `skincarePlan.js` | 8 | AM/PM skincare plan & beginner education |
+| `recommendations.js` | 6 | Skincare tips & recommendations |
+| `ai.js` | 2 | AI skin-type screening |
+| `routine.js` | 2 | Legacy routine compatibility route |
+| `routineTemplates.js` | 1 | Starter routine templates |
+| `submission.js` | 1 | Legacy upload/submission handler |
+| `weather.js` | 1 | OpenWeatherMap proxy |
 
-| Route | Purpose | Access | Prompt |
-|---|---|---|---|
-| `/guest` & `/guest/dashboard` | Username-only guest entry & Guest Dashboard | Public / Guest | 3 & 5 |
-| `/skin` & `/skin/dashboard` | Skin Care public overview & dedicated Skin Dashboard | Public / User | 5 & 6 |
-| `/haircare/overview` & `/haircare/dashboard` | Hair Care public overview & dedicated Hair Dashboard | Public / User | 5 & 6 |
-| `/routines/overview` | Public Routine Studio overview + example templates | Public | 4 & 7 |
-| `/planner` | Combined Personal Care Planner (skin + hair calendar) | User | 7 |
-| `/learn`, `/learn/skincare`, `/learn/haircare`, `/learn/ingredients`, `/learn/courses/:id` | Dedicated Learning Hub (Academies, courses, lessons, quizzes, progress) | Public (browse) / User (track) | 8 |
-| `/notifications` | Dedicated Notification Center & preferences | User | 7 |
-
-## 3. Existing Backend Route Modules (`17` Files, `186` Handlers + `3` Root/Health)
-
-`auth.js` (`16`), `dashboardRoutes.js` (`7`), `ai.js` (`2`), `submission.js` (`1`), `weather.js` (`1`), `recommendations.js` (`6`), `skincarePlan.js` (`8`), `haircare.js` (`12`), `haircarePlan.js` (`8`), `productIntelligence.js` (`19`), `routine.js` (`2`), `routineManagement.js` (`28`), `journalHub.js` (`16`), `engagement.js` (`18`), `admin.js` (`14`), `adminCms.js` (`17`), `assistant.js` (`11`), plus `server.js` (`/`, `/health`, `/ready`).
+Plus `Backend/server.js` root/health routes (`/`, `/health`, `/ready`).
