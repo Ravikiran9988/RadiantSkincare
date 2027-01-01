@@ -160,7 +160,7 @@ function Dashboard() {
         <section
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
             gap: '1.15rem',
           }}
           aria-label="Primary personal care workspaces"
@@ -182,7 +182,7 @@ function Dashboard() {
                   ? `Latest: ${latestSkin.result || 'Screening'}${latestSkin.skinType ? ` · ${latestSkin.skinType}` : ''}`
                   : 'Status: No assessment recorded yet'}
             </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem', marginTop: 'auto' }}>
+            <div className="dashboard-workspace-actions dashboard-workspace-actions--skin">
               <Link to="/skin/dashboard" className="btn btn-primary btn-sm">
                 Open Skin Care →
               </Link>
@@ -212,7 +212,7 @@ function Dashboard() {
                   ? `Profile: ${hairProfile.hairType.value}`
                   : 'Status: No hair profile saved yet'}
             </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem', marginTop: 'auto' }}>
+            <div className="dashboard-workspace-actions dashboard-workspace-actions--hair">
               <Link to="/haircare/dashboard" className="btn btn-primary btn-sm">
                 Open Hair Care →
               </Link>
