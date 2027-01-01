@@ -1,21 +1,40 @@
 # Data Retention and Deletion
 
-> **Status:** `PLANNED` (specification for WS 1 & WS 15 · `RS-142`) | **Last Verified:** 2026-12-19
+> **Status:** Current implementation notes and operational verification requirements.  
+> **Last verified:** 1 January 2027.
 
-## Target Retention Schedule
+This document replaces the earlier MongoDB-era proposal. Use the live PostgreSQL schema, routes, and the image-handling service as the implementation source of truth.
 
-| Data Type | Current State (`CURRENT`) | Target Retention Policy (`PLANNED`) |
+## Current data handling
+
+| Data type | Current implementation | Operational requirement |
 |---|---|---|
-| `Otp` documents | `expires: 300` (5-min MongoDB TTL) | Keep 5-min TTL |
-| AI screening uploaded images | Deleted immediately in `finally` (except `ai.js:16` bug) | Never touch disk (`memoryStorage()`) or delete in `finally` |
-| Legacy `/api/submit` images | Indefinite on disk | Stop saving; purge existing files after owner confirmation |
-| `User1.analysisHistory` | Last 50 (only via `/dashboard/add-history`) | User-deletable per record (`RS-024`) + clear-all + cap 50 consistently |
-| `weatherCache` entries | 10-min TTL, no eviction sweep | Bounded LRU (max 500 entries) + periodic expired purge |
-| `User1` account & profile | Indefinite | Self-service account deletion (`DELETE /api/user/me`) cascading across `User1`, `Otp`, `Routine`, `UserSubmission`, `ShelfItem`, `JournalEntry`, `AssistantConversation` |
-| Unverified `User1` accounts | Indefinite | Auto-expire unverified accounts after 24–72 hours if OTP never completed |
-| Admin Audit Logs | Not yet implemented | Retain 1–2 years immutable (anonymize user PII upon account deletion) |
+| Account identity | Canonical `users` table in Neon PostgreSQL; password hashes are stored, not plaintext passwords | Retain only what is required to provide the account and service; verify account deletion in staging |
+| OTP verification/recovery | `otp_verifications` table; hashed value, purpose, expiry, attempt count, resend timestamp | Expired codes must be rejected by application logic; verify expiry and attempt-limit tests after auth changes |
+| Skin-analysis uploads | In-memory upload validation; default `SKIN_IMAGE_RETENTION_DAYS=0` discards the upload after inference | Confirm the deployed environment retains the zero-day default and does not persist image buffers |
+| Optional private image retention | When explicitly enabled, private database/filesystem storage is owner-scoped and expiry-aware | Do not enable without explicit consent, storage-access review, expiry cleanup, and metadata/EXIF review |
+| User-owned domain data | PostgreSQL relational tables and generic compatibility records; ownership is enforced by the authenticated account ID | Verify cascades and compatibility-record cleanup whenever a new user-owned model is added |
+| Admin and governance activity | Admin audit tables and CMS version history | Define and verify an operational retention/access policy before public launch |
+| Assistant knowledge | Public/approved knowledge records and chunks only | Never ingest private journal entries, skin photos, patch-test notes, or another user's account context |
 
-## Self-Service Export & Deletion Contract (`PLANNED`)
+## Account export and deletion
 
-- `GET /api/user/export` (`auth`, rate-limited) → returns JSON bundle of user profile, routines, history, shelf, and journal entries (excluding `password` hash & `otp`).
-- `DELETE /api/user/me` (`auth`, requires password confirmation) → deletes user record and all owned records/media, clears session, sends confirmation email.
+The application includes authenticated account data export and self-service account deletion flows. The account deletion endpoint requires password confirmation and protects the last active Admin. The PostgreSQL-backed account lifecycle and privacy behavior are covered by backend regression tests.
+
+When adding a new user-owned table or storage type:
+1. Add it to the account export contract where appropriate.
+2. Add owner-scoped deletion/cascade handling.
+3. Add tests proving one user's deletion does not affect another user's data.
+4. Include retained media, audit, and legally required records in the policy review rather than assuming every row follows the same lifecycle.
+
+## Skin image retention configuration
+
+Relevant backend variables:
+
+- `SKIN_IMAGE_RETENTION_DAYS=0` — default immediate discard after inference.
+- `SKIN_IMAGE_STORAGE_DRIVER` — private persistence driver when retention is enabled.
+- `SKIN_IMAGE_STORAGE_DIR` — optional private filesystem root when filesystem storage is selected.
+
+The Render blueprint currently sets `SKIN_IMAGE_RETENTION_DAYS: 0`. Although the storage driver variable is configured for database storage, the zero-day retention policy means the effective image flow is ephemeral discard. Verify the effective value from the deployed `/ready` response and service configuration; never expose image content through a public static path.
+
+See [Image Handling and Consent](./IMAGE_HANDLING_AND_CONSENT.md) for upload validation, explicit consent, storage isolation, and remaining legal/metadata review.
