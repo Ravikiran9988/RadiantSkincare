@@ -54,7 +54,9 @@ router.get('/status', (_req, res) => {
     model: groqConfigured ? (process.env.GROQ_MODEL || 'openai/gpt-oss-120b') : hfConfigured ? getModelForRole('llm') : null,
     streamingSupported: false,
     privacyNotice: configured
-      ? 'Messages and minimal relevant profile context may be sent to Hugging Face Inference Providers to generate replies. Private journal notes and photos are never sent by default.'
+      ? groqConfigured
+        ? 'Messages and minimal relevant profile context may be sent to Groq to generate replies. Private journal notes and photos are never sent by default.'
+        : 'Messages and minimal relevant profile context may be sent to Hugging Face Inference Providers to generate replies. Private journal notes and photos are never sent by default.'
       : 'Running in local source-grounded RAG mode using curated RadiantSkincare knowledge only (external LLM token not configured).',
     nonMedicalNotice:
       'The AI Beauty Assistant provides cosmetic education only—not medical diagnosis, prescriptions, or emergency care.',
