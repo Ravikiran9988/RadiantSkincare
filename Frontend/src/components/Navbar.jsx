@@ -526,9 +526,7 @@ const Navbar = () => {
                     <NavLink to="/assistant" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="sparkle" size={16}/><span><strong>AI Beauty Assistant</strong><small>All-round beauty guidance</small></span></NavLink>
                     <NavLink to="/assistant?mode=skin" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="scan-face" size={16}/><span><strong>AI Skin Assistant</strong><small>Skin routines and ingredients</small></span></NavLink>
                     <NavLink to="/assistant?mode=hair" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="sparkles" size={16}/><span><strong>AI Hair Assistant</strong><small>Hair and scalp care guidance</small></span></NavLink>
-                    <div className="nav-menu-divider" role="separator"/>
-                    <NavLink to="/ai-consultation" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="scan-face" size={16}/><span><strong>AI Skin Detection</strong><small>Photo-based skin screening</small></span></NavLink>
-                    <div className="nav-menu-link nav-menu-link-disabled" role="menuitem" aria-disabled="true"><Icon name="sparkles" size={16}/><span><strong>AI Hair Detection</strong><small>Coming soon · Model not connected yet</small></span></div>
+
                   </div>}
                 </div>
               </>
