@@ -107,6 +107,45 @@ test('Backend API Security, RBAC, AI, Weather & Health Suite', async (t) => {
     assert.equal(body.analysisHistory[0].confidence, 0);
   });
 
+  await t.test('DELETE /api/dashboard/history supports owner-scoped single delete and clear-all', async () => {
+    const addRes = await fetch(`${baseUrl}/api/dashboard/add-history`, {
+      method: 'POST',
+      headers: {
+        Authorization: `${'Bearer '}${userToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ entry: { skinType: 'Combination', skinIssues: 'Texture', result: 'Test summary' } }),
+    });
+    const addBody = await addRes.json();
+    assert.equal(addRes.status, 201);
+    const entryId = addBody.analysisHistory[0]._id;
+    assert.ok(entryId);
+
+    const deleteRes = await fetch(`${baseUrl}/api/dashboard/history/${encodeURIComponent(entryId)}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${userToken}` },
+    });
+    const deleteBody = await deleteRes.json();
+    assert.equal(deleteRes.status, 200);
+    assert.equal(deleteBody.analysisHistory.some((entry) => String(entry._id || entry.id) === String(entryId)), false);
+
+    const missingRes = await fetch(`${baseUrl}/api/dashboard/history/${randomUUID()}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${userToken}` },
+    });
+    assert.equal(missingRes.status, 404);
+
+    const clearRes = await fetch(`${baseUrl}/api/dashboard/history`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${userToken}` },
+    });
+    const clearBody = await clearRes.json();
+    assert.equal(clearRes.status, 200);
+    assert.equal(clearBody.success, true);
+    assert.equal(clearBody.analysisHistory.length, 0);
+    assert.ok(clearBody.removed >= 2);
+  });
+
   await t.test('RBAC: unrecognized role JWT (doctor) is rejected with 403', async () => {
     const res = await fetch(`${baseUrl}/api/dashboard/data`, {
       headers: { Authorization: `Bearer ${nonUserToken}` },
