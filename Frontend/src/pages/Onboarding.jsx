@@ -226,7 +226,7 @@ const Onboarding = () => {
             <div className="form-field">
               <h2 id="onboarding-care-profile-title" style={{ margin: 0, fontSize: '1.08rem' }}>Skin &amp; Hair Starting Point</h2>
               <p className="form-hint" style={{ margin: '0.2rem 0 0' }}>
-                Optional self-reported details help tailor education and suggestions. They are not diagnoses or formal assessments.
+                Optional self-reported details are saved as starting notes. They are not diagnoses and do not replace formal assessments.
               </p>
             </div>
 
