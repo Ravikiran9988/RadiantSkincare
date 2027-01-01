@@ -14,7 +14,7 @@ const ChallengeDefinition = require('../models/ChallengeDefinition');
 const PlatformSetting = require('../models/PlatformSetting');
 const AuditLog = require('../models/AuditLog');
 
-const { requirePermission, getEffectivePermissions } = require('../services/admin/permissions');
+const { requirePermission, requireAnyPermission, getEffectivePermissions } = require('../services/admin/permissions');
 const { recordAuditEvent } = require('../services/admin/auditService');
 const { buildSafeCsv } = require('../services/admin/csvUtils');
 const {
@@ -2217,7 +2217,15 @@ router.get('/collections', requirePermission('admin.content.view'), async (_req,
 
 router.post('/collections', requirePermission('admin.content.create'), async (req, res) => {
   try {
-    const result = await upsertEditorialCollection(req.body || {});
+    const payload = req.body && typeof req.body === 'object' ? req.body : {};
+    const perms = req.user.effectivePermissions || getEffectivePermissions(req.user);
+    if (payload.status === 'published' && !perms.includes('admin.content.publish')) {
+      return res.status(403).json({ message: 'Forbidden: admin.content.publish permission required to publish a collection.' });
+    }
+    if (payload.status === 'archived' && !perms.includes('admin.content.archive') && !perms.includes('admin.content.update')) {
+      return res.status(403).json({ message: 'Forbidden: admin.content.archive or admin.content.update permission required to archive a collection.' });
+    }
+    const result = await upsertEditorialCollection(payload);
     if (!result.ok) {
       return res.status(result.status).json({ success: false, message: result.errors.join(' '), errors: result.errors });
     }
@@ -2238,7 +2246,20 @@ router.post('/collections', requirePermission('admin.content.create'), async (re
 
 router.put('/collections/:collectionId', requirePermission('admin.content.update'), async (req, res) => {
   try {
-    const result = await upsertEditorialCollection({ ...(req.body || {}), collectionId: req.params.collectionId });
+    const all = await listAllCollections({ forceRefresh: true });
+    const collectionId = String(req.params.collectionId || '').trim().toLowerCase();
+    const existing = all.find((collection) => collection.collectionId === collectionId);
+    if (!existing) return res.status(404).json({ message: 'Editorial collection not found.' });
+    const payload = req.body && typeof req.body === 'object' ? req.body : {};
+    const nextStatus = payload.status === undefined ? existing.status : payload.status;
+    const perms = req.user.effectivePermissions || getEffectivePermissions(req.user);
+    if (nextStatus === 'published' && !perms.includes('admin.content.publish')) {
+      return res.status(403).json({ message: 'Forbidden: admin.content.publish permission required to publish a collection.' });
+    }
+    if (nextStatus === 'archived' && !perms.includes('admin.content.archive') && !perms.includes('admin.content.update')) {
+      return res.status(403).json({ message: 'Forbidden: admin.content.archive or admin.content.update permission required to archive a collection.' });
+    }
+    const result = await upsertEditorialCollection({ ...existing, ...payload, status: nextStatus, collectionId });
     if (!result.ok) {
       return res.status(result.status).json({ success: false, message: result.errors.join(' '), errors: result.errors });
     }
@@ -2257,7 +2278,7 @@ router.put('/collections/:collectionId', requirePermission('admin.content.update
   }
 });
 
-router.post('/collections/:collectionId/archive', requirePermission('admin.content.update'), async (req, res) => {
+router.post('/collections/:collectionId/archive', requireAnyPermission('admin.content.archive', 'admin.content.update'), async (req, res) => {
   try {
     const all = await listAllCollections({ forceRefresh: true });
     const existing = all.find((c) => c.collectionId === String(req.params.collectionId || '').trim().toLowerCase());
@@ -2350,7 +2371,8 @@ router.get('/operations/overview', requirePermission('admin.analytics.view'), as
     const pgCounts = {
       ragRecords: null,
       ragChunks: null,
-      ragIngestionRunsExists: false,
+      ragIngestionJobsExists: false,
+      latestIngestionJob: null,
       pgvectorInstalled: false,
       contentItems: null,
     };
@@ -2369,18 +2391,43 @@ router.get('/operations/overview', requirePermission('admin.analytics.view'), as
             return null;
           }
         };
-        const [rr, rc, ci, vec, runs] = await Promise.all([
+        const [rr, rc, ci, vec, jobsTable, latestJob] = await Promise.all([
           safeNum('SELECT count(*)::int AS c FROM rag_knowledge_records'),
           safeNum('SELECT count(*)::int AS c FROM rag_knowledge_chunks'),
           safeNum("SELECT count(*)::int AS c FROM app_records WHERE model_name='ContentItem'"),
           safeNum("SELECT count(*)::int AS c FROM pg_extension WHERE extname='vector'"),
-          safeNum("SELECT count(*)::int AS c FROM information_schema.tables WHERE table_schema='public' AND table_name='rag_ingestion_runs'"),
+          safeNum("SELECT count(*)::int AS c FROM information_schema.tables WHERE table_schema='public' AND table_name='rag_ingestion_jobs'"),
+          (async () => {
+            try {
+              const result = await pool.query(
+                `SELECT status, records_processed, records_upserted, records_skipped,
+                        chunks_written, started_at, completed_at
+                   FROM rag_ingestion_jobs
+                  ORDER BY started_at DESC
+                  LIMIT 1`
+              );
+              return result.rows?.[0] || null;
+            } catch {
+              return null;
+            }
+          })(),
         ]);
         pgCounts.ragRecords = rr;
         pgCounts.ragChunks = rc;
         pgCounts.contentItems = ci;
         pgCounts.pgvectorInstalled = (vec || 0) > 0;
-        pgCounts.ragIngestionRunsExists = (runs || 0) > 0;
+        pgCounts.ragIngestionJobsExists = (jobsTable || 0) > 0;
+        pgCounts.latestIngestionJob = latestJob
+          ? {
+            status: latestJob.status,
+            recordsProcessed: Number(latestJob.records_processed) || 0,
+            recordsUpserted: Number(latestJob.records_upserted) || 0,
+            recordsSkipped: Number(latestJob.records_skipped) || 0,
+            chunksWritten: Number(latestJob.chunks_written) || 0,
+            startedAt: latestJob.started_at,
+            completedAt: latestJob.completed_at,
+          }
+          : null;
       } catch {
         dbHealthy = false;
       }
@@ -2475,7 +2522,13 @@ router.get('/operations/overview', requirePermission('admin.analytics.view'), as
         codeCorpusRecords: corpus.stats.totalRecords,
         codeCorpusChunks: corpus.stats.totalChunks,
         liveSynced:
-          pgCounts.ragRecords !== null && pgCounts.ragRecords >= corpus.stats.totalRecords && pgCounts.ragIngestionRunsExists,
+          pgCounts.ragRecords !== null &&
+          pgCounts.ragChunks !== null &&
+          pgCounts.ragRecords === corpus.stats.totalRecords &&
+          pgCounts.ragChunks === corpus.stats.totalChunks &&
+          pgCounts.ragIngestionJobsExists &&
+          pgCounts.latestIngestionJob?.status === 'completed' &&
+          pgCounts.latestIngestionJob?.recordsProcessed === corpus.stats.totalRecords,
         evalSummary,
         coverage: ragCoverage,
       },

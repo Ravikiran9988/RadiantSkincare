@@ -45,7 +45,7 @@
 | Unsupported `[R#]` Citations Emitted | **0** | 0 |
 | Synthetic Hallucinated-Citation Strip Probe | **PASS** | PASS |
 | Personal-Context Isolation | **Verified in `tests/ragV3.test.js` & `tests/assistant.test.js`** | 100% |
-| Retrieval + Local Generation Latency (avg / p95) | **14.15 ms / 16.55 ms** | < 50 ms offline |
+| Retrieval + Local Generation Latency (avg / p95) | **24.81 ms / 31.85 ms** | < 50 ms offline |
 
 ## 3. Category Breakdown
 
@@ -74,5 +74,5 @@ None — all 108 evaluation checks passed.
 
 ## 5. Honest Scope & Limitations
 
-- Offline evaluation tests the **actual production retrieval, safety, routing, follow-up, grounded-local, and citation-validation pipeline** across all 632 records / 879 chunks using the BM25 + INCI/alias + compatibility-pair hybrid scorer (`RAG_DISABLE_PG_FTS=true`).
-- Live Groq/Hugging Face LLM generation quality (free-form answer faithfulness, tone, and hallucination rate) and live Neon PostgreSQL `pgvector 0.8.7` semantic embeddings are **not** executed without external provider credentials/embedding models.
+- Offline evaluation tests the **actual production retrieval, safety, routing, follow-up, grounded-local, and citation-validation pipeline** across all 676 records / 923 chunks using the BM25 + INCI/alias + compatibility-pair hybrid scorer (`RAG_DISABLE_PG_FTS=true`).
+- Live Groq/Hugging Face LLM generation quality (free-form answer faithfulness, tone, and hallucination rate), PostgreSQL full-text fusion, and optional `pgvector` semantic embeddings are **not** executed without external provider credentials and a migrated live database.

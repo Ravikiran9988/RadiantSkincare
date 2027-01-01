@@ -118,6 +118,30 @@ function requirePermission(permission) {
   };
 }
 
+function requireAnyPermission(...permissions) {
+  const required = permissions.flat().filter((permission) => typeof permission === 'string' && permission);
+  return async (req, res, next) => {
+    if (!req.user?.id || !req.user?.role) {
+      return res.status(401).json({ message: 'Authentication required' });
+    }
+    try {
+      const dbUser = await User.findById(req.user.id).select('role isSuspended adminPermissions adminPermissionsConfigured');
+      if (!dbUser || dbUser.isSuspended || dbUser.role !== 'admin') {
+        return res.status(403).json({ message: 'Forbidden: account is unavailable, suspended, or lacks admin role' });
+      }
+      const effective = getEffectivePermissions(dbUser);
+      const granted = required.find((permission) => effective.includes(permission));
+      if (!granted) {
+        return res.status(403).json({ message: `Forbidden: one of these permissions is required (${required.join(', ')})` });
+      }
+      req.user.effectivePermissions = effective;
+      return next();
+    } catch {
+      return res.status(500).json({ message: 'Permission verification failed' });
+    }
+  };
+}
+
 module.exports = {
   ADMIN_PERMISSIONS,
   ADMIN_GOVERNANCE_PERMISSIONS,
@@ -128,4 +152,5 @@ module.exports = {
   getEffectivePermissions,
   hasPermission,
   requirePermission,
+  requireAnyPermission,
 };

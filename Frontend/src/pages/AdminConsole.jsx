@@ -462,7 +462,7 @@ function AdminConsole() {
           </section>
         )}
 
-        {['content', 'learning', 'products', 'ingredients', 'challenges', 'achievements', 'analytics', 'settings'].includes(activeTab) && (
+        {['content', 'collections', 'learning', 'products', 'ingredients', 'challenges', 'achievements', 'analytics', 'settings'].includes(activeTab) && (
           <CmsManagementPanel mode={activeTab} canManageSettings={permissions.includes('admin.settings.manage')} />
         )}
 

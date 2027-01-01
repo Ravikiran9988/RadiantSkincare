@@ -119,6 +119,7 @@ export function AdminCollectionsPanel() {
               <input
                 type="text"
                 className="form-input"
+                aria-label="Collection ID slug"
                 placeholder="Collection ID (slug)"
                 required
                 disabled={editing.isExisting}
@@ -128,6 +129,7 @@ export function AdminCollectionsPanel() {
               <input
                 type="text"
                 className="form-input"
+                aria-label="Collection title"
                 placeholder="Title"
                 required
                 value={editing.title}
@@ -136,12 +138,14 @@ export function AdminCollectionsPanel() {
               <input
                 type="text"
                 className="form-input"
+                aria-label="Collection badge label"
                 placeholder="Badge label"
                 value={editing.badge}
                 onChange={(e) => setEditing((p) => ({ ...p, badge: e.target.value }))}
               />
               <select
                 className="form-select"
+                aria-label="Collection domain"
                 value={editing.domain}
                 onChange={(e) => setEditing((p) => ({ ...p, domain: e.target.value }))}
               >
@@ -152,6 +156,7 @@ export function AdminCollectionsPanel() {
               </select>
               <select
                 className="form-select"
+                aria-label="Collection publication status"
                 value={editing.status}
                 onChange={(e) => setEditing((p) => ({ ...p, status: e.target.value }))}
               >
@@ -162,6 +167,7 @@ export function AdminCollectionsPanel() {
             </div>
             <textarea
               className="form-input"
+              aria-label="Collection description"
               rows={2}
               placeholder="Collection description"
               value={editing.description}
@@ -169,6 +175,7 @@ export function AdminCollectionsPanel() {
             />
             <textarea
               className="form-input"
+              aria-label="Collection content IDs"
               rows={2}
               placeholder="Comma-separated contentIds (e.g., tip-sk-gentle-cleanse, tip-sk-sunscreen-habit)"
               value={editing.contentIdsRaw}
@@ -185,7 +192,7 @@ export function AdminCollectionsPanel() {
           <p className="rh-muted">Loading collections…</p>
         ) : (
           <div className="rh-stack">
-            {collections.map((col) => (
+            {collections.length === 0 ? <p className="rh-muted">No editorial collections found.</p> : collections.map((col) => (
               <div key={col.collectionId} className="rh-card" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem' }}>
                 <div>
                   <strong>{col.title}</strong>{' '}
@@ -301,7 +308,7 @@ export function AdminOperationsHealthPanel() {
 
       <div className="rh-stats">
         <div className="rh-stat"><div className="rh-stat-val">{data.database?.healthy ? `OK (${data.database.latencyMs ?? 0}ms)` : 'Down'}</div><div className="rh-stat-label">PostgreSQL Ping</div></div>
-        <div className="rh-stat"><div className="rh-stat-val">{data.rag?.codeCorpusRecords ?? 0} / {data.database?.ragRecords ?? '—'}</div><div className="rh-stat-label">RAG Code vs Neon</div></div>
+        <div className="rh-stat"><div className="rh-stat-val">{data.rag?.codeCorpusRecords ?? 0} / {data.database?.ragRecords ?? '—'} · {data.rag?.codeCorpusChunks ?? 0} / {data.database?.ragChunks ?? '—'}</div><div className="rh-stat-label">RAG records/chunks: code vs Neon</div></div>
         <div className="rh-stat"><div className="rh-stat-val">{data.database?.contentItems ?? '—'}</div><div className="rh-stat-label">CMS ContentItems</div></div>
         <div className="rh-stat"><div className="rh-stat-val">{data.database?.pgvectorInstalled ? 'Enabled' : 'Absent'}</div><div className="rh-stat-label">pgvector</div></div>
         <div className="rh-stat"><div className="rh-stat-val">{data.referenceAudit?.staleContentCount ?? 0}</div><div className="rh-stat-label">Stale Content (&gt;180d)</div></div>
@@ -325,6 +332,8 @@ export function AdminOperationsHealthPanel() {
         <div className="rh-card">
           <h3 style={{ marginTop: 0 }}>RAG Evaluation &amp; Feedback</h3>
           <ul style={{ margin: 0, paddingLeft: '1.15rem', lineHeight: 1.75 }}>
+            <li>Latest ingestion job: <strong>{data.database?.latestIngestionJob?.status || 'Not found'}</strong>{data.database?.latestIngestionJob?.completedAt ? ` · ${new Date(data.database.latestIngestionJob.completedAt).toLocaleString()}` : ''}</li>
+            <li>Corpus synchronized: <strong>{data.rag?.liveSynced ? 'Yes' : 'No'}</strong></li>
             <li>Domain Accuracy: <strong>{data.rag?.evalSummary?.domainAccuracy || '—'}</strong></li>
             <li>Source Recall@6: <strong>{data.rag?.evalSummary?.sourceRecallAt6 || '—'}</strong></li>
             <li>Missing-Knowledge Honesty: <strong>{data.rag?.evalSummary?.missingKnowledgeHonesty || '—'}</strong></li>

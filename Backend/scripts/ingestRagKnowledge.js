@@ -37,7 +37,14 @@ async function ingestRagKnowledge({ client = null, triggeredBy = 'script', dryRu
       `INSERT INTO rag_ingestion_jobs (job_type, status, triggered_by, metadata)
        VALUES ('full_reindex', 'running', $1, $2::jsonb)
        RETURNING id`,
-      [String(triggeredBy || 'script').slice(0, 120), JSON.stringify({ byDomain: corpus.stats.byDomain })]
+      [
+        String(triggeredBy || 'script').slice(0, 120),
+        JSON.stringify({
+          byDomain: corpus.stats.byDomain,
+          targetRecords: corpus.stats.totalRecords,
+          targetChunks: corpus.stats.totalChunks,
+        }),
+      ]
     );
     jobId = jobRes.rows[0]?.id || null;
 
