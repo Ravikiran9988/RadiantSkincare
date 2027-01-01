@@ -59,7 +59,7 @@ SELECT
   COALESCE(data->'onboarding', '{"completed":false,"skipped":false,"completedAt":null}'::jsonb),
   COALESCE(data->'preferences', '{"displayName":"","focusAreas":[],"routineComplexity":"balanced","fragrancePreference":"no_preference","budgetRange":"any","climatePreference":""}'::jsonb),
   COALESCE(data->'privacy', '{"aiConsentAcknowledged":false,"marketingEmails":false,"productUpdates":false}'::jsonb),
-  data - ARRAY['_id','id','username','email','password','passwordHash','role','adminPermissions','isVerified','tokenVersion','pendingEmail','isSuspended','suspendedAt','suspensionReason','lastLoginAt','onboarding','preferences','privacy','createdAt','updatedAt']::text[],
+  data - ARRAY['_id','id','username','email','password','passwordHash','role','adminPermissions','isVerified','tokenVersion','pendingEmail','isSuspended','suspendedAt','suspensionReason','lastLoginAt','onboarding','preferences','privacy','otp','createdAt','updatedAt']::text[],
   COALESCE(NULLIF(data->>'createdAt', '')::timestamptz, created_at, now()),
   COALESCE(NULLIF(data->>'updatedAt', '')::timestamptz, updated_at, now())
 FROM app_records WHERE model_name = 'User1'
