@@ -1634,6 +1634,41 @@ button {
     margin-left: auto;
   }
 
+  /* Keep the My Care disclosure in the main navigation flow. The account
+     avatar in .nav-actions intentionally remains right-aligned. */
+  .nav-main-links > .nav-my-care {
+    align-self: stretch;
+    align-items: stretch;
+    flex-direction: column;
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .nav-main-links > .nav-my-care > .nav-my-care-trigger {
+    justify-content: flex-start;
+    text-align: left;
+    font-family: inherit;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+  }
+
+  .nav-main-links > .nav-my-care > .nav-account-menu {
+    position: static;
+    top: auto;
+    right: auto;
+    left: auto;
+    z-index: auto;
+    width: 100%;
+    min-width: 0;
+    margin-top: 0.25rem;
+    padding: 0.35rem;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-subtle);
+    box-shadow: none;
+    animation: none;
+  }
+
   .nav-avatar-btn {
     width: 44px;
     height: 44px;
