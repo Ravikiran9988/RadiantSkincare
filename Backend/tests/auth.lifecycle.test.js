@@ -82,6 +82,7 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
     create: Otp.create,
     deleteMany: Otp.deleteMany,
     findOneAndUpdate: Otp.findOneAndUpdate,
+    consumeAttempt: Otp.consumeAttempt,
   };
 
   
@@ -176,6 +177,14 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
     }
     return { deletedCount: 1 };
   };
+  Otp.consumeAttempt = async ({ email, purpose, maxAttempts }) => {
+    const latest = [...otps].filter((o) => o.email === email && o.purpose === purpose)
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))[0];
+    if (!latest || Number(latest.attempts || 0) >= maxAttempts) return null;
+    latest.attempts = Number(latest.attempts || 0) + 1;
+    return cloneDoc(otps, latest);
+  };
+
   Otp.findOneAndUpdate = async (filter, update) => {
     const idx = otps.findIndex(
       (o) =>
