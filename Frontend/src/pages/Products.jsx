@@ -20,6 +20,7 @@ import {
 import {
   addChecklistItem,
   addShelfProduct,
+  createComparisonSnapshot,
   explainProductRecommendation,
   getPIMetadata,
   getPIProductDetail,
@@ -158,6 +159,7 @@ function Products() {
   const [savedProductIds, setSavedProductIds] = useState(() => new Set());
   const [recentlyViewed, setRecentlyViewed] = useState([]);
   const [compareIds, setCompareIds] = useState([]);
+  const [comparisonShareUrl, setComparisonShareUrl] = useState('');
   const [savingId, setSavingId] = useState('');
   const [addingId, setAddingId] = useState(null);
   const [shelfAddingId, setShelfAddingId] = useState(null);
@@ -1625,7 +1627,25 @@ function Products() {
               >
                 Open Comparison
               </Link>
+              {compareIds.length >= 2 && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={async () => {
+                    try {
+                      const res = await createComparisonSnapshot(compareIds);
+                      setComparisonShareUrl(`${window.location.origin}/share/${res.data.token}`);
+                      toast.success('Read-only comparison snapshot created.');
+                    } catch (err) {
+                      toast.error(err.response?.data?.message || 'Could not create comparison snapshot.');
+                    }
+                  }}
+                >
+                  Share snapshot
+                </button>
+              )}
             </div>
+            {comparisonShareUrl && <p className="pi-muted" style={{ margin: '0.5rem 0 0', overflowWrap: 'anywhere' }}>Copy snapshot link: <a href={comparisonShareUrl}>{comparisonShareUrl}</a></p>}
           </div>
         )}
       </div>
