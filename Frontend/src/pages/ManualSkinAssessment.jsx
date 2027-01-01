@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
 import { Icon } from '../components/GlowIcon.jsx';
@@ -144,6 +144,9 @@ function classifySkin({ zones, blotting, overallFeel, tZoneShine, cheekFeel, tig
 }
 
 function ManualSkinAssessment() {
+  const location = useLocation();
+  const aiSkinType = location.state?.aiSkinType || '';
+  const aiConfidence = location.state?.aiConfidence;
   const isAuthenticated =
     localStorage.getItem('isLoggedIn') === 'true' && Boolean(localStorage.getItem('token'));
 
@@ -188,7 +191,7 @@ function ManualSkinAssessment() {
         source: 'manual',
         method: 'manual_wash_and_wait',
         sensitivityTendency: sensitivityLabel,
-        notes: `${result.explanation}${blotting ? ` | Blotting: ${blotting}` : ''}`,
+        notes: `${result.explanation}${aiSkinType ? ` | AI photo estimate: ${aiSkinType}` : ''}${blotting ? ` | Blotting: ${blotting}` : ''}`,
       });
       setSavedOk(true);
       toast.success(`Saved "${selectedType}" to your Skin Profile & screening history.`);
@@ -485,6 +488,29 @@ function ManualSkinAssessment() {
             <span className="rh-badge">Method: Manual Wash-and-Wait · Non-clinical</span>
             <h2 style={{ margin: 0 }}>Suggested Skin Type: {result.skinType}</h2>
             <p className="rh-muted" style={{ margin: 0 }}>{result.explanation}</p>
+            {aiSkinType && (
+              <div
+                role="status"
+                style={{
+                  padding: '1rem',
+                  borderRadius: '14px',
+                  border: '1px solid rgba(107, 70, 193, 0.2)',
+                  background: 'linear-gradient(135deg, rgba(243, 232, 255, 0.65), rgba(253, 242, 248, 0.8))',
+                  display: 'grid',
+                  gap: '0.4rem',
+                }}
+              >
+                <strong>Compare both assessment methods</strong>
+                <p style={{ margin: 0 }}>AI photo estimate: <strong>{aiSkinType}</strong>{typeof aiConfidence === 'number' ? ` (model confidence: ${aiConfidence}%)` : ''}</p>
+                <p style={{ margin: 0 }}>Manual observation: <strong>{result.skinType}</strong></p>
+                {aiSkinType.toLowerCase().startsWith(result.skinType.toLowerCase()) || result.skinType.toLowerCase().startsWith(aiSkinType.toLowerCase()) ? (
+                  <p className="rh-muted" style={{ margin: 0 }}>Both methods currently suggest a similar skin type. Your day-to-day observations still matter when building your profile.</p>
+                ) : (
+                  <p className="rh-muted" style={{ margin: 0 }}>The methods differ. This can happen because a photo cannot reliably measure how your skin behaves throughout the day. Review your observations and choose the type that best matches your usual skin behaviour.</p>
+                )}
+                <p className="rh-muted" style={{ margin: 0, fontSize: '0.85rem' }}>The manual result is based on your answers, not a correction to the image model. You can review and confirm the final type below.</p>
+              </div>
+            )}
             <ul style={{ margin: 0, paddingLeft: '1.25rem', lineHeight: 1.75 }}>
               {result.reasons.map((r, i) => (
                 <li key={i}>{r}</li>
