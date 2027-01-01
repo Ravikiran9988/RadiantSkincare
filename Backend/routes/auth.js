@@ -191,35 +191,26 @@ async function getCooldownRemainingSeconds(email, purpose) {
  * Prevents concurrent brute-force races past MAX_OTP_ATTEMPTS.
  */
 async function verifyAndConsumeOtp(email, purpose, cleanOtp) {
-  const latest = await Otp.findOne({ email, purpose }).sort({ createdAt: -1 });
-  if (!latest) {
-    return { ok: false, status: 400, message: 'OTP expired or not found. Please request a new code.' };
-  }
-
-  const incremented = await Otp.findOneAndUpdate(
-    { _id: latest._id, attempts: { $lt: MAX_OTP_ATTEMPTS } },
-    { $inc: { attempts: 1 } },
-    { new: true }
-  );
-
+  const incremented = await Otp.consumeAttempt({
+    email,
+    purpose,
+    maxAttempts: MAX_OTP_ATTEMPTS,
+  });
   if (!incremented) {
+    const latest = await Otp.findOne({ email, purpose });
+    if (!latest || new Date(latest.expiresAt || new Date(new Date(latest.createdAt).getTime() + 5 * 60 * 1000)) <= new Date()) {
+      await Otp.deleteMany({ email, purpose });
+      return { ok: false, status: 400, message: 'OTP expired or not found. Please request a new code.' };
+    }
     await Otp.deleteMany({ email, purpose });
-    return {
-      ok: false,
-      status: 429,
-      message: 'Too many failed attempts. Please request a new OTP.',
-    };
+    return { ok: false, status: 429, message: 'Too many failed attempts. Please request a new OTP.' };
   }
 
   const isMatch = await bcrypt.compare(cleanOtp, incremented.otp);
   if (!isMatch) {
     if (incremented.attempts >= MAX_OTP_ATTEMPTS) {
       await Otp.deleteMany({ email, purpose });
-      return {
-        ok: false,
-        status: 429,
-        message: 'Too many failed attempts. Please request a new OTP.',
-      };
+      return { ok: false, status: 429, message: 'Too many failed attempts. Please request a new OTP.' };
     }
     return {
       ok: false,
@@ -294,7 +285,7 @@ router.post('/register', async (req, res) => {
       user: serializeUser(user),
     });
   } catch (err) {
-    if (err.code === 11000) {
+    if (err.code === 11000 || err.code === '23505') {
       return res.status(409).json({ message: 'Email already registered' });
     }
     logger.error('Register error', { message: err.message });
@@ -385,6 +376,7 @@ router.post('/resend-otp', async (req, res) => {
       otp: hashedOtp,
       attempts: 0,
       lastSentAt: new Date(),
+      expiresAt: new Date(Date.now() + 5 * 60 * 1000),
     });
 
     try {
@@ -503,6 +495,7 @@ router.post('/forgot-password', async (req, res) => {
       otp: hashedOtp,
       attempts: 0,
       lastSentAt: new Date(),
+      expiresAt: new Date(Date.now() + 5 * 60 * 1000),
     });
 
     try {
@@ -638,7 +631,7 @@ router.put('/user/update-profile', auth, async (req, res) => {
       ...serialized,
     });
   } catch (err) {
-    if (err.code === 11000) {
+    if (err.code === 11000 || err.code === '23505') {
       return res.status(409).json({ message: 'Email is already in use' });
     }
     logger.error('Update profile error', { message: err.message });
@@ -842,7 +835,7 @@ router.post('/user/verify-email-change', auth, async (req, res) => {
       ...serializeUser(user),
     });
   } catch (err) {
-    if (err.code === 11000) {
+    if (err.code === 11000 || err.code === '23505') {
       return res.status(409).json({ message: 'That email address is already in use' });
     }
     logger.error('Verify email change error', { message: err.message });
@@ -1038,7 +1031,7 @@ router.delete('/user/account', auth, async (req, res) => {
       const otherAdmins = await User.countDocuments({
         _id: { $ne: user._id },
         role: 'admin',
-        suspendedAt: null,
+        isSuspended: { $ne: true },
       });
       if (otherAdmins === 0) {
         return res.status(409).json({

@@ -420,12 +420,29 @@ function createPgModel(modelName, options = {}) {
     const pool = getPostgresPool();
     const params = [modelName];
     let whereSql = `model_name = $1 AND (expires_at IS NULL OR expires_at > now())`;
-    if (filter && typeof filter === 'object' && filter.userId && typeof filter.userId === 'string') {
-      params.push(String(filter.userId));
-      whereSql += ` AND user_id = $${params.length}`;
-    } else if (filter && typeof filter === 'object' && (filter._id || filter.id) && typeof (filter._id || filter.id) === 'string') {
-      params.push(String(filter._id || filter.id));
-      whereSql += ` AND record_id = $${params.length}`;
+    if (filter && typeof filter === 'object') {
+      if (typeof filter.userId === 'string') {
+        params.push(String(filter.userId));
+        whereSql += ` AND user_id = $${params.length}`;
+      }
+      if (typeof (filter._id || filter.id) === 'string') {
+        params.push(String(filter._id || filter.id));
+        whereSql += ` AND record_id = $${params.length}`;
+      }
+      // Push common scalar filters into PostgreSQL instead of loading every
+      // record for a model and filtering in application memory.
+      for (const [field, value] of Object.entries(filter)) {
+        if (['userId', '_id', 'id'].includes(field) || !/^[A-Za-z][A-Za-z0-9_]*$/.test(field)) continue;
+        if (value !== null && ['string', 'number', 'boolean'].includes(typeof value)) {
+          params.push(String(value));
+          whereSql += ` AND data->>'${field}' = $${params.length}`;
+        } else if (value && typeof value === 'object' && !Array.isArray(value)) {
+          if (Object.keys(value).length === 1 && Object.prototype.hasOwnProperty.call(value, '$ne')) {
+            params.push(String(value.$ne));
+            whereSql += ` AND data->>'${field}' IS DISTINCT FROM $${params.length}`;
+          }
+        }
+      }
     }
     const res = await pool.query(
       `SELECT record_id, data, created_at, updated_at FROM app_records WHERE ${whereSql} ORDER BY created_at DESC`,
@@ -457,11 +474,12 @@ function createPgModel(modelName, options = {}) {
 
   async function checkUnique(candidate, excludeId = null) {
     if (!uniqueFields.length) return;
-    const rows = await fetchAllRows({});
     for (const fieldSpec of uniqueFields) {
       const fields = Array.isArray(fieldSpec) ? fieldSpec : [fieldSpec];
       const values = fields.map((f) => getByPath(candidate, f));
       if (values.some((v) => v === undefined || v === null || v === '')) continue;
+      const lookup = Object.fromEntries(fields.map((field, idx) => [field, values[idx]]));
+      const rows = await fetchAllRows(lookup);
       const conflict = rows.find((r) => {
         if (excludeId && String(r._id) === String(excludeId)) return false;
         return fields.every((f, idx) => String(getByPath(r, f)) === String(values[idx]));
@@ -488,6 +506,47 @@ function createPgModel(modelName, options = {}) {
   }
 
   Model.modelName = modelName;
+
+  // Atomically consume a single OTP attempt in PostgreSQL. The row lock and
+  // predicate are evaluated by the database, so concurrent requests cannot
+  // all pass the attempt cap.
+  Model.consumeAttempt = async ({ email, purpose, maxAttempts }) => {
+    const pool = getPostgresPool();
+    const result = await pool.query(
+      `UPDATE app_records
+       SET data = jsonb_set(
+         data,
+         '{attempts}',
+         to_jsonb(COALESCE(NULLIF(data->>'attempts', '')::integer, 0) + 1),
+         true
+       ),
+       updated_at = now()
+       WHERE model_name = $1
+         AND record_id = (
+           SELECT record_id
+           FROM app_records
+           WHERE model_name = $1
+             AND data->>'email' = $2
+             AND data->>'purpose' = $3
+             AND COALESCE(expires_at, NULLIF(data->>'expiresAt', '')::timestamptz, created_at + interval '5 minutes') > now()
+           ORDER BY created_at DESC
+           LIMIT 1
+           FOR UPDATE
+         )
+         AND COALESCE(NULLIF(data->>'attempts', '')::integer, 0) < $4
+       RETURNING record_id, data, created_at, updated_at`,
+      [modelName, email, purpose, maxAttempts]
+    );
+    const row = result.rows[0];
+    if (!row) return null;
+    return wrapDoc(Model, {
+      ...(row.data || {}),
+      _id: row.record_id,
+      id: row.record_id,
+      createdAt: row.data?.createdAt || row.created_at?.toISOString?.() || new Date().toISOString(),
+      updatedAt: row.data?.updatedAt || row.updated_at?.toISOString?.() || new Date().toISOString(),
+    });
+  };
 
   Model.find = (filter = {}) =>
     makeQuery(async (state) => {

@@ -136,7 +136,6 @@ router.post('/analyze-skin', auth, upload.single('image'), async (req, res) => {
       mimeType: imageValidation.metadata.mimeType,
       originalName: sanitizeOriginalName(req.file.originalname),
       analysisType,
-      skinIssues: '',
     });
 
     const modelMeta = sanitizeModelMeta(rawAnalysis?.modelMeta);
@@ -188,7 +187,7 @@ router.post('/analyze-skin', auth, upload.single('image'), async (req, res) => {
           source: normalized.source,
           modelMeta,
           input: {
-            notes: skinIssues,
+            notes: '',
             selfReported: { skinType: '', concerns: [], sensitivity: '' },
           },
           image: {
@@ -236,7 +235,7 @@ router.post('/analyze-skin', auth, upload.single('image'), async (req, res) => {
       analysisType,
       ...(clientRequestId ? { clientRequestId } : {}),
       input: {
-        notes: skinIssues,
+        notes: '',
         selfReported: { skinType: '', concerns: [], sensitivity: '' },
       },
       result: buildStoredAiResult(normalized),

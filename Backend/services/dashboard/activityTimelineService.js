@@ -258,7 +258,7 @@ async function buildUnifiedActivityTimeline(userId, { category = 'all', limit = 
       id: `checkin-${ci._id || ci.id || ci.dateKey}`,
       category: 'journal',
       module: 'Journal & Progress',
-      title: `${ci.checkInType === 'haircare' ? 'Haircare' : 'Skincare'} daily check-in`,
+      title: `${(ci.type || ci.checkInType) === 'haircare' ? 'Haircare' : 'Skincare'} daily check-in`,
       detail: ci.dateKey ? `Date: ${ci.dateKey}` : 'Daily observation log',
       to: '/journal?tab=check-ins',
       date,

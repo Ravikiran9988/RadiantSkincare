@@ -1,3 +1,4 @@
+const { randomUUID } = require('crypto');
 const express = require('express');
 const router = express.Router();
 const auth = require('../middleware/auth');
@@ -189,6 +190,7 @@ router.post('/add-history', auth, async (req, res) => {
     const currentHistory = Array.isArray(user.analysisHistory) ? user.analysisHistory : [];
     const nextHistory = [
       {
+        _id: randomUUID(),
         skinType,
         skinIssues,
         result,
@@ -262,7 +264,7 @@ router.get('/history/export', auth, async (req, res) => {
 // DELETE /api/dashboard/history/:id (delete a single screening history record owned by user)
 router.delete('/history/:id', auth, async (req, res) => {
   const entryId = String(req.params.id || '').trim();
-  if (!entryId) {
+  if (!entryId || entryId === 'undefined' || entryId === 'null') {
     return res.status(400).json({ message: 'History entry id is required' });
   }
   try {
