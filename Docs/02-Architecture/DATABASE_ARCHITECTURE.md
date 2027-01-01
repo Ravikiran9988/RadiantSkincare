@@ -18,14 +18,15 @@ MongoDB and Mongoose are not the active runtime persistence architecture. Older 
 
 ## Schema and model access
 
-The backend contains Drizzle schema and migration definitions alongside a PostgreSQL-backed model adapter used by domain services and route handlers.
+The `users` table is the **single canonical account identity store**. It owns UUIDs, normalized unique email addresses, password hashes, roles, verification state, token versions, suspension state, onboarding, preferences, privacy settings, and admin permissions.
 
-The application has two persistence patterns:
+`Backend/models/User1.js` remains as a compatibility model for existing route/service interfaces, but it now reads and writes the same `users` table through the PostgreSQL model adapter. Non-normalized legacy profile fields are stored in `users.legacy_profile`; they are not a second user identity or a second account store.
 
-1. Typed relational tables managed through Drizzle migrations.
-2. The app_records persistence adapter used by existing domain models, including User1, to preserve the current model-oriented service interfaces while storing records in PostgreSQL.
+OTP verification and recovery state is stored in the normalized `otp_verifications` table. The `Otp` compatibility model uses that same table. Email/purpose uniqueness and atomic attempt limits are enforced in PostgreSQL.
 
-The current schema includes approximately 40 Drizzle-managed tables in addition to the app_records model store. Consult the checked-in schema and migration files for exact table names and current columns; do not infer a schema from legacy Mongoose documents.
+Other typed domain tables use `users.id` as their user foreign key where applicable. Existing model-oriented domain records may continue to use `app_records`, but `User1` and `Otp` are no longer stored there after migration `0006_canonical_users_identity.sql`.
+
+The canonical identity cutover migration backfills existing `User1` and unexpired `Otp` records. It deliberately stops if legacy User1 IDs are not UUIDs or if normalized email duplicates/missing credentials are detected; resolve those records before retrying rather than silently remapping account ownership.
 
 ## Important data domains
 
