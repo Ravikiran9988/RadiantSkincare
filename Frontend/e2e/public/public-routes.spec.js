@@ -18,7 +18,7 @@ test.describe('Public routes, two-role navbar (Sign In / Sign Up), footer & 404'
 
   test('public navbar displays expected destinations in exact order', async ({ page }) => {
     await page.goto('/');
-    const links = page.locator('header.navbar .nav-main-links a');
+    const links = page.locator('header.navbar .nav-main-links > a');
     await expect(links).toHaveText([
       'Home',
       'Discover',
@@ -26,8 +26,9 @@ test.describe('Public routes, two-role navbar (Sign In / Sign Up), footer & 404'
       'Hair Care',
       'Products',
       'Learn',
-      'About',
     ]);
+    const menus = page.locator('header.navbar .nav-main-links > div > button');
+    await expect(menus).toHaveText(['Ingredients', 'My Care', 'AI Tools']);
   });
 
   test('removed guest and legacy role routes display the friendly 404 Not Found page', async ({ page }) => {
