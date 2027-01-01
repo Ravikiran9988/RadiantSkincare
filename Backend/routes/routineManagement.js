@@ -742,6 +742,10 @@ router.post('/shelf', async (req, res) => {
       paoMonths,
       status: SHELF_STATUSES.includes(body.status) ? body.status : 'using',
       notes: typeof body.notes === 'string' ? body.notes.trim().slice(0, 1000) : '',
+      cost: body.cost === '' || body.cost === undefined ? null : Math.max(0, Number(body.cost) || 0),
+      units: body.units === '' || body.units === undefined ? null : Math.max(0, Number(body.units) || 0),
+      irritationAlert: body.irritationAlert === true,
+      irritationNote: typeof body.irritationNote === 'string' ? body.irritationNote.trim().slice(0, 500) : '',
     });
 
     const plain = toPlain(created);
@@ -778,6 +782,10 @@ router.put('/shelf/:id', async (req, res) => {
       doc.ingredientList = body.ingredientList.trim().slice(0, 5000);
     }
     if (body.notes !== undefined && typeof body.notes === 'string') doc.notes = body.notes.trim().slice(0, 1000);
+    if (body.cost !== undefined) doc.cost = body.cost === '' || body.cost === null ? null : Math.max(0, Number(body.cost) || 0);
+    if (body.units !== undefined) doc.units = body.units === '' || body.units === null ? null : Math.max(0, Number(body.units) || 0);
+    if (body.irritationAlert !== undefined) doc.irritationAlert = body.irritationAlert === true;
+    if (body.irritationNote !== undefined && typeof body.irritationNote === 'string') doc.irritationNote = body.irritationNote.trim().slice(0, 500);
     if (body.status !== undefined && SHELF_STATUSES.includes(body.status)) {
       doc.status = body.status;
       doc.archivedAt = body.status === 'archived' ? new Date() : null;
@@ -816,6 +824,22 @@ router.put('/shelf/:id', async (req, res) => {
     logger.error('PUT /routine-hub/shelf/:id failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to update shelf product' });
   }
+});
+
+router.post('/shelf/:id/usage', async (req, res) => {
+  if (!isValidObjectId(req.params.id)) return res.status(400).json({ message: 'Invalid shelf item id' });
+  const doc = await ShelfProduct.findOne({ _id: req.params.id, userId: req.user.id });
+  if (!doc) return res.status(404).json({ message: 'Shelf product not found' });
+  const amount = Math.max(0, Number(req.body?.amount) || 1);
+  doc.units = Math.max(0, (Number(doc.units) || 0) - amount);
+  doc.lastUsedAt = new Date();
+  if (req.body?.irritation === true) {
+    doc.irritationAlert = true;
+    doc.irritationNote = typeof req.body.note === 'string' ? req.body.note.trim().slice(0, 500) : doc.irritationNote || '';
+  }
+  if (doc.units === 0 && req.body?.markFinished !== false) doc.status = 'finished';
+  await doc.save();
+  return res.json({ success: true, item: { ...toPlain(doc), id: String(doc._id || '') } });
 });
 
 router.delete('/shelf/:id', async (req, res) => {

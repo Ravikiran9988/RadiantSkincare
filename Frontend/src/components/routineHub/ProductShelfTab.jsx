@@ -29,6 +29,9 @@ const EMPTY_SHELF_FORM = {
   expiryDate: '',
   paoMonths: '',
   notes: '',
+  cost: '',
+  units: '',
+  irritationAlert: false,
 };
 
 function ProductShelfTab() {
@@ -63,6 +66,8 @@ function ProductShelfTab() {
       await addShelfProduct({
         ...form,
         paoMonths: form.paoMonths === '' ? null : Number(form.paoMonths),
+        cost: form.cost === '' ? null : Number(form.cost),
+        units: form.units === '' ? null : Number(form.units),
       });
       toast.success('Added product to your private shelf.');
       setForm(EMPTY_SHELF_FORM);
@@ -225,6 +230,15 @@ function ProductShelfTab() {
                 onChange={(e) => setForm((p) => ({ ...p, paoMonths: e.target.value }))}
               />
             </div>
+            <div className="rh-field">
+              <label htmlFor="sh-cost">Purchase cost (optional)</label>
+              <input id="sh-cost" type="number" min="0" step="0.01" className="form-input" value={form.cost} onChange={(e) => setForm((p) => ({ ...p, cost: e.target.value }))} />
+            </div>
+            <div className="rh-field">
+              <label htmlFor="sh-units">Estimated uses remaining (optional)</label>
+              <input id="sh-units" type="number" min="0" step="1" className="form-input" value={form.units} onChange={(e) => setForm((p) => ({ ...p, units: e.target.value }))} />
+            </div>
+            <label className="rh-field"><span>Irritation alert</span><span><input type="checkbox" checked={form.irritationAlert} onChange={(e) => setForm((p) => ({ ...p, irritationAlert: e.target.checked }))} /> Mark for review</span></label>
           </div>
           <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>
             {saving ? 'Adding…' : 'Add to Shelf'}
@@ -254,6 +268,8 @@ function ProductShelfTab() {
                     <span className={`rh-badge ${badge.cls}`}>{badge.text}</span>
                   </div>
                   <p className="rh-muted" style={{ margin: 0 }}>{item.expiry?.summary}</p>
+                  {item.irritationAlert && <p className="rh-badge rh-badge--warning" role="status">Irritation note saved — review before reuse</p>}
+                  {Number.isFinite(Number(item.cost)) && Number(item.units) > 0 && <p className="rh-muted" style={{ margin: 0 }}>Approx. cost per use: {(Number(item.cost) / Number(item.units)).toFixed(2)}</p>}
                   {item.expiry?.printedExpiryDate && (
                     <div className="rh-muted">Printed expiry: {item.expiry.printedExpiryDate}</div>
                   )}

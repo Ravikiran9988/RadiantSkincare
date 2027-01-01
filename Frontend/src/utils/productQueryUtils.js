@@ -31,6 +31,7 @@ export const DEFAULT_PRODUCT_FILTERS = Object.freeze({
   routineTiming: '',
   verificationStatus: '',
   fragranceFreeOnly: false,
+  minimalIngredientOnly: false,
   beginnerOnly: false,
   hasVerifiedPrice: false,
   sort: 'relevance',
@@ -59,6 +60,7 @@ export function parseProductSearchParams(searchParams) {
     routineTiming: get('timing'),
     verificationStatus: get('verificationStatus'),
     fragranceFreeOnly: get('ff') === 'true',
+    minimalIngredientOnly: get('minimal') === 'true',
     beginnerOnly: get('beginner') === 'true',
     hasVerifiedPrice: get('verifiedPrice') === 'true',
     sort: VALID_PRODUCT_SORTS.includes(rawSort) ? rawSort : 'relevance',
@@ -87,6 +89,7 @@ export function buildProductSearchParams(filters) {
   if (filters.routineTiming) params.set('timing', filters.routineTiming);
   if (filters.verificationStatus) params.set('verificationStatus', filters.verificationStatus);
   if (filters.fragranceFreeOnly) params.set('ff', 'true');
+  if (filters.minimalIngredientOnly) params.set('minimal', 'true');
   if (filters.beginnerOnly) params.set('beginner', 'true');
   if (filters.hasVerifiedPrice) params.set('verifiedPrice', 'true');
   if (filters.sort && filters.sort !== 'relevance') params.set('sort', filters.sort);
@@ -126,6 +129,7 @@ export function buildActiveFilterChips(filters) {
     chips.push({ key: 'verificationStatus', label: `Status: ${filters.verificationStatus}` });
   }
   if (filters.fragranceFreeOnly) chips.push({ key: 'fragranceFreeOnly', label: 'Fragrance-Free Claimed' });
+  if (filters.minimalIngredientOnly) chips.push({ key: 'minimalIngredientOnly', label: 'Minimal Ingredient List' });
   if (filters.beginnerOnly) chips.push({ key: 'beginnerOnly', label: 'Beginner Essentials' });
   if (filters.hasVerifiedPrice) chips.push({ key: 'hasVerifiedPrice', label: 'Verified Price Only' });
   return chips;
@@ -160,6 +164,7 @@ export function buildApiProductParams(filters, limit = 24) {
     if (filters.hairConcern) params.hairConcern = filters.hairConcern;
   }
   if (filters.fragranceFreeOnly) params.fragranceFreeOnly = 'true';
+  if (filters.minimalIngredientOnly) params.minimalIngredientOnly = 'true';
   if (filters.beginnerOnly || filters.skinType === 'Not Sure' || filters.skinConcern === 'Not Sure') {
     params.beginnerOnly = 'true';
   }

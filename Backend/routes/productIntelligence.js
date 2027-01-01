@@ -247,6 +247,7 @@ router.get('/products', optionalAuth, async (req, res) => {
       hairConcern = '',
       ingredient = '',
       fragranceFreeOnly = '',
+      minimalIngredientOnly = '',
       hasVerifiedPrice = '',
       verificationStatus = '',
       beginnerOnly = '',
@@ -331,6 +332,10 @@ router.get('/products', optionalAuth, async (req, res) => {
       }
       if (String(fragranceFreeOnly) === 'true' && item.claims?.fragranceFree?.value !== true) {
         return false;
+      }
+      if (String(minimalIngredientOnly) === 'true') {
+        const ingredientCount = Array.isArray(item.fullIngredientList) ? item.fullIngredientList.length : (item.keyIngredients || []).length;
+        if (ingredientCount > 10) return false;
       }
       if (String(hasVerifiedPrice) === 'true' && !(typeof item.price === 'number' && item.currency)) {
         return false;

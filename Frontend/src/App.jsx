@@ -41,6 +41,8 @@ import Footer from "./components/Footer.jsx";
 import ScrollManager from "./components/ScrollManager.jsx";
 import RouteErrorBoundary from "./components/RouteErrorBoundary.jsx";
 import NotFound from "./pages/NotFound.jsx";
+import CareTools from "./pages/CareTools.jsx";
+import CareSnapshot from "./pages/CareSnapshot.jsx";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
@@ -69,6 +71,7 @@ function App() {
           <Route path="/terms-of-service" element={<Navigate to="/terms" replace />} />
           <Route path="/products" element={<Products />} />
           <Route path="/products/:productId" element={<ProductDetail />} />
+          <Route path="/share/:token" element={<CareSnapshot />} />
           <Route path="/ingredients" element={<IngredientsDashboard />} />
           <Route path="/ingredients/:ingredientId" element={<IngredientDetail />} />
           <Route path="/discover" element={<DiscoverHub />} />
@@ -209,6 +212,10 @@ function App() {
                 <PersonalCarePlanner />
               </PrivateRoute>
             }
+          />
+          <Route
+            path="/care-tools"
+            element={<PrivateRoute><CareTools /></PrivateRoute>}
           />
           <Route
             path="/journal"

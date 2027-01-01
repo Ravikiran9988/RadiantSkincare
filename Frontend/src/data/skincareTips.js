@@ -258,6 +258,51 @@ const defaultTips = {
   ],
 };
 
+// The product contract defines five skin types × twelve supported concerns.
+// Keep every combination available so the UI never silently falls back for a
+// valid profile. Existing editorial entries above remain the preferred copy;
+// these focused additions cover the remaining combinations.
+const COMPLETE_SKIN_TYPES = ['Oily', 'Dry', 'Combination', 'Sensitive', 'Normal'];
+const COMPLETE_SKIN_CONCERNS = [
+  'Acne & Breakouts', 'Dryness', 'Dehydration', 'Oiliness', 'Redness',
+  'Dark Spots', 'Uneven Texture', 'Sensitivity', 'Signs of Aging',
+  'Dullness', 'Pores', 'Barrier Support',
+];
+const CONCERN_GUIDANCE = {
+  'Acne & Breakouts': 'Introduce one blemish-focused active at a time and avoid picking or abrasive scrubs.',
+  Dryness: 'Use a gentle cleanser and apply a comfortable moisturiser while skin is slightly damp.',
+  Dehydration: 'Layer a simple humectant on damp skin, then seal it with a moisturiser.',
+  Oiliness: 'Choose lightweight layers and avoid over-cleansing or repeatedly stripping the skin.',
+  Redness: 'Prefer fragrance-free, low-irritant formulations and keep water lukewarm.',
+  'Dark Spots': 'Use sunscreen consistently and introduce tone-supporting actives gradually.',
+  'Uneven Texture': 'Use gentle exfoliation sparingly and give the rest of the routine time to support comfort.',
+  Sensitivity: 'Patch test new products and change only one product at a time.',
+  'Signs of Aging': 'Prioritise daily sunscreen, moisturising, and gradual introduction of any active.',
+  Dullness: 'Consistent hydration and sunscreen can support a brighter-looking complexion over time.',
+  Pores: 'Pore appearance is influenced by genetics; gentle cleansing and balanced hydration are practical foundations.',
+  'Barrier Support': 'Simplify the routine to cleanser, moisturiser, and sunscreen until skin feels comfortable.',
+};
+const TYPE_GUIDANCE = {
+  Oily: 'A lightweight, non-comedogenic texture may feel more comfortable on oily skin.',
+  Dry: 'Cream or lotion textures may be more comfortable than highly foaming or astringent products.',
+  Combination: 'Use lighter layers in oilier zones and adjust richer textures to drier areas as needed.',
+  Sensitive: 'Fragrance-free, minimal-ingredient formulas and slow changes are especially useful starting points.',
+  Normal: 'Keep the routine simple and introduce changes gradually so you can tell what is helping.',
+};
+for (const skinType of COMPLETE_SKIN_TYPES) {
+  for (const concern of COMPLETE_SKIN_CONCERNS) {
+    const key = `${skinType}|${concern}`;
+    if (!tipsByProfile[key]) {
+      tipsByProfile[key] = [
+        CONCERN_GUIDANCE[concern],
+        TYPE_GUIDANCE[skinType],
+        'Use broad-spectrum sunscreen in the morning and follow the product label for application and reapplication.',
+        'If a product stings or causes persistent discomfort, stop using it and return to a simpler routine.',
+      ];
+    }
+  }
+}
+
 /**
  * Get skincare tips based on skin type + concern combination
  * Falls back to skin-type-only tips if no specific combination is found

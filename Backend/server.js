@@ -30,6 +30,7 @@ const adminCmsRoutes = require('./routes/adminCms');
 const assistantRoutes = require('./routes/assistant');
 const routineTemplatesRoutes = require('./routes/routineTemplates');
 const learningRoutes = require('./routes/learning');
+const careToolsRoutes = require('./routes/careTools');
 
 function buildAllowedOrigins() {
   return parseOrigins(process.env.FRONTEND_URL);
@@ -149,6 +150,7 @@ function createApp() {
   app.use('/api/routine-hub', routineManagementRoutes);
   app.use('/api/journal-hub', journalHubRoutes);
   app.use('/api/engagement', engagementRoutes);
+  app.use('/api/care-tools', careToolsRoutes);
   app.use('/api/admin/cms', adminCmsRoutes);
   app.use('/api/admin', adminRoutes);
   app.use('/api/assistant', assistantRoutes);
