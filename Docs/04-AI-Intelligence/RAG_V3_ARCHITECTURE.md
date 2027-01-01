@@ -1,5 +1,8 @@
 # RadiantSkincare — RAG V3 Architecture & Maintenance Guide
 
+> **Version note:** This document records the shared-corpus RAG V3 baseline. The current runtime has Skin, Hair, and Beauty assistant modes, while the stricter three-specialist isolation design is specified in [RAG V4 — Three Specialist Assistants](./RAG_V4_ARCHITECTURE.md). Do not use this V3 document alone as evidence that V4 specialist isolation is complete.
+
+
 > **Status:** Implemented and ingested into the connected Neon database; live external-provider response quality remains unverified.  
 > **Last verified:** 1 January 2027 (`main` commit `4b79aa4`).  
 > **Assistants:** Beauty (`beauty`), Skin (`skin`), Hair (`hair`).  
