@@ -74,7 +74,7 @@ These are reference records, not retail SKUs. Do not infer a brand, live price, 
 
 - Discovery feed powered by a single CMS-first publishing pipeline (`ContentItem` DB overrides + curated fallback), **47** published curated entries (`dailyTipsData.js`), deterministic dual daily featured tips (skincare + haircare), **8** editorial collections, challenges, and achievements.
 - A complete non-clinical **Learning Hub** (`/learn`, `/learn/dashboard`, `/learning/courses/:courseCode`): **6 academies**, **9 guided learning paths**, **56 courses**, **112 chapters**, **280 structured 10-part lessons**, **56 server-graded quizzes** (**280 questions**, paginated 12/page across all quizzes), **12 flashcard decks** (**96 flashcards**), **Revision Mode**, **14 idempotent milestone achievement badges** (zero certificates and zero video lessons), deterministic rule-based personalization (`aiAssisted: false`), and full Admin Learning CMS editors.
-- Authenticated AI Beauty Assistant (Beauty, Skin, and Hair modes) with RAG V3 (**676** code corpus records / **923** chunks, BM25 + INCI/alias + compatibility matching + optional PostgreSQL FTS), citations, conversation history, feedback, and non-medical safety boundaries. Live Groq/Hugging Face faithfulness, `pgvector` semantic retrieval, and response streaming (`streamingSupported: false`) remain open.
+- Authenticated AI Beauty Assistant (Beauty, Skin, and Hair modes) with RAG V3 (**676** code corpus records / **923** chunks, BM25 + INCI/alias + compatibility matching + populated PostgreSQL `tsvector`/GIN full-text search), citations, conversation history, feedback, and non-medical safety boundaries. Live Groq/Hugging Face answer faithfulness and response streaming (`streamingSupported: false`) remain unverified; `pgvector` semantic retrieval is not enabled and no embeddings are populated.
 - External language-model behavior remains unverified; a supported local source-grounded fallback is used when external tokens are unconfigured.
 
 ### Admin
@@ -95,7 +95,7 @@ flowchart TB
   Frontend[React 19 + Vite]
   API[Node.js + Express 5 API]
   PostgreSQL[(Neon PostgreSQL)]
-  AI[Hugging Face inference services]
+  AI[Groq assistant + Hugging Face image inference]
   Email[Resend / SMTP]
   Weather[OpenWeatherMap]
 
