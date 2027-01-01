@@ -495,6 +495,7 @@ router.post('/forgot-password', async (req, res) => {
       otp: hashedOtp,
       attempts: 0,
       lastSentAt: new Date(),
+      expiresAt: new Date(Date.now() + 5 * 60 * 1000),
     });
 
     try {
