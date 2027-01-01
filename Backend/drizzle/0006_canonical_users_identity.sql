@@ -92,12 +92,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS otp_verifications_email_purpose_unique_idx ON 
 
 INSERT INTO otp_verifications (id, email, purpose, otp_hash, attempts, expires_at, last_sent_at, created_at)
 SELECT record_id::uuid, lower(trim(data->>'email')), COALESCE(NULLIF(data->>'purpose', ''), 'register'),
-  COALESCE(data->>'otpHash', ''), GREATEST(COALESCE(NULLIF(data->>'attempts', '')::integer, 0), 0),
+  COALESCE(NULLIF(data->>'otpHash', ''), NULLIF(data->>'otp', ''), ''), GREATEST(COALESCE(NULLIF(data->>'attempts', '')::integer, 0), 0),
   COALESCE(expires_at, NULLIF(data->>'expiresAt', '')::timestamptz, created_at + interval '5 minutes'),
   COALESCE(NULLIF(data->>'lastSentAt', '')::timestamptz, created_at), created_at
 FROM app_records WHERE model_name = 'Otp'
   AND NULLIF(trim(data->>'email'), '') IS NOT NULL
-  AND COALESCE(NULLIF(data->>'otpHash', ''), '') <> ''
+  AND COALESCE(NULLIF(data->>'otpHash', ''), NULLIF(data->>'otp', ''), '') <> ''
   AND COALESCE(expires_at, NULLIF(data->>'expiresAt', '')::timestamptz, created_at + interval '5 minutes') > now()
 ON CONFLICT (email, purpose) DO UPDATE SET
   otp_hash = EXCLUDED.otp_hash, attempts = EXCLUDED.attempts, expires_at = EXCLUDED.expires_at,
