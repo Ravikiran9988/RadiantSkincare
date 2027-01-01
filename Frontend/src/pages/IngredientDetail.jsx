@@ -392,6 +392,57 @@ function IngredientDetail() {
               )}
             </section>
 
+            {/* 16 & 18. Ingredient Learning Graph */}
+            {data?.learningGraph && (
+              <section className="pi-card" aria-labelledby="ing-graph-heading">
+                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                  <div>
+                    <h2 id="ing-graph-heading" style={{ margin: 0 }}>Ingredient Learning Graph</h2>
+                    <p className="pi-muted" style={{ margin: '0.2rem 0 0', fontSize: '0.85rem' }}>
+                      Connected cosmetic functions, product references, compatibility rules, guides, and structured lessons.
+                    </p>
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '0.65rem', marginBottom: '0.85rem' }}>
+                  <div className="ui-subtile" style={{ padding: '0.65rem 0.8rem' }}>
+                    <span className="pi-muted" style={{ fontSize: '0.76rem' }}>Functions</span>
+                    <div style={{ fontWeight: 700, color: 'var(--color-heading)' }}>{data.learningGraph.functions?.length || 0}</div>
+                  </div>
+                  <div className="ui-subtile" style={{ padding: '0.65rem 0.8rem' }}>
+                    <span className="pi-muted" style={{ fontSize: '0.76rem' }}>Linked Products</span>
+                    <div style={{ fontWeight: 700, color: 'var(--color-heading)' }}>{data.learningGraph.linkedProductCount || 0}</div>
+                  </div>
+                  <div className="ui-subtile" style={{ padding: '0.65rem 0.8rem' }}>
+                    <span className="pi-muted" style={{ fontSize: '0.76rem' }}>Compatibility Rules</span>
+                    <div style={{ fontWeight: 700, color: 'var(--color-heading)' }}>{data.learningGraph.linkedRuleCount || 0}</div>
+                  </div>
+                  <div className="ui-subtile" style={{ padding: '0.65rem 0.8rem' }}>
+                    <span className="pi-muted" style={{ fontSize: '0.76rem' }}>Guides &amp; Lessons</span>
+                    <div style={{ fontWeight: 700, color: 'var(--color-heading)' }}>
+                      {(data.learningGraph.linkedGuidesCount || 0) + (data.learningGraph.linkedLessonsCount || 0)}
+                    </div>
+                  </div>
+                </div>
+                {data.learningGraph.learningLessons?.length > 0 && (
+                  <div style={{ display: 'grid', gap: '0.45rem' }}>
+                    <strong style={{ fontSize: '0.86rem', color: 'var(--color-heading)' }}>Related Learning Hub Lessons</strong>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                      {data.learningGraph.learningLessons.map((les) => (
+                        <Link
+                          key={`${les.courseCode}-${les.lessonSlug}`}
+                          to={les.to}
+                          className="chip"
+                          style={{ textDecoration: 'none' }}
+                        >
+                          {les.title} →
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+
             {/* 16 & 18. Related Ingredients & Comparison Shortcuts */}
             {relatedIngredients.length > 0 && (
               <section className="pi-card" aria-labelledby="ing-related-heading">

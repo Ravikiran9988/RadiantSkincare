@@ -403,23 +403,159 @@ async function buildRoutineAudit(routines = [], { userExclusions = [], isSensiti
   const strongActiveSteps = allSteps.filter((s) =>
     /retinol|retinoid|retinal|aha|bha|glycolic|lactic|salicylic|exfoli|benzoyl|acid|peel/i.test(stepText(s))
   );
+
+  // Detect duplicate categories within the same time slot and overlapping catalog ingredients
+  const catalog = await getUnifiedCatalog();
+  const byId = new Map(catalog.map((p) => [p.productId.toUpperCase(), p]));
+  const ingUsageMap = new Map();
+  const slotCategoryMap = new Map();
+  for (const s of allSteps) {
+    const slotKey = `${s.routineType}::${s.timeOfDay}::${String(s.category || 'General').trim().toLowerCase()}`;
+    if (!slotCategoryMap.has(slotKey)) slotCategoryMap.set(slotKey, []);
+    slotCategoryMap.get(slotKey).push(s.title);
+
+    const product = s.productId ? byId.get(String(s.productId).toUpperCase()) : null;
+    if (product && Array.isArray(product.keyIngredients)) {
+      for (const ing of [...new Set(product.keyIngredients.map((i) => String(i || '').trim()).filter(Boolean))]) {
+        const key = ing.toLowerCase();
+        if (!ingUsageMap.has(key)) ingUsageMap.set(key, { ingredient: ing, steps: [] });
+        ingUsageMap.get(key).steps.push({ title: s.title, routineName: s.routineName, timeOfDay: s.timeOfDay });
+      }
+    }
+  }
+
+  const duplicateIngredients = [...ingUsageMap.values()]
+    .filter((entry) => entry.steps.length >= 2)
+    .map((entry) => ({
+      ingredient: entry.ingredient,
+      count: entry.steps.length,
+      steps: entry.steps,
+      note: 'Appears in multiple active catalog steps. Overlapping actives or humectants can be intentional, though repeating strong actives may increase irritation risk for some people.',
+    }))
+    .slice(0, 12);
+
+  const duplicateCategories = [...slotCategoryMap.entries()]
+    .filter(([, titles]) => titles.length >= 2)
+    .map(([key, titles]) => {
+      const [routineType, timeOfDay, category] = key.split('::');
+      return {
+        routineType,
+        timeOfDay,
+        category,
+        count: titles.length,
+        steps: titles,
+        note: 'Multiple steps share the same category and time slot—confirm whether both are intentionally part of your routine.',
+      };
+    })
+    .slice(0, 10);
+
   const layeringNotes = [];
   if (strongActiveSteps.length >= 2) {
     layeringNotes.push(
-      `You have ${strongActiveSteps.length} active-style steps across active routines. Consider spacing stronger actives onto alternate nights and introducing changes one at a time.`
+      `You have ${strongActiveSteps.length} active-style steps across active routines (${strongActiveSteps.map((s) => s.title).slice(0, 4).join(', ')}). Evidence varies by skin tolerance; consider spacing stronger actives onto alternate nights and introducing changes one at a time.`
+    );
+  }
+  if (duplicateIngredients.length > 0) {
+    layeringNotes.push(
+      `${duplicateIngredients.length} key ingredient(s) appear in more than one active routine step. Review whether layering them matches your tolerance and goals.`
     );
   }
   if (activeRoutines.length > 0 && skincareGaps.length === 0 && haircareGaps.length === 0 && intelligence.compatibilityWarnings.length === 0) {
     layeringNotes.push('Your active routines cover core baseline steps with no flagged compatibility warnings from listed catalog ingredients.');
   }
 
+  const compatibilityWarnings = (intelligence.compatibilityWarnings || []).map((w) => ({
+    ...w,
+    evidenceContext: w.evidenceLevel || 'cosmetic_formulation_guidance',
+    limitations:
+      'Compatibility guidance reflects general cosmetic formulation considerations, not a universal safety ban. Individual tolerance depends on concentration, formulation pH, frequency, and skin/scalp sensitivity.',
+  }));
+
   return {
     activeRoutineCount: activeRoutines.length,
     totalSteps: allSteps.length,
     skincareGaps,
     haircareGaps,
+    duplicateIngredients,
+    duplicateCategories,
+    strongActiveSteps: strongActiveSteps.map((s) => ({
+      stepId: s.stepId,
+      title: s.title,
+      routineName: s.routineName,
+      timeOfDay: s.timeOfDay,
+    })),
     layeringNotes,
     ...intelligence,
+    compatibilityWarnings,
+  };
+}
+
+/**
+ * Computes real 7-day & 30-day adherence metrics directly from TrackedRoutine
+ * scheduled days and RoutineLog records. Never invents missed days as completed.
+ */
+function buildAdherenceSummary(routines = [], logs = [], timeZone = 'UTC', now = new Date()) {
+  const todayKey = getLocalDateParts(now, timeZone).dateKey;
+  const computeWindow = (days) => {
+    const startKey = (() => {
+      const [y, m, d] = todayKey.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      dt.setUTCDate(dt.getUTCDate() - (days - 1));
+      return dt.toISOString().slice(0, 10);
+    })();
+    const range = buildCalendarRange(routines, logs, startKey, todayKey, timeZone);
+    let scheduledSteps = 0;
+    let completedSteps = 0;
+    let skippedSteps = 0;
+    let activeDays = 0;
+    for (const day of range) {
+      scheduledSteps += day.summary.totalSteps;
+      completedSteps += day.summary.completedSteps;
+      skippedSteps += day.summary.skippedSteps;
+      if (day.summary.completedSteps > 0) activeDays += 1;
+    }
+    const adherencePct = scheduledSteps > 0 ? Math.round((completedSteps / scheduledSteps) * 100) : null;
+    return {
+      days,
+      startKey,
+      endKey: todayKey,
+      scheduledSteps,
+      completedSteps,
+      skippedSteps,
+      activeDays,
+      adherencePct,
+    };
+  };
+
+  // Gentle consecutive-day streak ending today or yesterday
+  const lookbackStart = (() => {
+    const [y, m, d] = todayKey.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    dt.setUTCDate(dt.getUTCDate() - 29);
+    return dt.toISOString().slice(0, 10);
+  })();
+  const completedDates = new Set(
+    logs.filter((l) => l.status === 'completed' && l.dateKey >= lookbackStart && l.dateKey <= todayKey).map((l) => l.dateKey)
+  );
+  let streakDays = 0;
+  const [y, m, d] = todayKey.split('-').map(Number);
+  const cursor = new Date(Date.UTC(y, m - 1, d));
+  if (!completedDates.has(todayKey)) {
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
+  }
+  while (streakDays < 30) {
+    const key = cursor.toISOString().slice(0, 10);
+    if (!completedDates.has(key)) break;
+    streakDays += 1;
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
+  }
+
+  return {
+    timeZone,
+    todayKey,
+    streakDays,
+    last7Days: computeWindow(7),
+    last30Days: computeWindow(30),
   };
 }
 
@@ -433,6 +569,7 @@ module.exports = {
   isRoutineSourceOutdated,
   checkRoutineIntelligence,
   buildRoutineAudit,
+  buildAdherenceSummary,
   buildScheduleForDate,
   buildCalendarRange,
 };

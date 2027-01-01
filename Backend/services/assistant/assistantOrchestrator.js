@@ -127,8 +127,31 @@ function maybeBuildProposedAction(intent, retrieval, isAuthenticated) {
   return null;
 }
 
+function buildSuggestedFollowUps({ retrieval, assistantMode }) {
+  const suggestions = [];
+  if (retrieval.matchedCompatibilityRules?.length > 0) {
+    const pair = retrieval.matchedCompatibilityRules[0].pair;
+    suggestions.push(`How should I introduce ${pair.join(' and ')} gradually?`);
+    suggestions.push(`Should I separate ${pair[0].replace(/-/g, ' ')} and ${pair[1].replace(/-/g, ' ')} between AM and PM?`);
+  } else if (retrieval.matchedIngredients?.length > 0) {
+    const ing = retrieval.matchedIngredients[0];
+    suggestions.push(`Which ingredients pair gently with ${ing.name}?`);
+    suggestions.push(`What precautions apply when using ${ing.name}?`);
+  } else if (retrieval.detectedDomain === 'haircare' || assistantMode === 'hair') {
+    suggestions.push('How do I balance scalp cleansing with length conditioning?');
+    suggestions.push('How can I tell my hair porosity without relying on the float test?');
+  } else if (retrieval.detectedDomain === 'skincare' || assistantMode === 'skin') {
+    suggestions.push('How do I keep a beginner AM/PM skincare routine minimal?');
+    suggestions.push('How should I patch test a new skincare product?');
+  } else {
+    suggestions.push('How do I read an INCI ingredient list order accurately?');
+    suggestions.push('How do I check PAO and product expiry dates?');
+  }
+  return [...new Set(suggestions)].slice(0, 3);
+}
+
 /**
- * Generates an assistant response using RAG V3 over verified RadiantSkincare sources.
+ * Generates an assistant response using RAG V4 over verified RadiantSkincare sources.
  * Reuses existing Groq / Hugging Face integrations when configured; never fabricates
  * an answer or ungrounded citation.
  */
@@ -211,6 +234,7 @@ async function generateAssistantReply({
         invalidIds: validation.invalidIds,
       },
       retrievalMeta,
+      suggestedFollowUps: buildSuggestedFollowUps({ retrieval, assistantMode: safeAssistantMode }),
     };
   }
 
@@ -233,6 +257,7 @@ async function generateAssistantReply({
           invalidIds: validation.invalidIds,
         },
         retrievalMeta,
+        suggestedFollowUps: buildSuggestedFollowUps({ retrieval, assistantMode: safeAssistantMode }),
       };
     } catch (err) {
       return {
@@ -292,6 +317,7 @@ async function generateAssistantReply({
         invalidIds: validation.invalidIds,
       },
       retrievalMeta,
+      suggestedFollowUps: buildSuggestedFollowUps({ retrieval, assistantMode: safeAssistantMode }),
     };
   } catch (err) {
     return {

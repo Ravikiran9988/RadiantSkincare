@@ -12,6 +12,7 @@ const DailyCheckIn = require('../../models/DailyCheckIn');
 const PersonalGoal = require('../../models/PersonalGoal');
 const ShelfProduct = require('../../models/ShelfProduct');
 const SavedProductItem = require('../../models/SavedProductItem');
+const ProductExperience = require('../../models/ProductExperience');
 
 const VALID_TIMELINE_CATEGORIES = new Set([
   'all',
@@ -127,6 +128,7 @@ async function buildUnifiedActivityTimeline(userId, { category = 'all', limit = 
     goals,
     shelfProducts,
     savedProducts,
+    productExperiences,
     learningEvents,
   ] = await Promise.all([
     safeFind(() => User.findById(userId).select('analysisHistory')),
@@ -139,6 +141,7 @@ async function buildUnifiedActivityTimeline(userId, { category = 'all', limit = 
     safeFind(() => PersonalGoal.find({ userId })),
     safeFind(() => ShelfProduct.find({ userId })),
     safeFind(() => SavedProductItem.find({ userId })),
+    safeFind(() => ProductExperience.find({ userId })),
     loadLearningEvents(userId),
   ]);
 
@@ -302,6 +305,24 @@ async function buildUnifiedActivityTimeline(userId, { category = 'all', limit = 
       title: `Saved formulation: ${sp.productName || sp.productId}`,
       detail: sp.note || 'Bookmarked formulation reference',
       to: sp.productId ? `/products/${encodeURIComponent(sp.productId)}` : '/products',
+      date,
+    });
+  }
+  for (const pe of (Array.isArray(productExperiences) ? productExperiences : []).map(toPlain).filter(Boolean)) {
+    const date = toIsoDate(pe.startedDate || pe.createdAt);
+    if (!date) continue;
+    const obsNote = pe.reactionNotes || pe.notes || '';
+    pushEvent({
+      id: `prod-exp-${pe._id || pe.id}`,
+      category: 'products',
+      module: 'Product Introduction',
+      title: `Introduced: ${pe.productName || 'Product'}`,
+      detail: [
+        pe.domain ? `${pe.domain} product` : null,
+        pe.status ? `Status: ${pe.status}` : null,
+        obsNote ? String(obsNote).slice(0, 90) : null,
+      ].filter(Boolean).join(' · ') || 'User-reported product introduction record',
+      to: '/journal?tab=products',
       date,
     });
   }

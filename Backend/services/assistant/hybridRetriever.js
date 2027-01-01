@@ -432,14 +432,26 @@ async function retrieveHybridKnowledge({
     }
   }
   const coverage = coreWords.length > 0 ? coreOverlap / coreWords.length : 0;
+  const oovCount = coreWords.filter((w) => {
+    const stem = stemToken(w);
+    return !index.df.has(w) && !index.df.has(stem);
+  }).length;
   const hasStrongExactMatch = matchedCompatibilityRules.length > 0 || (picked[0]?.exactBoost || 0) >= 9.5;
 
   let retrievalConfidence = 'none';
   let missingKnowledge = false;
-  if (picked.length === 0 || (!hasStrongExactMatch && (topBase < 6.0 || coreOverlap === 0 || (coreWords.length >= 3 && coverage < 0.34)))) {
+  if (
+    picked.length === 0 ||
+    (!hasStrongExactMatch && (
+      topBase < 6.0 ||
+      coreOverlap === 0 ||
+      (coreWords.length >= 3 && coverage < 0.34) ||
+      (oovCount >= 2 && coverage < 0.6)
+    ))
+  ) {
     retrievalConfidence = 'none';
     missingKnowledge = true;
-  } else if (hasStrongExactMatch || (topBase >= 14 && coverage >= 0.4)) {
+  } else if (hasStrongExactMatch || (topBase >= 14 && coverage >= 0.4 && oovCount <= 1)) {
     retrievalConfidence = 'high';
   } else if (topBase >= 8.5 && coverage >= 0.34) {
     retrievalConfidence = 'medium';

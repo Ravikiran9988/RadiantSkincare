@@ -20,6 +20,7 @@ const SkincarePlan = require('../models/SkincarePlan');
 const HaircarePlan = require('../models/HaircarePlan');
 const SkinProfile = require('../models/SkinProfile');
 const HairProfile = require('../models/HairProfile');
+const UserContentPreference = require('../models/UserContentPreference');
 
 const { buildTask06RoutineDraft, annotatePlanCatalogAvailability } = require('../services/skincarePlan/skincarePlanService');
 const { buildTask06HairRoutineDraft } = require('../services/haircarePlan/haircarePlanService');
@@ -42,6 +43,7 @@ const {
   isRoutineSourceOutdated,
   checkRoutineIntelligence,
   buildRoutineAudit,
+  buildAdherenceSummary,
   buildScheduleForDate,
   buildCalendarRange,
 } = require('../services/routineManagement/routineService');
@@ -91,19 +93,24 @@ async function getUserReminderPref(userId) {
 }
 
 async function loadUserExclusions(userId) {
-  const [skinPlan, hairPlan, skinProfile, hairProfile] = await Promise.all([
+  const [skinPlan, hairPlan, skinProfile, hairProfile, prefDoc] = await Promise.all([
     SkincarePlan.findOne({ userId }),
     HaircarePlan.findOne({ userId }),
     SkinProfile.findOne({ userId }),
     HairProfile.findOne({ userId }),
+    UserContentPreference.findOne({ userId }).catch(() => null),
   ]);
+  const ingPrefs = prefDoc?.ingredientPreferences || {};
   const list = [
     ...(Array.isArray(skinPlan?.preferences?.exclusions) ? skinPlan.preferences.exclusions : []),
     ...(Array.isArray(hairProfile?.preferences?.knownSensitivities) ? hairProfile.preferences.knownSensitivities : []),
     ...(Array.isArray(hairPlan?.preferences?.knownSensitivities) ? hairPlan.preferences.knownSensitivities : []),
+    ...(Array.isArray(ingPrefs.avoidIngredients) ? ingPrefs.avoidIngredients : []),
+    ...(Array.isArray(ingPrefs.previouslyIrritating) ? ingPrefs.previouslyIrritating : []),
   ];
   return {
     exclusions: [...new Set(list.map((s) => String(s || '').trim()).filter(Boolean))],
+    preferredIngredients: Array.isArray(ingPrefs.preferredIngredients) ? ingPrefs.preferredIngredients : [],
     isSensitive:
       skinProfile?.skinType?.value === 'Sensitive' ||
       skinProfile?.sensitivity?.value === 'Yes' ||
@@ -422,6 +429,44 @@ router.get('/audit', async (req, res) => {
   } catch (err) {
     logger.error('GET /routine-hub/audit failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to run routine audit' });
+  }
+});
+
+// Complete AM+PM routine ingredient analyzer, gaps, duplicates, active overlap, & adherence
+router.get('/intelligence/complete', async (req, res) => {
+  try {
+    const [routines, logs, pref, ctx] = await Promise.all([
+      TrackedRoutine.find({ userId: req.user.id }),
+      RoutineLog.find({ userId: req.user.id }),
+      getUserReminderPref(req.user.id),
+      loadUserExclusions(req.user.id),
+    ]);
+    const plainRoutines = routines.map(toPlain);
+    const plainLogs = logs.map(toPlain);
+    const timeZone = normalizeTimeZone(pref?.timezone || 'UTC');
+    const [audit] = await Promise.all([
+      buildRoutineAudit(plainRoutines, {
+        userExclusions: ctx.exclusions,
+        isSensitive: ctx.isSensitive,
+      }),
+    ]);
+    const adherence = buildAdherenceSummary(plainRoutines, plainLogs, timeZone);
+    return res.json({
+      success: true,
+      audit,
+      adherence,
+      userPreferences: {
+        exclusionCount: ctx.exclusions.length,
+        exclusions: ctx.exclusions,
+        preferredCount: ctx.preferredIngredients.length,
+        isSensitive: ctx.isSensitive,
+      },
+      limitations:
+        'Routine intelligence evaluates listed catalog key ingredients using educational cosmetic rules only. Unlisted products, exact concentrations, pH, and personal skin tolerance cannot be guaranteed.',
+    });
+  } catch (err) {
+    logger.error('GET /routine-hub/intelligence/complete failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to run complete routine intelligence analysis' });
   }
 });
 

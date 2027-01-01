@@ -37,7 +37,11 @@ router.post('/', auth, upload.single('image'), async (req, res) => {
       size: req.file.size,
     });
     if (!validation.valid) {
-      return res.status(400).json({ message: 'Invalid image file content' });
+      return res.status(400).json({
+        code: validation.code || 'INVALID_IMAGE',
+        message: validation.message || 'Invalid image file content',
+        errors: validation.errors || [],
+      });
     }
   }
 

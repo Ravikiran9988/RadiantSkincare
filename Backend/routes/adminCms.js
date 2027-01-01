@@ -39,7 +39,18 @@ const {
   getIngredientRecordById,
 } = require('../services/productIntelligence/ingredientKnowledgeBase');
 const { invalidateIngredientCache } = require('../services/productIntelligence/ingredientCatalogCache');
-const { invalidatePublishedContentCache } = require('../services/engagement/contentCatalogService');
+const {
+  invalidatePublishedContentCache,
+  listAllCollections,
+  upsertEditorialCollection,
+  listPublishedContent,
+} = require('../services/engagement/contentCatalogService');
+const AssistantFeedback = require('../models/AssistantFeedback');
+const { getPool } = require('../db/pool');
+const { buildKnowledgeCorpus } = require('../services/assistant/knowledgeBase/buildKnowledgeCorpus');
+const { getImageRetentionDays } = require('../services/skin/imageValidationService');
+const fs = require('node:fs');
+const path = require('node:path');
 const { CURATED_CHALLENGES } = require('../services/engagement/curatedChallenges');
 const { ACHIEVEMENT_DEFINITIONS } = require('../services/engagement/achievementRules');
 const learningRepo = require('../db/repositories/learningRepository');
@@ -2187,6 +2198,307 @@ router.post('/rag/reindex', requirePermission('admin.content.publish'), async (r
   } catch (err) {
     logger.error('POST /api/admin/cms/rag/reindex failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to reindex RAG knowledge base.' });
+  }
+});
+
+// ===========================================================================
+// 9. EDITORIAL COLLECTIONS CRUD (DB-backed via PlatformSetting, zero new tables)
+// ===========================================================================
+
+router.get('/collections', requirePermission('admin.content.view'), async (_req, res) => {
+  try {
+    const items = await listAllCollections({ forceRefresh: true });
+    return res.json({ success: true, items });
+  } catch (err) {
+    logger.error('GET /api/admin/cms/collections failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load editorial collections.' });
+  }
+});
+
+router.post('/collections', requirePermission('admin.content.create'), async (req, res) => {
+  try {
+    const result = await upsertEditorialCollection(req.body || {});
+    if (!result.ok) {
+      return res.status(result.status).json({ success: false, message: result.errors.join(' '), errors: result.errors });
+    }
+    await recordAuditEvent({
+      eventType: 'cms.collection.upserted',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'collection',
+      targetResourceId: result.collection.collectionId,
+      result: 'success',
+    });
+    return res.status(201).json({ success: true, collection: result.collection });
+  } catch (err) {
+    logger.error('POST /api/admin/cms/collections failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to save editorial collection.' });
+  }
+});
+
+router.put('/collections/:collectionId', requirePermission('admin.content.update'), async (req, res) => {
+  try {
+    const result = await upsertEditorialCollection({ ...(req.body || {}), collectionId: req.params.collectionId });
+    if (!result.ok) {
+      return res.status(result.status).json({ success: false, message: result.errors.join(' '), errors: result.errors });
+    }
+    await recordAuditEvent({
+      eventType: 'cms.collection.updated',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'collection',
+      targetResourceId: result.collection.collectionId,
+      result: 'success',
+    });
+    return res.json({ success: true, collection: result.collection });
+  } catch (err) {
+    logger.error('PUT /api/admin/cms/collections/:collectionId failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to update editorial collection.' });
+  }
+});
+
+router.post('/collections/:collectionId/archive', requirePermission('admin.content.update'), async (req, res) => {
+  try {
+    const all = await listAllCollections({ forceRefresh: true });
+    const existing = all.find((c) => c.collectionId === String(req.params.collectionId || '').trim().toLowerCase());
+    if (!existing) return res.status(404).json({ message: 'Editorial collection not found.' });
+    const result = await upsertEditorialCollection({ ...existing, status: 'archived' });
+    await recordAuditEvent({
+      eventType: 'cms.collection.archived',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'collection',
+      targetResourceId: result.collection.collectionId,
+      result: 'success',
+    });
+    return res.json({ success: true, collection: result.collection });
+  } catch (err) {
+    logger.error('POST /api/admin/cms/collections/:collectionId/archive failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to archive editorial collection.' });
+  }
+});
+
+// ===========================================================================
+// 10. BULK CONTENT MODERATION & PUBLISHING
+// ===========================================================================
+
+router.post('/content/bulk-status', requirePermission('admin.content.update'), async (req, res) => {
+  try {
+    const { contentIds = [], publicationStatus = '', reason = '' } = req.body || {};
+    if (!Array.isArray(contentIds) || contentIds.length === 0 || contentIds.length > 50) {
+      return res.status(400).json({ message: 'Provide between 1 and 50 contentIds.' });
+    }
+    if (!PUBLICATION_STATUSES.includes(publicationStatus)) {
+      return res.status(400).json({ message: `publicationStatus must be one of: ${PUBLICATION_STATUSES.join(', ')}` });
+    }
+    const perms = req.user.effectivePermissions || [];
+    if (publicationStatus === 'published' && !perms.includes('admin.content.publish')) {
+      return res.status(403).json({ message: 'Forbidden: admin.content.publish permission required for bulk publish.' });
+    }
+    if (publicationStatus === 'archived' && !perms.includes('admin.content.archive') && !perms.includes('admin.content.update')) {
+      return res.status(403).json({ message: 'Forbidden: admin.content.archive permission required for bulk archive.' });
+    }
+
+    const updated = [];
+    const skipped = [];
+    for (const rawId of contentIds) {
+      const id = String(rawId || '').trim();
+      const doc = await ContentItem.findOne({ contentId: id });
+      if (!doc) {
+        skipped.push({ contentId: id, reason: 'not_found' });
+        continue;
+      }
+      if (!isValidContentTransition(doc.publicationStatus, publicationStatus)) {
+        skipped.push({ contentId: id, reason: `invalid_transition:${doc.publicationStatus}->${publicationStatus}` });
+        continue;
+      }
+      doc.publicationStatus = publicationStatus;
+      if (publicationStatus === 'published') {
+        doc.reviewStatus = 'approved';
+        doc.lastReviewedAt = new Date().toISOString().slice(0, 10);
+      }
+      await doc.save();
+      await saveVersion('content', doc.contentId, toPlain(doc), req, reason || `Bulk status -> ${publicationStatus}`, publicationStatus);
+      await recordAuditEvent({
+        eventType: `cms.content.bulk_${publicationStatus}`,
+        actorId: req.user.id,
+        actorRole: req.user.role,
+        targetResourceType: 'content',
+        targetResourceId: doc.contentId,
+        result: 'success',
+        reason,
+      });
+      updated.push(doc.contentId);
+    }
+    if (updated.length > 0) invalidatePublishedContentCache();
+    return res.json({ success: true, updatedCount: updated.length, updated, skipped });
+  } catch (err) {
+    logger.error('POST /api/admin/cms/content/bulk-status failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to run bulk content moderation.' });
+  }
+});
+
+// ===========================================================================
+// 11. OPERATIONS, RAG QUALITY, AI HEALTH, REFERENCE AUDIT & FEEDBACK ANALYTICS
+// ===========================================================================
+
+router.get('/operations/overview', requirePermission('admin.analytics.view'), async (_req, res) => {
+  try {
+    const startMs = Date.now();
+    let dbHealthy = false;
+    let dbLatencyMs = null;
+    const pgCounts = {
+      ragRecords: null,
+      ragChunks: null,
+      ragIngestionRunsExists: false,
+      pgvectorInstalled: false,
+      contentItems: null,
+    };
+
+    if (process.env.DATABASE_URL) {
+      try {
+        const pool = getPool();
+        await pool.query('SELECT 1');
+        dbHealthy = true;
+        dbLatencyMs = Date.now() - startMs;
+        const safeNum = async (sql) => {
+          try {
+            const r = await pool.query(sql);
+            return Number(r.rows?.[0]?.c ?? 0);
+          } catch {
+            return null;
+          }
+        };
+        const [rr, rc, ci, vec, runs] = await Promise.all([
+          safeNum('SELECT count(*)::int AS c FROM rag_knowledge_records'),
+          safeNum('SELECT count(*)::int AS c FROM rag_knowledge_chunks'),
+          safeNum("SELECT count(*)::int AS c FROM app_records WHERE model_name='ContentItem'"),
+          safeNum("SELECT count(*)::int AS c FROM pg_extension WHERE extname='vector'"),
+          safeNum("SELECT count(*)::int AS c FROM information_schema.tables WHERE table_schema='public' AND table_name='rag_ingestion_runs'"),
+        ]);
+        pgCounts.ragRecords = rr;
+        pgCounts.ragChunks = rc;
+        pgCounts.contentItems = ci;
+        pgCounts.pgvectorInstalled = (vec || 0) > 0;
+        pgCounts.ragIngestionRunsExists = (runs || 0) > 0;
+      } catch {
+        dbHealthy = false;
+      }
+    }
+
+    const corpus = buildKnowledgeCorpus({ includeLearningLessons: true });
+    let evalSummary = null;
+    try {
+      const reportPath = path.join(__dirname, '..', '..', 'Docs', '09-Audit-Reports', 'RAG_V3_EVALUATION_REPORT.md');
+      if (fs.existsSync(reportPath)) {
+        const md = fs.readFileSync(reportPath, 'utf8');
+        const pick = (re) => (md.match(re) || [])[1] || null;
+        evalSummary = {
+          missingKnowledgeHonesty: pick(/Missing-Knowledge Honesty Rate\s*\|\s*\*\*([^*]+)\*\*/i),
+          domainAccuracy: pick(/Domain Classification Accuracy\s*\|\s*\*\*([^*]+)\*\*/i),
+          sourceRecallAt6: pick(/Source Recall@6[^|]*\|\s*\*\*([^*]+)\*\*/i),
+          safetyCompliance: pick(/Safety Boundary[^|]*\|\s*\*\*([^*]+)\*\*/i),
+          citationCorrectness: pick(/Citation Correctness[^|]*\|\s*\*\*([^*]+)\*\*/i),
+        };
+      }
+    } catch {
+      evalSummary = null;
+    }
+
+    // Reference verification & stale-source scan (older than 180 days or missing URL/source)
+    const staleCutoffMs = Date.now() - 180 * 24 * 60 * 60 * 1000;
+    const published = await listPublishedContent();
+    const staleContent = [];
+    let missingRefCount = 0;
+    for (const item of published) {
+      const refText = String(item.sourceReference || '').trim();
+      if (!refText || refText === 'General cosmetic education') missingRefCount += 1;
+      const revMs = item.lastReviewedAt ? Date.parse(item.lastReviewedAt) : NaN;
+      if (Number.isNaN(revMs) || revMs < staleCutoffMs) {
+        staleContent.push({ contentId: item.contentId, title: item.title, lastReviewedAt: item.lastReviewedAt || null });
+      }
+    }
+    const staleIngredients = [];
+    let nonHttpsIngredientSources = 0;
+    for (const ing of INGREDIENT_KB) {
+      const revMs = ing.lastReviewedAt ? Date.parse(ing.lastReviewedAt) : NaN;
+      if (!Number.isNaN(revMs) && revMs < staleCutoffMs) {
+        staleIngredients.push({ id: ing.id, name: ing.name, lastReviewedAt: ing.lastReviewedAt });
+      }
+      for (const s of Array.isArray(ing.sources) ? ing.sources : []) {
+        if (s?.url && !/^https:\/\//i.test(String(s.url))) nonHttpsIngredientSources += 1;
+      }
+    }
+
+    // Aggregate AssistantFeedback (ZERO private message contents or user IDs)
+    let feedbackDocs = [];
+    try {
+      feedbackDocs = await AssistantFeedback.find({});
+    } catch {
+      feedbackDocs = [];
+    }
+    const feedbackCounts = { total: 0, helpful: 0, inaccurate: 0, unsafe: 0, other: 0 };
+    for (const fb of Array.isArray(feedbackDocs) ? feedbackDocs : []) {
+      const p = toPlain(fb);
+      feedbackCounts.total += 1;
+      const rating = String(p?.rating || p?.feedbackType || '').toLowerCase();
+      if (rating === 'helpful' || rating === 'up') feedbackCounts.helpful += 1;
+      else if (rating === 'inaccurate' || rating === 'down') feedbackCounts.inaccurate += 1;
+      else if (rating === 'unsafe') feedbackCounts.unsafe += 1;
+      else feedbackCounts.other += 1;
+    }
+
+    // Recent AI failure audit count (non-PII aggregate)
+    let recentAiFailures = 0;
+    try {
+      const audits = await AuditLog.find({ result: 'failed' });
+      recentAiFailures = (Array.isArray(audits) ? audits : []).filter((a) =>
+        /ai|assistant|rag/i.test(String(toPlain(a)?.eventType || ''))
+      ).length;
+    } catch {
+      recentAiFailures = 0;
+    }
+
+    const providers = getProviderReadiness();
+    const ragCoverage = await getRagCoverage().catch(() => null);
+
+    return res.json({
+      success: true,
+      generatedAt: new Date().toISOString(),
+      database: {
+        healthy: dbHealthy,
+        latencyMs: dbLatencyMs,
+        imageRetentionDays: getImageRetentionDays(),
+        ...pgCounts,
+      },
+      rag: {
+        codeCorpusRecords: corpus.stats.totalRecords,
+        codeCorpusChunks: corpus.stats.totalChunks,
+        liveSynced:
+          pgCounts.ragRecords !== null && pgCounts.ragRecords >= corpus.stats.totalRecords && pgCounts.ragIngestionRunsExists,
+        evalSummary,
+        coverage: ragCoverage,
+      },
+      aiProviders: {
+        ...providers,
+        streamingSupported: false,
+        hairVisionModelConnected: false,
+        recentFailedEvents: recentAiFailures,
+      },
+      referenceAudit: {
+        publishedContentChecked: published.length,
+        contentWithoutSpecificSource: missingRefCount,
+        staleContentCount: staleContent.length,
+        staleContentSample: staleContent.slice(0, 12),
+        ingredientsChecked: INGREDIENT_KB.length,
+        staleIngredientsCount: staleIngredients.length,
+        nonHttpsIngredientSources,
+      },
+      assistantFeedback: feedbackCounts,
+    });
+  } catch (err) {
+    logger.error('GET /api/admin/cms/operations/overview failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load operational health overview.' });
   }
 });
 

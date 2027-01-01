@@ -18,6 +18,7 @@ const SavedProductComparison = require('../models/SavedProductComparison');
 const RecentlyViewedProduct = require('../models/RecentlyViewedProduct');
 const UserContentPreference = require('../models/UserContentPreference');
 const { getRelatedContentForIngredient } = require('../services/engagement/contentCatalogService');
+const { LEARNING_COURSES } = require('../data/learning');
 const {
   SKINCARE_CATEGORIES,
   HAIRCARE_CATEGORIES,
@@ -113,20 +114,37 @@ function getIngredientProductRelationship(product, matchedRawName) {
 
 async function loadOptionalUserSources(req) {
   if (!req.user?.id) return null;
-  const [userDoc, skinDoc, hairDoc, skinPlanDoc, hairPlanDoc] = await Promise.all([
+  const [userDoc, skinDoc, hairDoc, skinPlanDoc, hairPlanDoc, contentPrefDoc] = await Promise.all([
     User.findById(req.user.id).select('preferences'),
     SkinProfile.findOne({ userId: req.user.id }),
     HairProfile.findOne({ userId: req.user.id }),
     SkincarePlan.findOne({ userId: req.user.id }),
     HaircarePlan.findOne({ userId: req.user.id }),
+    (async () => {
+      try {
+        return await UserContentPreference.findOne({ userId: req.user.id });
+      } catch {
+        return null;
+      }
+    })(),
   ]);
+  const ingPrefs = toPlain(contentPrefDoc)?.ingredientPreferences || {};
+  const explicitExclusions = [
+    ...(Array.isArray(ingPrefs.avoidIngredients) ? ingPrefs.avoidIngredients : []),
+    ...(Array.isArray(ingPrefs.previouslyIrritating) ? ingPrefs.previouslyIrritating : []),
+  ];
   return {
     userPreferences: toPlain(userDoc)?.preferences || null,
     skinProfile: toPlain(skinDoc),
     hairProfile: toPlain(hairDoc),
     skincarePlan: toPlain(skinPlanDoc),
     haircarePlan: toPlain(hairPlanDoc),
-    explicitExclusions: [],
+    ingredientPreferences: {
+      avoidIngredients: Array.isArray(ingPrefs.avoidIngredients) ? ingPrefs.avoidIngredients : [],
+      preferredIngredients: Array.isArray(ingPrefs.preferredIngredients) ? ingPrefs.preferredIngredients : [],
+      previouslyIrritating: Array.isArray(ingPrefs.previouslyIrritating) ? ingPrefs.previouslyIrritating : [],
+    },
+    explicitExclusions: [...new Set(explicitExclusions.map((s) => String(s || '').trim()).filter(Boolean))],
   };
 }
 
@@ -135,6 +153,7 @@ function getCombinedExclusions(sources, extra = []) {
     ...(Array.isArray(sources?.skincarePlan?.preferences?.exclusions) ? sources.skincarePlan.preferences.exclusions : []),
     ...(Array.isArray(sources?.hairProfile?.preferences?.knownSensitivities) ? sources.hairProfile.preferences.knownSensitivities : []),
     ...(Array.isArray(sources?.haircarePlan?.preferences?.knownSensitivities) ? sources.haircarePlan.preferences.knownSensitivities : []),
+    ...(Array.isArray(sources?.explicitExclusions) ? sources.explicitExclusions : []),
     ...(Array.isArray(extra) ? extra : []),
   ];
   return [...new Set(list.map((s) => String(s || '').trim()).filter(Boolean))];
@@ -1146,11 +1165,47 @@ router.get('/ingredients/:ingredientId', async (req, res) => {
 
     const relatedContent = await getRelatedContentForIngredient(rec.id, rec.name, 6);
 
+    // Build Ingredient Learning Graph connecting ingredient -> functions -> products -> rules -> guides -> lessons
+    const termNeedles = [rec.name, rec.id.replace(/-/g, ' '), ...(rec.aliases || []).slice(0, 3)]
+      .filter((t) => typeof t === 'string' && t.trim().length >= 4)
+      .map((t) => t.trim().toLowerCase());
+    const learningLessons = [];
+    for (const course of Array.isArray(LEARNING_COURSES) ? LEARNING_COURSES : []) {
+      if (learningLessons.length >= 6) break;
+      for (const ch of Array.isArray(course.chapters) ? course.chapters : []) {
+        for (const lesson of Array.isArray(ch.lessons) ? ch.lessons : []) {
+          if (learningLessons.length >= 6) break;
+          const hay = `${lesson.title || ''} ${lesson.summary || ''} ${(lesson.topics || []).join(' ')}`.toLowerCase();
+          if (termNeedles.some((n) => hay.includes(n))) {
+            learningLessons.push({
+              courseCode: course.courseCode,
+              courseTitle: course.title,
+              lessonSlug: lesson.slug,
+              title: lesson.title,
+              to: `/learning/courses/${encodeURIComponent(course.courseCode)}`,
+            });
+          }
+        }
+      }
+    }
+
+    const learningGraph = {
+      centerNode: { id: rec.id, name: rec.name, category: rec.category, domain: rec.domain },
+      functions: (rec.cosmeticFunctions || []).slice(0, 8),
+      linkedProductCount: allMatchedProducts.length,
+      linkedRuleCount: compatibilityRules.length,
+      linkedGuidesCount: relatedContent.length,
+      linkedLessonsCount: learningLessons.length,
+      guides: relatedContent,
+      learningLessons,
+    };
+
     return res.json({
       success: true,
       ingredient: enrichedIngredient,
       relatedIngredientRecords,
       relatedContent,
+      learningGraph,
       compatibilityRules,
       relatedProducts: filteredProducts.slice(0, 36),
       relatedProductStats: {
