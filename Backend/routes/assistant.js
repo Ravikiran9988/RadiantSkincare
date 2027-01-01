@@ -256,6 +256,8 @@ router.post('/conversations/:id/messages', assistantLimiter, async (req, res) =>
       providerMode: reply.providerMode,
       safetyFlag: reply.safetyFlag || null,
       personalized: Boolean(reply.personalized),
+      citationValidation: reply.citationValidation || null,
+      retrievalMeta: reply.retrievalMeta || null,
       createdAt: new Date(),
     };
 

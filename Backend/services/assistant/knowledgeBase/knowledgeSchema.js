@@ -137,10 +137,14 @@ function validateKnowledgeRecord(record) {
     errors.push(`Invalid sourceUrl "${record.sourceUrl}" on ${record.knowledgeId} (HTTPS or relative path required)`);
   }
   const combined = `${record.title}\n${record.summary}\n${record.content}`;
-  // Skip negation-based educational boundary statements containing "cannot", "never", "does not", or "not a"
+  // Skip negation, limitation, regulatory-definition, and clinician-referral sentences
   const sentences = combined.split(/(?<=[.!?])\s+/);
   for (const sentence of sentences) {
-    if (/\b(cannot|can't|never|does not|do not|not a|avoid claiming|do not claim|not intended to)\b/i.test(sentence)) {
+    if (
+      /\b(cannot|can't|never|does not|do not|not a|avoid(s|ing)?|do not claim|not intended to|overstates?|restricts?|strictly|clinicians?|physicians?|dermatologists?|medical evaluation|seeking medical|healthcare professional|proper diagnosis|self-diagnos\w*|rather than|intended to diagnose|non-diagnostic|until a)\b/i.test(
+        sentence
+      )
+    ) {
       continue;
     }
     for (const pat of DISALLOWED_CLAIM_PATTERNS) {

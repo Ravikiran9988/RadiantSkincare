@@ -10,43 +10,62 @@ const { getUnifiedProductById } = require('../productIntelligence/catalogSchema'
 const { evaluateMessageSafety, classifyQueryIntent } = require('./safetyGuard');
 const { retrievePublicKnowledge, loadAuthorizedPersonalContext } = require('./knowledgeRetrievalService');
 const { getLocalDateParts } = require('../routineManagement/timezoneUtils');
-const { buildAssistantSystemPrompt, buildAssistantContext, buildAssistantMessages } = require('./assistantPrompt');
+const {
+  buildAssistantSystemPrompt,
+  buildAssistantContext,
+  buildAssistantMessages,
+  validateCitations,
+} = require('./assistantPrompt');
 
-function buildGroundedLocalAnswer({ query, intent, retrieval, personal }) {
+function buildGroundedLocalAnswer({ query, intent, retrieval, personal, retrievedSources = [] }) {
   const parts = [];
 
   if (personal.hasPersonalContext) {
     parts.push(`**Using your saved profile context:** ${personal.summaryLines.join(' ')}`);
   }
 
-  if (retrieval.snippets.length > 0) {
-    if (intent === 'ingredient' && retrieval.matchedIngredients.length > 0) {
-      const ing = retrieval.matchedIngredients[0];
-      parts.push(
-        `**${ing.name}** (${ing.category}) — ${ing.generalFunction}` +
-          (ing.usageGuidance ? `\n\n**Usage context:** ${ing.usageGuidance}` : '') +
-          (ing.precautions ? `\n\n**Precautions:** ${ing.precautions}` : '')
-      );
-    } else if (intent === 'compatibility' && retrieval.sources.some((s) => s.sourceType === 'compatibility_rule')) {
-      const rules = retrieval.snippets.filter((s) => s.startsWith('[Compatibility:'));
-      parts.push(rules.join('\n\n'));
-    } else if ((intent === 'product' || intent === 'comparison') && retrieval.matchedProducts.length > 0) {
-      const lines = retrieval.matchedProducts.map(
-        (p) =>
-          `- **${p.productName}** (${p.category}, \`${p.productId}\`): ${p.description}` +
-          (p.keyIngredients?.length ? ` Key ingredients: ${p.keyIngredients.join(', ')}.` : '')
-      );
-      parts.push(
-        `Here are relevant **non-branded formulation references** from RadiantSkincare (prices and retail links are unavailable):\n${lines.join('\n')}`
-      );
-    } else {
-      parts.push(retrieval.snippets.slice(0, 2).join('\n\n'));
-    }
-  } else {
+  const refBySourceId = (sourceId, type) => {
+    const hit = retrievedSources.find((s) => s.sourceId === sourceId && (!type || s.sourceType === type));
+    return hit?.referenceId ? ` [${hit.referenceId}]` : '';
+  };
+
+  if (retrieval.missingKnowledge || retrieval.snippets.length === 0) {
     parts.push(
-      'I did not find a directly matching verified entry in RadiantSkincare’s internal library for that exact question. ' +
-        'For general care, stick to a simple baseline (gentle cleansing, comfortable hydration, and daytime sun protection for skincare; scalp-focused cleansing and length conditioning for haircare) and introduce new products one at a time.'
+      'RadiantSkincare’s verified knowledge base does not contain sufficient information for that exact question. ' +
+        'As general, low-risk cosmetic education: keep routines simple (gentle cleansing, comfortable hydration, and daytime sun protection for skincare; scalp-focused cleansing and length conditioning for haircare) and introduce unfamiliar products one at a time.'
     );
+  } else if (intent === 'compatibility' && retrieval.matchedCompatibilityRules?.length > 0) {
+    const lines = retrieval.matchedCompatibilityRules.map((rule) => {
+      const marker = refBySourceId(rule.id, 'compatibility_rule');
+      return `**${rule.pair.join(' + ')} — ${rule.classification}**${marker}\n${rule.explanation} *Guidance:* ${rule.usageGuidance}`;
+    });
+    parts.push(lines.join('\n\n'));
+  } else if (intent === 'ingredient' && retrieval.matchedIngredients?.length > 0) {
+    const ing = retrieval.matchedIngredients[0];
+    const marker = refBySourceId(ing.id, 'ingredient');
+    parts.push(
+      `**${ing.name}** (${ing.category})${marker} — ${ing.simpleExplanation || ing.generalFunction}` +
+        (ing.formulationContext ? `\n\n**Formulation context:** ${ing.formulationContext}` : '') +
+        (ing.usageGuidance ? `\n\n**Usage context:** ${ing.usageGuidance}` : '') +
+        (ing.precautions ? `\n\n**Precautions:** ${ing.precautions}` : '')
+    );
+  } else if ((intent === 'product' || intent === 'comparison') && retrieval.matchedProducts?.length > 0) {
+    const lines = retrieval.matchedProducts.map((p) => {
+      const marker = refBySourceId(p.productId, 'product');
+      return (
+        `- **${p.productName}** (${p.category}, \`${p.productId}\`)${marker}: ${p.description}` +
+        (p.keyIngredients?.length ? ` Key ingredients: ${p.keyIngredients.join(', ')}.` : '')
+      );
+    });
+    parts.push(
+      `Here are relevant **non-branded formulation references** from RadiantSkincare (prices and retail links are unavailable):\n${lines.join('\n')}`
+    );
+  } else {
+    const topItems = retrieval.snippets.slice(0, 2).map((snip, idx) => {
+      const ref = retrievedSources[idx]?.referenceId ? ` [${retrievedSources[idx].referenceId}]` : '';
+      return `${snip}${ref}`;
+    });
+    parts.push(topItems.join('\n\n'));
   }
 
   if (!personal.hasPersonalContext) {
@@ -64,7 +83,7 @@ function buildGroundedLocalAnswer({ query, intent, retrieval, personal }) {
 
 function maybeBuildProposedAction(intent, retrieval, isAuthenticated) {
   if (!isAuthenticated) return null;
-  if (intent === 'product' && retrieval.matchedProducts.length > 0) {
+  if (intent === 'product' && retrieval.matchedProducts?.length > 0) {
     const p = retrieval.matchedProducts[0];
     return {
       actionType: 'save_product',
@@ -75,7 +94,7 @@ function maybeBuildProposedAction(intent, retrieval, isAuthenticated) {
       executedAt: null,
     };
   }
-  if (retrieval.matchedContent.length > 0) {
+  if (retrieval.matchedContent?.length > 0) {
     const c = retrieval.matchedContent[0];
     return {
       actionType: 'save_content',
@@ -109,9 +128,9 @@ function maybeBuildProposedAction(intent, retrieval, isAuthenticated) {
 }
 
 /**
- * Generates an assistant response using RAG over verified RadiantSkincare sources.
- * Reuses existing HF_TOKEN / HF_LLM_MODEL when configured; never fabricates an
- * answer to disguise an external provider failure.
+ * Generates an assistant response using RAG V3 over verified RadiantSkincare sources.
+ * Reuses existing Groq / Hugging Face integrations when configured; never fabricates
+ * an answer or ungrounded citation.
  */
 async function generateAssistantReply({
   message,
@@ -130,11 +149,16 @@ async function generateAssistantReply({
       sources: [],
       proposedAction: null,
       personalized: false,
+      citationValidation: { valid: true, referencedIds: [], invalidIds: [] },
     };
   }
 
+  const safeAssistantMode = ['beauty', 'skin', 'hair'].includes(assistantMode) ? assistantMode : 'beauty';
   const intent = classifyQueryIntent(message);
-  const retrieval = await retrievePublicKnowledge(message, intent);
+  const retrieval = await retrievePublicKnowledge(message, intent, {
+    assistantMode: safeAssistantMode,
+    history,
+  });
   const personal = userId && includePersonalContext !== false
     ? await loadAuthorizedPersonalContext(userId, intent)
     : { hasPersonalContext: false, summaryLines: [], sources: [], data: {} };
@@ -144,7 +168,6 @@ async function generateAssistantReply({
   const groqApiKey = getGroqApiKey();
   const hfToken = getHfToken();
 
-  const safeAssistantMode = ['beauty', 'skin', 'hair'].includes(assistantMode) ? assistantMode : 'beauty';
   const systemInstruction = buildAssistantSystemPrompt(safeAssistantMode);
   const { contextJson, sources: retrievedSources } = buildAssistantContext({ retrieval, personal });
   const allSources = [
@@ -158,34 +181,60 @@ async function generateAssistantReply({
     contextJson,
   });
 
+  const retrievalMeta = {
+    detectedDomain: retrieval.detectedDomain || null,
+    retrievalConfidence: retrieval.retrievalConfidence || 'none',
+    missingKnowledge: Boolean(retrieval.missingKnowledge),
+    usedPgFts: Boolean(retrieval.usedPgFts),
+  };
+
   if (!groqApiKey && !hfToken) {
+    const rawLocal = buildGroundedLocalAnswer({
+      query: message,
+      intent,
+      retrieval,
+      personal,
+      retrievedSources,
+    });
+    const validation = validateCitations(rawLocal, retrievedSources);
     return {
       status: 'completed',
       providerMode: 'grounded_local',
       safetyFlag: null,
-      content: buildGroundedLocalAnswer({ query: message, intent, retrieval, personal }),
+      content: validation.sanitizedContent,
       sources: allSources,
       proposedAction,
       personalized: personal.hasPersonalContext,
+      citationValidation: {
+        valid: validation.valid,
+        referencedIds: validation.referencedIds,
+        invalidIds: validation.invalidIds,
+      },
+      retrievalMeta,
     };
   }
 
   if (groqApiKey) {
     try {
       const completion = await createGroqChatCompletion({ messages, maxTokens: 700, temperature: 0.25 });
+      const validation = validateCitations(completion.content, retrievedSources);
       return {
         status: 'completed',
         providerMode: 'groq',
         model: completion.model,
         safetyFlag: null,
-        content: completion.content,
+        content: validation.sanitizedContent,
         sources: allSources,
         proposedAction,
         personalized: personal.hasPersonalContext,
+        citationValidation: {
+          valid: validation.valid,
+          referencedIds: validation.referencedIds,
+          invalidIds: validation.invalidIds,
+        },
+        retrievalMeta,
       };
     } catch (err) {
-      // A configured primary provider outage is surfaced honestly; do not silently
-      // switch providers or fabricate an LLM response.
       return {
         status: 'failed',
         providerMode: 'groq',
@@ -228,14 +277,21 @@ async function generateAssistantReply({
       };
     }
 
+    const validation = validateCitations(text, retrievedSources);
     return {
       status: 'completed',
       providerMode: 'huggingface',
       safetyFlag: null,
-      content: text,
+      content: validation.sanitizedContent,
       sources: allSources,
       proposedAction,
       personalized: personal.hasPersonalContext,
+      citationValidation: {
+        valid: validation.valid,
+        referencedIds: validation.referencedIds,
+        invalidIds: validation.invalidIds,
+      },
+      retrievalMeta,
     };
   } catch (err) {
     return {
