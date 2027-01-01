@@ -34,6 +34,7 @@ async function runMigrations() {
       '0002_prompt2_domains.sql',
       '0003_learning_hub_expansion.sql',
       '0004_learning_hub_upgrade.sql',
+      '0005_auth_constraints_and_indexes.sql',
     ]) {
       const sqlPath = path.join(migrationsFolder, file);
       if (fs.existsSync(sqlPath)) {
