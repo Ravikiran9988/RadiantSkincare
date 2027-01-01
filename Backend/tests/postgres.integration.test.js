@@ -72,6 +72,7 @@ test(
         role: 'user',
         isVerified: true,
       });
+      assert.equal(userC.password, undefined, 'New account model results must not expose password hashes.');
       const registeredCanonical = await userRepo.findUserByEmail(emailC);
       assert.equal(registeredCanonical.id, userC._id);
       assert.equal(registeredCanonical.email, emailC);
