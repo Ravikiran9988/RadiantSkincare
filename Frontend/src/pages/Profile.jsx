@@ -484,6 +484,7 @@ function Profile() {
       toast.error('This history item has no valid identifier and cannot be deleted.');
       return;
     }
+    if (!window.confirm('Delete this skin screening record? This cannot be undone.')) return;
     setHistoryActionId(id);
     try {
       const { data } = await deleteHistoryItem(id);
