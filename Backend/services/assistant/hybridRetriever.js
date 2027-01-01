@@ -4,6 +4,10 @@ const { isApprovedForRetrieval } = require('./knowledgeBase/knowledgeSchema');
 const { INGREDIENT_KB } = require('../productIntelligence/ingredientKnowledgeBase');
 const { COMPATIBILITY_RULES } = require('../productIntelligence/compatibilityRulesEngine');
 const { classifyQueryDomain } = require('./safetyGuard');
+const {
+  normalizeAssistantId,
+  isKnowledgeAllowedForAssistant,
+} = require('./assistantRegistry');
 
 const STOP_WORDS = new Set([
   'the', 'and', 'for', 'with', 'that', 'this', 'what', 'how', 'can', 'you', 'your',
@@ -102,10 +106,14 @@ function resolveFollowUpQuery(query, history = []) {
 }
 
 // Pre-build BM25 index lazily on first call for fast O(N) retrieval (<10ms on ~880 chunks)
-let bm25IndexCache = null;
+let bm25IndexCache = new Map();
 
-function buildBm25Index(chunks) {
-  const approvedChunks = chunks.filter(isApprovedForRetrieval);
+function buildBm25Index(chunks, assistantMode, detectedDomain) {
+  // Scope filtering happens before tokenization and BM25 indexing. A blocked
+  // chunk therefore cannot affect document frequency, score, or reranking.
+  const approvedChunks = chunks.filter((chunk) => (
+    isApprovedForRetrieval(chunk) && isKnowledgeAllowedForAssistant(chunk, assistantMode, { detectedDomain })
+  ));
   const N = approvedChunks.length || 1;
   const df = new Map();
   const docs = [];
@@ -148,20 +156,23 @@ function buildBm25Index(chunks) {
   };
 }
 
-function getBm25Index() {
+function getBm25Index(assistantMode = 'beauty', detectedDomain = '') {
   const corpus = buildKnowledgeCorpus({ includeLearningLessons: true });
-  if (!bm25IndexCache || bm25IndexCache.sourceCount !== corpus.chunks.length || bm25IndexCache.corpusRef !== corpus) {
-    bm25IndexCache = {
-      ...buildBm25Index(corpus.chunks),
+  const mode = normalizeAssistantId(assistantMode);
+  const key = `${mode}:${detectedDomain || 'general'}`;
+  const cached = bm25IndexCache.get(key);
+  if (!cached || cached.sourceCount !== corpus.chunks.length || cached.corpusRef !== corpus) {
+    bm25IndexCache.set(key, {
+      ...buildBm25Index(corpus.chunks, mode, detectedDomain),
       sourceCount: corpus.chunks.length,
       corpusRef: corpus,
-    };
+    });
   }
-  return bm25IndexCache;
+  return bm25IndexCache.get(key);
 }
 
 function invalidateRetrieverCache() {
-  bm25IndexCache = null;
+  bm25IndexCache.clear();
 }
 
 function scoreBm25(index, doc, tokens) {
@@ -185,9 +196,13 @@ function matchesPhrase(haystack, phrase) {
   return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, 'i').test(haystack);
 }
 
-function findMatchedIngredients(queryLower, tokens) {
+function findMatchedIngredients(queryLower, tokens, assistantMode = 'beauty', detectedDomain = '') {
   const scored = [];
   for (const ing of INGREDIENT_KB) {
+    if (!isKnowledgeAllowedForAssistant({
+      domain: 'ingredients',
+      metadata: { careDomain: ing.domain || '' },
+    }, assistantMode, { detectedDomain })) continue;
     const names = [...new Set([ing.name, ing.inciName, ...(ing.commonNames || []), ...(ing.aliases || [])]
       .filter(Boolean)
       .map((n) => String(n).toLowerCase()))];
@@ -231,7 +246,7 @@ function findMatchedCompatibilityRules(matchedIngredients, queryLower) {
  * Gracefully returns empty Map if DATABASE_URL is absent, table is not yet migrated,
  * or query times out — never breaks assistant replies.
  */
-async function queryPostgresFts(rawQuery, limit = 12) {
+async function queryPostgresFts(rawQuery, limit = 12, assistantMode = 'beauty', detectedDomain = '') {
   const scores = new Map();
   if (!process.env.DATABASE_URL || process.env.RAG_DISABLE_PG_FTS === 'true') {
     return { scores, usedPgFts: false };
@@ -246,11 +261,18 @@ async function queryPostgresFts(rawQuery, limit = 12) {
          AND search_tsv @@ websearch_to_tsquery('english', $1)
        ORDER BY rank DESC
        LIMIT $2`,
-      [String(rawQuery || '').slice(0, 300), limit]
+      [String(rawQuery || '').slice(0, 300), Math.max(limit * 3, limit)]
     );
     if (result && Array.isArray(result.rows) && result.rows.length > 0) {
+      const corpus = buildKnowledgeCorpus({ includeLearningLessons: true });
+      const chunkById = new Map(corpus.chunks.map((chunk) => [chunk.chunkId, chunk]));
       for (const row of result.rows) {
+        const chunk = chunkById.get(row.chunk_id);
+        // FTS rows are treated as untrusted candidates. They must pass the
+        // same allowlist before entering score fusion.
+        if (!chunk || !isApprovedForRetrieval(chunk) || !isKnowledgeAllowedForAssistant(chunk, assistantMode, { detectedDomain })) continue;
         scores.set(row.chunk_id, Number(row.rank || 0));
+        if (scores.size >= limit) break;
       }
       return { scores, usedPgFts: true };
     }
@@ -334,7 +356,7 @@ async function retrieveHybridKnowledge({
   topK = 6,
   usePgFts = true,
 } = {}) {
-  const safeMode = ['beauty', 'skin', 'hair'].includes(assistantMode) ? assistantMode : 'beauty';
+  const safeMode = normalizeAssistantId(assistantMode);
   const resolvedQuery = resolveFollowUpQuery(query, history);
   const queryLower = resolvedQuery.toLowerCase();
   const tokens = tokenizeQuery(resolvedQuery);
@@ -355,13 +377,15 @@ async function retrieveHybridKnowledge({
     };
   }
 
-  const matchedIngredients = findMatchedIngredients(queryLower, tokens);
+  const matchedIngredients = findMatchedIngredients(queryLower, tokens, safeMode, detectedDomain);
   const matchedCompatibilityRules = findMatchedCompatibilityRules(matchedIngredients, queryLower);
   const matchedCompatIds = new Set(matchedCompatibilityRules.map((r) => `compat:${r.id}`));
   const matchedIngIds = new Set(matchedIngredients.map((i) => `ing:${i.id}`));
 
-  const index = getBm25Index();
-  const pgResult = usePgFts ? await queryPostgresFts(resolvedQuery, 16) : { scores: new Map(), usedPgFts: false };
+  const index = getBm25Index(safeMode, detectedDomain);
+  const pgResult = usePgFts
+    ? await queryPostgresFts(resolvedQuery, 16, safeMode, detectedDomain)
+    : { scores: new Map(), usedPgFts: false };
 
   const candidates = [];
   for (const doc of index.docs) {

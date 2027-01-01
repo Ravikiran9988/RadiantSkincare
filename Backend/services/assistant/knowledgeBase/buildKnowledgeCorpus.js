@@ -123,6 +123,7 @@ function mapCompatibilityRuleToRecord(rule) {
       ruleId: rule.id,
       pair: [...rule.pair],
       classification: rule.classification,
+      careDomain: 'skin',
     },
   });
 }

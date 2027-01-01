@@ -103,6 +103,28 @@ function normalizeRecord(raw) {
     version: Number.isInteger(raw.version) && raw.version >= 1 ? raw.version : 1,
     metadata: raw.metadata && typeof raw.metadata === 'object' ? { ...raw.metadata } : {},
   };
+  const declaredScopes = Array.isArray(raw.assistantScopes)
+    ? raw.assistantScopes.filter((scope) => ['skin', 'hair', 'beauty'].includes(String(scope).toLowerCase()))
+      .map((scope) => String(scope).toLowerCase())
+    : [];
+  const careDomain = String(record.metadata.careDomain || record.metadata.contentDomain || '').toLowerCase();
+  const derivedScopes = declaredScopes.length > 0
+    ? declaredScopes
+    : careDomain === 'skin' || careDomain === 'skincare'
+      ? ['skin', 'beauty']
+      : careDomain === 'hair' || careDomain === 'haircare' || careDomain === 'scalp'
+        ? ['hair', 'beauty']
+        : careDomain === 'both'
+          ? ['skin', 'hair', 'beauty']
+          : ['beauty'];
+  if (declaredScopes.length === 0 && !careDomain && [
+    'product_formulation', 'routine_guidance', 'assessment_guidance', 'safety_guidance', 'compatibility',
+  ].includes(record.domain)) {
+    record.assistantScopes = ['skin', 'hair', 'beauty'];
+  } else {
+    record.assistantScopes = [...new Set(derivedScopes)];
+  }
+  record.metadata.assistantScopes = record.assistantScopes;
   record.contentHash = computeContentHash(record);
   return record;
 }
@@ -204,6 +226,7 @@ function chunkKnowledgeRecord(record, { maxChunkChars = 900, overlapChars = 100 
     verificationStatus: record.verificationStatus,
     lastReviewedAt: record.lastReviewedAt,
     version: record.version,
+    assistantScopes: record.assistantScopes || [],
     metadata: record.metadata || {},
   };
 
