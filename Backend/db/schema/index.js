@@ -1,3 +1,4 @@
+const { sql } = require('drizzle-orm');
 const {
   pgTable,
   uuid,
@@ -56,7 +57,7 @@ const users = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [
-    uniqueIndex('users_email_unique_idx').on(t.email),
+    uniqueIndex('users_email_normalized_unique_idx').on(sql`lower(${t.email})`),
     index('users_role_idx').on(t.role),
   ]
 );
