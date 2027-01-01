@@ -30,6 +30,7 @@ async function createIdempotentNotification(payload) {
       ...payload,
       deliveryChannel: 'in_app',
       deliveryStatus: 'delivered',
+      status: 'unread',
     });
     return { created: true, notification: created };
   } catch (err) {
