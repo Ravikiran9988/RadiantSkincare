@@ -17,6 +17,7 @@ const Navbar = () => {
   const [accountOpen, setAccountOpen] = useState(false);
   const [myCareOpen, setMyCareOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [detectionOpen, setDetectionOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [signingOut, setSigningOut] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState('');
@@ -25,6 +26,7 @@ const Navbar = () => {
   const headerRef = useRef(null);
   const myCareRef = useRef(null);
   const assistantRef = useRef(null);
+  const detectionRef = useRef(null);
   const menuToggleRef = useRef(null);
   const accountRef = useRef(null);
   const accountTriggerRef = useRef(null);
@@ -148,6 +150,7 @@ const Navbar = () => {
     setAccountOpen(false);
     setMyCareOpen(false);
     setAssistantOpen(false);
+    setDetectionOpen(false);
     focusOnOpenRef.current = null;
   }, [location.pathname]);
 
@@ -156,6 +159,7 @@ const Navbar = () => {
     setAccountOpen(false);
     setMyCareOpen(false);
     setAssistantOpen(false);
+    setDetectionOpen(false);
     focusOnOpenRef.current = null;
   };
 
@@ -273,13 +277,16 @@ const Navbar = () => {
 
   // Close dropdowns when clicking outside them.
   useEffect(() => {
-    if (!isOpen && !accountOpen && !myCareOpen && !assistantOpen) return undefined;
+    if (!isOpen && !accountOpen && !myCareOpen && !assistantOpen && !detectionOpen) return undefined;
     const handlePointerDown = (event) => {
       if (myCareOpen && myCareRef.current && !myCareRef.current.contains(event.target)) {
         setMyCareOpen(false);
       }
       if (assistantOpen && assistantRef.current && !assistantRef.current.contains(event.target)) {
         setAssistantOpen(false);
+      }
+      if (detectionOpen && detectionRef.current && !detectionRef.current.contains(event.target)) {
+        setDetectionOpen(false);
       }
       if (
         accountOpen &&
@@ -294,7 +301,7 @@ const Navbar = () => {
     };
     document.addEventListener('pointerdown', handlePointerDown);
     return () => document.removeEventListener('pointerdown', handlePointerDown);
-  }, [isOpen, accountOpen, myCareOpen, assistantOpen]);
+  }, [isOpen, accountOpen, myCareOpen, assistantOpen, detectionOpen]);
 
   const handleLogout = async () => {
     if (signingOut) return;
@@ -459,6 +466,37 @@ const Navbar = () => {
                         <Icon name="sparkles" size={16} />
                         <span><strong>AI Hair Assistant</strong><small>Hair and scalp care guidance</small></span>
                       </NavLink>
+                    </div>
+                  )}
+                </div>
+                <div className="nav-account nav-ai-detection" ref={detectionRef}>
+                  <button
+                    type="button"
+                    className={`nav-link nav-ai-detection-trigger${['/ai-consultation', '/skin/assessment/ai'].includes(location.pathname) ? ' active' : ''}`}
+                    aria-haspopup="menu"
+                    aria-expanded={detectionOpen}
+                    aria-controls="ai-detection-menu"
+                    onClick={() => {
+                      setMyCareOpen(false);
+                      setAssistantOpen(false);
+                      setDetectionOpen((previous) => !previous);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape') setDetectionOpen(false);
+                    }}
+                  >
+                    AI Detection <span aria-hidden="true">▾</span>
+                  </button>
+                  {detectionOpen && (
+                    <div id="ai-detection-menu" className="nav-account-menu" role="menu" aria-label="AI Detection">
+                      <NavLink to="/ai-consultation" role="menuitem" className={menuLinkClass} onClick={closeMenus}>
+                        <Icon name="scan-face" size={16} />
+                        <span><strong>AI Skin Detection</strong><small>Photo-based skin screening</small></span>
+                      </NavLink>
+                      <div className="nav-menu-link nav-menu-link-disabled" role="menuitem" aria-disabled="true">
+                        <Icon name="sparkles" size={16} />
+                        <span><strong>AI Hair Detection</strong><small>Coming soon · Model not connected yet</small></span>
+                      </div>
                     </div>
                   )}
                 </div>
