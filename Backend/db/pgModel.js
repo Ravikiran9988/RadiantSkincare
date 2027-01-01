@@ -955,6 +955,17 @@ function createPgModel(modelName, options = {}) {
   Model.findByIdAndDelete = (id) => Model.findOneAndDelete({ _id: String(id) });
 
   Model.deleteOne = async (filter = {}) => {
+    // OTP success must be claimed with one database DELETE. A read-then-delete
+    // sequence can report success to two concurrent callers even though only
+    // one row ultimately exists.
+    if (modelName === 'Otp' && filter?._id) {
+      const pool = getPostgresPool();
+      const result = await pool.query(
+        'DELETE FROM otp_verifications WHERE id = $1::uuid RETURNING id',
+        [String(filter._id)]
+      );
+      return { acknowledged: true, deletedCount: result.rowCount ?? result.rows.length };
+    }
     const deleted = await Model.findOneAndDelete(filter);
     return { acknowledged: true, deletedCount: deleted ? 1 : 0 };
   };
