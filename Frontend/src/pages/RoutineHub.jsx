@@ -102,9 +102,11 @@ function RoutineHub({ defaultTab = 'today' }) {
           }
           actions={
             <>
-              <Link to="/routines" className="btn btn-secondary btn-sm">Routine Studio</Link>
-              <Link to="/shelf" className="btn btn-secondary btn-sm">My Shelf</Link>
-              <Link to="/shelf?tab=patch" className="btn btn-secondary btn-sm">Patch Tests</Link>
+              {isShelfMode ? (
+                <Link to="/routines" className="btn btn-secondary btn-sm">Routine Studio</Link>
+              ) : (
+                <Link to="/shelf" className="btn btn-secondary btn-sm">My Shelf</Link>
+              )}
               <Link to="/planner" className="btn btn-secondary btn-sm">Planner</Link>
               <Link to="/progress" className="btn btn-secondary btn-sm">Progress</Link>
             </>

@@ -23,18 +23,18 @@ function renderProductCard(p) {
     <Link
       key={p.productId}
       to={`/products/${encodeURIComponent(p.productId)}`}
-      className="pi-card"
-      style={{ textDecoration: 'none', padding: '0.9rem', display: 'grid', gap: '0.35rem' }}
+      className="ui-subtile"
+      style={{ textDecoration: 'none', padding: '0.9rem', display: 'grid', gap: '0.35rem', color: 'inherit' }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.4rem', alignItems: 'flex-start' }}>
-        <strong style={{ color: 'var(--color-heading)' }}>{p.name}</strong>
+        <strong style={{ color: 'var(--color-heading)', minWidth: 0 }}>{p.name}</strong>
         <span className="pi-badge pi-badge--info">{p.productId}</span>
       </div>
       <div className="pi-muted" style={{ fontSize: '0.82rem' }}>
         {p.subcategory || p.category} · {p.domain === 'haircare' ? 'Hair Care' : 'Skin Care'}
         {p.texture ? ` · ${p.texture}` : ''}
       </div>
-      <span className={`pi-badge ${rel.cls}`} style={{ width: 'fit-content' }}>
+      <span className={`pi-badge pi-badge--wrap ${rel.cls}`} style={{ width: 'fit-content' }}>
         {rel.text}
       </span>
     </Link>
@@ -200,7 +200,7 @@ function IngredientDetail() {
                   <span className="badge badge-pink">Patch test recommended</span>
                 )}
               </div>
-              <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem', margin: 0 }}>
+              <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '0.75rem', margin: 0 }}>
                 <div>
                   <dt className="pi-muted"><strong>INCI Name <HelpTooltip termKey="inci" /></strong></dt>
                   <dd style={{ margin: 0 }}>{ingredient.inciName || ingredient.name}</dd>
@@ -223,7 +223,7 @@ function IngredientDetail() {
             </section>
 
             {/* 3. Simple Explanation & 4. Technical Description & 5. Main Cosmetic Functions */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '1.25rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 290px), 1fr))', gap: '1.25rem' }}>
               <section className="pi-card" aria-labelledby="ing-simple-heading">
                 <h2 id="ing-simple-heading" style={{ marginTop: 0 }}>Simple Explanation</h2>
                 <p style={{ margin: '0 0 0.75rem' }}>{ingredient.simpleExplanation || ingredient.generalFunction}</p>
@@ -253,7 +253,7 @@ function IngredientDetail() {
             </div>
 
             {/* 6, 7, 8. Skin / Hair / Scalp Uses */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.25rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '1.25rem' }}>
               <section className="pi-card" aria-labelledby="ing-skin-heading">
                 <h2 id="ing-skin-heading" style={{ marginTop: 0, fontSize: '1.08rem' }}>Skin-Related Uses</h2>
                 <p style={{ margin: 0, fontSize: '0.92rem' }}>
@@ -275,7 +275,7 @@ function IngredientDetail() {
             </div>
 
             {/* 9, 10, 11. Common Categories, Suitability, Usage & Formulation Context */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '1.25rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 290px), 1fr))', gap: '1.25rem' }}>
               <section className="pi-card" aria-labelledby="ing-uses-heading">
                 <h2 id="ing-uses-heading" style={{ marginTop: 0 }}>Common Product Categories &amp; Suitability</h2>
                 <div className="pi-tags" style={{ marginBottom: '0.75rem' }}>
@@ -400,13 +400,13 @@ function IngredientDetail() {
                     Open Compare Tool
                   </Link>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '0.75rem' }}>
                   {relatedIngredients.map((rel) => (
                     <Link
                       key={rel.id}
                       to={`/ingredients/${encodeURIComponent(rel.id)}`}
-                      className="pi-card"
-                      style={{ textDecoration: 'none', padding: '0.85rem', display: 'grid', gap: '0.25rem' }}
+                      className="ui-subtile"
+                      style={{ textDecoration: 'none', padding: '0.85rem', display: 'grid', gap: '0.25rem', color: 'inherit' }}
                     >
                       <strong style={{ color: 'var(--color-primary)' }}>{rel.name} →</strong>
                       <span className="pi-muted" style={{ fontSize: '0.8rem' }}>{rel.category} · {rel.domain}</span>
@@ -471,7 +471,7 @@ function IngredientDetail() {
                       onChange={(e) => setProductQuery(e.target.value)}
                     />
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '0.75rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 230px), 1fr))', gap: '0.75rem' }}>
                     {allShownProducts.map(renderProductCard)}
                   </div>
                 </>

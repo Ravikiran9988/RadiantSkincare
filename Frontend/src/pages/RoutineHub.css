@@ -267,6 +267,35 @@
   align-items: center;
 }
 
+.rh-header-filters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.rh-header-filters input.form-input,
+.rh-header-filters input.rh-filter-input {
+  min-width: 230px;
+}
+
+@media (max-width: 640px) {
+  .rh-header-filters {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .rh-header-filters input.form-input,
+  .rh-header-filters input.rh-filter-input {
+    min-width: 0;
+  }
+  .rh-header .rh-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
 .rh-notice {
   display: flex;
   gap: var(--space-2);
@@ -330,6 +359,7 @@
 .rh-panel textarea.form-textarea {
   width: 100%;
   min-width: 0;
+  min-height: 44px;
   padding: 0.65rem 0.85rem;
   color: var(--color-heading);
   background: var(--color-surface);
@@ -339,6 +369,17 @@
   font-size: var(--font-size-sm);
   line-height: 1.4;
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+@media (max-width: 768px) {
+  .rh-field input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  .rh-field select,
+  .rh-field textarea,
+  .rh-panel input.form-input,
+  .rh-panel select.form-select,
+  .rh-panel textarea.form-textarea {
+    font-size: max(16px, 1rem);
+  }
 }
 
 .rh-field textarea,
@@ -380,6 +421,7 @@
 
 .assistant-layout--with-sidebar {
   grid-template-columns: minmax(230px, 280px) minmax(0, 1fr);
+  align-items: stretch;
 }
 
 .assistant-sidebar-btn {
@@ -408,10 +450,20 @@
 
 @media (max-width: 768px) {
   .rh-hero { padding: var(--space-7) var(--space-4) var(--space-5); }
-  .rh-shell { padding: var(--space-4) var(--space-4) 0; }
+  .rh-shell { padding: 0; }
   .rh-panel { padding: var(--space-4); }
-  .rh-tabs { overflow-x: auto; flex-wrap: nowrap; }
-  .rh-tab-btn { white-space: nowrap; }
+  .rh-tabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .rh-tabs::-webkit-scrollbar { display: none; }
+  .rh-tab-btn {
+    white-space: nowrap;
+    flex: 0 0 auto;
+    min-height: 44px;
+  }
   .rh-filter-input,
   .rh-filter-select { max-width: 100%; }
 }
@@ -526,11 +578,13 @@
 
 @media (max-width: 640px) {
   .rh-page {
-    padding: var(--space-4) var(--space-4) var(--space-12);
+    padding: var(--space-4) var(--space-3) var(--space-12);
   }
 
   .rh-tab-btn {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 44px;
     justify-content: center;
   }
 }

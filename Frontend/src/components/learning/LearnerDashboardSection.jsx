@@ -22,6 +22,7 @@ function LearnerDashboardSection({ isLoggedIn, progressData, onRefresh, onOpenRe
   const [editingPrefs, setEditingPrefs] = useState(false);
   const [prefsDraft, setPrefsDraft] = useState(null);
   const [savingPrefs, setSavingPrefs] = useState(false);
+  const [showAllUpcoming, setShowAllUpcoming] = useState(false);
 
   if (!isLoggedIn) {
     return (
@@ -424,11 +425,23 @@ function LearnerDashboardSection({ isLoggedIn, progressData, onRefresh, onOpenRe
           </div>
         )}
 
-        <h3 style={{ margin: '1rem 0 0.5rem', fontSize: '0.96rem' }}>
-          Upcoming Milestones ({upcomingBadges.length})
-        </h3>
+        <div className="rh-header" style={{ marginTop: '1rem', marginBottom: '0.5rem' }}>
+          <h3 style={{ margin: 0, fontSize: '0.96rem' }}>
+            Upcoming Milestones ({upcomingBadges.length})
+          </h3>
+          {upcomingBadges.length > 4 && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              aria-expanded={showAllUpcoming}
+              onClick={() => setShowAllUpcoming((prev) => !prev)}
+            >
+              {showAllUpcoming ? 'Show fewer' : `Show all ${upcomingBadges.length}`}
+            </button>
+          )}
+        </div>
         <div className="lh-milestone-grid">
-          {upcomingBadges.slice(0, 8).map((b) => (
+          {(showAllUpcoming ? upcomingBadges : upcomingBadges.slice(0, 4)).map((b) => (
             <article key={b.badgeCode} className="lh-milestone-card">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.3rem' }}>
                 <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.9rem' }}>

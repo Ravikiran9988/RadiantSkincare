@@ -5,20 +5,30 @@
 
 .lh-subnav {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-bottom: var(--space-6);
-  padding: var(--space-2);
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  gap: 0.35rem;
+  margin-bottom: var(--space-5);
+  padding: 0.45rem;
   background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  border: 1px solid rgba(107, 70, 193, 0.14);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+.lh-subnav::-webkit-scrollbar {
+  display: none;
 }
 
 .lh-subnav-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.6rem 1.05rem;
+  gap: 0.4rem;
+  flex: 0 0 auto;
+  min-height: 42px;
+  padding: 0.52rem 0.9rem;
   border-radius: var(--radius-md);
   border: 1px solid transparent;
   background: transparent;
@@ -26,6 +36,7 @@
   font-family: inherit;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
   cursor: pointer;
   transition: background var(--transition-base, 0.2s ease), color var(--transition-base, 0.2s ease);
 }
@@ -62,8 +73,15 @@
   pointer-events: none;
 }
 
+.lh-lesson-article code,
+.lh-callout code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .lh-search-input {
   width: 100%;
+  min-height: 44px;
   padding: 0.72rem 1rem 0.72rem 2.5rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border-strong);
@@ -71,6 +89,12 @@
   font-family: inherit;
   font-size: var(--font-size-sm);
   color: var(--color-heading);
+}
+
+@media (max-width: 768px) {
+  .lh-search-input {
+    font-size: max(16px, 1rem);
+  }
 }
 
 .lh-search-input:focus {
@@ -260,7 +284,7 @@
 
 .lh-course-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
   gap: var(--space-4);
 }
 
@@ -514,9 +538,11 @@
 .lh-week-chart {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.5rem;
+  gap: 0.3rem;
   align-items: end;
   height: 120px;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .lh-week-col {
@@ -612,7 +638,7 @@
   padding: 0;
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   gap: var(--space-3);
 }
 
@@ -702,9 +728,8 @@
 }
 
 .lh-scenario-box {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-left: 4px solid var(--color-primary);
+  background: var(--color-primary-soft);
+  border: 1px solid rgba(107, 70, 193, 0.22);
   border-radius: var(--radius-md);
   padding: var(--space-4);
 }
@@ -825,10 +850,22 @@
   .lh-flash-stage,
   .lh-visual-card {
     padding: var(--space-4);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .lh-stat-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lh-academy-grid,
+  .lh-path-grid,
+  .lh-course-grid,
+  .lh-dual-grid {
+    grid-template-columns: 1fr;
   }
   .lh-subnav-btn {
-    padding: 0.48rem 0.78rem;
-    font-size: 0.8rem;
+    min-height: 44px;
+    padding: 0.5rem 0.85rem;
+    font-size: 0.82rem;
   }
   .lh-flashcard-body {
     font-size: var(--font-size-base);

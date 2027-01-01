@@ -1525,7 +1525,7 @@ function Products() {
                 Quick Ingredient Spotlights
               </h2>
               <p className="card-subtitle">
-                Jump directly into filtering formulations by core existing ingredients—full ingredient encyclopedia expansion comes in Phase 2.
+                Jump directly into filtering formulations by key ingredients, or open our 231-ingredient encyclopedia for INCI names, evidence levels, and compatibility checks.
               </p>
             </div>
             <Link to="/ingredients" className="btn btn-secondary btn-sm">

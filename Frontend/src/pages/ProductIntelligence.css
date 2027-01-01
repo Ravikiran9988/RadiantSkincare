@@ -297,6 +297,12 @@
   font-weight: var(--font-weight-semibold);
   border: 1px solid transparent;
   line-height: 1.3;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.pi-badge--wrap {
+  white-space: normal;
 }
 
 .pi-badge--purple {
@@ -431,6 +437,11 @@
 .pi-list {
   margin: var(--space-2) 0 0;
   padding-left: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.pi-list a {
+  overflow-wrap: anywhere;
 }
 
 .pi-table-wrap {
@@ -572,20 +583,36 @@
   }
 
   .pi-shell {
-    padding: var(--space-4) var(--space-4) 0;
+    padding: 0;
   }
 
   .pi-panel {
     padding: var(--space-4);
+    min-width: 0;
+  }
+
+  .pi-field input:not([type='checkbox']):not([type='radio']),
+  .pi-field select,
+  .pi-field textarea,
+  .pi-save-bar input {
+    font-size: max(16px, 1rem);
   }
 
   .pi-tabs {
     overflow-x: auto;
     flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .pi-tabs::-webkit-scrollbar {
+    display: none;
   }
 
   .pi-tab-btn {
     white-space: nowrap;
+    flex: 0 0 auto;
+    min-height: 44px;
   }
 }
 
@@ -685,11 +712,26 @@
 
 @media (max-width: 640px) {
   .pi-page {
-    padding: var(--space-4) var(--space-4) var(--space-12);
+    padding: var(--space-4) var(--space-3) var(--space-12);
+  }
+
+  .pi-panel {
+    overflow-x: clip;
+  }
+
+  .pi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pi-page .badge {
+    white-space: normal;
+    max-width: 100%;
+    line-height: 1.35;
+    text-align: left;
   }
 
   .pi-tab-btn {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     justify-content: center;
   }
 }

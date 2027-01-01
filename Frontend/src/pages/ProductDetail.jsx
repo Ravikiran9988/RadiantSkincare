@@ -22,8 +22,8 @@ function renderAltCard(alt) {
     <Link
       key={alt.productId}
       to={`/products/${encodeURIComponent(alt.productId)}`}
-      className="pi-card"
-      style={{ textDecoration: 'none', padding: '0.95rem', display: 'grid', gap: '0.35rem' }}
+      className="ui-subtile"
+      style={{ textDecoration: 'none', padding: '0.95rem', display: 'grid', gap: '0.35rem', color: 'inherit' }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', alignItems: 'flex-start' }}>
         <strong style={{ color: 'var(--color-heading)' }}>{alt.productName || alt.name}</strong>
@@ -375,12 +375,12 @@ function ProductDetail() {
                       <Link
                         key={ing.rawName}
                         to={`/ingredients/${encodeURIComponent(ing.slug)}`}
-                        className="pi-card"
-                        style={{ textDecoration: 'none', padding: '0.85rem', display: 'grid', gap: '0.25rem' }}
+                        className="ui-subtile"
+                        style={{ textDecoration: 'none', padding: '0.85rem', display: 'grid', gap: '0.3rem', color: 'inherit' }}
                       >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.4rem', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
                           <strong style={{ color: 'var(--color-primary)' }}>{ing.rawName} →</strong>
-                          <span className={`pi-badge ${formatRelationshipLabel(ing.relationshipType).cls}`}>
+                          <span className={`pi-badge pi-badge--wrap ${formatRelationshipLabel(ing.relationshipType).cls}`}>
                             {formatRelationshipLabel(ing.relationshipType).text}
                           </span>
                         </div>
@@ -392,8 +392,8 @@ function ProductDetail() {
                     ) : (
                       <div
                         key={ing.rawName}
-                        className="pi-card"
-                        style={{ padding: '0.85rem', display: 'grid', gap: '0.25rem', background: 'var(--color-surface-subtle)' }}
+                        className="ui-subtile"
+                        style={{ padding: '0.85rem', display: 'grid', gap: '0.25rem' }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.4rem' }}>
                           <strong>{ing.rawName}</strong>
