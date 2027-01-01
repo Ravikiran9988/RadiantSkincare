@@ -433,7 +433,7 @@ function createPgModel(modelName, options = {}) {
       // record for a model and filtering in application memory.
       for (const [field, value] of Object.entries(filter)) {
         if (['userId', '_id', 'id'].includes(field) || !/^[A-Za-z][A-Za-z0-9_]*$/.test(field)) continue;
-        if (value === null || ['string', 'number', 'boolean'].includes(typeof value)) {
+        if (value !== null && ['string', 'number', 'boolean'].includes(typeof value)) {
           params.push(String(value));
           whereSql += ` AND data->>'${field}' = ${params.length}`;
         } else if (value && typeof value === 'object' && !Array.isArray(value)) {
@@ -474,11 +474,12 @@ function createPgModel(modelName, options = {}) {
 
   async function checkUnique(candidate, excludeId = null) {
     if (!uniqueFields.length) return;
-    const rows = await fetchAllRows({});
     for (const fieldSpec of uniqueFields) {
       const fields = Array.isArray(fieldSpec) ? fieldSpec : [fieldSpec];
       const values = fields.map((f) => getByPath(candidate, f));
       if (values.some((v) => v === undefined || v === null || v === '')) continue;
+      const lookup = Object.fromEntries(fields.map((field, idx) => [field, values[idx]]));
+      const rows = await fetchAllRows(lookup);
       const conflict = rows.find((r) => {
         if (excludeId && String(r._id) === String(excludeId)) return false;
         return fields.every((f, idx) => String(getByPath(r, f)) === String(values[idx]));
