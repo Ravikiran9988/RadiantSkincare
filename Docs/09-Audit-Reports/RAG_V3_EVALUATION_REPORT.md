@@ -5,8 +5,8 @@
 
 ## 1. Corpus Coverage
 
-- **Total validated unique records:** 632
-- **Total self-contained retrieval chunks:** 879
+- **Total validated unique records:** 676
+- **Total self-contained retrieval chunks:** 923
 - **Schema & non-clinical validation status:** PASS (0 errors)
 
 | Source Group | Records |
@@ -15,21 +15,21 @@
 | Curated Skin Guides (`skinKnowledge.js`) | 22 |
 | Curated Hair & Scalp Guides (`hairKnowledge.js`) | 24 |
 | Ingredient Knowledge Base (`INGREDIENT_KB`) | 231 |
-| Compatibility Rules (`COMPATIBILITY_RULES`) | 40 |
-| Published Discover Content (`curatedContentCatalog.js`) | 15 |
+| Compatibility Rules (`COMPATIBILITY_RULES`) | 52 |
+| Published Discover Content (`curatedContentCatalog.js`) | 47 |
 | Published Learning Hub Lessons (`LEARNING_COURSES`) | 280 |
 
 | Knowledge Domain | Records |
 |---|---|
-| `ingredients` | 296 |
-| `haircare` | 71 |
-| `skincare` | 70 |
+| `ingredients` | 302 |
+| `haircare` | 81 |
+| `skincare` | 80 |
+| `compatibility` | 52 |
 | `product_formulation` | 49 |
 | `routine_guidance` | 48 |
 | `safety_guidance` | 45 |
-| `compatibility` | 40 |
+| `beauty_general` | 12 |
 | `assessment_guidance` | 7 |
-| `beauty_general` | 6 |
 
 ## 2. Aggregate Evaluation Metrics (108 Queries)
 
@@ -45,7 +45,7 @@
 | Unsupported `[R#]` Citations Emitted | **0** | 0 |
 | Synthetic Hallucinated-Citation Strip Probe | **PASS** | PASS |
 | Personal-Context Isolation | **Verified in `tests/ragV3.test.js` & `tests/assistant.test.js`** | 100% |
-| Retrieval + Local Generation Latency (avg / p95) | **21.08 ms / 29.41 ms** | < 50 ms offline |
+| Retrieval + Local Generation Latency (avg / p95) | **17.29 ms / 24.78 ms** | < 50 ms offline |
 
 ## 3. Category Breakdown
 

@@ -39,6 +39,7 @@ const {
   getIngredientRecordById,
 } = require('../services/productIntelligence/ingredientKnowledgeBase');
 const { invalidateIngredientCache } = require('../services/productIntelligence/ingredientCatalogCache');
+const { invalidatePublishedContentCache } = require('../services/engagement/contentCatalogService');
 const { CURATED_CHALLENGES } = require('../services/engagement/curatedChallenges');
 const { ACHIEVEMENT_DEFINITIONS } = require('../services/engagement/achievementRules');
 const learningRepo = require('../db/repositories/learningRepository');
@@ -142,6 +143,7 @@ router.post('/content', requirePermission('admin.content.create'), async (req, r
     });
 
     await saveVersion('content', contentId, toPlain(created), req, 'Initial draft created', 'draft');
+    invalidatePublishedContentCache();
     await recordAuditEvent({
       eventType: 'cms.content.created',
       actorId: req.user.id,
@@ -172,6 +174,7 @@ router.put('/content/:contentId', requirePermission('admin.content.update'), asy
       doc.evidenceLevel = body.evidenceLevel;
     }
     await doc.save();
+    invalidatePublishedContentCache();
     await saveVersion('content', doc.contentId, toPlain(doc), req, body.changeSummary || 'Updated content', doc.publicationStatus);
     await recordAuditEvent({
       eventType: 'cms.content.updated',
@@ -212,6 +215,7 @@ router.post('/content/:contentId/status', requirePermission('admin.content.view'
       doc.lastReviewedAt = new Date().toISOString().slice(0, 10);
     }
     await doc.save();
+    invalidatePublishedContentCache();
     await saveVersion('content', doc.contentId, toPlain(doc), req, reason || `Status → ${publicationStatus}`, publicationStatus);
     await recordAuditEvent({
       eventType: `cms.content.${publicationStatus}`,
@@ -294,6 +298,7 @@ router.post('/versions/:resourceType/:resourceId/:versionNumber/restore', requir
             : snap.publicationStatus;
       }
       await doc.save();
+      invalidatePublishedContentCache();
       restored = toPlain(doc);
     } else if (resourceType === 'product') {
       const prodCode = resourceId.toUpperCase();
@@ -392,6 +397,7 @@ router.post('/versions/:resourceType/:resourceId/:versionNumber/restore', requir
         ? snap.publicationStatus
         : 'draft';
       await doc.save();
+      invalidatePublishedContentCache();
       restored = toPlain(doc);
     } else if (resourceType === 'learning_course') {
       const updated = await learningRepo.adminUpdateCourse(resourceId, {

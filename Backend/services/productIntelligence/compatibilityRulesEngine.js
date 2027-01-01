@@ -459,6 +459,139 @@ const COMPATIBILITY_RULES = [
     evidenceLevel: 'established_cosmetic',
     lastReviewedAt: REVIEW_DATE,
   },
+  // Expanded skincare & haircare pairings (RAG / Ingredient Intelligence expansion)
+  {
+    id: 'azelaic-niacinamide',
+    pair: ['azelaic-acid', 'niacinamide'],
+    classification: COMPATIBILITY_LEVELS.GENERALLY_COMPATIBLE,
+    explanation: 'Both support more even-looking tone and calm-feeling skin comfort; commonly combined in gentle uneven-tone routines.',
+    precautions: ['Higher-strength azelaic formulas may briefly tingle when first introduced.'],
+    usageGuidance: 'Apply per product labels and pair with daily broad-spectrum sunscreen.',
+    sourceReference: 'General cosmetic formulation practice',
+    evidenceLevel: 'established_cosmetic',
+    lastReviewedAt: REVIEW_DATE,
+  },
+  {
+    id: 'ceramides-panthenol',
+    pair: ['ceramides', 'panthenol'],
+    classification: COMPATIBILITY_LEVELS.GENERALLY_COMPATIBLE,
+    explanation: 'Panthenol attracts surface hydration while ceramides help reinforce the outer lipid barrier—ideal for dry or wind-stressed skin.',
+    precautions: [],
+    usageGuidance: 'Suitable for AM and PM routines across most skin types.',
+    sourceReference: 'General cosmetic formulation practice',
+    evidenceLevel: 'established_cosmetic',
+    lastReviewedAt: REVIEW_DATE,
+  },
+  {
+    id: 'glycerin-hyaluronic',
+    pair: ['glycerin', 'hyaluronic-acid'],
+    classification: COMPATIBILITY_LEVELS.GENERALLY_COMPATIBLE,
+    explanation: 'Two complementary humectants frequently paired together to bind water across the outermost layer of skin.',
+    precautions: ['In very dry air, seal humectant layers under a moisturizer containing emollients or occlusives.'],
+    usageGuidance: 'Layer onto slightly damp skin before cream or lotion.',
+    sourceReference: 'General cosmetic formulation practice',
+    evidenceLevel: 'established_cosmetic',
+    lastReviewedAt: REVIEW_DATE,
+  },
+  {
+    id: 'panthenol-salicylic',
+    pair: ['panthenol', 'salicylic-acid'],
+    classification: COMPATIBILITY_LEVELS.GENERALLY_COMPATIBLE,
+    explanation: 'Panthenol helps cushion surface comfort alongside oil-soluble BHA cleansing or leave-on care.',
+    precautions: ['Still monitor dryness if applying salicylic acid daily on sensitive skin.'],
+    usageGuidance: 'Use BHA as directed on the label, followed by comforting hydration.',
+    sourceReference: 'General cosmetic formulation practice',
+    evidenceLevel: 'common_practice',
+    lastReviewedAt: REVIEW_DATE,
+  },
+  {
+    id: 'urea-ceramides',
+    pair: ['urea', 'ceramides'],
+    classification: COMPATIBILITY_LEVELS.GENERALLY_COMPATIBLE,
+    explanation: 'Low-to-moderate cosmetic urea pairs smoothly with ceramides to soften rough, dry-feeling areas and support moisture retention.',
+    precautions: ['Higher-strength exfoliating urea can sting freshly shaved or cracked skin.'],
+    usageGuidance: 'Apply to slightly damp skin after cleansing.',
+    sourceReference: 'General cosmetic formulation practice',
+    evidenceLevel: 'established_cosmetic',
+    lastReviewedAt: REVIEW_DATE,
+  },
+  {
+    id: 'tranexamic-niacinamide',
+    pair: ['tranexamic-acid', 'niacinamide'],
+    classification: COMPATIBILITY_LEVELS.GENERALLY_COMPATIBLE,
+    explanation: 'Frequently combined in cosmetic brightening serums targeting the look of uneven tone and lingering surface marks.',
+    precautions: ['Consistent daily UV protection is critical for visible tone goals.'],
+    usageGuidance: 'Suitable for AM or PM per product directions.',
+    sourceReference: 'General cosmetic formulation practice',
+    evidenceLevel: 'supported_by_research',
+    lastReviewedAt: REVIEW_DATE,
+  },
+  {
+    id: 'alpha-arbutin-vitamin-c',
+    pair: ['alpha-arbutin', 'vitamin-c'],
+    classification: COMPATIBILITY_LEVELS.GENERALLY_COMPATIBLE,
+    explanation: 'Often layered together in cosmetic routines aimed at brighter, more uniform-looking skin tone.',
+    precautions: ['Patch test low-pH pure Vitamin C blends if skin is reactive.'],
+    usageGuidance: 'Commonly used in the morning under moisturizer and broad-spectrum sunscreen.',
+    sourceReference: 'General cosmetic formulation practice',
+    evidenceLevel: 'common_practice',
+    lastReviewedAt: REVIEW_DATE,
+  },
+  {
+    id: 'squalane-retinol',
+    pair: ['squalane', 'retinol'],
+    classification: COMPATIBILITY_LEVELS.GENERALLY_COMPATIBLE,
+    explanation: 'Lightweight emollient squalane buffers surface dryness and flaking commonly noticed when starting cosmetic retinoids.',
+    precautions: ['Introduce retinol slowly at night and wear daily broad-spectrum sunscreen.'],
+    usageGuidance: 'Apply squalane moisturizer before or after retinol depending on tolerance.',
+    sourceReference: 'General cosmetic formulation practice',
+    evidenceLevel: 'established_cosmetic',
+    lastReviewedAt: REVIEW_DATE,
+  },
+  {
+    id: 'shea-butter-dimethicone',
+    pair: ['shea-butter', 'dimethicone'],
+    classification: COMPATIBILITY_LEVELS.GENERALLY_COMPATIBLE,
+    explanation: 'Combines rich botanical emollients with silky film-forming slip for very dry body skin or coarse, curly hair lengths.',
+    precautions: ['May feel heavy on fine, low-porosity hair or very oily facial skin.'],
+    usageGuidance: 'Focus on dry skin patches or mid-lengths and ends of hair.',
+    sourceReference: 'General cosmetic formulation practice',
+    evidenceLevel: 'established_cosmetic',
+    lastReviewedAt: REVIEW_DATE,
+  },
+  {
+    id: 'argan-oil-amodimethicone',
+    pair: ['argan-oil', 'amodimethicone'],
+    classification: COMPATIBILITY_LEVELS.GENERALLY_COMPATIBLE,
+    explanation: 'A common hair-serum pairing: argan oil softens shine while amodimethicone targets rougher cuticle spots with lightweight slip.',
+    precautions: ['Use drops sparingly on fine hair and clarify periodically if buildup appears.'],
+    usageGuidance: 'Smooth over damp or dry mid-lengths and ends.',
+    sourceReference: 'General haircare formulation practice',
+    evidenceLevel: 'established_cosmetic',
+    lastReviewedAt: REVIEW_DATE,
+  },
+  {
+    id: 'cocamidopropyl-betaine-panthenol',
+    pair: ['cocamidopropyl-betaine', 'panthenol'],
+    classification: COMPATIBILITY_LEVELS.GENERALLY_COMPATIBLE,
+    explanation: 'A mild amphoteric co-surfactant paired with humectant panthenol supports comfortable, less-stripping scalp cleansing.',
+    precautions: ['Users with rare cocamidopropyl betaine contact sensitivity should check labels carefully.'],
+    usageGuidance: 'Massage gently into wet scalp and rinse thoroughly.',
+    sourceReference: 'General haircare formulation practice',
+    evidenceLevel: 'established_cosmetic',
+    lastReviewedAt: REVIEW_DATE,
+  },
+  {
+    id: 'piroctone-olamine-salicylic',
+    pair: ['piroctone-olamine', 'salicylic-acid'],
+    classification: COMPATIBILITY_LEVELS.USE_WITH_CARE,
+    explanation: 'Both appear in scalp-care shampoos for visible flaking and buildup, though frequent double-use can dry sensitive scalps.',
+    precautions: ['Avoid layering multiple flake-control shampoos on the same day unless advised; persistent severe flaking needs medical review.'],
+    usageGuidance: 'Follow label contact times and rinse well before conditioning lengths.',
+    sourceReference: 'General cosmetic scalp-care guidance',
+    evidenceLevel: 'common_practice',
+    lastReviewedAt: REVIEW_DATE,
+  },
 ];
 
 function findRuleForPair(idA, idB) {
@@ -596,6 +729,14 @@ function checkIngredientsCompatibility(rawIngredients = [], { userExclusions = [
     overallSummary = COMPATIBILITY_LEVELS.GENERALLY_COMPATIBLE;
   }
 
+  const redundantActiveWarnings = [];
+  const strongActives = recognized.filter((ing) => ing.isExfoliatingOrStrongActive);
+  if (strongActives.length >= 2) {
+    redundantActiveWarnings.push(
+      `Multiple strong or exfoliating actives detected (${strongActives.map((a) => a.name).join(', ')}). Stacking them in the same routine may increase dryness or overlap unnecessarily—consider spacing them across alternate days or AM/PM.`
+    );
+  }
+
   return {
     valid: true,
     overallSummary,
@@ -606,6 +747,7 @@ function checkIngredientsCompatibility(rawIngredients = [], { userExclusions = [
     })),
     unresolvedIngredients: unresolved,
     sensitivityAlerts: [...new Set(sensitivityAlerts)],
+    redundantActiveWarnings,
     pairResults,
     notices: [
       'Compatibility guidance is educational cosmetic information—not a medical safety assessment.',

@@ -169,6 +169,12 @@ export const recordRecentlyViewedProduct = (productId) =>
   api.post('/product-intelligence/recently-viewed', { productId });
 export const getPIIngredientMetadata = () =>
   api.get('/product-intelligence/ingredients/metadata');
+export const getIngredientSuggestions = (q) =>
+  api.get('/product-intelligence/ingredients/suggest', { params: { q } });
+export const getIngredientPreferences = () =>
+  api.get('/product-intelligence/ingredient-preferences');
+export const saveIngredientPreferences = (payload) =>
+  api.put('/product-intelligence/ingredient-preferences', payload);
 export const listPIIngredients = (params) =>
   api.get('/product-intelligence/ingredients', { params });
 export const getPIIngredientDetail = (ingredientId, params) =>
@@ -351,6 +357,8 @@ export const getProgressInsights = (days = 30) =>
 export const getEngagementContent = (params) => api.get('/engagement/content', { params });
 export const getEngagementContentDetail = (contentId) =>
   api.get(`/engagement/content/${encodeURIComponent(contentId)}`);
+export const getDiscoverCollections = () =>
+  api.get('/engagement/collections');
 export const getIngredientSpotlights = (params) =>
   api.get('/engagement/ingredient-spotlights', { params });
 export const getDailyTip = () => api.get('/engagement/daily-tip');

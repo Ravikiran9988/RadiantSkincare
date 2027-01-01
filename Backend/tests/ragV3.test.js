@@ -51,14 +51,14 @@ function requestJson(baseUrl, path, { method = 'GET', token = null, body = null 
   });
 }
 
-test('RAG V3 corpus unifies Beauty, Skin, Hair, 231 ingredients, 40 rules, 15 guides & 280 lessons without duplicates', () => {
+test('RAG V3 corpus unifies Beauty, Skin, Hair, 231 ingredients, 52 rules, 47 guides & 280 lessons without duplicates', () => {
   const corpus = buildKnowledgeCorpus({ includeLearningLessons: true, forceRebuild: true });
   assert.equal(corpus.validation.valid, true, corpus.validation.errors.join('; '));
-  assert.ok(corpus.stats.totalRecords >= 630);
+  assert.ok(corpus.stats.totalRecords >= 670);
   assert.ok(corpus.stats.totalChunks >= corpus.stats.totalRecords);
   assert.equal(corpus.stats.bySourceGroup.ingredients, 231);
-  assert.equal(corpus.stats.bySourceGroup.compatibility_rules, 40);
-  assert.equal(corpus.stats.bySourceGroup.curated_published, 15);
+  assert.equal(corpus.stats.bySourceGroup.compatibility_rules, 52);
+  assert.equal(corpus.stats.bySourceGroup.curated_published, 47);
   assert.equal(corpus.stats.bySourceGroup.learning_lessons, 280);
   assert.ok(corpus.stats.bySourceGroup.beauty_guides >= 20);
   assert.ok(corpus.stats.bySourceGroup.skin_guides >= 20);

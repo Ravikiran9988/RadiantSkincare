@@ -1,4 +1,5 @@
 const { INGREDIENT_KB } = require('../productIntelligence/ingredientKnowledgeBase');
+const { EXPANDED_DAILY_TIPS } = require('./dailyTipsData');
 
 const REVIEW_DATE = '2026-12-19';
 
@@ -372,6 +373,7 @@ const CURATED_CONTENT_ITEMS = [
     reviewStatus: 'approved',
     lastReviewedAt: REVIEW_DATE,
   },
+  ...EXPANDED_DAILY_TIPS,
   // ---- Non-published editorial items (must NEVER appear in public endpoints) ----
   {
     contentId: 'draft-internal-test',
