@@ -294,9 +294,9 @@ test('Task 07B: HTTP API guest/auth, unpublished 404, saved content, challenges 
       body: { contentId: 'tip-sk-sunscreen-habit', action: 'dismiss' },
     });
     assert.equal(dis.status, 200);
-    const feedA = await requestJson(baseUrl, '/api/engagement/feed?limit=30', { token: tokenA });
+    const feedA = await requestJson(baseUrl, '/api/engagement/feed?limit=48', { token: tokenA });
     assert.ok(!feedA.data.items.some((i) => i.contentId === 'tip-sk-sunscreen-habit'));
-    const feedB = await requestJson(baseUrl, '/api/engagement/feed?limit=30', { token: tokenB });
+    const feedB = await requestJson(baseUrl, '/api/engagement/feed?limit=48', { token: tokenB });
     assert.ok(feedB.data.items.some((i) => i.contentId === 'tip-sk-sunscreen-habit'));
   } finally {
     server.closeAllConnections?.();

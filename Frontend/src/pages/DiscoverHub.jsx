@@ -1,12 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
 import Modal from '../components/Modal.jsx';
 import { Icon } from '../components/GlowIcon.jsx';
 import {
+  DailyTipsPanel,
+  EditorialCollectionsPanel,
+  FeaturedTipsPair,
+} from '../components/discover/DiscoverTipsCollections.jsx';
+import {
   getAchievements,
   getDailyTip,
+  getDiscoverCollections,
+  getEngagementContentDetail,
   getEngagementPreferences,
   getIngredientSpotlights,
   getPersonalizedFeed,
@@ -24,13 +31,34 @@ import './RoutineHub.css';
 
 const TABS = [
   { id: 'for-you', label: 'For You', icon: 'sparkle' },
+  { id: 'tips', label: 'Daily Tips', icon: 'bulb' },
+  { id: 'collections', label: 'Collections', icon: 'clipboard' },
   { id: 'ingredients', label: 'Ingredient Spotlights', icon: 'leaf' },
   { id: 'challenges', label: 'Challenges', icon: 'target' },
   { id: 'achievements', label: 'Achievements', icon: 'checkCircle' },
   { id: 'saved', label: 'Saved & Interests', icon: 'heart' },
 ];
 
-const INTEREST_OPTIONS = ['skincare', 'haircare', 'ingredients', 'self_care', 'sunscreen', 'hydration', 'porosity', 'frizz', 'beginner', 'seasonal'];
+const SORT_OPTIONS = [
+  { id: 'for-you', label: 'For You' },
+  { id: 'latest', label: 'Latest' },
+  { id: 'popular', label: 'Popular' },
+  { id: 'beginner', label: 'Beginner' },
+  { id: 'seasonal', label: 'Seasonal' },
+];
+
+const INTEREST_OPTIONS = [
+  'skincare',
+  'haircare',
+  'ingredients',
+  'self_care',
+  'sunscreen',
+  'hydration',
+  'porosity',
+  'frizz',
+  'beginner',
+  'seasonal',
+];
 
 function readAuth() {
   return localStorage.getItem('isLoggedIn') === 'true' && Boolean(localStorage.getItem('token'));
@@ -44,41 +72,59 @@ function formatLabel(value) {
 }
 
 function DiscoverHub() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState('for-you');
   const [isAuthenticated, setIsAuthenticated] = useState(readAuth);
 
   // For You / Feed
   const [dailyTip, setDailyTip] = useState(null);
+  const [skincareTip, setSkincareTip] = useState(null);
+  const [haircareTip, setHaircareTip] = useState(null);
+  const [tipDateKey, setTipDateKey] = useState('');
   const [feedDomain, setFeedDomain] = useState('all');
+  const [feedSort, setFeedSort] = useState('for-you');
+  const [feedPage, setFeedPage] = useState(1);
+  const [feedPagination, setFeedPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [feedQuery, setFeedQuery] = useState('');
   const [debouncedFeedQuery, setDebouncedFeedQuery] = useState('');
   const [feedItems, setFeedItems] = useState([]);
+  const [loadingFeed, setLoadingFeed] = useState(false);
+
+  // Tips & Collections
+  const [tipsDomain, setTipsDomain] = useState('all');
+  const [tipsItems, setTipsItems] = useState([]);
+  const [collections, setCollections] = useState([]);
+
+  // Article Detail Modal
   const [selectedArticle, setSelectedArticle] = useState(null);
+  const [relatedArticles, setRelatedArticles] = useState([]);
 
   // Ingredient Spotlights
   const [spotlights, setSpotlights] = useState([]);
   const [spotQuery, setSpotQuery] = useState('');
   const [debouncedSpotQuery, setDebouncedSpotQuery] = useState('');
 
-  // Challenges
+  // Challenges & Achievements
   const [challenges, setChallenges] = useState([]);
   const [challengeBusyId, setChallengeBusyId] = useState(null);
   const [removingSavedId, setRemovingSavedId] = useState(null);
-  const feedRequestRef = useRef(0);
-  const spotlightRequestRef = useRef(0);
-
-  // Achievements
   const [achievementsData, setAchievementsData] = useState(null);
 
   // Saved & Interests
   const [savedItems, setSavedItems] = useState([]);
   const [prefs, setPrefs] = useState({ interests: [], climatePreference: '', hideAchievements: false });
   const [savingPrefs, setSavingPrefs] = useState(false);
+
+  const feedRequestRef = useRef(0);
+  const spotlightRequestRef = useRef(0);
   const prefsDirtyRef = useRef(false);
   const prefsRequestRef = useRef(0);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedFeedQuery(feedQuery), 250);
+    const timer = window.setTimeout(() => {
+      setDebouncedFeedQuery(feedQuery);
+      setFeedPage(1);
+    }, 250);
     return () => window.clearTimeout(timer);
   }, [feedQuery]);
 
@@ -97,22 +143,87 @@ function DiscoverHub() {
     };
   }, []);
 
+  const openArticleById = useCallback(async (contentId) => {
+    if (!contentId) return;
+    try {
+      const { data } = await getEngagementContentDetail(contentId);
+      if (data?.item) {
+        setSelectedArticle(data.item);
+        setRelatedArticles(Array.isArray(data.relatedContent) ? data.relatedContent : []);
+        if (readAuth()) recordEngagementInteraction(contentId, 'view').catch(() => {});
+      }
+    } catch {
+      toast.error('Unable to open that article.');
+    }
+  }, []);
+
+  // Support deep link ?article=<contentId> from Ingredient Detail pages
+  useEffect(() => {
+    const articleParam = searchParams.get('article');
+    if (!articleParam) return;
+    openArticleById(articleParam);
+    const next = new URLSearchParams(searchParams);
+    next.delete('article');
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams, openArticleById]);
+
   const loadForYou = useCallback(async () => {
     const requestId = ++feedRequestRef.current;
+    setLoadingFeed(true);
     try {
       const [tipRes, feedRes] = await Promise.all([
         getDailyTip(),
-        getPersonalizedFeed({ domain: feedDomain, q: debouncedFeedQuery.trim() || undefined, limit: 18 }),
+        getPersonalizedFeed({
+          domain: feedDomain,
+          sort: feedSort,
+          q: debouncedFeedQuery.trim() || undefined,
+          page: feedPage,
+          limit: 12,
+        }),
       ]);
       if (requestId !== feedRequestRef.current) return;
       setDailyTip(tipRes.data?.tip || null);
+      setSkincareTip(tipRes.data?.skincareTip || null);
+      setHaircareTip(tipRes.data?.haircareTip || null);
+      setTipDateKey(tipRes.data?.dateKey || '');
       setFeedItems(feedRes.data?.items || []);
+      if (feedRes.data?.pagination) setFeedPagination(feedRes.data.pagination);
     } catch {
       if (requestId === feedRequestRef.current) {
         toast.error('Unable to load the Discover feed.');
       }
+    } finally {
+      if (requestId === feedRequestRef.current) setLoadingFeed(false);
     }
-  }, [feedDomain, debouncedFeedQuery]);
+  }, [feedDomain, feedSort, debouncedFeedQuery, feedPage]);
+
+  const loadTips = useCallback(async () => {
+    try {
+      const [tipRes, listRes] = await Promise.all([
+        getDailyTip(),
+        getPersonalizedFeed({
+          domain: tipsDomain,
+          contentType: 'quick_tip',
+          limit: 48,
+        }),
+      ]);
+      setSkincareTip(tipRes.data?.skincareTip || null);
+      setHaircareTip(tipRes.data?.haircareTip || null);
+      setTipDateKey(tipRes.data?.dateKey || '');
+      setTipsItems(listRes.data?.items || []);
+    } catch {
+      toast.error('Unable to load daily tips.');
+    }
+  }, [tipsDomain]);
+
+  const loadCollections = useCallback(async () => {
+    try {
+      const { data } = await getDiscoverCollections();
+      setCollections(Array.isArray(data?.items) ? data.items : []);
+    } catch {
+      setCollections([]);
+    }
+  }, []);
 
   const loadSpotlights = useCallback(async () => {
     const requestId = ++spotlightRequestRef.current;
@@ -170,11 +281,13 @@ function DiscoverHub() {
 
   useEffect(() => {
     if (activeTab === 'for-you') loadForYou();
+    else if (activeTab === 'tips') loadTips();
+    else if (activeTab === 'collections') loadCollections();
     else if (activeTab === 'ingredients') loadSpotlights();
     else if (activeTab === 'challenges') loadChallenges();
     else if (activeTab === 'achievements') loadAchievements();
     else if (activeTab === 'saved') loadSavedAndPrefs();
-  }, [activeTab, isAuthenticated, loadForYou, loadSpotlights, loadChallenges, loadAchievements, loadSavedAndPrefs]);
+  }, [activeTab, isAuthenticated, loadForYou, loadTips, loadCollections, loadSpotlights, loadChallenges, loadAchievements, loadSavedAndPrefs]);
 
   const handleSave = async (itemType, itemId, title, category, domain) => {
     if (!isAuthenticated) {
@@ -185,22 +298,52 @@ function DiscoverHub() {
       const { data } = await saveEngagementItem({ itemType, itemId, title, category, domain });
       toast.success(data?.alreadySaved ? 'Already in your saved list.' : 'Saved to your reading list.');
       if (activeTab === 'for-you') loadForYou();
+      else if (activeTab === 'tips') loadTips();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not save item.');
     }
   };
 
-  const handleInteraction = async (contentId, action) => {
+  const handleInteraction = async (contentId, action, msg = '') => {
     if (!isAuthenticated) {
-      toast.info('Sign in to mark content as read or dismiss items.');
+      toast.info('Sign in to save reading progress or feedback.');
       return;
     }
     try {
       await recordEngagementInteraction(contentId, action);
-      if (action === 'dismiss') toast.info('Item dismissed from your feed.');
-      loadForYou();
+      if (msg) toast.success(msg);
+      else if (action === 'dismiss') toast.info('Item dismissed from your feed.');
+      if (selectedArticle?.contentId === contentId) {
+        setSelectedArticle((prev) => ({
+          ...prev,
+          ...(action === 'read' ? { isRead: true } : {}),
+          ...(action === 'complete_tip' ? { isCompletedTip: true, isRead: true } : {}),
+          ...(action === 'helpful' || action === 'not_helpful' ? { helpfulVote: action } : {}),
+        }));
+      }
+      if (activeTab === 'for-you') loadForYou();
+      else if (activeTab === 'tips') loadTips();
     } catch {
-      toast.error('Could not update feed preference.');
+      toast.error('Could not update content preference.');
+    }
+  };
+
+  const handleShareArticle = async (article) => {
+    if (!article) return;
+    const shareUrl = `${window.location.origin}/discover?article=${encodeURIComponent(article.contentId)}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: article.title, text: article.summary, url: shareUrl });
+        return;
+      }
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        toast.success('Article link copied to clipboard.');
+        return;
+      }
+      toast.info(shareUrl);
+    } catch {
+      // User cancelled share sheet
     }
   };
 
@@ -259,6 +402,17 @@ function DiscoverHub() {
     }
   };
 
+  const openArticle = (item) => {
+    setSelectedArticle(item);
+    setRelatedArticles([]);
+    getEngagementContentDetail(item.contentId)
+      .then(({ data }) => {
+        if (Array.isArray(data?.relatedContent)) setRelatedArticles(data.relatedContent);
+      })
+      .catch(() => {});
+    if (isAuthenticated) recordEngagementInteraction(item.contentId, 'view').catch(() => {});
+  };
+
   return (
     <div className="dashboard-page rh-page">
       <div className="dashboard-container">
@@ -269,8 +423,8 @@ function DiscoverHub() {
             { label: 'Discover & Guides' },
           ]}
           eyebrow="Discover & Education"
-          title="Daily Tips, Personalized Feed, Challenges & Milestones"
-          subtitle="Trustworthy skincare, haircare, and ingredient education ranked transparently — zero social noise or fabricated medical claims."
+          title="Daily Tips, Personalized Feed, Collections & Milestones"
+          subtitle="Published directly through the canonical RadiantSkincare CMS pipeline — trustworthy skincare, haircare, and ingredient guidance with zero fake metrics."
           actions={
             <Link to="/learn" className="btn btn-secondary btn-sm">
               Structured Courses →
@@ -296,7 +450,16 @@ function DiscoverHub() {
 
         {activeTab === 'for-you' && (
           <div>
-            {dailyTip && (
+            <FeaturedTipsPair
+              skincareTip={skincareTip}
+              haircareTip={haircareTip}
+              dateKey={tipDateKey}
+              isAuthenticated={isAuthenticated}
+              onSave={handleSave}
+              onComplete={(id) => handleInteraction(id, 'complete_tip', 'Marked daily tip complete!')}
+            />
+
+            {dailyTip && !skincareTip && !haircareTip && (
               <section className="rh-panel" aria-labelledby="daily-tip-heading">
                 <div className="rh-card-head">
                   <div>
@@ -334,8 +497,8 @@ function DiscoverHub() {
             <section className="rh-panel">
               <div className="rh-header">
                 <div>
-                  <h2 style={{ margin: 0 }}>For You Feed ({feedItems.length})</h2>
-                  <p className="rh-muted">Rule-based, explainable ranking using your profile and selected interests when signed in.</p>
+                  <h2 style={{ margin: 0 }}>For You Feed ({feedPagination.total || feedItems.length})</h2>
+                  <p className="rh-muted">Rule-based, explainable ranking synced with Admin CMS publications.</p>
                 </div>
                 <div className="rh-header-filters">
                   <input
@@ -350,7 +513,10 @@ function DiscoverHub() {
                     className="form-select rh-filter-select"
                     aria-label="Filter feed by topic"
                     value={feedDomain}
-                    onChange={(e) => setFeedDomain(e.target.value)}
+                    onChange={(e) => {
+                      setFeedDomain(e.target.value);
+                      setFeedPage(1);
+                    }}
                   >
                     <option value="all">All topics</option>
                     <option value="skincare">Skincare</option>
@@ -361,60 +527,133 @@ function DiscoverHub() {
                 </div>
               </div>
 
-              {feedItems.length === 0 ? (
+              <div className="filter-chips" style={{ marginBottom: '1rem' }} role="group" aria-label="Sort feed">
+                {SORT_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className="chip"
+                    aria-pressed={feedSort === opt.id}
+                    onClick={() => {
+                      setFeedSort(opt.id);
+                      setFeedPage(1);
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              {loadingFeed ? (
+                <div className="rh-empty" role="status">
+                  <span className="spinner" aria-hidden="true" /> Loading feed…
+                </div>
+              ) : feedItems.length === 0 ? (
                 <div className="rh-empty">
                   <p className="rh-muted">No matching educational content found. Try clearing filters.</p>
                 </div>
               ) : (
-                <div className="rh-grid">
-                  {feedItems.map((item) => (
-                    <article key={item.contentId} className="rh-card">
-                      <div
-                        className="rh-card-head"
-                        style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center', marginBottom: '0.35rem' }}
-                      >
-                        <span className="rh-badge rh-badge--info">{formatLabel(item.contentType)}</span>
-                        <span className="rh-badge rh-badge--muted">{formatLabel(item.domain)}</span>
-                      </div>
-                      <h3 style={{ margin: '0.2rem 0' }}>{item.title}</h3>
-                      <p className="rh-muted" style={{ margin: 0 }}>{item.summary}</p>
-                      <div className="rh-muted" style={{ fontSize: '0.72rem' }}>
-                        {item.recommendationReason}
-                      </div>
-                      <div className="rh-actions" style={{ marginTop: 'auto' }}>
+                <>
+                  <div className="rh-grid">
+                    {feedItems.map((item) => (
+                      <article key={item.contentId} className="rh-card">
+                        <div
+                          className="rh-card-head"
+                          style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center', marginBottom: '0.35rem' }}
+                        >
+                          <span className="rh-badge rh-badge--info">{formatLabel(item.contentType)}</span>
+                          <span className="rh-badge rh-badge--muted">{formatLabel(item.domain)}</span>
+                          <span className="rh-badge rh-badge--muted">{item.readingMinutes || 1} min</span>
+                          {item.isRead && <span className="rh-badge rh-badge--success">Read</span>}
+                        </div>
+                        <h3 style={{ margin: '0.2rem 0' }}>{item.title}</h3>
+                        <p className="rh-muted" style={{ margin: 0 }}>{item.summary}</p>
+                        <div className="rh-muted" style={{ fontSize: '0.72rem' }}>
+                          {item.recommendationReason}
+                        </div>
+                        <div className="rh-actions" style={{ marginTop: 'auto' }}>
+                          <button type="button" className="btn btn-primary btn-sm" onClick={() => openArticle(item)}>
+                            Read
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => handleSave('article', item.contentId, item.title, item.category, item.domain)}
+                          >
+                            {item.isSaved ? 'Saved' : 'Save'}
+                          </button>
+                          {isAuthenticated && (
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => handleInteraction(item.contentId, 'dismiss')}
+                            >
+                              Dismiss
+                            </button>
+                          )}
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+
+                  {feedPagination.totalPages > 1 && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.15rem', gap: '0.75rem', flexWrap: 'wrap' }}>
+                      <span className="rh-muted">
+                        Page {feedPagination.page} of {feedPagination.totalPages} ({feedPagination.total} items)
+                      </span>
+                      <div className="rh-actions">
                         <button
                           type="button"
-                          className="btn btn-primary btn-sm"
-                          onClick={() => {
-                            setSelectedArticle(item);
-                            if (isAuthenticated) recordEngagementInteraction(item.contentId, 'read').catch(() => {});
-                          }}
+                          className="btn btn-secondary btn-sm"
+                          disabled={feedPagination.page <= 1}
+                          onClick={() => setFeedPage((p) => Math.max(1, p - 1))}
                         >
-                          Read
+                          ← Previous
                         </button>
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
-                          onClick={() => handleSave('article', item.contentId, item.title, item.category, item.domain)}
+                          disabled={feedPagination.page >= feedPagination.totalPages}
+                          onClick={() => setFeedPage((p) => Math.min(feedPagination.totalPages, p + 1))}
                         >
-                          {item.isSaved ? 'Saved' : 'Save'}
+                          Next →
                         </button>
-                        {isAuthenticated && (
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => handleInteraction(item.contentId, 'dismiss')}
-                          >
-                            Dismiss
-                          </button>
-                        )}
                       </div>
-                    </article>
-                  ))}
-                </div>
+                    </div>
+                  )}
+                </>
               )}
             </section>
           </div>
+        )}
+
+        {activeTab === 'tips' && (
+          <div>
+            <FeaturedTipsPair
+              skincareTip={skincareTip}
+              haircareTip={haircareTip}
+              dateKey={tipDateKey}
+              isAuthenticated={isAuthenticated}
+              onSave={handleSave}
+              onComplete={(id) => handleInteraction(id, 'complete_tip', 'Marked daily tip complete!')}
+            />
+            <DailyTipsPanel
+              tips={tipsItems}
+              domainFilter={tipsDomain}
+              onDomainChange={setTipsDomain}
+              isAuthenticated={isAuthenticated}
+              onOpenArticle={openArticle}
+              onSave={handleSave}
+              onComplete={(id) => handleInteraction(id, 'complete_tip', 'Marked tip complete!')}
+            />
+          </div>
+        )}
+
+        {activeTab === 'collections' && (
+          <EditorialCollectionsPanel
+            collections={collections}
+            onOpenContentId={openArticleById}
+          />
         )}
 
         {activeTab === 'ingredients' && (
@@ -422,7 +661,7 @@ function DiscoverHub() {
             <div className="rh-header">
               <div>
                 <h2 style={{ margin: 0 }}>Ingredient Spotlights</h2>
-                <p className="rh-muted">Reuses verified records from the Task 05 Ingredient Knowledge Base—no duplicate ingredient database.</p>
+                <p className="rh-muted">Reuses verified records from the Ingredient Knowledge Base—no duplicate ingredient database.</p>
               </div>
               <input
                 type="search"
@@ -445,6 +684,12 @@ function DiscoverHub() {
                     <div className="rh-muted"><strong>Precautions:</strong> {ing.precautions}</div>
                   )}
                   <div className="rh-actions" style={{ marginTop: 'auto' }}>
+                    <Link
+                      to={`/ingredients/${encodeURIComponent(ing.ingredientId)}`}
+                      className="btn btn-primary btn-sm"
+                    >
+                      Details
+                    </Link>
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
@@ -491,11 +736,7 @@ function DiscoverHub() {
                           type="button"
                           className="btn btn-primary btn-sm"
                           disabled={challengeBusyId === ch.challengeId}
-                          onClick={() => handleChallengeAction(
-                            ch.challengeId,
-                            () => joinChallenge(ch.challengeId),
-                            'Joined challenge!'
-                          )}
+                          onClick={() => handleChallengeAction(ch.challengeId, () => joinChallenge(ch.challengeId), 'Joined challenge!')}
                         >
                           {challengeBusyId === ch.challengeId ? 'Joining…' : 'Join Challenge'}
                         </button>
@@ -506,11 +747,7 @@ function DiscoverHub() {
                               type="button"
                               className="btn btn-primary btn-sm"
                               disabled={challengeBusyId === ch.challengeId}
-                              onClick={() => handleChallengeAction(
-                                ch.challengeId,
-                                () => logChallengeActivity(ch.challengeId, { status: 'completed' }),
-                                'Activity logged!'
-                              )}
+                              onClick={() => handleChallengeAction(ch.challengeId, () => logChallengeActivity(ch.challengeId, { status: 'completed' }), 'Activity logged!')}
                             >
                               {challengeBusyId === ch.challengeId ? 'Logging…' : 'Log Today'}
                             </button>
@@ -520,11 +757,7 @@ function DiscoverHub() {
                               type="button"
                               className="btn btn-secondary btn-sm"
                               disabled={challengeBusyId === ch.challengeId}
-                              onClick={() => handleChallengeAction(
-                                ch.challengeId,
-                                () => updateChallengeStatus(ch.challengeId, 'completed'),
-                                'Challenge completed.'
-                              )}
+                              onClick={() => handleChallengeAction(ch.challengeId, () => updateChallengeStatus(ch.challengeId, 'completed'), 'Challenge completed.')}
                             >
                               Complete
                             </button>
@@ -533,15 +766,9 @@ function DiscoverHub() {
                             type="button"
                             className="btn btn-secondary btn-sm"
                             disabled={challengeBusyId === ch.challengeId}
-                            onClick={() => handleChallengeAction(
-                              ch.challengeId,
-                              () => updateChallengeStatus(ch.challengeId, part.status === 'paused' ? 'active' : 'paused'),
-                              part.status === 'paused' ? 'Challenge resumed.' : 'Challenge paused.'
-                            )}
+                            onClick={() => handleChallengeAction(ch.challengeId, () => updateChallengeStatus(ch.challengeId, part.status === 'paused' ? 'active' : 'paused'), part.status === 'paused' ? 'Challenge resumed.' : 'Challenge paused.')}
                           >
-                            {challengeBusyId === ch.challengeId
-                              ? 'Updating…'
-                              : part.status === 'paused' ? 'Resume' : 'Pause'}
+                            {challengeBusyId === ch.challengeId ? 'Updating…' : part.status === 'paused' ? 'Resume' : 'Pause'}
                           </button>
                         </>
                       )}
@@ -681,15 +908,93 @@ function DiscoverHub() {
         title={selectedArticle?.title || 'Guide'}
       >
         {selectedArticle && (
-          <div>
-            <div className="rh-days-row" style={{ marginBottom: '0.75rem' }}>
+          <div style={{ display: 'grid', gap: '0.85rem' }}>
+            <div className="rh-days-row" style={{ flexWrap: 'wrap', gap: '0.4rem' }}>
               <span className="rh-badge rh-badge--purple">{formatLabel(selectedArticle.category)}</span>
               <span className="rh-badge rh-badge--info">{formatLabel(selectedArticle.evidenceLevel)}</span>
+              <span className="rh-badge rh-badge--muted">{selectedArticle.readingMinutes || 1} min read</span>
             </div>
-            <p style={{ whiteSpace: 'pre-line', lineHeight: 1.65 }}>{selectedArticle.body}</p>
-            <p className="rh-muted" style={{ marginTop: '1rem' }}>
-              Source: {selectedArticle.sourceReference} · Reviewed: {selectedArticle.lastReviewedAt} · By: {selectedArticle.authorAttribution}
+            <p style={{ whiteSpace: 'pre-line', lineHeight: 1.65, margin: 0 }}>{selectedArticle.body}</p>
+            {selectedArticle.actionPrompt && (
+              <div style={{ padding: '0.7rem 0.9rem', borderRadius: '10px', background: '#f5f2fc', color: 'var(--color-primary)', fontSize: '0.88rem' }}>
+                <strong>Try this habit:</strong> {selectedArticle.actionPrompt}
+              </div>
+            )}
+            {Array.isArray(selectedArticle.relatedIngredients) && selectedArticle.relatedIngredients.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
+                <strong style={{ fontSize: '0.84rem' }}>Related ingredients:</strong>
+                {selectedArticle.relatedIngredients.map((id) => (
+                  <Link
+                    key={id}
+                    to={`/ingredients/${encodeURIComponent(id)}`}
+                    className="rh-badge rh-badge--info"
+                    style={{ textDecoration: 'none' }}
+                    onClick={() => setSelectedArticle(null)}
+                  >
+                    {formatLabel(id.replace(/-/g, ' '))}
+                  </Link>
+                ))}
+              </div>
+            )}
+            <p className="rh-muted" style={{ margin: 0, fontSize: '0.8rem' }}>
+              Source: {selectedArticle.sourceReference} · Reviewed: {selectedArticle.lastReviewedAt || 'Current'} · By: {selectedArticle.authorAttribution || 'RadiantSkincare Editorial'}
             </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', paddingTop: '0.5rem', borderTop: '1px solid var(--color-border)' }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => handleSave(selectedArticle.contentType === 'quick_tip' ? 'tip' : 'article', selectedArticle.contentId, selectedArticle.title, selectedArticle.category, selectedArticle.domain)}
+              >
+                {selectedArticle.isSaved ? 'Saved' : 'Save'}
+              </button>
+              {isAuthenticated && (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => handleInteraction(selectedArticle.contentId, selectedArticle.contentType === 'quick_tip' ? 'complete_tip' : 'read', 'Marked as completed!')}
+                  >
+                    {selectedArticle.isRead || selectedArticle.isCompletedTip ? 'Completed' : 'Mark as Read'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    aria-pressed={selectedArticle.helpfulVote === 'helpful'}
+                    onClick={() => handleInteraction(selectedArticle.contentId, 'helpful', 'Thanks for your feedback!')}
+                  >
+                    Helpful
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    aria-pressed={selectedArticle.helpfulVote === 'not_helpful'}
+                    onClick={() => handleInteraction(selectedArticle.contentId, 'not_helpful', 'Feedback noted.')}
+                  >
+                    Not Helpful
+                  </button>
+                </>
+              )}
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => handleShareArticle(selectedArticle)}>
+                Share
+              </button>
+            </div>
+            {relatedArticles.length > 0 && (
+              <div style={{ paddingTop: '0.5rem', borderTop: '1px solid var(--color-border)' }}>
+                <strong style={{ display: 'block', marginBottom: '0.4rem', fontSize: '0.86rem' }}>Related reading</strong>
+                <div style={{ display: 'grid', gap: '0.35rem' }}>
+                  {relatedArticles.map((rel) => (
+                    <button
+                      key={rel.contentId}
+                      type="button"
+                      style={{ border: 'none', background: 'transparent', padding: 0, textAlign: 'left', color: 'var(--color-primary)', cursor: 'pointer', textDecoration: 'underline', fontSize: '0.84rem' }}
+                      onClick={() => openArticleById(rel.contentId)}
+                    >
+                      {rel.title} ({rel.readingMinutes || 1} min)
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </Modal>

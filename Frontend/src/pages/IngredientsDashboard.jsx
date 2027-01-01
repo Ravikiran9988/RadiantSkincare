@@ -7,6 +7,7 @@ import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import IngredientAnalyzerTab from '../components/productIntelligence/IngredientAnalyzerTab.jsx';
 import CompatibilityCheckerTab from '../components/productIntelligence/CompatibilityCheckerTab.jsx';
 import IngredientComparisonTab from '../components/productIntelligence/IngredientComparisonTab.jsx';
+import IngredientPreferencesCard from '../components/productIntelligence/IngredientPreferencesCard.jsx';
 import {
   DEFAULT_INGREDIENT_FILTERS,
   buildApiIngredientParams,
@@ -17,6 +18,7 @@ import {
 } from '../utils/ingredientQueryUtils.js';
 import {
   deleteSavedIngredientComparison,
+  getIngredientSuggestions,
   getPIIngredientMetadata,
   getRecentlyViewedIngredients,
   getSavedIngredientComparisons,
@@ -94,6 +96,29 @@ function IngredientsDashboard() {
   const [savedComparisons, setSavedComparisons] = useState([]);
   const [compareIds, setCompareIds] = useState([]);
   const [savingId, setSavingId] = useState('');
+  const [suggestions, setSuggestions] = useState([]);
+
+  useEffect(() => {
+    const q = String(filters.q || '').trim();
+    if (q.length < 2) {
+      setSuggestions([]);
+      return undefined;
+    }
+    let active = true;
+    const t = window.setTimeout(() => {
+      getIngredientSuggestions(q)
+        .then(({ data }) => {
+          if (active) setSuggestions(Array.isArray(data?.suggestions) ? data.suggestions : []);
+        })
+        .catch(() => {
+          if (active) setSuggestions([]);
+        });
+    }, 220);
+    return () => {
+      active = false;
+      window.clearTimeout(t);
+    };
+  }, [filters.q]);
 
   useEffect(() => {
     const syncAuth = () => setIsAuthenticated(readAuthFlag());
@@ -551,6 +576,20 @@ function IngredientsDashboard() {
                       value={filters.q}
                       onChange={(e) => updateFilters({ q: e.target.value })}
                     />
+                    {suggestions.length > 0 && filters.q.trim().length >= 2 && (
+                      <div className="filter-chips" style={{ marginTop: '0.35rem' }} aria-label="Ingredient search suggestions">
+                        {suggestions.slice(0, 5).map((s) => (
+                          <Link
+                            key={s.id}
+                            to={`/ingredients/${encodeURIComponent(s.id)}`}
+                            className="chip"
+                            style={{ textDecoration: 'none', fontSize: '0.76rem' }}
+                          >
+                            {s.name}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <div className="form-field">
                     <label className="form-label" htmlFor="ing-domain-select">Domain</label>
@@ -885,6 +924,8 @@ function IngredientsDashboard() {
                 </section>
               ) : (
                 <>
+                  <IngredientPreferencesCard />
+
                   <section className="card">
                     <h2 style={{ marginTop: 0 }}>Saved Ingredients ({savedItems.length})</h2>
                     {savedItems.length === 0 ? (

@@ -1179,13 +1179,17 @@ router.post('/ingredients/analyze', optionalAuth, async (req, res) => {
     const sources = await loadOptionalUserSources(req);
     let prefExclusions = [];
     if (req.user?.id) {
-      const prefDoc = await UserContentPreference.findOne({ userId: req.user.id }).catch(() => null);
-      const plainPref = toPlain(prefDoc);
-      if (plainPref) {
-        prefExclusions = [
-          ...(Array.isArray(plainPref.avoidedIngredients) ? plainPref.avoidedIngredients : []),
-          ...(Array.isArray(plainPref.irritatingIngredients) ? plainPref.irritatingIngredients : []),
-        ];
+      try {
+        const prefDoc = await UserContentPreference.findOne({ userId: req.user.id });
+        const plainPref = toPlain(prefDoc);
+        if (plainPref) {
+          prefExclusions = [
+            ...(Array.isArray(plainPref.avoidedIngredients) ? plainPref.avoidedIngredients : []),
+            ...(Array.isArray(plainPref.irritatingIngredients) ? plainPref.irritatingIngredients : []),
+          ];
+        }
+      } catch {
+        // Ignore preference read errors so compatibility analysis still succeeds.
       }
     }
     const mergedExclusions = getCombinedExclusions(
@@ -1226,13 +1230,17 @@ router.post('/ingredients/compatibility', optionalAuth, async (req, res) => {
     const sources = await loadOptionalUserSources(req);
     let prefExclusions = [];
     if (req.user?.id) {
-      const prefDoc = await UserContentPreference.findOne({ userId: req.user.id }).catch(() => null);
-      const plainPref = toPlain(prefDoc);
-      if (plainPref) {
-        prefExclusions = [
-          ...(Array.isArray(plainPref.avoidedIngredients) ? plainPref.avoidedIngredients : []),
-          ...(Array.isArray(plainPref.irritatingIngredients) ? plainPref.irritatingIngredients : []),
-        ];
+      try {
+        const prefDoc = await UserContentPreference.findOne({ userId: req.user.id });
+        const plainPref = toPlain(prefDoc);
+        if (plainPref) {
+          prefExclusions = [
+            ...(Array.isArray(plainPref.avoidedIngredients) ? plainPref.avoidedIngredients : []),
+            ...(Array.isArray(plainPref.irritatingIngredients) ? plainPref.irritatingIngredients : []),
+          ];
+        }
+      } catch {
+        // Ignore preference read errors so compatibility analysis still succeeds.
       }
     }
     const mergedExclusions = getCombinedExclusions(

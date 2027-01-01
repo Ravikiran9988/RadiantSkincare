@@ -91,6 +91,7 @@ function IngredientDetail() {
 
   const ingredient = data?.ingredient || null;
   const relatedIngredients = Array.isArray(data?.relatedIngredientRecords) ? data.relatedIngredientRecords : [];
+  const relatedContent = Array.isArray(data?.relatedContent) ? data.relatedContent : [];
   const compatRules = Array.isArray(data?.compatibilityRules) ? data.compatibilityRules : [];
   const skincareProducts = Array.isArray(data?.skincareProducts) ? data.skincareProducts : [];
   const haircareProducts = Array.isArray(data?.haircareProducts) ? data.haircareProducts : [];
@@ -411,6 +412,34 @@ function IngredientDetail() {
                       <strong style={{ color: 'var(--color-primary)' }}>{rel.name} →</strong>
                       <span className="pi-muted" style={{ fontSize: '0.8rem' }}>{rel.category} · {rel.domain}</span>
                       <span style={{ fontSize: '0.84rem', color: 'var(--color-body)' }}>{rel.simpleExplanation}</span>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Related Educational Guides & Daily Tips */}
+            {relatedContent.length > 0 && (
+              <section className="pi-card" aria-labelledby="ing-guides-heading">
+                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                  <h2 id="ing-guides-heading" style={{ margin: 0 }}>Related Guides &amp; Daily Tips ({relatedContent.length})</h2>
+                  <Link to="/discover" className="btn btn-secondary btn-sm">
+                    Open Discover Hub →
+                  </Link>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '0.75rem' }}>
+                  {relatedContent.map((art) => (
+                    <Link
+                      key={art.contentId}
+                      to={`/discover?article=${encodeURIComponent(art.contentId)}`}
+                      className="ui-subtile"
+                      style={{ textDecoration: 'none', padding: '0.85rem', display: 'grid', gap: '0.25rem', color: 'inherit' }}
+                    >
+                      <span className="pi-muted" style={{ fontSize: '0.74rem', textTransform: 'capitalize' }}>
+                        {String(art.domain || '').replace(/_/g, ' ')} · {art.category} · {art.readingMinutes || 1} min
+                      </span>
+                      <strong style={{ color: 'var(--color-primary)' }}>{art.title}</strong>
+                      <span style={{ fontSize: '0.83rem', color: 'var(--color-body)' }}>{art.summary}</span>
                     </Link>
                   ))}
                 </div>
