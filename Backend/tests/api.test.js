@@ -111,7 +111,7 @@ test('Backend API Security, RBAC, AI, Weather & Health Suite', async (t) => {
     const addRes = await fetch(`${baseUrl}/api/dashboard/add-history`, {
       method: 'POST',
       headers: {
-        Authorization: `${'Bearer '}${userToken}`,
+        Authorization: `Bearer ${userToken}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ entry: { skinType: 'Combination', skinIssues: 'Texture', result: 'Test summary' } }),
