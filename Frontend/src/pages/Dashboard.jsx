@@ -5,6 +5,8 @@ import { flattenTodayRoutines } from '../utils/routineSchedule.js';
 import {
   fetchDashboardData,
   getDashboardActivity,
+  getDashboardTodayOverview,
+  getDailyTip,
   getHairProfile,
   getLearningProgress,
   getRoutineToday,
@@ -31,22 +33,26 @@ function Dashboard() {
   const [skinData, setSkinData] = useState(null);
   const [hairProfile, setHairProfile] = useState(null);
   const [todayItems, setTodayItems] = useState([]);
+  const [todayOverview, setTodayOverview] = useState(null);
+  const [dailyTips, setDailyTips] = useState(null);
   const [learningData, setLearningData] = useState(null);
   const [timeline, setTimeline] = useState({ items: [], counts: { all: 0 } });
   const [activityCategory, setActivityCategory] = useState('all');
+  const [loadError, setLoadError] = useState('');
 
-  useEffect(() => {
-    let active = true;
+  const loadDashboard = React.useCallback(() => {
     setLoading(true);
-    Promise.allSettled([
+    setLoadError('');
+    return Promise.allSettled([
       fetchDashboardData(),
       getHairProfile(),
       getRoutineToday(),
       getLearningProgress(),
       getDashboardActivity({ limit: 20 }),
+      getDashboardTodayOverview(),
+      getDailyTip(),
     ])
-      .then(([dashRes, hairRes, todayRes, learnRes, activityRes]) => {
-        if (!active) return;
+      .then(([dashRes, hairRes, todayRes, learnRes, activityRes, overviewRes, tipRes]) => {
         if (dashRes.status === 'fulfilled' && dashRes.value?.data) {
           const d = dashRes.value.data;
           if (d.username) {
@@ -54,6 +60,8 @@ function Dashboard() {
             localStorage.setItem('username', d.username);
           }
           setSkinData(d);
+        } else if (dashRes.status === 'rejected') {
+          setLoadError('Unable to reach your dashboard right now. Check your connection and retry.');
         }
         if (hairRes.status === 'fulfilled' && hairRes.value?.data?.hasHairProfile) {
           setHairProfile(hairRes.value.data.profile || null);
@@ -70,14 +78,21 @@ function Dashboard() {
             counts: activityRes.value.data.counts || { all: 0 },
           });
         }
+        if (overviewRes.status === 'fulfilled' && overviewRes.value?.data) {
+          setTodayOverview(overviewRes.value.data);
+        }
+        if (tipRes.status === 'fulfilled' && tipRes.value?.data) {
+          setDailyTips(tipRes.value.data);
+        }
       })
       .finally(() => {
-        if (active) setLoading(false);
+        setLoading(false);
       });
-    return () => {
-      active = false;
-    };
   }, []);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
 
   const todayLabel = new Date().toLocaleDateString(undefined, {
     weekday: 'long',
@@ -155,6 +170,15 @@ function Dashboard() {
             </Link>
           </div>
         </header>
+
+        {loadError && (
+          <div className="alert alert-error" role="alert" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <span>{loadError}</span>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={loadDashboard}>
+              Retry
+            </button>
+          </div>
+        )}
 
         {/* 2. Two Primary Personal-Care Workspaces */}
         <section
@@ -270,7 +294,76 @@ function Dashboard() {
                     : 'Start a beginner academy'}
               </span>
             </div>
+            <div className="dashboard-status-pill">
+              <strong style={{ display: 'block', marginBottom: '0.2rem', color: 'var(--color-heading)' }}>7-Day Adherence</strong>
+              <span style={{ fontSize: '0.88rem', color: 'var(--color-muted)' }}>
+                {loading
+                  ? 'Loading…'
+                  : typeof todayOverview?.adherence?.last7Days?.adherencePct === 'number'
+                    ? `${todayOverview.adherence.last7Days.adherencePct}% · ${todayOverview.adherence.streakDays || 0}d streak`
+                    : 'No tracked steps yet'}
+              </span>
+            </div>
           </div>
+
+          {(todayOverview?.unreadReminders?.length > 0 || todayOverview?.routineGaps?.warningsCount > 0 || todayOverview?.routineGaps?.skincareGaps?.length > 0) && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+              {todayOverview?.unreadReminders?.length > 0 && (
+                <Link to="/notifications" className="rh-badge rh-badge--info" style={{ textDecoration: 'none' }}>
+                  {todayOverview.unreadReminders.length} unread reminder(s) →
+                </Link>
+              )}
+              {todayOverview?.routineGaps?.warningsCount > 0 && (
+                <Link to="/routines" className="rh-badge rh-badge--warning" style={{ textDecoration: 'none' }}>
+                  {todayOverview.routineGaps.warningsCount} compatibility note(s) →
+                </Link>
+              )}
+              {todayOverview?.routineGaps?.skincareGaps?.length > 0 && (
+                <Link to="/routines" className="rh-badge rh-badge--muted" style={{ textDecoration: 'none' }}>
+                  Missing: {todayOverview.routineGaps.skincareGaps.map((g) => g.label).join(', ')}
+                </Link>
+              )}
+            </div>
+          )}
+
+          {(dailyTips?.skincareTip || dailyTips?.haircareTip || dailyTips?.tip) && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.75rem' }}>
+              {(dailyTips.skincareTip || dailyTips.tip) && (
+                <Link
+                  to={`/discover?article=${encodeURIComponent((dailyTips.skincareTip || dailyTips.tip).contentId)}`}
+                  className="ui-subtile"
+                  style={{ textDecoration: 'none', padding: '0.75rem 0.9rem', display: 'grid', gap: '0.2rem', color: 'inherit' }}
+                >
+                  <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--color-primary)', textTransform: 'uppercase' }}>
+                    Featured Skincare Tip
+                  </span>
+                  <strong style={{ color: 'var(--color-heading)', fontSize: '0.92rem' }}>
+                    {(dailyTips.skincareTip || dailyTips.tip).title}
+                  </strong>
+                  <span style={{ fontSize: '0.82rem', color: 'var(--color-muted)' }}>
+                    {(dailyTips.skincareTip || dailyTips.tip).summary}
+                  </span>
+                </Link>
+              )}
+              {dailyTips.haircareTip && (
+                <Link
+                  to={`/discover?article=${encodeURIComponent(dailyTips.haircareTip.contentId)}`}
+                  className="ui-subtile"
+                  style={{ textDecoration: 'none', padding: '0.75rem 0.9rem', display: 'grid', gap: '0.2rem', color: 'inherit' }}
+                >
+                  <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#047857', textTransform: 'uppercase' }}>
+                    Featured Haircare Tip
+                  </span>
+                  <strong style={{ color: 'var(--color-heading)', fontSize: '0.92rem' }}>
+                    {dailyTips.haircareTip.title}
+                  </strong>
+                  <span style={{ fontSize: '0.82rem', color: 'var(--color-muted)' }}>
+                    {dailyTips.haircareTip.summary}
+                  </span>
+                </Link>
+              )}
+            </div>
+          )}
           {!loading && todayItems.length === 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.75rem' }}>
               <span style={{ fontSize: '0.9rem', color: 'var(--color-muted)' }}>No routines scheduled yet.</span>

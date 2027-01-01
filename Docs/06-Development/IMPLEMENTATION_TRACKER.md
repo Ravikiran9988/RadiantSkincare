@@ -25,8 +25,7 @@
 
 ## Recommended Immediate Next Implementation Order
 
-1. **Assessment history & onboarding polish:** Wire existing `deleteHistoryItem` / `clearAnalysisHistory` UI (`RS-024`), add copy-ready/downloadable individual assessment summary (`RS-023`), and expand skin/hair-specific onboarding questions (`RS-012`).
-2. **Haircare progress & AI Hair decision:** Surface a dedicated structured haircare progress log (`RS-046`) on `/haircare/dashboard` and decide whether to integrate a validated AI hair-vision model (manual 6-attribute assessment stays canonical).
-3. **RAG V3 & live AI providers:** Fix `mk-02` missing-knowledge false positive (80% → 100%), validate live Groq/HF faithfulness, and decide on optional `pgvector` / streaming.
-4. **Admin CMS & optional UX:** Add Admin editing for the 8 editorial collections; optional `RS-032` UV/SPF reminders, `RS-026` broader skincare tip combos, `RS-109`/`RS-110` private progress photos, `RS-119` email digest.
-5. **Production Neon sync & readiness (with approval):** Run `0007_rag_v3_knowledge_fts.sql`, `npm run rag:ingest` (`632`/`879` → `676`/`923`), and `node Backend/scripts/seedCuratedContent.js` (`ContentItem=0` → `47`), plus live Resend/OpenWeather checks, secret rotation confirmation, backup/restore drill, error tracking, and legal review.
+1. **Merge & CI release gate:** Open/review PR for `feat/intelligent-platform-batches-1-5` (Batches 1–5 verified locally: Backend `198/199`, `rag:eval` `108/108`, Frontend `lint`/`test`/`build`/validators pass) and run Playwright E2E across desktop/tablet/mobile.
+2. **Production Neon sync (with explicit approval):** Check `drizzle.__drizzle_migrations` state, safely apply `0007_rag_v3_knowledge_fts.sql`, run `npm run rag:ingest` (`632`/`879` → `676`/`923`), and run `node Backend/scripts/seedCuratedContent.js` (`ContentItem=0` → `47`).
+3. **Optional remaining enhancements:** `RS-012` skin/hair onboarding steps, `RS-026` broader skincare tip combos, `RS-032` UV/SPF reminder scheduler, `RS-109`/`RS-110` private progress photos, `RS-119` email digest, `pgvector` semantic embeddings, response streaming, and validated AI Hair Detection model evaluation (only after testing).
+4. **Live production readiness:** Validate live Groq/HF faithfulness, Resend/SMTP delivery, OpenWeather responses, historical secret rotation, Neon backup/restore drill, external error tracking, and formal legal review before WS 16 landing page.

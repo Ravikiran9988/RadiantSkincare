@@ -258,6 +258,7 @@ router.post('/conversations/:id/messages', assistantLimiter, async (req, res) =>
       personalized: Boolean(reply.personalized),
       citationValidation: reply.citationValidation || null,
       retrievalMeta: reply.retrievalMeta || null,
+      suggestedFollowUps: Array.isArray(reply.suggestedFollowUps) ? reply.suggestedFollowUps : [],
       createdAt: new Date(),
     };
 

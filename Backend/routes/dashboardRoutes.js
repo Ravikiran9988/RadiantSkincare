@@ -3,11 +3,143 @@ const express = require('express');
 const router = express.Router();
 const auth = require('../middleware/auth');
 const User = require('../models/User1');
+const TrackedRoutine = require('../models/TrackedRoutine');
+const RoutineLog = require('../models/RoutineLog');
+const ReminderPreference = require('../models/ReminderPreference');
+const InAppNotification = require('../models/InAppNotification');
 const { buildSafeCsv } = require('../services/admin/csvUtils');
 const {
   buildUnifiedActivityTimeline,
   VALID_TIMELINE_CATEGORIES,
 } = require('../services/dashboard/activityTimelineService');
+const {
+  buildScheduleForDate,
+  buildAdherenceSummary,
+  buildRoutineAudit,
+  makeRoutineStepId,
+} = require('../services/routineManagement/routineService');
+const { getLocalDateParts, normalizeTimeZone } = require('../services/routineManagement/timezoneUtils');
+
+async function loadUnifiedRoutineSnapshot(userId) {
+  try {
+    const [pref, routines, logs] = await Promise.all([
+      ReminderPreference.findOne({ userId }).catch(() => null),
+      TrackedRoutine.find({ userId }).catch(() => []),
+      RoutineLog.find({ userId }).catch(() => []),
+    ]);
+    const timeZone = normalizeTimeZone(pref?.timezone || 'UTC');
+    const plainRoutines = (Array.isArray(routines) ? routines : []).map((d) =>
+      typeof d?.toObject === 'function' ? d.toObject({ depopulate: true }) : d
+    );
+    const plainLogs = (Array.isArray(logs) ? logs : []).map((d) =>
+      typeof d?.toObject === 'function' ? d.toObject({ depopulate: true }) : d
+    );
+    const activeRoutines = plainRoutines.filter((r) => r && r.status === 'active');
+    const todayKey = getLocalDateParts(new Date(), timeZone).dateKey;
+    const trackedToday = buildScheduleForDate(plainRoutines, plainLogs, todayKey, timeZone);
+    const adherence = buildAdherenceSummary(plainRoutines, plainLogs, timeZone);
+    return {
+      timeZone,
+      todayKey,
+      routineSource: activeRoutines.length > 0 ? 'tracked_routines' : 'checklist',
+      activeRoutineCount: activeRoutines.length,
+      trackedToday,
+      adherence,
+      plainRoutines,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function syncDashboardChecklistToTrackedRoutine(userId, checklistItems = [], addedItem = null) {
+  try {
+    const [pref, existing] = await Promise.all([
+      ReminderPreference.findOne({ userId }).catch(() => null),
+      TrackedRoutine.find({ userId }).catch(() => []),
+    ]);
+    const timeZone = normalizeTimeZone(pref?.timezone || 'UTC');
+    const todayKey = getLocalDateParts(new Date(), timeZone).dateKey;
+    const list = Array.isArray(existing) ? existing : [];
+    let primary = list.find((r) => r && r.status === 'active' && r.sourceContractVersion === 'dashboard-checklist-sync');
+    if (!primary && list.length === 0 && (addedItem || checklistItems.length > 0)) {
+      primary = await TrackedRoutine.create({
+        userId,
+        name: 'Daily Personal Care Checklist',
+        type: 'skincare',
+        description: 'Synced automatically with your Dashboard checklist.',
+        status: 'active',
+        timeOfDay: 'AM | PM',
+        preferredTime: '08:00',
+        scheduledDays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+        sourceContractVersion: 'dashboard-checklist-sync',
+        steps: checklistItems.slice(0, 40).map((it, idx) => ({
+          stepId: makeRoutineStepId('dash'),
+          order: idx + 1,
+          title: String(it.step || '').trim().slice(0, 160),
+          category: 'General',
+          timeOfDay: ['AM', 'PM', 'AM | PM'].includes(it.timeOfDay) ? it.timeOfDay : 'AM | PM',
+          productId: it.productId || null,
+          productName: it.productName || null,
+          isCore: false,
+          isOptional: true,
+        })),
+      });
+    }
+    if (!primary) return;
+    const plainSteps = Array.isArray(primary.steps) ? primary.steps : [];
+    if (addedItem) {
+      const exists = plainSteps.some(
+        (s) => String(s.title || '').toLowerCase() === String(addedItem.step || '').toLowerCase()
+      );
+      if (!exists && plainSteps.length < 40) {
+        primary.steps = [
+          ...plainSteps,
+          {
+            stepId: makeRoutineStepId('dash'),
+            order: plainSteps.length + 1,
+            title: String(addedItem.step || '').trim().slice(0, 160),
+            category: 'General',
+            timeOfDay: ['AM', 'PM', 'AM | PM'].includes(addedItem.timeOfDay) ? addedItem.timeOfDay : 'AM | PM',
+            productId: addedItem.productId || null,
+            productName: addedItem.productName || null,
+            isCore: false,
+            isOptional: true,
+          },
+        ];
+        await primary.save();
+      }
+      return;
+    }
+    // Sync completion states into RoutineLog for todayKey without deleting unrelated tracked routines
+    const routineId = primary._id || primary.id;
+    for (const item of checklistItems) {
+      const match = plainSteps.find(
+        (s) => String(s.title || '').toLowerCase() === String(item.step || '').toLowerCase()
+      );
+      if (!match || !routineId) continue;
+      if (item.done) {
+        await RoutineLog.findOneAndUpdate(
+          { userId, routineId, stepId: match.stepId, dateKey: todayKey },
+          {
+            $set: {
+              userId,
+              routineId,
+              stepId: match.stepId,
+              stepTitle: match.title,
+              dateKey: todayKey,
+              status: 'completed',
+              completedAt: new Date(),
+            },
+          },
+          { upsert: true, new: true }
+        ).catch(() => {});
+      }
+    }
+  } catch {
+    // Never fail legacy checklist calls if optional TrackedRoutine sync fails
+  }
+}
 
 const DEFAULT_CHECKLIST = [
   { step: 'Gentle Cleanser', done: false, timeOfDay: 'AM' },
@@ -33,6 +165,7 @@ router.get('/data', auth, async (req, res) => {
     const sortedHistory = [...(user.analysisHistory || [])].sort(
       (a, b) => new Date(b.date) - new Date(a.date)
     );
+    const snapshot = await loadUnifiedRoutineSnapshot(req.user.id);
 
     return res.json({
       success: true,
@@ -45,10 +178,61 @@ router.get('/data', auth, async (req, res) => {
       },
       routineChecklist: user.routineChecklist,
       analysisHistory: sortedHistory,
+      routineSource: snapshot?.routineSource || 'checklist',
+      trackedToday: snapshot?.trackedToday || null,
+      adherence: snapshot?.adherence || null,
     });
   } catch (err) {
     console.error('Dashboard fetch error:', err.message);
     return res.status(500).json({ message: 'Failed to load dashboard data' });
+  }
+});
+
+// GET /api/dashboard/today-overview (Smart Daily Dashboard backed by real DB records)
+router.get('/today-overview', auth, async (req, res) => {
+  try {
+    const [snapshot, notifications, timeline] = await Promise.all([
+      loadUnifiedRoutineSnapshot(req.user.id),
+      InAppNotification.find({ userId: req.user.id, status: 'unread' }).sort({ scheduledFor: -1 }).catch(() => []),
+      buildUnifiedActivityTimeline(req.user.id, { category: 'all', limit: 6 }).catch(() => ({ items: [], counts: {} })),
+    ]);
+
+    const routineAudit = snapshot?.plainRoutines?.length
+      ? await buildRoutineAudit(snapshot.plainRoutines, {}).catch(() => null)
+      : null;
+
+    return res.json({
+      success: true,
+      dateKey: snapshot?.todayKey || getLocalDateParts(new Date(), 'UTC').dateKey,
+      timeZone: snapshot?.timeZone || 'UTC',
+      routineSource: snapshot?.routineSource || 'checklist',
+      activeRoutineCount: snapshot?.activeRoutineCount || 0,
+      trackedToday: snapshot?.trackedToday || null,
+      adherence: snapshot?.adherence || null,
+      unreadReminders: (Array.isArray(notifications) ? notifications : []).slice(0, 6).map((n) => {
+        const plain = typeof n?.toObject === 'function' ? n.toObject({ depopulate: true }) : n;
+        return {
+          id: String(plain._id || plain.id || ''),
+          title: plain.title || 'Reminder',
+          message: plain.message || '',
+          category: plain.category || 'custom',
+          scheduledFor: plain.scheduledFor || null,
+        };
+      }),
+      routineGaps: routineAudit
+        ? {
+            skincareGaps: routineAudit.skincareGaps || [],
+            haircareGaps: routineAudit.haircareGaps || [],
+            duplicateIngredientsCount: (routineAudit.duplicateIngredients || []).length,
+            warningsCount: (routineAudit.compatibilityWarnings || []).length,
+            layeringNotes: routineAudit.layeringNotes || [],
+          }
+        : null,
+      recentActivity: timeline?.items || [],
+    });
+  } catch (err) {
+    console.error('Dashboard today-overview error:', err.message);
+    return res.status(500).json({ message: 'Failed to load daily dashboard overview' });
   }
 });
 
@@ -103,6 +287,8 @@ router.post('/update-checklist', auth, async (req, res) => {
     );
     if (!user) return res.status(404).json({ message: 'User not found' });
 
+    await syncDashboardChecklistToTrackedRoutine(req.user.id, sanitized);
+
     return res.json({
       success: true,
       routineChecklist: user.routineChecklist,
@@ -139,17 +325,16 @@ router.post('/checklist/item', auth, async (req, res) => {
       });
     }
 
-    user.routineChecklist = [
-      ...existingList,
-      {
-        step: cleanStep,
-        done: false,
-        timeOfDay: validTime,
-        productId: typeof productId === 'string' ? productId.trim().slice(0, 40) : null,
-        productName: typeof productName === 'string' ? productName.trim().slice(0, 100) : null,
-      },
-    ];
+    const newItem = {
+      step: cleanStep,
+      done: false,
+      timeOfDay: validTime,
+      productId: typeof productId === 'string' ? productId.trim().slice(0, 40) : null,
+      productName: typeof productName === 'string' ? productName.trim().slice(0, 100) : null,
+    };
+    user.routineChecklist = [...existingList, newItem];
     await user.save();
+    await syncDashboardChecklistToTrackedRoutine(req.user.id, user.routineChecklist, newItem);
 
     return res.status(201).json({
       success: true,

@@ -4,6 +4,7 @@ import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
 import { Icon } from '../components/GlowIcon.jsx';
 import { flattenTodayRoutines } from '../utils/routineSchedule.js';
 import TodayTab from '../components/routineHub/TodayTab.jsx';
+import CompleteRoutineAnalyzerCard from '../components/routine/CompleteRoutineAnalyzerCard.jsx';
 import RoutineBuilderTab from '../components/routineHub/RoutineBuilderTab.jsx';
 import RoutineTemplatesTab from '../components/routineHub/RoutineTemplatesTab.jsx';
 import CalendarTab from '../components/routineHub/CalendarTab.jsx';
@@ -190,10 +191,13 @@ function RoutineHub({ defaultTab = 'today' }) {
 
         <div role="tabpanel" aria-labelledby={`rh-tab-${activeTab}`}>
           {activeTab === 'today' && (
-            <TodayTab
-              onGoBuilder={() => setActiveTab('builder')}
-              onGoReminders={() => setActiveTab('reminders')}
-            />
+            <>
+              <TodayTab
+                onGoBuilder={() => setActiveTab('builder')}
+                onGoReminders={() => setActiveTab('reminders')}
+              />
+              <CompleteRoutineAnalyzerCard />
+            </>
           )}
           {activeTab === 'builder' && <RoutineBuilderTab />}
           {activeTab === 'templates' && (

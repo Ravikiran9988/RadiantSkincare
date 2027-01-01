@@ -426,6 +426,22 @@ function BeautyAssistant() {
                       </div>
                     )}
 
+                    {m.role === 'assistant' && m.suggestedFollowUps?.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.5rem' }} aria-label="Suggested follow-up questions">
+                        {m.suggestedFollowUps.map((q) => (
+                          <button
+                            key={q}
+                            type="button"
+                            className="chip"
+                            onClick={() => handleSend(q)}
+                            disabled={sending}
+                          >
+                            {q}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
                     {m.role === 'assistant' && (
                       <div className="rh-actions">
                         <button
@@ -466,6 +482,11 @@ function BeautyAssistant() {
                 />
                 <span>Include my saved skin/hair profile, plans, routine &amp; shelf context</span>
               </label>
+              <div style={{ fontSize: '0.78rem', color: 'var(--color-muted)' }}>
+                {statusInfo?.streamingSupported === false
+                  ? 'Replies load as complete verified responses with validated citations (token streaming not enabled).'
+                  : null}
+              </div>
               <form
                 onSubmit={(e) => { e.preventDefault(); handleSend(); }}
                 style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}

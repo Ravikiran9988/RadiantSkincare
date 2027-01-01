@@ -36,8 +36,8 @@
 | `RS-020` | Clear non-medical disclaimer banner on every AI screening result | P0 | `RS-018` | `CURRENT` |
 | `RS-021` | Photo capture & lighting quality checklist / guidance before upload | P2 | `RS-014` | `CURRENT` (partial) |
 | `RS-022` | Screening-to-product-matcher handoff via canonical concern/skinType | P1 | `RS-018`, `RS-047` | `CURRENT` |
-| `RS-023` | Copy-ready & downloadable individual assessment summary export | P2 | `RS-018` | `PLANNED` (bulk CSV/JSON export exists in `Profile.jsx`) |
-| `RS-024` | Delete individual screening record & clear all assessment history | P1 | `RS-018` | `PARTIAL` (backend + `api.js` done; UI wiring missing) |
+| `RS-023` | Copy-ready & downloadable individual assessment summary export | P2 | `RS-018` | `CURRENT` (`SkinDashboard.jsx` + bulk CSV/JSON) |
+| `RS-024` | Delete individual screening record & clear all assessment history | P1 | `RS-018` | `CURRENT` (`SkinDashboard.jsx` + `dashboardRoutes.js`) |
 
 ## C. Skincare Intelligence (`RS-025`–`RS-034` · WS 4)
 
@@ -69,7 +69,7 @@
 | `RS-043` | Heat-styling safety & thermal protection guidance | P3 | `RS-035` | `CURRENT` |
 | `RS-044` | Hair ingredient intelligence (sulfates, silicones, proteins, humectants, bond builders) | P2 | `RS-059` | `CURRENT` (`161` haircare/scalp-relevant KB entries) |
 | `RS-045` | Color-treated & chemically processed haircare rules | P3 | `RS-038` | `CURRENT` |
-| `RS-046` | Dedicated structured haircare progress log (wash notes, scalp comfort, frizz/shine rating) | P2 | `RS-103` | `PARTIAL` (fields exist in `/journal`; dedicated view open) |
+| `RS-046` | Dedicated structured haircare progress log (wash notes, scalp comfort, frizz/shine rating) | P2 | `RS-103` | `CURRENT` (`HairDashboard.jsx` + `/journal`) |
 
 ## E. Product Library (`RS-047`–`RS-058` · WS 6)
 
@@ -189,7 +189,7 @@
 | `RS-123` | Two-role RBAC (`user`, `admin`), granular Admin permissions, first-admin bootstrap CLI & audit | P1 | `RS-005` | `CURRENT` (no `super_admin`) |
 | `RS-124` | Admin Product Catalog CRUD (add/edit/verify/archive skincare & haircare entries) | P1 | `RS-123`, `RS-054` | `CURRENT` |
 | `RS-125` | Admin Ingredient Dictionary & Interaction Rules CRUD | P1 | `RS-123`, `RS-064` | `CURRENT` |
-| `RS-126` | Admin Educational Content, Tips & Learning CMS (`adminCms.js`: `59` handlers) | P2 | `RS-123`, `RS-115` | `CURRENT` (editorial collections editor open) |
+| `RS-126` | Admin Educational Content, Collections, Bulk Moderation & Learning CMS | P2 | `RS-123`, `RS-115` | `CURRENT` |
 | `RS-127` | Admin User Directory (search, view status, suspend/reactivate; no plaintext secrets) | P2 | `RS-123` | `CURRENT` |
 | `RS-128` | Admin Role & Permission Governance (within `/admin`, `admin` role only) | P2 | `RS-123` | `CURRENT` |
 | `RS-129` | Immutable Admin Audit Log (actor, action, resource, timestamp) | P1 | `RS-123` | `CURRENT` |
@@ -208,7 +208,7 @@
 | `RS-137` | Per-user token/message rate limiting & cost quota guardrails | P1 | `RS-133` | `CURRENT` |
 | `RS-138` | Structured citations linking assistant replies to catalog/ingredient entries | P2 | `RS-134` | `CURRENT` |
 | `RS-139` | Assistant feedback loop (helpful / inaccurate / unsafe flagging) | P3 | `RS-133` | `CURRENT` |
-| `RS-140` | Prompt-injection regression test suite & RAG eval harness (`108` queries) | P1 | `RS-135` | `CURRENT` (`mk-02` `80%` missing-knowledge gap open) |
+| `RS-140` | Prompt-injection regression test suite & RAG eval harness (`108` queries) | P1 | `RS-135` | `CURRENT` (`100.0%` — `108/108`, `0` failures) |
 
 ## N. Security, Accessibility, Quality & Launch (`RS-141`–`RS-150` · WS 15–16)
 

@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
 import { flattenTodayRoutines } from '../utils/routineSchedule.js';
@@ -7,8 +8,10 @@ import {
   getHaircarePlan,
   getHairProfile,
   getRoutineToday,
+  listDailyCheckIns,
   listJournalEntries,
   listPersonalGoals,
+  saveDailyCheckIn,
 } from '../services/api.js';
 import '../components/ui/BeginnerUI.css';
 import './Dashboard.css';
@@ -28,6 +31,19 @@ function HairDashboard() {
   const [todayItems, setTodayItems] = useState([]);
   const [hairGoals, setHairGoals] = useState([]);
   const [hairJournal, setHairJournal] = useState([]);
+  const [hairCheckIns, setHairCheckIns] = useState([]);
+  const [logForm, setLogForm] = useState({ frizz: '', scalpComfort: '', washDayExperience: '' });
+  const [savingLog, setSavingLog] = useState(false);
+
+  const loadHairCheckIns = useCallback(async () => {
+    try {
+      const { data } = await listDailyCheckIns({ type: 'haircare' });
+      const items = Array.isArray(data?.items) ? data.items : [];
+      setHairCheckIns(items.slice(0, 5));
+    } catch {
+      // Keep non-fatal empty state
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -38,8 +54,9 @@ function HairDashboard() {
       getRoutineToday(),
       listPersonalGoals(),
       listJournalEntries({ limit: 12 }),
+      listDailyCheckIns({ type: 'haircare' }),
     ])
-      .then(([profRes, planRes, todayRes, goalsRes, journalRes]) => {
+      .then(([profRes, planRes, todayRes, goalsRes, journalRes, ciRes]) => {
         if (!active) return;
         if (profRes.status === 'fulfilled' && profRes.value?.data?.hasHairProfile) {
           setProfile(profRes.value.data.profile || null);
@@ -64,6 +81,9 @@ function HairDashboard() {
               .slice(0, 4)
           );
         }
+        if (ciRes.status === 'fulfilled') {
+          setHairCheckIns((Array.isArray(ciRes.value?.data?.items) ? ciRes.value.data.items : []).slice(0, 5));
+        }
         if (profRes.status === 'rejected' && planRes.status === 'rejected') {
           setError('Could not load your Hair Care workspace right now.');
         }
@@ -75,6 +95,32 @@ function HairDashboard() {
       active = false;
     };
   }, []);
+
+  const handleSaveHairLog = async (e) => {
+    e.preventDefault();
+    if (!logForm.frizz && !logForm.scalpComfort && !logForm.washDayExperience.trim()) {
+      toast.info('Record at least one hair observation before saving.');
+      return;
+    }
+    setSavingLog(true);
+    try {
+      const todayKey = new Date().toISOString().slice(0, 10);
+      await saveDailyCheckIn({
+        type: 'haircare',
+        dateKey: todayKey,
+        frizz: logForm.frizz || null,
+        scalpComfort: logForm.scalpComfort || null,
+        washDayExperience: logForm.washDayExperience.trim(),
+      });
+      toast.success('Haircare progress log saved.');
+      setLogForm({ frizz: '', scalpComfort: '', washDayExperience: '' });
+      loadHairCheckIns();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Unable to save haircare check-in.');
+    } finally {
+      setSavingLog(false);
+    }
+  };
 
   const doneToday = todayItems.filter((item) => item?.completed).length;
   const savedConcerns = Array.isArray(profile?.concerns) ? profile.concerns : [];
@@ -351,8 +397,57 @@ function HairDashboard() {
 
           <section className="card" aria-labelledby="hair-journal-title" style={{ display: 'grid', gap: '0.75rem' }}>
             <h2 id="hair-journal-title" className="card-title" style={{ margin: 0 }}>
-              Hair Journal &amp; Progress
+              Hair Journal &amp; Structured Progress Log
             </h2>
+            <form onSubmit={handleSaveHairLog} style={{ display: 'grid', gap: '0.55rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.5rem' }}>
+                <select
+                  className="form-select"
+                  aria-label="Frizz level"
+                  value={logForm.frizz}
+                  onChange={(e) => setLogForm((p) => ({ ...p, frizz: e.target.value }))}
+                >
+                  <option value="">Frizz level…</option>
+                  <option value="low">Low</option>
+                  <option value="moderate">Moderate</option>
+                  <option value="high">High</option>
+                </select>
+                <select
+                  className="form-select"
+                  aria-label="Scalp comfort"
+                  value={logForm.scalpComfort}
+                  onChange={(e) => setLogForm((p) => ({ ...p, scalpComfort: e.target.value }))}
+                >
+                  <option value="">Scalp comfort…</option>
+                  <option value="low">Low comfort</option>
+                  <option value="moderate">Moderate</option>
+                  <option value="high">Comfortable</option>
+                </select>
+              </div>
+              <input
+                type="text"
+                className="form-input"
+                maxLength={300}
+                placeholder="Wash-day note (optional — e.g., light detangling, soft finish)"
+                value={logForm.washDayExperience}
+                onChange={(e) => setLogForm((p) => ({ ...p, washDayExperience: e.target.value }))}
+              />
+              <button type="submit" className="btn btn-primary btn-sm" style={{ width: 'fit-content' }} disabled={savingLog}>
+                {savingLog ? 'Saving…' : 'Log Today’s Hair Check-in'}
+              </button>
+            </form>
+            {hairCheckIns.length > 0 && (
+              <ul style={{ margin: 0, paddingLeft: '1.15rem', lineHeight: 1.65, fontSize: '0.88rem' }}>
+                {hairCheckIns.map((ci) => (
+                  <li key={ci._id || ci.id || ci.dateKey}>
+                    <strong>{ci.dateKey}</strong>
+                    {ci.frizz ? ` · Frizz: ${ci.frizz}` : ''}
+                    {ci.scalpComfort ? ` · Scalp: ${ci.scalpComfort}` : ''}
+                    {ci.washDayExperience ? ` — ${ci.washDayExperience}` : ''}
+                  </li>
+                ))}
+              </ul>
+            )}
             {hairJournal.length > 0 ? (
               <ul style={{ margin: 0, paddingLeft: '1.15rem', lineHeight: 1.75 }}>
                 {hairJournal.map((e) => (
@@ -362,13 +457,13 @@ function HairDashboard() {
                   </li>
                 ))}
               </ul>
-            ) : (
+            ) : hairCheckIns.length === 0 ? (
               <p className="card-subtitle" style={{ margin: 0 }}>
-                Record wash-day reflections, scalp comfort, and product notes privately in your journal.
+                Record wash-day reflections, scalp comfort, and frizz observations privately above or in your full journal.
               </p>
-            )}
+            ) : null}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
-              <Link to="/journal" className="btn btn-secondary btn-sm">Record Observation</Link>
+              <Link to="/journal" className="btn btn-secondary btn-sm">Full Journal</Link>
               <Link to="/progress" className="btn btn-secondary btn-sm">View Progress</Link>
             </div>
           </section>

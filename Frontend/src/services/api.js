@@ -74,6 +74,7 @@ export const deleteMyAccount = (currentPassword) =>
 // Dashboard, Routines & Screening History
 export const fetchDashboardData = () => api.get('/dashboard/data');
 export const getDashboardActivity = (params) => api.get('/dashboard/activity', { params });
+export const getDashboardTodayOverview = () => api.get('/dashboard/today-overview');
 export const updateChecklist = (checklist) => api.post('/dashboard/update-checklist', { checklist });
 export const addChecklistItem = (item) => api.post('/dashboard/checklist/item', item);
 export const addAnalysisHistory = (entry) => api.post('/dashboard/add-history', { entry });
@@ -241,6 +242,7 @@ export const deleteTrackedRoutine = (id) =>
   api.delete(`/routine-hub/routines/${encodeURIComponent(id)}`);
 export const getRoutineToday = (params) => api.get('/routine-hub/today', { params });
 export const getRoutineAudit = () => api.get('/routine-hub/audit');
+export const getCompleteRoutineIntelligence = () => api.get('/routine-hub/intelligence/complete');
 export const getRoutineCalendar = (params) => api.get('/routine-hub/calendar', { params });
 export const logRoutineStep = (payload) => api.post('/routine-hub/logs', payload);
 export const undoRoutineStepLog = (params) => api.delete('/routine-hub/logs', { params });
@@ -504,6 +506,16 @@ export const saveCmsLearningBadge = (payload, badgeCode = null) =>
 export const getCmsLearningAnalytics = () => api.get('/admin/cms/learning/analytics');
 export const exportCmsLearningAnalyticsCsv = () =>
   api.get('/admin/cms/learning/analytics/export', { responseType: 'blob' });
+export const listCmsCollections = () => api.get('/admin/cms/collections');
+export const saveCmsCollection = (payload, collectionId = null) =>
+  collectionId
+    ? api.put(`/admin/cms/collections/${encodeURIComponent(collectionId)}`, payload)
+    : api.post('/admin/cms/collections', payload);
+export const archiveCmsCollection = (collectionId) =>
+  api.post(`/admin/cms/collections/${encodeURIComponent(collectionId)}/archive`);
+export const bulkUpdateCmsContentStatus = (payload) =>
+  api.post('/admin/cms/content/bulk-status', payload);
+export const getCmsOperationsOverview = () => api.get('/admin/cms/operations/overview');
 
 // AI Beauty Assistant (Task 09 - Authenticated)
 export const getAssistantStatus = () => api.get('/assistant/status');

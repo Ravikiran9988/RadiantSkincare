@@ -147,8 +147,65 @@ function buildProgressInsights({
     archived: goals.filter((g) => g.status === 'archived').length,
   };
 
+  const prev7Start = addDaysToDateKey(todayKey, -13);
+  const prev7End = addDaysToDateKey(todayKey, -7);
+  const logsPrev7 = routineLogs.filter((l) => l.dateKey >= prev7Start && l.dateKey <= prev7End);
+  const completedLast7 = logs7.filter((l) => l.status === 'completed').length;
+  const skippedLast7 = logs7.filter((l) => l.status === 'skipped').length;
+  const completedPrev7 = logsPrev7.filter((l) => l.status === 'completed').length;
+  const activeDaysLast7 = new Set(logs7.filter((l) => l.status === 'completed').map((l) => l.dateKey)).size;
+  const entriesLast7 = journalEntries.filter((e) => e.entryDate >= last7Start && e.entryDate <= todayKey);
+  const checkInsLast7 = checkIns.filter((c) => c.dateKey >= last7Start && c.dateKey <= todayKey);
+  const introducedLast7 = productExperiences
+    .filter((p) => p.startedDate && p.startedDate >= last7Start && p.startedDate <= todayKey)
+    .map((p) => ({
+      id: String(p._id || p.id || ''),
+      productName: p.productName || 'Product',
+      startedDate: p.startedDate,
+      domain: p.domain || 'skincare',
+      status: p.status || 'active',
+      reactionNotes: p.reactionNotes || p.notes || '',
+    }));
+  const assessmentsLast7 = assessments
+    .filter((a) => {
+      const iso = a.createdAt ? new Date(a.createdAt).toISOString().slice(0, 10) : '';
+      return iso >= last7Start && iso <= todayKey;
+    })
+    .map((a) => ({
+      id: String(a._id || a.id || ''),
+      method: a.method || 'unknown',
+      skinType: a.result?.skinType?.value || null,
+      date: a.createdAt || null,
+    }));
+
+  const weeklyReport = {
+    period: { startKey: last7Start, endKey: todayKey, previousStartKey: prev7Start, previousEndKey: prev7End },
+    routineAdherence: {
+      completedSteps: completedLast7,
+      skippedSteps: skippedLast7,
+      activeDays: activeDaysLast7,
+      previousWeekCompletedSteps: completedPrev7,
+      stepDelta: completedLast7 - completedPrev7,
+      amDays: amDays7,
+      pmDays: pmDays7,
+    },
+    journalEntriesCount: entriesLast7.length,
+    checkInsCount: checkInsLast7.length,
+    introducedProducts: introducedLast7,
+    assessmentsRecorded: assessmentsLast7,
+    observations: [
+      ...(completedLast7 > 0 ? [`Completed ${completedLast7} tracked routine step(s) across ${activeDaysLast7} day(s).`] : []),
+      ...(entriesLast7.length > 0 ? [`Saved ${entriesLast7.length} beauty journal entry/entries.`] : []),
+      ...(introducedLast7.length > 0 ? [`Recorded ${introducedLast7.length} newly introduced product(s): ${introducedLast7.map((p) => p.productName).join(', ')}.`] : []),
+      ...(assessmentsLast7.length > 0 ? [`Logged ${assessmentsLast7.length} skin assessment(s).`] : []),
+    ],
+    notice:
+      'Weekly report summarizes recorded user activity and self-reported observations only. It does not conclude that any product caused skin or hair changes.',
+  };
+
   return {
     range: { days: safeDays, startKey, endKey: todayKey, timeZone },
+    weeklyReport,
     insufficientData,
     insufficientDataMessage: insufficientData
       ? 'More entries are needed to generate progress summaries. Record a routine step, check-in, or journal note to get started.'

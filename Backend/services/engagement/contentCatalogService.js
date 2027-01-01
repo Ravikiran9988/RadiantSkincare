@@ -1,8 +1,11 @@
 const ContentItem = require('../../models/ContentItem');
+const PlatformSetting = require('../../models/PlatformSetting');
 const { CURATED_CONTENT_ITEMS } = require('./curatedContentCatalog');
 
+const COLLECTIONS_SETTING_KEY = 'editorial_collections';
 const CACHE_TTL_MS = 30 * 1000;
 let cachedMergedAll = null;
+let cachedCollections = null;
 let cachedAt = 0;
 
 function toPlain(doc) {
@@ -47,6 +50,7 @@ function normalizeContentItem(raw) {
 
 function invalidatePublishedContentCache() {
   cachedMergedAll = null;
+  cachedCollections = null;
   cachedAt = 0;
 }
 
@@ -212,28 +216,114 @@ const EDITORIAL_COLLECTIONS = Object.freeze([
   },
 ]);
 
+async function loadMergedCollections({ forceRefresh = false } = {}) {
+  const now = Date.now();
+  if (!forceRefresh && cachedCollections && now - cachedAt < CACHE_TTL_MS) {
+    return cachedCollections;
+  }
+  const byId = new Map();
+  for (const col of EDITORIAL_COLLECTIONS) {
+    byId.set(col.collectionId, {
+      ...col,
+      status: 'published',
+      sourceSystem: 'curated_seed',
+    });
+  }
+  try {
+    const setting = await PlatformSetting.findOne({ key: COLLECTIONS_SETTING_KEY });
+    const plain = toPlain(setting);
+    const overrides = Array.isArray(plain?.value) ? plain.value : Array.isArray(plain?.items) ? plain.items : [];
+    for (const raw of overrides) {
+      if (!raw || !raw.collectionId) continue;
+      byId.set(String(raw.collectionId), {
+        collectionId: String(raw.collectionId).trim(),
+        title: String(raw.title || '').trim(),
+        description: String(raw.description || '').trim(),
+        domain: raw.domain || 'self_care',
+        badge: String(raw.badge || 'Curated').trim(),
+        contentIds: Array.isArray(raw.contentIds) ? raw.contentIds.map((c) => String(c).trim()).filter(Boolean) : [],
+        status: ['published', 'draft', 'archived'].includes(raw.status) ? raw.status : 'published',
+        updatedAt: raw.updatedAt || null,
+        sourceSystem: 'admin_cms',
+      });
+    }
+  } catch {
+    // Offline/mock fallback keeps seeded collections working
+  }
+  cachedCollections = [...byId.values()];
+  return cachedCollections;
+}
+
+async function listAllCollections(options = {}) {
+  return loadMergedCollections(options);
+}
+
+async function upsertEditorialCollection(payload = {}) {
+  const collectionId = String(payload.collectionId || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+  if (!collectionId || !payload.title || !String(payload.title).trim()) {
+    return { ok: false, status: 400, errors: ['collectionId and title are required.'] };
+  }
+  const setting = await PlatformSetting.findOne({ key: COLLECTIONS_SETTING_KEY }).catch(() => null);
+  const plain = toPlain(setting);
+  const current = Array.isArray(plain?.value) ? [...plain.value] : Array.isArray(plain?.items) ? [...plain.items] : [];
+  const record = {
+    collectionId,
+    title: String(payload.title).trim().slice(0, 120),
+    description: String(payload.description || '').trim().slice(0, 400),
+    domain: ['skincare', 'haircare', 'ingredients', 'self_care'].includes(payload.domain) ? payload.domain : 'self_care',
+    badge: String(payload.badge || 'Curated').trim().slice(0, 40),
+    contentIds: Array.isArray(payload.contentIds)
+      ? [...new Set(payload.contentIds.map((id) => String(id).trim()).filter(Boolean))].slice(0, 30)
+      : [],
+    status: ['published', 'draft', 'archived'].includes(payload.status) ? payload.status : 'published',
+    updatedAt: new Date().toISOString(),
+  };
+  const idx = current.findIndex((c) => c && c.collectionId === collectionId);
+  if (idx >= 0) current[idx] = record;
+  else current.push(record);
+  await PlatformSetting.findOneAndUpdate(
+    { key: COLLECTIONS_SETTING_KEY },
+    { $set: { key: COLLECTIONS_SETTING_KEY, value: current, updatedAt: new Date() } },
+    { upsert: true, new: true }
+  );
+  invalidatePublishedContentCache();
+  return { ok: true, collection: record };
+}
+
 async function getPublishedCollections(options = {}) {
-  const published = await listPublishedContent(options);
+  const [published, allCollections] = await Promise.all([
+    listPublishedContent(options),
+    loadMergedCollections(options),
+  ]);
   const byId = new Map(published.map((i) => [i.contentId, i]));
-  return EDITORIAL_COLLECTIONS.map((col) => {
-    const items = col.contentIds.map((id) => byId.get(id)).filter(Boolean);
-    return {
-      collectionId: col.collectionId,
-      title: col.title,
-      description: col.description,
-      domain: col.domain,
-      badge: col.badge,
-      itemCount: items.length,
-      items: items.map((i) => ({
-        contentId: i.contentId,
-        title: i.title,
-        summary: i.summary,
-        contentType: i.contentType,
-        category: i.category,
-        readingMinutes: i.readingMinutes,
-      })),
-    };
-  }).filter((c) => c.itemCount > 0);
+  return allCollections
+    .filter((col) => col.status === 'published')
+    .map((col) => {
+      const items = (col.contentIds || []).map((id) => byId.get(id)).filter(Boolean);
+      return {
+        collectionId: col.collectionId,
+        title: col.title,
+        description: col.description,
+        domain: col.domain,
+        badge: col.badge,
+        itemCount: items.length,
+        sourceSystem: col.sourceSystem,
+        items: items.map((i) => ({
+          contentId: i.contentId,
+          title: i.title,
+          summary: i.summary,
+          contentType: i.contentType,
+          category: i.category,
+          readingMinutes: i.readingMinutes,
+        })),
+      };
+    })
+    .filter((c) => c.itemCount > 0);
 }
 
 async function getRelatedContentForIngredient(ingredientId, ingredientName = '', limit = 6) {
@@ -264,6 +354,8 @@ module.exports = {
   loadMergedCatalog,
   listPublishedContent,
   getPublishedContentByIdAsync,
+  listAllCollections,
+  upsertEditorialCollection,
   getPublishedCollections,
   getRelatedContentForIngredient,
 };

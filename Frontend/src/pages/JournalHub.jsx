@@ -797,6 +797,30 @@ function JournalHub({ defaultTab = 'journal' }) {
                   </div>
                 </div>
 
+                {insights.weeklyReport && (
+                  <div className="rh-card" style={{ marginBottom: '1.25rem', background: 'var(--color-surface-subtle)', display: 'grid', gap: '0.5rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+                      <h3 style={{ margin: 0 }}>Weekly Beauty Report ({insights.weeklyReport.period?.startKey} – {insights.weeklyReport.period?.endKey})</h3>
+                      <span className="rh-badge rh-badge--muted">Descriptive only</span>
+                    </div>
+                    <p className="rh-muted" style={{ margin: 0, fontSize: '0.86rem' }}>
+                      Completed <strong>{insights.weeklyReport.routineAdherence?.completedSteps ?? 0}</strong> step(s) across{' '}
+                      <strong>{insights.weeklyReport.routineAdherence?.activeDays ?? 0}</strong> day(s)
+                      {' '}(previous 7d: {insights.weeklyReport.routineAdherence?.previousWeekCompletedSteps ?? 0}).{' '}
+                      Journal entries: <strong>{insights.weeklyReport.journalEntriesCount ?? 0}</strong> ·{' '}
+                      Check-ins: <strong>{insights.weeklyReport.checkInsCount ?? 0}</strong> ·{' '}
+                      Products introduced: <strong>{insights.weeklyReport.introducedProducts?.length ?? 0}</strong>.
+                    </p>
+                    {insights.weeklyReport.introducedProducts?.length > 0 && (
+                      <div style={{ fontSize: '0.84rem' }}>
+                        <strong>Introduced this week:</strong>{' '}
+                        {insights.weeklyReport.introducedProducts.map((p) => `${p.productName} (${p.startedDate})`).join(', ')}
+                      </div>
+                    )}
+                    <p className="rh-muted" style={{ margin: 0, fontSize: '0.78rem' }}>{insights.weeklyReport.notice}</p>
+                  </div>
+                )}
+
                 {insights.summaries?.length > 0 && (
                   <div className="rh-stack" style={{ marginBottom: '1.25rem' }}>
                     {insights.summaries.map((s, idx) => (
