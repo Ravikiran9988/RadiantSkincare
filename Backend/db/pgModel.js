@@ -634,7 +634,7 @@ function createPgModel(modelName, options = {}) {
       }
       if (typeof filter?.role === 'string') {
         params.push(filter.role);
-        clauses.push(`role = ${params.length}`);
+        clauses.push(`role = $${params.length}`);
       }
       if (typeof filter?.isSuspended === 'boolean') {
         clauses.push(filter.isSuspended ? 'suspended_at IS NOT NULL' : 'suspended_at IS NULL');
