@@ -379,6 +379,85 @@ test('Task 08B: CMS workflow, product validation, analytics, audit explorer & se
       })).status,
       403
     );
+
+    // Editorial collections expose the curated eight, validate references, and keep publishing governed.
+    const collections = await requestJson(baseUrl, '/api/admin/cms/collections', { token: govToken });
+    assert.equal(collections.status, 200);
+    assert.equal(collections.data.items.length, 8);
+
+    const createdCollection = await requestJson(baseUrl, '/api/admin/cms/collections', {
+      method: 'POST',
+      token: editorToken,
+      body: {
+        collectionId: 'cms-test-collection',
+        title: 'Test Collection',
+        domain: 'skincare',
+        contentIds: ['test-guide-1'],
+      },
+    });
+    assert.equal(createdCollection.status, 201, createdCollection.raw);
+    assert.equal(createdCollection.data.collection.status, 'draft');
+
+    assert.equal(
+      (await requestJson(baseUrl, '/api/admin/cms/collections', {
+        method: 'POST',
+        token: editorToken,
+        body: { collectionId: 'editor-published', title: 'No Direct Publish', status: 'published' },
+      })).status,
+      403
+    );
+    assert.equal(
+      (await requestJson(baseUrl, '/api/admin/cms/collections/cms-test-collection', {
+        method: 'PUT',
+        token: editorToken,
+        body: { title: 'Still Draft', status: 'published' },
+      })).status,
+      403
+    );
+    assert.equal(
+      (await requestJson(baseUrl, '/api/admin/cms/collections', {
+        method: 'POST',
+        token: govToken,
+        body: { collectionId: 'invalid-reference', title: 'Bad Reference', contentIds: ['missing-content-id'] },
+      })).status,
+      400
+    );
+    assert.equal(
+      (await requestJson(baseUrl, '/api/admin/cms/collections', {
+        method: 'POST',
+        token: govToken,
+        body: { collectionId: 'invalid-domain', title: 'Bad Domain', domain: 'medical' },
+      })).status,
+      400
+    );
+
+    const publishedCollection = await requestJson(baseUrl, '/api/admin/cms/collections/cms-test-collection', {
+      method: 'PUT',
+      token: govToken,
+      body: { status: 'published' },
+    });
+    assert.equal(publishedCollection.status, 200);
+    assert.equal(publishedCollection.data.collection.status, 'published');
+
+    const archivedCollection = await requestJson(baseUrl, '/api/admin/cms/collections/cms-test-collection/archive', {
+      method: 'POST',
+      token: editorToken,
+    });
+    assert.equal(archivedCollection.status, 200);
+    assert.equal(archivedCollection.data.collection.status, 'archived');
+
+    const previousDatabaseUrl = process.env.DATABASE_URL;
+    delete process.env.DATABASE_URL;
+    try {
+      const operations = await requestJson(baseUrl, '/api/admin/cms/operations/overview', { token: govToken });
+      assert.equal(operations.status, 200);
+      assert.ok(Object.hasOwn(operations.data.database, 'ragIngestionJobsExists'));
+      assert.equal(Object.hasOwn(operations.data.database, 'ragIngestionRunsExists'), false);
+      assert.equal(operations.data.rag.liveSynced, false);
+    } finally {
+      if (previousDatabaseUrl === undefined) delete process.env.DATABASE_URL;
+      else process.env.DATABASE_URL = previousDatabaseUrl;
+    }
   } finally {
     server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));

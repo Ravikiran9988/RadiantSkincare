@@ -4,6 +4,9 @@ const { CURATED_CONTENT_ITEMS } = require('./curatedContentCatalog');
 
 const COLLECTIONS_SETTING_KEY = 'editorial_collections';
 const CACHE_TTL_MS = 30 * 1000;
+const COLLECTION_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i;
+const COLLECTION_DOMAINS = Object.freeze(['skincare', 'haircare', 'ingredients', 'self_care']);
+const COLLECTION_STATUSES = Object.freeze(['published', 'draft', 'archived']);
 let cachedMergedAll = null;
 let cachedCollections = null;
 let cachedAt = 0;
@@ -259,28 +262,64 @@ async function listAllCollections(options = {}) {
 }
 
 async function upsertEditorialCollection(payload = {}) {
-  const collectionId = String(payload.collectionId || '')
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60);
-  if (!collectionId || !payload.title || !String(payload.title).trim()) {
-    return { ok: false, status: 400, errors: ['collectionId and title are required.'] };
+  const rawCollectionId = String(payload.collectionId || '').trim();
+  const collectionId = rawCollectionId.toLowerCase();
+  if (!collectionId || !COLLECTION_ID_RE.test(rawCollectionId) || rawCollectionId.length > 60) {
+    return { ok: false, status: 400, errors: ['collectionId must be a 1–60 character slug using letters, numbers, and single hyphens.'] };
   }
-  const setting = await PlatformSetting.findOne({ key: COLLECTIONS_SETTING_KEY }).catch(() => null);
+  const title = String(payload.title || '').trim();
+  if (!title || title.length > 120) {
+    return { ok: false, status: 400, errors: ['title is required and must be at most 120 characters.'] };
+  }
+  if (payload.domain !== undefined && !COLLECTION_DOMAINS.includes(payload.domain)) {
+    return { ok: false, status: 400, errors: [`domain must be one of: ${COLLECTION_DOMAINS.join(', ')}.`] };
+  }
+  if (payload.status !== undefined && !COLLECTION_STATUSES.includes(payload.status)) {
+    return { ok: false, status: 400, errors: [`status must be one of: ${COLLECTION_STATUSES.join(', ')}.`] };
+  }
+  if (payload.contentIds !== undefined && !Array.isArray(payload.contentIds)) {
+    return { ok: false, status: 400, errors: ['contentIds must be an array of content IDs.'] };
+  }
+
+  const contentIds = Array.isArray(payload.contentIds)
+    ? [...new Set(payload.contentIds.map((id) => String(id || '').trim()).filter(Boolean))]
+    : [];
+  if (contentIds.length > 30 || contentIds.some((id) => !/^[a-z0-9][a-z0-9._-]{0,119}$/i.test(id))) {
+    return { ok: false, status: 400, errors: ['contentIds must contain at most 30 valid content IDs.'] };
+  }
+  if (contentIds.length > 0) {
+    const curatedIds = new Set(CURATED_CONTENT_ITEMS.map((item) => String(item.contentId || '').trim()));
+    const missing = [];
+    for (const contentId of contentIds) {
+      if (curatedIds.has(contentId)) continue;
+      let existing = null;
+      try {
+        existing = await ContentItem.findOne({ contentId });
+      } catch {
+        existing = null;
+      }
+      if (!existing) missing.push(contentId);
+    }
+    if (missing.length > 0) {
+      return { ok: false, status: 400, errors: [`Unknown content references: ${missing.join(', ')}.`] };
+    }
+  }
+  let setting = null;
+  try {
+    setting = await PlatformSetting.findOne({ key: COLLECTIONS_SETTING_KEY });
+  } catch {
+    setting = null;
+  }
   const plain = toPlain(setting);
   const current = Array.isArray(plain?.value) ? [...plain.value] : Array.isArray(plain?.items) ? [...plain.items] : [];
   const record = {
     collectionId,
-    title: String(payload.title).trim().slice(0, 120),
+    title,
     description: String(payload.description || '').trim().slice(0, 400),
-    domain: ['skincare', 'haircare', 'ingredients', 'self_care'].includes(payload.domain) ? payload.domain : 'self_care',
+    domain: payload.domain || 'self_care',
     badge: String(payload.badge || 'Curated').trim().slice(0, 40),
-    contentIds: Array.isArray(payload.contentIds)
-      ? [...new Set(payload.contentIds.map((id) => String(id).trim()).filter(Boolean))].slice(0, 30)
-      : [],
-    status: ['published', 'draft', 'archived'].includes(payload.status) ? payload.status : 'published',
+    contentIds,
+    status: payload.status || 'draft',
     updatedAt: new Date().toISOString(),
   };
   const idx = current.findIndex((c) => c && c.collectionId === collectionId);

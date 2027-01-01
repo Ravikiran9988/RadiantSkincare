@@ -428,6 +428,7 @@ function HairDashboard() {
                 type="text"
                 className="form-input"
                 maxLength={300}
+                aria-label="Optional wash-day note"
                 placeholder="Wash-day note (optional — e.g., light detangling, soft finish)"
                 value={logForm.washDayExperience}
                 onChange={(e) => setLogForm((p) => ({ ...p, washDayExperience: e.target.value }))}
