@@ -630,7 +630,7 @@ router.put('/user/update-profile', auth, async (req, res) => {
       ...serialized,
     });
   } catch (err) {
-    if (err.code === 11000) {
+    if (err.code === 11000 || err.code === '23505') {
       return res.status(409).json({ message: 'Email is already in use' });
     }
     logger.error('Update profile error', { message: err.message });
@@ -834,7 +834,7 @@ router.post('/user/verify-email-change', auth, async (req, res) => {
       ...serializeUser(user),
     });
   } catch (err) {
-    if (err.code === 11000) {
+    if (err.code === 11000 || err.code === '23505') {
       return res.status(409).json({ message: 'That email address is already in use' });
     }
     logger.error('Verify email change error', { message: err.message });
