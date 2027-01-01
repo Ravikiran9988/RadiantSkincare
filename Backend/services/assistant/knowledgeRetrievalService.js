@@ -255,7 +255,7 @@ async function loadAuthorizedPersonalContext(userId, intent = 'general', assista
   if (skin?.skinType?.value && skin.skinType.value !== 'Unknown') {
     const concerns = Array.isArray(skin.concerns) ? skin.concerns.map((c) => c.value).filter(Boolean) : [];
     summaryLines.push(
-      `Saved skin profile: \${skin.skinType.value}\${concerns.length ? ` (concerns: \${concerns.join(', ')})` : ''}.`
+      `Saved skin profile: ${skin.skinType.value}${concerns.length ? ` (concerns: ${concerns.join(', ')})` : ''}.`
     );
     sources.push({
       sourceType: 'user_profile',
@@ -270,7 +270,7 @@ async function loadAuthorizedPersonalContext(userId, intent = 'general', assista
 
   if (hair?.hairType?.value && hair.hairType.value !== 'Unknown') {
     summaryLines.push(
-      `Saved hair profile: \${hair.hairType.value}, porosity: \${hair.porosity?.value || 'Unknown'}, scalp: \${hair.scalpType?.value || 'Unknown'}.`
+      `Saved hair profile: ${hair.hairType.value}, porosity: ${hair.porosity?.value || 'Unknown'}, scalp: ${hair.scalpType?.value || 'Unknown'}.`
     );
     sources.push({
       sourceType: 'user_profile',
@@ -285,12 +285,12 @@ async function loadAuthorizedPersonalContext(userId, intent = 'general', assista
 
   if (skinPlan && includeSkin && (intent === 'routine' || intent === 'product')) {
     summaryLines.push(
-      `Saved skincare plan (v\${skinPlan.version || 1}): \${(skinPlan.amSteps || []).length} AM step(s), \${(skinPlan.pmSteps || []).length} PM step(s).`
+      `Saved skincare plan (v${skinPlan.version || 1}): ${(skinPlan.amSteps || []).length} AM step(s), ${(skinPlan.pmSteps || []).length} PM step(s).`
     );
     sources.push({
       sourceType: 'plan',
       sourceId: 'skincare-plan',
-      title: `Your Skincare Plan (v\${skinPlan.version || 1})`,
+      title: `Your Skincare Plan (v${skinPlan.version || 1})`,
       category: 'Personal plan',
       verificationStatus: 'saved',
       lastReviewedAt: null,
@@ -300,12 +300,12 @@ async function loadAuthorizedPersonalContext(userId, intent = 'general', assista
 
   if (hairPlan && includeHair && (intent === 'haircare' || intent === 'scalp' || intent === 'routine')) {
     summaryLines.push(
-      `Saved haircare plan (v\${hairPlan.version || 1}): wash frequency "\${hairPlan.preferences?.washFrequencyPreference || 'flexible'}".`
+      `Saved haircare plan (v${hairPlan.version || 1}): wash frequency "${hairPlan.preferences?.washFrequencyPreference || 'flexible'}".`
     );
     sources.push({
       sourceType: 'plan',
       sourceId: 'haircare-plan',
-      title: `Your Haircare Plan (v\${hairPlan.version || 1})`,
+      title: `Your Haircare Plan (v${hairPlan.version || 1})`,
       category: 'Personal plan',
       verificationStatus: 'saved',
       lastReviewedAt: null,
@@ -315,19 +315,19 @@ async function loadAuthorizedPersonalContext(userId, intent = 'general', assista
 
   if (routinesDocs.length > 0 && intent === 'routine') {
     summaryLines.push(
-      `Active relevant tracked routines: \${routinesDocs.slice(0, 4).map((r) => `\${r.name} (\${r.type})`).join(', ')}.`
+      `Active relevant tracked routines: ${routinesDocs.slice(0, 4).map((r) => `${r.name} (${r.type})`).join(', ')}.`
     );
   }
 
   if (shelfDocs.length > 0 && needShelf) {
     summaryLines.push(
-      `Relevant products currently on your shelf: \${shelfDocs.slice(0, 6).map((s) => s.name).join(', ')}.`
+      `Relevant products currently on your shelf: ${shelfDocs.slice(0, 6).map((s) => s.name).join(', ')}.`
     );
   }
 
   if (goalsDocs.length > 0 && needGoals) {
     summaryLines.push(
-      `Relevant active goals: \${goalsDocs.slice(0, 4).map((g) => g.title).join(', ')}.`
+      `Relevant active goals: ${goalsDocs.slice(0, 4).map((g) => g.title).join(', ')}.`
     );
   }
 
