@@ -51,13 +51,15 @@
 - **Product & recommender checks (`validateProducts.js`, `testRecommender.js`):** PASS (`318` catalog references).
 - **Frontend build (`npm run build`):** PASS (`dist/assets/index-eCSWFnRa.js`).
 - **Frontend full audit (`npm audit`, incl. locked `@playwright/test@1.66.1`):** **0 vulnerabilities**.
-- **Live Playwright E2E (local Neon DB without `0006` applied yet):** All `39` public/security/a11y-public tests passed across desktop/tablet/mobile (`6` admin-env-gated skipped). **All `21` authenticated specs hit `500` on `POST /api/register`** because the local Neon DB has not yet applied pulled migration `0006_canonical_users_identity.sql` (`users.legacy_profile` column absent; `37` legacy `User1` rows remain in `app_records`). No migration was executed against Neon without explicit operator backup/approval.
+- **Neon PostgreSQL migration & catalog verification (`db:migrate`, `db:verify`, `db:verify-catalog`):** PASS (`PostgreSQL 16.16`, `63` public tables, `users: 38`, `app_records User1: 0`, `users.legacy_profile` present, pooled + direct + rollback smoke test OK; `6/9/56/112/280/56/12/96/14`, `318` products, `231` ingredients, `1029` links, learner progress preserved).
+- **Live Neon PostgreSQL integration tests (`RUN_POSTGRES_INTEGRATION=1`):** **6/6** PASS.
+- **Full Playwright E2E release gate (live migrated Neon DB, desktop/tablet/mobile):** **84 passed, 0 failed, 0 flaky, 9 skipped** (the 9 skipped are the 3 admin-credential-gated specs × 3 viewports because `PLAYWRIGHT_ADMIN_*` env vars are unset locally).
 
 ## 5. Remaining Operator / External Gates
 
-1. **Take a Neon branch/backup and run `cd Backend && npm run db:migrate`** to apply `0005_auth_constraints_and_indexes.sql` and `0006_canonical_users_identity.sql` (migrates the `37` legacy `User1` rows from `app_records` into canonical `users` and adds `users.legacy_profile`). GitHub Actions CI runs this automatically against ephemeral PostgreSQL 16.
-2. Live smoke tests with real `HF_TOKEN` (including verifying `TD-007` HF Router chat-completions URL path), `GROQ_API_KEY`, `RESEND_API_KEY` / SMTP, and `OPENWEATHER_API_KEY`.
-3. Confirm historical credential rotation and Git history cleanup per [SECRET_ROTATION_AND_HISTORY_CLEANUP.md](../08-Deployment-Operations/SECRET_ROTATION_AND_HISTORY_CLEANUP.md).
+1. Live smoke tests with real `HF_TOKEN` (including verifying `TD-007` HF Router chat-completions URL path), `GROQ_API_KEY`, `RESEND_API_KEY` / SMTP, and `OPENWEATHER_API_KEY`.
+2. Confirm historical credential rotation and Git history cleanup per [SECRET_ROTATION_AND_HISTORY_CLEANUP.md](../08-Deployment-Operations/SECRET_ROTATION_AND_HISTORY_CLEANUP.md).
+3. Run the 3 admin-only E2E specs in CI (with `PLAYWRIGHT_ADMIN_EMAIL` / `PLAYWRIGHT_ADMIN_PASSWORD`) after opening the PR.
 4. Formal legal counsel review of `/privacy` and `/terms`.
 5. Optional coordinated Neon PG catalog re-seed if replacing step labels in `PROD128`–`PROD132` `key_ingredients` (`TD-014`).
 6. Workstream 16 landing-page redesign (only after explicit approval).
