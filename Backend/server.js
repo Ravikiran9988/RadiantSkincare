@@ -217,7 +217,7 @@ async function startServer() {
         clearTimeout(forceTimer);
         process.exit(0);
       } catch (err) {
-        logger.error('Error closing MongoDB connection', { message: err.message });
+        logger.error('Error closing PostgreSQL pool', { message: err.message });
         clearTimeout(forceTimer);
         process.exit(1);
       }
