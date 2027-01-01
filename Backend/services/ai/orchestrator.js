@@ -6,12 +6,7 @@ const { analyzeSkinConcerns, mapConcernToCanonical } = require('./skinConcernSer
 const { analyzeSkinSignals, emptySignals } = require('./skinSignalsService');
 const { SKIN_CONCERNS, ASSESSMENT_STATUSES } = require('../../models/SkinAssessment');
 
-const VALID_ANALYSIS_TYPES = new Set([
-  'Complete Skin Analysis',
-  'Skin Type',
-  'Skin Concerns',
-  'Skin Health',
-]);
+const VALID_ANALYSIS_TYPES = new Set(['Skin Type']);
 
 const STATUSES = new Set(ASSESSMENT_STATUSES);
 const KNOWN_TYPES = new Set(KNOWN_SKIN_TYPES);
@@ -374,11 +369,7 @@ async function runRole(role, imageBuffer, mimeType) {
 }
 
 function rolesForAnalysisType(analysisType) {
-  if (analysisType === 'Complete Skin Analysis') return ['skinType', 'skinConcern', 'skinSignals'];
-  if (analysisType === 'Skin Type') return ['skinType'];
-  if (analysisType === 'Skin Concerns') return ['skinConcern'];
-  if (analysisType === 'Skin Health') return ['skinSignals'];
-  return [];
+  return analysisType === 'Skin Type' ? ['skinType'] : [];
 }
 
 /**
@@ -389,12 +380,10 @@ function rolesForAnalysisType(analysisType) {
 async function runSkinAnalysis({
   imageBuffer,
   mimeType,
-  originalName = 'upload.jpg',
-  analysisType = 'Complete Skin Analysis',
-  skinIssues = '',
+  analysisType = 'Skin Type',
 } = {}) {
   if (!VALID_ANALYSIS_TYPES.has(analysisType)) {
-    const err = new Error('Invalid analysisType');
+    const err = new Error('Only image-based skin type detection is supported');
     err.statusCode = 400;
     throw err;
   }
@@ -404,197 +393,62 @@ async function runSkinAnalysis({
     throw err;
   }
 
-  const hasHf = Boolean(hfService.getHfToken());
-  const hasModel1 = Boolean((process.env.MODEL1_URL || '').trim());
-
-  if (!hasHf && !hasModel1) {
+  const roles = ['skinType'];
+  if (!hfService.getHfToken()) {
     return normalizeAiResult(
       {
         status: 'UNAVAILABLE',
         source: 'unconfigured',
-        warnings: ['AI analysis service is not configured on the server.'],
+        warnings: ['Hugging Face image inference is not configured on the server.'],
       },
       {
         source: 'unconfigured',
-        modelMeta: {
-          provider: 'Not configured',
-          models: [],
-          version: 'unconfigured',
-        },
+        modelMeta: { provider: 'Not configured', models: [], version: 'unconfigured' },
         roles: [],
       }
     );
   }
 
-  if (!hasHf && hasModel1) {
-    try {
-      return await callLocalResNetModel1(imageBuffer, originalName, mimeType, skinIssues);
-    } catch {
-      return normalizeAiResult(
-        {
-          status: 'UNAVAILABLE',
-          source: 'model1-resnet50',
-          warnings: ['Local screening model is temporarily unavailable.'],
-        },
-        {
-          source: 'model1-resnet50',
-          modelMeta: {
-            provider: 'Optional local ResNet50 adapter',
-            models: [{ role: 'screeningConcern', model: 'model1-resnet50' }],
-            version: 'model1-resnet50',
-          },
-        }
-      );
-    }
-  }
-
-  const roles = rolesForAnalysisType(analysisType);
-  const outcomes = await Promise.all(roles.map((role) => runRole(role, imageBuffer, mimeType)));
-  const warnings = [];
-  let successes = 0;
-  let failureUnavailable = 0;
-  let failureOther = 0;
-  let unusable = 0;
-
-  let skinType = null;
-  let skinTypeConfidence = null;
-  let skinTypeUncertain = false;
-  let screeningConcerns = [];
-  let unclassifiedCount = 0;
-  let skinSignals = emptySignals();
-
-  for (const outcome of outcomes) {
-    if (!outcome.ok) {
-      if (outcome.unconfigured) {
-        failureUnavailable += 1;
-        warnings.push(
-          `${outcome.label} is currently disabled because no validated cosmetic model is configured; use manual notes or the Manual Skin Assessment instead.`
-        );
-      } else if (outcome.unavailable) {
-        failureUnavailable += 1;
-        warnings.push(`${outcome.label} is temporarily unavailable.`);
-      } else {
-        failureOther += 1;
-        warnings.push(`${outcome.label} could not be completed.`);
-      }
-      continue;
-    }
-
-    if (outcome.role === 'skinType') {
-      const res = outcome.result || {};
-      if (res.recognized && KNOWN_TYPES.has(res.skinType)) {
-        skinType = res.skinType;
-        skinTypeConfidence = sanitizePercent(res.confidence);
-        successes += 1;
-      } else {
-        unusable += 1;
-        skinTypeUncertain = true;
-        warnings.push('Skin type analysis did not return a recognized skin type.');
-      }
-    } else if (outcome.role === 'skinConcern') {
-      const items = Array.isArray(outcome.result) ? outcome.result : [];
-      const supported = items.filter(
-        (item) =>
-          item &&
-          item.classification === 'supported' &&
-          ALLOWED_CONCERNS.has(item.canonicalConcern)
-      );
-      const unknownCount = items.filter(
-        (item) => item && (item.classification === 'unclassified' || !ALLOWED_CONCERNS.has(item.canonicalConcern))
-      ).length;
-      unclassifiedCount += unknownCount;
-      if (supported.length > 0) {
-        screeningConcerns = supported;
-        successes += 1;
-        if (unknownCount > 0) {
-          warnings.push(
-            'Some model outputs could not be mapped to cosmetic concern categories and were treated as unclassified.'
-          );
-        }
-      } else {
-        unusable += 1;
-        warnings.push(
-          unknownCount > 0
-            ? 'Skin concern screening returned unclassified visual output only.'
-            : 'Skin concern screening did not return a supported observation.'
-        );
-      }
-    } else if (outcome.role === 'skinSignals') {
-      const res = normalizeSignals(outcome.result);
-      if (res.available) {
-        skinSignals = res;
-        successes += 1;
-      } else {
-        unusable += 1;
-        warnings.push('Skin health signal analysis did not return a supported observation.');
-      }
-    }
-  }
-
-  if (successes === 0) {
-    if (hasModel1) {
-      try {
-        const fallback = await callLocalResNetModel1(
-          imageBuffer,
-          originalName,
-          mimeType,
-          skinIssues
-        );
-        return normalizeAiResult(
-          {
-            ...fallback,
-            warnings: [...new Set([...warnings, ...fallback.warnings, 'Used local ResNet50 model1 fallback.'])],
-          },
-          {
-            source: 'model1-resnet50',
-            modelMeta: fallback.modelMeta,
-            roles: [],
-          }
-        );
-      } catch {
-        warnings.push('Local ResNet50 fallback is temporarily unavailable.');
-      }
-    }
-
-    let status = 'REQUIRES_REVIEW';
-    if (failureOther > 0) status = 'FAILED';
-    else if (failureUnavailable > 0) status = 'UNAVAILABLE';
-
+  const outcome = await runRole('skinType', imageBuffer, mimeType);
+  if (!outcome.ok) {
     return normalizeAiResult(
       {
-        status,
+        status: outcome.unavailable ? 'UNAVAILABLE' : 'FAILED',
         source: 'huggingface',
-        warnings,
+        warnings: [outcome.unconfigured
+          ? 'No skin type classification model is configured.'
+          : 'Skin type detection is temporarily unavailable.'],
         skinTypeUncertain: true,
-        unclassifiedCount: status === 'REQUIRES_REVIEW' ? unclassifiedCount : 0,
       },
-      {
-        source: 'huggingface',
-        modelMeta: buildModelMeta(roles),
-        roles,
-      }
+      { source: 'huggingface', modelMeta: buildModelMeta(roles), roles }
     );
   }
 
-  const status = successes === roles.length ? 'COMPLETED' : 'PARTIAL';
+  const modelResult = outcome.result || {};
+  if (!modelResult.recognized || !KNOWN_TYPES.has(modelResult.skinType)) {
+    return normalizeAiResult(
+      {
+        status: 'REQUIRES_REVIEW',
+        source: 'huggingface',
+        skinTypeUncertain: true,
+        warnings: ['The image model could not confidently map this photo to a supported skin type. Try a clear, unfiltered photo in natural lighting.'],
+        disclaimer: AI_DISCLAIMER,
+      },
+      { source: 'huggingface', modelMeta: buildModelMeta(roles), roles }
+    );
+  }
+
   return normalizeAiResult(
     {
-      status,
-      skinType,
-      skinTypeConfidence,
-      skinTypeUncertain: !skinType,
-      screeningConcerns,
-      unclassifiedCount,
-      skinSignals,
+      status: 'COMPLETED',
+      skinType: modelResult.skinType,
+      skinTypeConfidence: sanitizePercent(modelResult.confidence),
+      skinTypeUncertain: false,
       source: 'huggingface',
-      warnings,
+      warnings: [],
       disclaimer: AI_DISCLAIMER,
     },
-    {
-      source: 'huggingface',
-      modelMeta: buildModelMeta(roles),
-      roles,
-    }
+    { source: 'huggingface', modelMeta: buildModelMeta(roles), roles }
   );
 }
 
