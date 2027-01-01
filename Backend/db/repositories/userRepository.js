@@ -39,6 +39,14 @@ async function createUser({
   adminPermissions = [],
 }) {
   const db = getDb();
+  const cleanUsername = String(username || '').trim().slice(0, 80);
+  const cleanEmail = normalizeEmail(email);
+  if (!cleanUsername || !cleanEmail || !passwordHash) {
+    throw new Error('User account requires username, email, and password hash.');
+  }
+  if (!['user', 'admin'].includes(role)) {
+    throw new Error('Unsupported account role. Only user and admin are allowed.');
+  }
   const [created] = await db
     .insert(users)
     .values({
