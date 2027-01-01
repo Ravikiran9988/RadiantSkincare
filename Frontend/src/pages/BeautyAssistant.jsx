@@ -403,7 +403,7 @@ function BeautyAssistant() {
                       <div className="rh-days-row" aria-label="Sources">
                         {m.sources.map((src, idx) => (
                           <Link key={`${src.sourceId}-${idx}`} to={src.link || '/discover'} className="rh-badge rh-badge--info" style={{ textDecoration: 'none' }}>
-                            Source: {src.title}
+                            {src.referenceId ? `Source [${src.referenceId}]: ${src.title}` : `Source: ${src.title}`}
                           </Link>
                         ))}
                       </div>
