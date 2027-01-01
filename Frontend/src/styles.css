@@ -1664,22 +1664,44 @@ button {
   .nav-main-links > .nav-ingredients,
   .nav-main-links > .nav-my-care,
   .nav-main-links > .nav-ai-assistant {
+    position: relative;
+    display: flex;
     align-self: stretch;
     align-items: stretch;
+    flex: 0 0 auto;
     flex-direction: column;
     width: 100%;
-    margin-left: 0;
+    min-width: 0;
+    margin: 0;
   }
 
   .nav-main-links > .nav-ingredients > .nav-ingredients-trigger,
   .nav-main-links > .nav-my-care > .nav-my-care-trigger,
   .nav-main-links > .nav-ai-assistant > .nav-ai-assistant-trigger {
-    justify-content: flex-start;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 48px;
+    padding: 0.8rem 0.95rem;
     text-align: left;
     font-family: inherit;
     background: transparent;
     border: 0;
     cursor: pointer;
+  }
+
+  .nav-main-links > .nav-ingredients > .nav-account-menu,
+  .nav-main-links > .nav-my-care > .nav-account-menu,
+  .nav-main-links > .nav-ai-assistant > .nav-account-menu {
+    box-sizing: border-box;
+    align-self: stretch;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0.25rem 0 0;
+    overflow-wrap: anywhere;
   }
 
   .nav-main-links > .nav-ingredients > .nav-account-menu,
