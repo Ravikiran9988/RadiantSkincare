@@ -20,6 +20,7 @@ function AIConsultation() {
   const [result, setResult] = useState(null);
   const [savedToHistory, setSavedToHistory] = useState(false);
   const [photoConsent, setPhotoConsent] = useState(false);
+  const [showManualPrompt, setShowManualPrompt] = useState(false);
 
   useEffect(() => () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -43,6 +44,7 @@ function AIConsultation() {
     setUnavailableNotices([]);
     setResult(null);
     setSavedToHistory(false);
+    setShowManualPrompt(false);
   };
 
   const handleSubmit = async (event) => {
@@ -71,6 +73,7 @@ function AIConsultation() {
       const { data: response } = await analyzeSkin(formData);
       const analysis = response?.data || {};
       setResult(analysis);
+      setShowManualPrompt(Boolean(analysis.skinType));
 
       if (isLoggedIn && analysis.skinType) {
         try {
@@ -102,6 +105,7 @@ function AIConsultation() {
     setPhotoConsent(false);
     setResult(null);
     setSavedToHistory(false);
+    setShowManualPrompt(false);
     setError('');
     setUnavailableNotices([]);
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -229,6 +233,27 @@ function AIConsultation() {
                 <p style={{ margin: 0, fontSize: '0.85rem' }}>
                   This is an AI estimate, not a medical assessment. Lighting, camera quality, and image conditions can affect the result.
                 </p>
+                {showManualPrompt && result.skinType && (
+                  <div className="skin-manual-prompt" role="dialog" aria-labelledby="skin-manual-prompt-title">
+                    <div className="skin-manual-prompt__icon" aria-hidden="true"><Icon name="sparkle" size={20} /></div>
+                    <div className="skin-manual-prompt__content">
+                      <h3 id="skin-manual-prompt-title">Make your skin profile more reliable</h3>
+                      <p>AI can misread a photo because of lighting, camera quality, or temporary skin conditions. Your real-life observations—especially T-zone oiliness and cheek dryness—can help confirm or correct this estimate.</p>
+                      <div className="skin-manual-prompt__actions">
+                        <Link
+                          to="/skin/assessment/manual"
+                          state={{ aiSkinType: result.skinType, aiConfidence: result.skinTypeConfidence ?? null }}
+                          className="btn btn-primary btn-sm"
+                        >
+                          Complete Manual Assessment <Icon name="arrowRight" size={15} />
+                        </Link>
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowManualPrompt(false)}>
+                          Maybe Later
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
