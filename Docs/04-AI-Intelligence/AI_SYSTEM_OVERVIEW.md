@@ -1,21 +1,58 @@
 # AI System Overview
 
-> **Status:** `CURRENT` (code implemented; live HF `UNVERIFIED`) | **Last Verified:** 2026-12-19
+> **Status:** Current AI capabilities and RAG V4 specialist-assistant direction.  
+> **Last verified:** 1 January 2027.
 
-RadiantSkincare combines **external ML inference (Hugging Face Router)** with **deterministic local rules** (`skincareRecommender.js`, `skincareTips.js`, `ingredientIntelligence.js`) to provide **non-diagnostic** skincare guidance.
+RadiantSkincare contains three distinct AI-related capabilities. They share infrastructure where appropriate, but their scope and evidence must not be confused.
 
-## Real vs. Fallback vs. Unverified Behavior
+## 1. AI skin image screening
 
-| Component | Behavior When Configured | Behavior When Unconfigured / Failing | Status |
-|---|---|---|---|
-| **Vision Models (`orchestrator.js`)** | Parallel POST to 3 HF image classifiers (`SkinSight`, `vit-skin-disease`, `glowlytics`) | Returns `503` if neither `HF_TOKEN` nor `MODEL1_URL` is set; collects per-model errors into `warnings[]`; never invents random scores | `CURRENT` / live `UNVERIFIED` |
-| **Skin Signals (`skinSignalsService.js`)** | Extracts `hydration`, `structure`, `sunDamage`, `elasticity` scores | Returns `null` + `available: false` (zero `Math.random()` fabrication) | `CURRENT` / live `UNVERIFIED` |
-| **LLM Summary (`llmService.js`)** | Calls `Meta-Llama-3-8B-Instruct` with sanitized JSON + anti-injection prompt | Returns deterministic non-diagnostic fallback template mentioning profile & top matched product | `CURRENT` (fallback tested) / live `UNVERIFIED` |
-| **Backend Recommendation Engine (`Backend/services/recommendations/*`)** | Deterministic 5-layer evaluation over 132 catalog items + 8 essentials, `SkinProfile`, `SkinAssessment`, and `User1.preferences` | Zero external dependencies (`requiresLlm: false`); handles missing profile/data honestly with educational guidance & suitability tiers | `CURRENT` (unit/API tested, live DB `UNVERIFIED`) |
-| **Product Recommender (`Frontend/src/data/skincareRecommender.js`)** | Deterministic weighted scoring over 132 non-branded products (guest `/products` browsing) | Returns `[]` if neither skin type nor concern selected | `CURRENT` (verified) |
-| **Ingredient Intelligence (`ingredientIntelligence.js`)** | Static guide (5 core actives) + 3 interaction rules | Deterministic | `CURRENT` (verified) |
-| **Legacy `/api/submit` (`submission.js`)** | Hardcoded 4-branch `if/else` tips (no ML model) | Deterministic | `CURRENT` (unused by UI) |
+The skin assessment flow uses configured Hugging Face inference/model services when available, with deterministic fallback and explicit unavailable/uncertain states when inference cannot be completed. The flow is an educational, cosmetic screening aid—not a diagnosis.
 
-## Strict Non-Medical Boundary
+- Model/provider availability must be verified in the target environment; the presence of `HF_TOKEN` does not prove a selected model is available.
+- Image quality, lighting, skin tone variation, and individual differences can affect automated estimates.
+- Manual observation is an important complement to AI-generated estimates.
+- Disease/cancer classification and clinical diagnosis are outside product scope.
+- Explicit opt-in consent and the configured private image-retention policy must be honored.
 
-AI outputs are strictly **cosmetic and educational**. RadiantSkincare never diagnoses skin diseases, cancer, infections, or clinical disorders, and never claims medical accuracy or treatment efficacy. Every AI result and fallback explanation must remind users to consult a dermatologist for persistent, worsening, or medical concerns.
+## 2. Three conversational assistants
+
+The authenticated assistant surface offers three identities:
+
+| Assistant | Intended scope |
+|---|---|
+| **Skin Assistant** | Skin type and observations, barrier education, skincare ingredients/compatibility, skincare routines and formulation references |
+| **Hair Assistant** | Hair pattern/type, porosity, density, scalp and hair-length care, hair ingredients/compatibility, wash-day and haircare references |
+| **Beauty Assistant** | Cross-domain skin + hair questions, everyday beauty/grooming, cosmetic labels, and combined routines |
+
+The current runtime supports `skin`, `hair`, and `beauty` modes with mode-specific instructions on a shared orchestration and retrieval pipeline. The current data layer contains 676 approved knowledge records and 923 chunks in Neon PostgreSQL. Hybrid retrieval combines BM25/exact INCI and compatibility matching with PostgreSQL `tsvector`/GIN full-text search.
+
+**RAG V4 target:** turn these into fully distinct specialist experiences by enforcing assistant-specific retrieval allowlists before ranking, loading only relevant authorized profile context, binding each conversation to one assistant ID, and maintaining independent Skin/Hair/Beauty evaluation suites. The current shared 108-query offline report is a retrieval baseline; it does not prove those V4 isolation requirements are complete.
+
+Live Groq/Hugging Face generation quality, provider faithfulness, and production request-path behavior remain unverified until tested against the actual configured deployment.
+
+## 3. Deterministic recommendation and compatibility services
+
+Recommendation and compatibility logic must remain useful without external LLM or vision credentials.
+
+- Product/formulation suitability must be based on the available catalogue fields and user-provided preferences.
+- Missing evidence must be surfaced as insufficient information, not filled with invented scores or attributes.
+- Ingredient compatibility advice must use a canonical rule when one exists; lack of a rule is not proof of universal safety or danger.
+- Hair recommendations must not be inferred from skin profile values.
+- Never fabricate brands, prices, stock, purchase links, concentrations, ratings, or efficacy promises.
+
+## 4. Shared safety and privacy rules
+
+All AI paths must:
+- Stay within cosmetic education; no diagnosis, prescriptions, disease classifiers, or telehealth.
+- Block prompt injection and secret/cross-user data extraction.
+- Keep private profile context owner-scoped and least-privilege.
+- Exclude private journal notes, photos, and patch-test notes from public/shared RAG ingestion by default.
+- Validate every citation against the sources delivered to the model.
+- Return a clear unavailable or missing-knowledge result rather than inventing model output.
+
+See:
+- [RAG V4 — Three Specialist Assistants](./RAG_V4_ARCHITECTURE.md)
+- [Prompt Engineering Guidelines](./PROMPT_ENGINEERING_GUIDELINES.md)
+- [AI Reliability Guidelines](./AI_RELIABILITY_GUIDELINES.md)
+- [RAG V3 Evaluation Report](../09-Audit-Reports/RAG_V3_EVALUATION_REPORT.md)

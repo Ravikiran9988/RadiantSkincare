@@ -1,34 +1,16 @@
-# Future AI Beauty Assistant (`PLANNED` · Workstream 14)
+# Specialist AI Assistants — RAG V4
 
-> **Status:** `PLANNED` | **Feature IDs:** `RS-133`–`RS-140` | **Last Verified:** 2026-12-19
+> **Status:** Three mode-specific assistant identities exist in the current runtime. RAG V4's strict specialist boundaries and independent acceptance gates are specified but not yet fully verified as implemented.  
+> **Last verified:** 1 January 2027.
 
-## Purpose
+This document supersedes the MongoDB-era Workstream 14 proposal. The current product direction is three distinct, authenticated assistants:
 
-A conversational, grounded **AI Beauty Assistant** that answers everyday skincare, haircare, ingredient, and routine questions using the user's own profile, routine, product shelf, and RadiantSkincare's curated knowledge base — strictly **non-medical** and **non-commerce**.
+- **Skin Assistant** — skin type, skin observations, skincare ingredients, skin-specific compatibility, skincare plans, and product-formulation education.
+- **Hair Assistant** — hair pattern, porosity, density, scalp and hair-shaft care, hair ingredients, hair-specific compatibility, wash-day routines, and haircare references.
+- **Beauty Assistant** — cross-domain skincare/haircare questions, everyday beauty and grooming, cosmetic label literacy, and combined routines.
 
-## Target Architecture (`PROPOSED`)
+The current implementation already accepts `skin`, `hair`, and `beauty` assistant modes and provides distinct role instructions. It still uses a shared retrieval engine/corpus and per-message mode input. Strict per-assistant retrieval allowlists, least-privilege profile loading, stable assistant identity bound to each conversation, and separate evaluation datasets are RAG V4 implementation requirements—not completed claims.
 
-```mermaid
-flowchart LR
-  UI["Assistant Chat UI<br/>(V1 Design Identity)"] --> API["POST /api/assistant/chat<br/>auth + quota limiter"]
-  API --> Safety["Input Safety & Injection Filter"]
-  Safety --> Ret["Retrieval Layer (RAG)<br/>User Profile · Routine · Shelf<br/>Product/INCI DB · Guides"]
-  Ret --> LLM["Provider-Agnostic LLM Adapter<br/>(strict system policy)"]
-  LLM --> Out["Output Safety Guardrail<br/>+ Source Citations"]
-  Out --> DB["AssistantConversation /<br/>AssistantMessage (user-owned)"]
-  Out --> UI
-```
+See [RAG V4 — Three Specialist Assistants](./RAG_V4_ARCHITECTURE.md) for the detailed target architecture, allowed knowledge scopes, personalization rules, safety contract, evaluation targets, and implementation sequence.
 
-## Non-Negotiable Safety Boundaries
-
-- Never diagnose medical conditions, prescribe drugs, recommend stopping prescribed treatment, or interpret biopsies/lesions.
-- When a user describes severe symptoms (spreading rash, bleeding mole, infection, severe allergic reaction), immediately respond with a calm escalation advising qualified medical care.
-- Cite internal RadiantSkincare product/ingredient entries whenever recommending a category or active (`RS-138`).
-- Enforce per-user daily message/token quotas (`RS-137`) and let users delete any conversation permanently (`RS-136`).
-
-## Prerequisites Before Building WS 14
-
-- `SkinProfile` (`RS-013`) & `HairProfile` (`RS-035`)
-- MongoDB `Product` & expanded `Ingredient` dictionary (`RS-054`, `RS-064`)
-- Unified `Routine` (`RS-085`) & `Product Shelf` (`RS-093`)
-- Verified live LLM endpoint & prompt-injection test harness (`RS-140`)
+All three assistants remain authenticated, cosmetic-education experiences. There is no guest chat, no disease diagnosis, no prescriptions, no telehealth, and no access to another user's private data.

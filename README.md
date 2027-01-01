@@ -74,7 +74,8 @@ These are reference records, not retail SKUs. Do not infer a brand, live price, 
 
 - Discovery feed powered by a single CMS-first publishing pipeline (`ContentItem` DB overrides + curated fallback), **47** published curated entries (`dailyTipsData.js`), deterministic dual daily featured tips (skincare + haircare), **8** editorial collections, challenges, and achievements.
 - A complete non-clinical **Learning Hub** (`/learn`, `/learn/dashboard`, `/learning/courses/:courseCode`): **6 academies**, **9 guided learning paths**, **56 courses**, **112 chapters**, **280 structured 10-part lessons**, **56 server-graded quizzes** (**280 questions**, paginated 12/page across all quizzes), **12 flashcard decks** (**96 flashcards**), **Revision Mode**, **14 idempotent milestone achievement badges** (zero certificates and zero video lessons), deterministic rule-based personalization (`aiAssisted: false`), and full Admin Learning CMS editors.
-- Authenticated AI Beauty Assistant (Beauty, Skin, and Hair modes) with RAG V3 (**676** code corpus records / **923** chunks, BM25 + INCI/alias + compatibility matching + populated PostgreSQL `tsvector`/GIN full-text search), citations, conversation history, feedback, and non-medical safety boundaries. Live Groq/Hugging Face answer faithfulness and response streaming (`streamingSupported: false`) remain unverified; `pgvector` semantic retrieval is not enabled and no embeddings are populated.
+- Three specialist AI assistant experiences: **Skin Assistant**, **Hair Assistant**, and **Beauty Assistant**. The current runtime has three mode-specific identities/prompts on a shared RAG retrieval and provider pipeline. The RAG V4 architecture defines stricter specialist knowledge boundaries, least-privilege personal context, assistant-bound conversation histories, and separate evaluation suites; those isolation gates are still implementation targets, not completed features.
+- Current knowledge baseline: **676 records / 923 chunks** in Neon, with BM25 + exact INCI/compatibility matching and populated PostgreSQL `tsvector`/GIN full-text search. The existing 108-query offline evaluation is the shared retrieval baseline, not a completed three-assistant V4 acceptance suite. Live Groq/Hugging Face answer faithfulness and response streaming (`streamingSupported: false`) remain unverified; `pgvector` semantic retrieval is not enabled and no embeddings are populated.
 - External language-model behavior remains unverified; a supported local source-grounded fallback is used when external tokens are unconfigured.
 
 ### Admin
@@ -379,6 +380,7 @@ Start with:
 - [Database Architecture](Docs/02-Architecture/DATABASE_ARCHITECTURE.md)
 - [Database Schema Reference](Docs/02-Architecture/DATABASE_SCHEMA_REFERENCE.md)
 - [RAG V3 Architecture](Docs/04-AI-Intelligence/RAG_V3_ARCHITECTURE.md)
+- [RAG V4 — Three Specialist Assistants](Docs/04-AI-Intelligence/RAG_V4_ARCHITECTURE.md)
 - [RAG V3 Evaluation Report](Docs/09-Audit-Reports/RAG_V3_EVALUATION_REPORT.md)
 - [Security Checklist](Docs/05-Security-Privacy/SECURITY_CHECKLIST.md)
 - [Threat Model](Docs/05-Security-Privacy/THREAT_MODEL.md)
