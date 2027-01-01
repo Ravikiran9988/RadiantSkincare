@@ -218,7 +218,7 @@ const Onboarding = () => {
             </div>
           </div>
 
-          <section className="auth-form" aria-labelledby="onboarding-care-profile-title" style={{ marginTop: '0.35rem' }}>
+          <section className="onboarding-care-section" aria-labelledby="onboarding-care-profile-title">
             <div className="form-field">
               <h2 id="onboarding-care-profile-title" style={{ margin: 0, fontSize: '1.08rem' }}>Skin &amp; Hair Starting Point</h2>
               <p className="form-hint" style={{ margin: '0.2rem 0 0' }}>
