@@ -283,7 +283,7 @@ async function queryPostgresFts(rawQuery, limit = 12, assistantMode = 'beauty', 
   }
 }
 
-function domainAlignmentBoost(chunk, detectedDomain, assistantMode, intent) {
+function domainAlignmentBoost(chunk, detectedDomain, assistantMode, intent, crossDomainQuery = false) {
   const cd = chunk.domain;
   const careDomain = chunk.metadata?.careDomain || '';
   const academy = chunk.metadata?.academy || '';
@@ -307,6 +307,10 @@ function domainAlignmentBoost(chunk, detectedDomain, assistantMode, intent) {
   } else {
     // Beauty mode: synthesize across beauty_general, skincare, haircare, routine, formulation, safety
     if (cd === 'beauty_general' || cd === 'product_formulation' || cd === 'routine_guidance' || cd === 'safety_guidance') {
+      boost += 4.5;
+    } else if (crossDomainQuery && (isSkin || isHair)) {
+      // A Beauty question that explicitly names both care domains should keep
+      // one relevant specialist source from each domain in the candidate set.
       boost += 4.5;
     } else if (assistantMode === 'skin' && isSkin) {
       boost += 3.5;
@@ -363,6 +367,8 @@ async function retrieveHybridKnowledge({
   const tokens = tokenizeQuery(resolvedQuery);
   const coreWords = getCoreQueryWords(resolvedQuery);
   const detectedDomain = classifyQueryDomain(resolvedQuery, safeMode);
+  const crossDomainQuery = /\b(skin\w*|skincare)\b/i.test(resolvedQuery)
+    && /\b(hair\w*|haircare|scalp)\b/i.test(resolvedQuery);
 
   if (tokens.length === 0 || isOutOfScopeQuery(query)) {
     return {
@@ -417,7 +423,7 @@ async function retrieveHybridKnowledge({
     if (baseScore < 3.5) continue;
 
     // Domain alignment boost / cross-domain suppression (for ranking only, never faking confidence)
-    const domainBoost = domainAlignmentBoost(ch, detectedDomain, safeMode, intent);
+    const domainBoost = domainAlignmentBoost(ch, detectedDomain, safeMode, intent, crossDomainQuery);
     const totalScore = baseScore + domainBoost;
     if (totalScore < 2.2) continue;
 

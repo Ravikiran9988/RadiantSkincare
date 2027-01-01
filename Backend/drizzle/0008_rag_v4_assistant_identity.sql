@@ -27,12 +27,22 @@ ALTER TABLE IF EXISTS rag_knowledge_chunks
   ADD COLUMN IF NOT EXISTS assistant_scopes jsonb NOT NULL DEFAULT '["beauty"]'::jsonb;
 
 UPDATE rag_knowledge_records
-SET assistant_scopes = COALESCE(metadata->'assistantScopes', assistant_scopes)
-WHERE metadata ? 'assistantScopes';
+SET assistant_scopes = CASE
+  WHEN metadata->>'careDomain' IN ('skin', 'skincare') OR domain = 'skincare' THEN '["skin", "beauty"]'::jsonb
+  WHEN metadata->>'careDomain' IN ('hair', 'haircare', 'scalp') OR domain = 'haircare' THEN '["hair", "beauty"]'::jsonb
+  WHEN metadata->>'careDomain' = 'both' OR domain IN ('product_formulation', 'routine_guidance', 'assessment_guidance', 'safety_guidance', 'compatibility') THEN '["skin", "hair", "beauty"]'::jsonb
+  WHEN metadata ? 'assistantScopes' THEN metadata->'assistantScopes'
+  ELSE assistant_scopes
+END;
 
 UPDATE rag_knowledge_chunks
-SET assistant_scopes = COALESCE(metadata->'assistantScopes', assistant_scopes)
-WHERE metadata ? 'assistantScopes';
+SET assistant_scopes = CASE
+  WHEN metadata->>'careDomain' IN ('skin', 'skincare') OR domain = 'skincare' THEN '["skin", "beauty"]'::jsonb
+  WHEN metadata->>'careDomain' IN ('hair', 'haircare', 'scalp') OR domain = 'haircare' THEN '["hair", "beauty"]'::jsonb
+  WHEN metadata->>'careDomain' = 'both' OR domain IN ('product_formulation', 'routine_guidance', 'assessment_guidance', 'safety_guidance', 'compatibility') THEN '["skin", "hair", "beauty"]'::jsonb
+  WHEN metadata ? 'assistantScopes' THEN metadata->'assistantScopes'
+  ELSE assistant_scopes
+END;
 
 -- The assistant API currently stores conversations in the compatibility
 -- app_records table. Backfill identity there as well for existing users.

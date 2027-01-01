@@ -37,6 +37,7 @@ async function runMigrations() {
       '0005_auth_constraints_and_indexes.sql',
       '0006_canonical_users_identity.sql',
       '0007_rag_v3_knowledge_fts.sql',
+      '0008_rag_v4_assistant_identity.sql',
     ]) {
       const sqlPath = path.join(migrationsFolder, file);
       if (fs.existsSync(sqlPath)) {

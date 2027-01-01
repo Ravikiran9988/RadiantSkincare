@@ -75,6 +75,7 @@ function computeContentHash(record) {
     evidenceLevel: record.evidenceLevel,
     verificationStatus: record.verificationStatus,
     version: record.version,
+    assistantScopes: [...(record.assistantScopes || [])].sort(),
   });
   return crypto.createHash('sha256').update(canonical).digest('hex');
 }
@@ -116,6 +117,10 @@ function normalizeRecord(raw) {
         ? ['hair', 'beauty']
         : careDomain === 'both'
           ? ['skin', 'hair', 'beauty']
+          : record.domain === 'skincare'
+            ? ['skin', 'beauty']
+            : record.domain === 'haircare'
+              ? ['hair', 'beauty']
           : ['beauty'];
   if (declaredScopes.length === 0 && !careDomain && [
     'product_formulation', 'routine_guidance', 'assessment_guidance', 'safety_guidance', 'compatibility',
