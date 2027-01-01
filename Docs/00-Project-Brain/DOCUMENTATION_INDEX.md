@@ -19,6 +19,7 @@ Use this index to distinguish current operating guidance from historical plannin
 - [Security Checklist](../05-Security-Privacy/SECURITY_CHECKLIST.md) — PR security controls and launch gates.
 - [Threat Model](../05-Security-Privacy/THREAT_MODEL.md) — current STRIDE risks and residual operations work.
 - [RAG V3 Architecture](../04-AI-Intelligence/RAG_V3_ARCHITECTURE.md) — corpus, retrieval, ingestion, and evaluation.
+- [RAG V4 — Three Specialist Assistants](../04-AI-Intelligence/RAG_V4_ARCHITECTURE.md) — Skin, Hair, and Beauty assistant contracts, retrieval scopes, conversation isolation, and V4 acceptance targets.
 - [RAG V3 Evaluation Report](../09-Audit-Reports/RAG_V3_EVALUATION_REPORT.md) — 108-query deterministic offline evaluation evidence.
 - [Frontend Testing](../07-Testing-Quality/FRONTEND_TESTING.md) — unit/regression, lint, build, and Playwright instructions.
 - [Release Checklist](../07-Testing-Quality/RELEASE_CHECKLIST.md) — pre-release tasks.
@@ -48,7 +49,8 @@ Use this index to distinguish current operating guidance from historical plannin
 - **Roles:** exactly `user` and `admin`. Public browsing does not create an account or guest role. There is no Super Admin application role.
 - **Authentication:** registration and login do not require mandatory email OTP verification. OTP remains for optional verification and protected account flows.
 - **Product boundary:** cosmetic education and personal-care guidance only; no diagnosis, clinical treatment, doctor consultation, or telehealth.
-- **RAG:** latest Neon full re-index completed on 1 January 2027 with 676 records and 923 chunks. PostgreSQL full-text search uses `tsvector`/GIN; pgvector semantic retrieval and live provider answer faithfulness are not claimed as verified.
+- **AI assistants:** the runtime exposes Skin, Hair, and Beauty identities with mode-specific prompts over a shared retrieval pipeline. RAG V4's strict per-assistant knowledge boundaries, least-privilege personal context, immutable conversation identity, and independent eval suites are target gates documented in RAG_V4_ARCHITECTURE.md; do not treat them as fully implemented until verified in code and tests.
+- **RAG corpus:** latest Neon full re-index completed on 1 January 2027 with 676 records and 923 chunks. PostgreSQL full-text search uses `tsvector`/GIN; pgvector semantic retrieval and live provider answer faithfulness are not claimed as verified.
 - **CI:** latest `main` run at `4b79aa4` passed 206/206 backend tests including PostgreSQL integration (0 skipped) and 19/19 frontend tests. Production dependency audits (`npm audit --omit=dev`) passed.
 - **Playwright:** workflow triggers on pull requests to `main`, pushes to `main`, and manual dispatch. The 1 January 2027 run executed 93 tests: 92 passed and one Admin CMS test was flaky before passing on retry. See the CI/CD guide.
 - **Production:** passing CI and successful Neon ingestion are not production launch approval. Live email, AI, weather, Render/Vercel smoke tests, credential rotation, backups/restore, monitoring, and legal review remain open until independently evidenced.
