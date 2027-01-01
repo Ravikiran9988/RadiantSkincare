@@ -104,6 +104,21 @@ test(
       await OtpModel.deleteMany({ email: emailA, purpose: 'password_reset' });
       assert.equal(await userRepo.findActiveOtp(emailA, 'password_reset'), null);
 
+      // Existing auth routes still pass the legacy otp property.
+      const legacyOtpRecord = await OtpModel.create({
+        email: emailA,
+        purpose: 'email_verify',
+        otp: pwHash,
+        attempts: 0,
+        expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+        lastSentAt: new Date(),
+      });
+      const legacyOtpRead = await OtpModel.findOne({ email: emailA, purpose: 'email_verify' });
+      assert.equal(legacyOtpRead.otp, pwHash);
+      assert.equal(legacyOtpRead.otpHash, pwHash);
+      assert.equal(legacyOtpRecord.otp, pwHash);
+      await OtpModel.deleteMany({ email: emailA, purpose: 'email_verify' });
+
       await assert.rejects(() =>
         userRepo.createUser({ username: 'Dup', email: emailA, passwordHash: pwHash })
       );
