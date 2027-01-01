@@ -41,6 +41,26 @@ test('PostgreSQL is the only supported backend database runtime', async (t) => {
     }
   });
 
+  await t.test('accounts and OTPs share normalized PostgreSQL identity tables', () => {
+    const adapterSource = fs.readFileSync(path.join(backendRoot, 'db', 'pgModel.js'), 'utf8');
+    const migrationSource = fs.readFileSync(
+      path.join(backendRoot, 'drizzle', '0006_canonical_users_identity.sql'),
+      'utf8'
+    );
+    const migrationRunner = fs.readFileSync(
+      path.join(backendRoot, 'scripts', 'migratePostgres.js'),
+      'utf8'
+    );
+
+    assert.match(adapterSource, /modelName === 'User1'[\s\S]*?SELECT \* FROM users/);
+    assert.match(adapterSource, /INSERT INTO users/);
+    assert.match(adapterSource, /modelName === 'Otp'[\s\S]*?SELECT \* FROM otp_verifications/);
+    assert.match(adapterSource, /UPDATE otp_verifications SET attempts = attempts \+ 1/);
+    assert.match(migrationSource, /CREATE UNIQUE INDEX IF NOT EXISTS users_email_normalized_unique_idx/);
+    assert.match(migrationSource, /CREATE UNIQUE INDEX IF NOT EXISTS otp_verifications_email_purpose_unique_idx/);
+    assert.match(migrationRunner, /0006_canonical_users_identity\.sql/);
+  });
+
   await t.test('runtime configuration and server lifecycle are PostgreSQL-only', () => {
     const envSource = fs.readFileSync(path.join(backendRoot, 'config', 'env.js'), 'utf8');
     const poolSource = fs.readFileSync(path.join(backendRoot, 'db', 'pool.js'), 'utf8');
