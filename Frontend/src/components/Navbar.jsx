@@ -372,10 +372,10 @@ const Navbar = () => {
                 <NavLink to="/ingredients" className={navLinkClass} onClick={closeMenus}>
                   Ingredients
                 </NavLink>
-                <div className="nav-account" ref={myCareRef} style={{ position: 'relative' }}>
+                <div className="nav-account nav-my-care" ref={myCareRef}>
                   <button
                     type="button"
-                    className={`nav-link${
+                    className={`nav-link nav-my-care-trigger${
                       ['/routines', '/shelf', '/planner', '/journal', '/progress'].some((p) =>
                         location.pathname.startsWith(p)
                       )
@@ -384,20 +384,20 @@ const Navbar = () => {
                     }`}
                     aria-haspopup="menu"
                     aria-expanded={myCareOpen}
+                    aria-controls="my-care-menu"
                     onClick={() => setMyCareOpen((prev) => !prev)}
                     onKeyDown={(e) => {
                       if (e.key === 'Escape') setMyCareOpen(false);
                     }}
-                    style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}
                   >
                     My Care ▾
                   </button>
                   {myCareOpen && (
                     <div
+                      id="my-care-menu"
                       className="nav-account-menu"
                       role="menu"
                       aria-label="My Care"
-                      style={{ left: 0, right: 'auto', minWidth: '200px' }}
                     >
                       <NavLink to="/routines" role="menuitem" className={menuLinkClass} onClick={closeMenus}>
                         <Icon name="clipboard" size={16} />
