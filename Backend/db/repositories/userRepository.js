@@ -50,8 +50,8 @@ async function createUser({
   const [created] = await db
     .insert(users)
     .values({
-      username: String(username || '').trim().slice(0, 80),
-      email: normalizeEmail(email),
+      username: cleanUsername,
+      email: cleanEmail,
       passwordHash,
       role,
       adminPermissions,
