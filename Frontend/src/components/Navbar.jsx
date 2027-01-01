@@ -318,9 +318,11 @@ const Navbar = () => {
       ? 0
       : event.key === 'End'
         ? items.length - 1
-        : event.key === 'ArrowDown'
-          ? (currentIndex + 1 + items.length) % items.length
-          : (currentIndex - 1 + items.length) % items.length;
+        : currentIndex < 0
+          ? (event.key === 'ArrowDown' ? 0 : items.length - 1)
+          : event.key === 'ArrowDown'
+            ? (currentIndex + 1) % items.length
+            : (currentIndex - 1 + items.length) % items.length;
     items[nextIndex].focus();
   };
 
