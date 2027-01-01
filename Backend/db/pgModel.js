@@ -439,7 +439,7 @@ function createPgModel(modelName, options = {}) {
         } else if (value && typeof value === 'object' && !Array.isArray(value)) {
           if (Object.keys(value).length === 1 && Object.prototype.hasOwnProperty.call(value, '$ne')) {
             params.push(String(value.$ne));
-            whereSql += ` AND data->>'${field}' IS DISTINCT FROM ${params.length}`;
+            whereSql += ` AND data->>'${field}' IS DISTINCT FROM $${params.length}`;
           }
         }
       }
