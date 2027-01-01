@@ -550,7 +550,7 @@ function createPgModel(modelName, options = {}) {
       );
     }
     const saved = await pool.query('SELECT * FROM users WHERE id = $1::uuid LIMIT 1', [id]);
-    return wrapDoc(Model, mapCanonicalUserRow(saved.rows[0]));
+    return wrapDoc(Model, applyDefaultRedaction(mapCanonicalUserRow(saved.rows[0]), null));
   }
 
   function mapOtpRow(row) {
