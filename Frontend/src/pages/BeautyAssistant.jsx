@@ -386,7 +386,7 @@ function BeautyAssistant() {
                     }}
                   >
                     <div className="rh-card-head">
-                      <span className="rh-badge rh-badge--muted">{m.role === 'user' ? 'You' : '{modeConfig.eyebrow}</span>
+                      <span className="rh-badge rh-badge--muted">{m.role === 'user' ? 'You' : modeConfig.eyebrow}</span>
                       {m.safetyFlag && <span className="rh-badge rh-badge--warning">Safety guidance</span>}
                       {m.personalized && <span className="rh-badge rh-badge--purple">Profile-aware</span>}
                     </div>
