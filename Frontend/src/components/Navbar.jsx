@@ -551,11 +551,11 @@ const Navbar = () => {
                   {assistantOpen && (
                     <div id="ai-assistant-menu" className="nav-account-menu" role="menu" aria-label="AI Tools" onKeyDown={handleDropdownMenuKeyDown}>
                       <NavLink to="/assistant" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="sparkle" size={16}/><span><strong>AI Beauty Assistant</strong><small>All-round beauty guidance</small></span></NavLink>
-                      <NavLink to="/assistant?mode=skin" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="scan-face" size={16}/><span><strong>AI Skin Assistant</strong><small>Skin routines and ingredients</small></span></NavLink>
-                      <NavLink to="/assistant?mode=hair" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="sparkles" size={16}/><span><strong>AI Hair Assistant</strong><small>Hair and scalp care guidance</small></span></NavLink>
+                      <NavLink to="/assistant?mode=skin" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="scan" size={16}/><span><strong>AI Skin Assistant</strong><small>Skin routines and ingredients</small></span></NavLink>
+                      <NavLink to="/assistant?mode=hair" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="leaf" size={16}/><span><strong>AI Hair Assistant</strong><small>Hair and scalp care guidance</small></span></NavLink>
                       <div className="nav-menu-divider" role="separator" />
-                      <NavLink to="/ai-consultation" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="scan-face" size={16}/><span><strong>AI Skin Detection</strong><small>Photo-based skin type screening</small></span></NavLink>
-                      <div className="nav-menu-link nav-menu-link-disabled" role="menuitem" aria-disabled="true"><Icon name="sparkles" size={16}/><span><strong>AI Hair Detection</strong><small>Coming soon · Model not connected yet</small></span></div>
+                      <NavLink to="/ai-consultation" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="scan" size={16}/><span><strong>AI Skin Detection</strong><small>Photo-based skin type screening</small></span></NavLink>
+                      <div className="nav-menu-link nav-menu-link-disabled" role="menuitem" aria-disabled="true"><Icon name="leaf" size={16}/><span><strong>AI Hair Detection</strong><small>Coming soon · Model not connected yet</small></span></div>
                     </div>
                   )}
                 </div>
