@@ -1,3 +1,14 @@
+-- Invalidate OTP rows created before the five-minute expiry was enforced.
+-- The migration runner may execute this file repeatedly; once expired, rows
+-- are deleted and new OTP rows always carry expires_at from the model default.
+UPDATE app_records
+SET expires_at = COALESCE(expires_at, created_at + interval '5 minutes')
+WHERE model_name = 'Otp';
+
+DELETE FROM app_records
+WHERE model_name = 'Otp'
+  AND expires_at <= now();
+
 -- Guard against ambiguous existing identities before enforcing uniqueness.
 DO $$
 BEGIN
@@ -45,17 +56,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS app_records_otp_email_purpose_unique_idx
   WHERE model_name = 'Otp'
     AND NULLIF(data->>'email', '') IS NOT NULL
     AND NULLIF(data->>'purpose', '') IS NOT NULL;
-
--- Invalidate OTP rows created before the five-minute expiry was enforced.
--- The migration runner may execute this file repeatedly; once expired, rows
--- are deleted and new OTP rows always carry expires_at from the model default.
-UPDATE app_records
-SET expires_at = COALESCE(expires_at, created_at + interval '5 minutes')
-WHERE model_name = 'Otp';
-
-DELETE FROM app_records
-WHERE model_name = 'Otp'
-  AND expires_at <= now();
 
 -- Older screening-history entries predate stable IDs. Backfill them once so
 -- the owner-scoped single-entry DELETE endpoint can target a real record.
