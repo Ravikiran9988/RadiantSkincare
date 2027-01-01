@@ -701,13 +701,20 @@ function createPgModel(modelName, options = {}) {
     if (!uniqueFields.length) return;
     for (const fieldSpec of uniqueFields) {
       const fields = Array.isArray(fieldSpec) ? fieldSpec : [fieldSpec];
-      const values = fields.map((f) => getByPath(candidate, f));
+      const values = fields.map((field) => {
+        const value = getByPath(candidate, field);
+        return modelName === 'User1' && field === 'email' ? String(value || '').trim().toLowerCase() : value;
+      });
       if (values.some((v) => v === undefined || v === null || v === '')) continue;
       const lookup = Object.fromEntries(fields.map((field, idx) => [field, values[idx]]));
       const rows = await fetchAllRows(lookup);
       const conflict = rows.find((r) => {
         if (excludeId && String(r._id) === String(excludeId)) return false;
-        return fields.every((f, idx) => String(getByPath(r, f)) === String(values[idx]));
+        return fields.every((field, idx) => {
+          const actual = getByPath(r, field);
+          const comparable = modelName === 'User1' && field === 'email' ? String(actual || '').trim().toLowerCase() : actual;
+          return String(comparable) === String(values[idx]);
+        });
       });
       if (conflict) {
         const err = new Error(`Duplicate key on ${modelName}(${fields.join(',')})`);
