@@ -26,6 +26,24 @@ const MAX_PASSWORD_BYTES = 72;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const OTP_REGEX = /^\d{6}$/;
 
+// Optional onboarding observations are self-reported preferences, not formal assessments.
+const SELF_REPORTED_SINGLE_CHOICES = Object.freeze({
+  selfReportedSkinType: new Set(['', 'not_sure', 'normal', 'dry', 'oily', 'combination', 'sensitive']),
+  selfReportedHairPattern: new Set(['', 'not_sure', 'straight', 'wavy', 'curly', 'coily']),
+  selfReportedHairPorosity: new Set(['', 'not_sure', 'low', 'medium', 'high']),
+  selfReportedScalpType: new Set(['', 'not_sure', 'normal', 'dry', 'oily', 'combination', 'sensitive']),
+});
+const SELF_REPORTED_MULTI_CHOICES = Object.freeze({
+  selfReportedSkinConcerns: new Set([
+    'acne', 'dryness', 'oiliness', 'dark_spots', 'dullness',
+    'redness', 'uneven_tone', 'texture', 'fine_lines', 'sensitivity',
+  ]),
+  selfReportedHairConcerns: new Set([
+    'dryness', 'frizz', 'breakage', 'damage', 'tangles',
+    'oiliness', 'buildup', 'scalp_flaking', 'scalp_itchiness', 'shedding_appearance',
+  ]),
+});
+
 // Precomputed dummy bcrypt hash to reduce user-enumeration timing differences on login
 const DUMMY_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10);
 
@@ -101,6 +119,16 @@ function serializeUser(user) {
       fragrancePreference: user.preferences?.fragrancePreference || 'no_preference',
       budgetRange: user.preferences?.budgetRange || 'any',
       climatePreference: user.preferences?.climatePreference || '',
+      selfReportedSkinType: user.preferences?.selfReportedSkinType || '',
+      selfReportedSkinConcerns: Array.isArray(user.preferences?.selfReportedSkinConcerns)
+        ? user.preferences.selfReportedSkinConcerns
+        : [],
+      selfReportedHairPattern: user.preferences?.selfReportedHairPattern || '',
+      selfReportedHairPorosity: user.preferences?.selfReportedHairPorosity || '',
+      selfReportedScalpType: user.preferences?.selfReportedScalpType || '',
+      selfReportedHairConcerns: Array.isArray(user.preferences?.selfReportedHairConcerns)
+        ? user.preferences.selfReportedHairConcerns
+        : [],
     },
     privacy: {
       aiConsentAcknowledged: Boolean(user.privacy?.aiConsentAcknowledged),
@@ -157,6 +185,26 @@ function sanitizePreferences(raw) {
       return { valid: false, message: 'Invalid climatePreference value' };
     }
     update.climatePreference = raw.climatePreference;
+  }
+
+  for (const [field, allowed] of Object.entries(SELF_REPORTED_SINGLE_CHOICES)) {
+    if (raw[field] === undefined) continue;
+    if (typeof raw[field] !== 'string' || !allowed.has(raw[field])) {
+      return { valid: false, message: `Invalid ${field} value` };
+    }
+    update[field] = raw[field];
+  }
+
+  for (const [field, allowed] of Object.entries(SELF_REPORTED_MULTI_CHOICES)) {
+    if (raw[field] === undefined) continue;
+    if (
+      !Array.isArray(raw[field]) ||
+      raw[field].length > 10 ||
+      raw[field].some((value) => typeof value !== 'string' || !allowed.has(value))
+    ) {
+      return { valid: false, message: `Invalid ${field} values` };
+    }
+    update[field] = [...new Set(raw[field])];
   }
 
   return { valid: true, data: update };

@@ -7,6 +7,8 @@ import {
   changePassword as changePasswordApi,
   clearAuthSession,
   deleteMyAccount,
+  deleteHistoryItem,
+  clearAnalysisHistory,
   exportAnalysisHistory,
   exportJournalData,
   exportMyData,
@@ -48,6 +50,49 @@ const FOCUS_OPTIONS = [
   { id: 'ingredients', label: 'Ingredients' },
   { id: 'routines', label: 'Routines' },
 ];
+
+const SKIN_CONCERN_OPTIONS = [
+  { id: 'acne', label: 'Breakouts' },
+  { id: 'dryness', label: 'Dryness' },
+  { id: 'oiliness', label: 'Oiliness' },
+  { id: 'dark_spots', label: 'Dark spots' },
+  { id: 'dullness', label: 'Dullness' },
+  { id: 'redness', label: 'Redness' },
+  { id: 'uneven_tone', label: 'Uneven tone' },
+  { id: 'texture', label: 'Uneven texture' },
+  { id: 'fine_lines', label: 'Fine lines' },
+  { id: 'sensitivity', label: 'Sensitivity' },
+];
+
+const HAIR_CONCERN_OPTIONS = [
+  { id: 'dryness', label: 'Dryness' },
+  { id: 'frizz', label: 'Frizz' },
+  { id: 'breakage', label: 'Breakage' },
+  { id: 'damage', label: 'Damage' },
+  { id: 'tangles', label: 'Tangles' },
+  { id: 'oiliness', label: 'Oiliness' },
+  { id: 'buildup', label: 'Product buildup' },
+  { id: 'scalp_flaking', label: 'Scalp flaking' },
+  { id: 'scalp_itchiness', label: 'Scalp discomfort / itchiness' },
+  { id: 'shedding_appearance', label: 'Visible shedding' },
+];
+
+function buildAnalysisSummary(entry = {}) {
+  const date = entry.date ? new Date(entry.date) : null;
+  const dateLabel = date && !Number.isNaN(date.getTime()) ? date.toLocaleString() : 'Not recorded';
+  const confidence = typeof entry.confidence === 'number' ? `${entry.confidence}%` : 'Not available';
+  return [
+    'RadiantSkincare — Skin Screening Summary',
+    `Date: ${dateLabel}`,
+    `Skin type: ${entry.skinType || 'Not recorded'}`,
+    `Observed concerns: ${entry.skinIssues || 'Not recorded'}`,
+    `Summary: ${entry.result || 'No summary recorded'}`,
+    `Model confidence: ${confidence}`,
+    `Source: ${entry.source || 'Not recorded'}`,
+    '',
+    'Educational screening only. This is not a medical diagnosis, and model confidence is not a medical measure.',
+  ].join('\n');
+}
 
 const LEARNING_INTEREST_OPTIONS = [
   { id: 'skincare', label: 'Skincare' },
@@ -127,6 +172,12 @@ function Profile() {
     fragrancePreference: 'no_preference',
     budgetRange: 'any',
     climatePreference: '',
+    selfReportedSkinType: '',
+    selfReportedSkinConcerns: [],
+    selfReportedHairPattern: '',
+    selfReportedHairPorosity: '',
+    selfReportedScalpType: '',
+    selfReportedHairConcerns: [],
   });
   const [privacy, setPrivacy] = useState({
     aiConsentAcknowledged: false,
@@ -152,6 +203,9 @@ function Profile() {
       {}
     ),
   });
+  const [analysisHistory, setAnalysisHistory] = useState([]);
+  const [historyActionId, setHistoryActionId] = useState('');
+  const [clearingAnalysisHistory, setClearingAnalysisHistory] = useState(false);
   const [snapshot, setSnapshot] = useState({
     skinHistoryCount: null,
     skincarePlanSteps: null,
@@ -223,6 +277,7 @@ function Profile() {
       const pick = (idx) => (results[idx].status === 'fulfilled' ? results[idx].value?.data : null);
 
       const dash = pick(0);
+      setAnalysisHistory(Array.isArray(dash?.analysisHistory) ? dash.analysisHistory : []);
       const skinPlanData = pick(1);
       const hairData = pick(2);
       const learnProg = pick(3);
@@ -333,6 +388,12 @@ function Profile() {
           fragrancePreference: data.preferences.fragrancePreference || 'no_preference',
           budgetRange: data.preferences.budgetRange || 'any',
           climatePreference: data.preferences.climatePreference || '',
+          selfReportedSkinType: data.preferences.selfReportedSkinType || '',
+          selfReportedSkinConcerns: Array.isArray(data.preferences.selfReportedSkinConcerns) ? data.preferences.selfReportedSkinConcerns : [],
+          selfReportedHairPattern: data.preferences.selfReportedHairPattern || '',
+          selfReportedHairPorosity: data.preferences.selfReportedHairPorosity || '',
+          selfReportedScalpType: data.preferences.selfReportedScalpType || '',
+          selfReportedHairConcerns: Array.isArray(data.preferences.selfReportedHairConcerns) ? data.preferences.selfReportedHairConcerns : [],
         });
       }
       if (data.privacy) {
@@ -385,6 +446,76 @@ function Profile() {
         ? prev.focusAreas.filter((item) => item !== id)
         : [...prev.focusAreas, id],
     }));
+  };
+
+  const togglePreferenceSelection = (field, id) => {
+    setPreferences((prev) => ({
+      ...prev,
+      [field]: (Array.isArray(prev[field]) ? prev[field] : []).includes(id)
+        ? prev[field].filter((item) => item !== id)
+        : [...(Array.isArray(prev[field]) ? prev[field] : []), id],
+    }));
+  };
+
+  const handleCopyAnalysisSummary = async (item) => {
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error('Clipboard access is unavailable in this browser context.');
+      }
+      await navigator.clipboard.writeText(buildAnalysisSummary(item));
+      toast.success('Screening summary copied.');
+    } catch (err) {
+      toast.error(err.message || 'Could not copy the summary. Use Download instead.');
+    }
+  };
+
+  const handleDownloadAnalysisSummary = (item) => {
+    const id = String(item._id || item.id || 'summary').replace(/[^a-zA-Z0-9-_]/g, '').slice(0, 24);
+    triggerBlobDownload(
+      buildAnalysisSummary(item),
+      `radiantskincare-screening-${id || 'summary'}.txt`,
+      'text/plain;charset=utf-8'
+    );
+  };
+
+  const handleDeleteAnalysisHistoryItem = async (item) => {
+    const id = String(item._id || item.id || '');
+    if (!id) {
+      toast.error('This history item has no valid identifier and cannot be deleted.');
+      return;
+    }
+    if (!window.confirm('Delete this skin screening record? This cannot be undone.')) return;
+    setHistoryActionId(id);
+    try {
+      const { data } = await deleteHistoryItem(id);
+      const nextHistory = Array.isArray(data?.analysisHistory)
+        ? data.analysisHistory
+        : analysisHistory.filter((entry) => String(entry._id || entry.id) !== id);
+      setAnalysisHistory(nextHistory);
+      setSnapshot((prev) => ({ ...prev, skinHistoryCount: nextHistory.length }));
+      toast.success('Screening record deleted.');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not delete this screening record.');
+    } finally {
+      setHistoryActionId('');
+    }
+  };
+
+  const handleClearAnalysisHistory = async () => {
+    if (analysisHistory.length === 0 || clearingAnalysisHistory) return;
+    const confirmed = window.confirm('Delete all saved skin screening history? This cannot be undone.');
+    if (!confirmed) return;
+    setClearingAnalysisHistory(true);
+    try {
+      await clearAnalysisHistory();
+      setAnalysisHistory([]);
+      setSnapshot((prev) => ({ ...prev, skinHistoryCount: 0 }));
+      toast.success('All skin screening history has been cleared.');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not clear screening history.');
+    } finally {
+      setClearingAnalysisHistory(false);
+    }
   };
 
   const toggleLearningInterest = (id) => {
@@ -919,6 +1050,62 @@ function Profile() {
                   </article>
                 </div>
 
+                <section className="card profile-card profile-history-section" aria-labelledby="screening-history-title">
+                  <div className="card-header">
+                    <div>
+                      <h3 id="screening-history-title" className="card-title">Skin Screening History</h3>
+                      <p className="card-subtitle">Copy or download an individual summary, remove a single record, or clear your saved history.</p>
+                    </div>
+                    {analysisHistory.length > 0 && (
+                      <button type="button" className="btn btn-danger btn-sm" onClick={handleClearAnalysisHistory} disabled={clearingAnalysisHistory || Boolean(historyActionId)}>
+                        {clearingAnalysisHistory ? 'Clearing…' : 'Clear All'}
+                      </button>
+                    )}
+                  </div>
+
+                  {loadingSnapshot ? (
+                    <p className="profile-history-empty" role="status">Loading screening history…</p>
+                  ) : analysisHistory.length === 0 ? (
+                    <p className="profile-history-empty">No saved skin screening records yet. Your completed screenings will appear here.</p>
+                  ) : (
+                    <div className="profile-history-list">
+                      {analysisHistory.map((item, index) => {
+                        const id = String(item._id || item.id || `history-${index}`);
+                        const date = item.date ? new Date(item.date) : null;
+                        const dateLabel = date && !Number.isNaN(date.getTime()) ? date.toLocaleString() : 'Date not recorded';
+                        const canDelete = Boolean(item._id || item.id);
+                        return (
+                          <article className="profile-history-item" key={id}>
+                            <div className="profile-history-item-heading">
+                              <div>
+                                <strong>{item.skinType || 'Skin screening'}</strong>
+                                <small>{dateLabel}</small>
+                              </div>
+                              {typeof item.confidence === 'number' && (
+                                <span className="rh-badge rh-badge--muted">Confidence: {item.confidence}%</span>
+                              )}
+                            </div>
+                            <p><strong>Observed concerns:</strong> {item.skinIssues || 'Not recorded'}</p>
+                            <p className="profile-history-result">{item.result || 'No additional summary was saved for this screening.'}</p>
+                            <div className="profile-inline-actions">
+                              <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleCopyAnalysisSummary(item)}>
+                                Copy Summary
+                              </button>
+                              <button type="button" className="btn btn-soft btn-sm" onClick={() => handleDownloadAnalysisSummary(item)}>
+                                Download .TXT
+                              </button>
+                              <button type="button" className="btn btn-ghost btn-sm" disabled={!canDelete || Boolean(historyActionId) || clearingAnalysisHistory} onClick={() => handleDeleteAnalysisHistoryItem(item)}>
+                                {historyActionId === id ? 'Deleting…' : 'Delete'}
+                              </button>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <p className="form-hint" style={{ marginBottom: 0 }}>Educational, non-diagnostic screening only. Model confidence is not a medical measure.</p>
+                </section>
+
                 <section className="card profile-card" aria-labelledby="profile-checklist-title">
                   <div className="card-header">
                     <div>
@@ -1044,6 +1231,86 @@ function Profile() {
                         ))}
                       </div>
                     </div>
+
+                    <section className="profile-self-reported-section" aria-labelledby="profile-self-reported-title">
+                      <div>
+                        <h3 id="profile-self-reported-title" className="card-title" style={{ marginBottom: '0.2rem' }}>Skin &amp; Hair Starting Point</h3>
+                        <p className="form-hint" style={{ margin: 0 }}>Optional self-reported preferences for personalization. These are saved as your own starting notes and do not replace the separate skin or hair assessments.</p>
+                      </div>
+
+                      <div className="profile-form-row">
+                        <div className="form-field">
+                          <label className="form-label" htmlFor="pref-self-skin-type">Skin type (self-described)</label>
+                          <select id="pref-self-skin-type" className="form-select" value={preferences.selfReportedSkinType || ''} onChange={(e) => setPreferences({ ...preferences, selfReportedSkinType: e.target.value })}>
+                            <option value="">Prefer not to say</option>
+                            <option value="not_sure">Not sure yet</option>
+                            <option value="normal">Normal / balanced</option>
+                            <option value="dry">Dry</option>
+                            <option value="oily">Oily</option>
+                            <option value="combination">Combination</option>
+                            <option value="sensitive">Sensitive</option>
+                          </select>
+                        </div>
+                        <div className="form-field">
+                          <label className="form-label" htmlFor="pref-self-hair-pattern">Hair pattern</label>
+                          <select id="pref-self-hair-pattern" className="form-select" value={preferences.selfReportedHairPattern || ''} onChange={(e) => setPreferences({ ...preferences, selfReportedHairPattern: e.target.value })}>
+                            <option value="">Prefer not to say</option>
+                            <option value="not_sure">Not sure yet</option>
+                            <option value="straight">Straight</option>
+                            <option value="wavy">Wavy</option>
+                            <option value="curly">Curly</option>
+                            <option value="coily">Coily</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="profile-form-row">
+                        <div className="form-field">
+                          <label className="form-label" htmlFor="pref-self-hair-porosity">Hair porosity</label>
+                          <select id="pref-self-hair-porosity" className="form-select" value={preferences.selfReportedHairPorosity || ''} onChange={(e) => setPreferences({ ...preferences, selfReportedHairPorosity: e.target.value })}>
+                            <option value="">Prefer not to say</option>
+                            <option value="not_sure">Not sure yet</option>
+                            <option value="low">Low</option>
+                            <option value="medium">Medium / normal</option>
+                            <option value="high">High</option>
+                          </select>
+                        </div>
+                        <div className="form-field">
+                          <label className="form-label" htmlFor="pref-self-scalp-type">Scalp type (self-described)</label>
+                          <select id="pref-self-scalp-type" className="form-select" value={preferences.selfReportedScalpType || ''} onChange={(e) => setPreferences({ ...preferences, selfReportedScalpType: e.target.value })}>
+                            <option value="">Prefer not to say</option>
+                            <option value="not_sure">Not sure yet</option>
+                            <option value="normal">Balanced</option>
+                            <option value="dry">Dry</option>
+                            <option value="oily">Oily</option>
+                            <option value="combination">Combination</option>
+                            <option value="sensitive">Sensitive</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="form-field" role="group" aria-labelledby="pref-self-skin-concerns-label">
+                        <span id="pref-self-skin-concerns-label" className="form-label">Skin goals / concerns</span>
+                        <div className="filter-chips">
+                          {SKIN_CONCERN_OPTIONS.map((option) => (
+                            <button key={option.id} type="button" className="chip" aria-pressed={(preferences.selfReportedSkinConcerns || []).includes(option.id)} onClick={() => togglePreferenceSelection('selfReportedSkinConcerns', option.id)}>
+                              {option.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="form-field" role="group" aria-labelledby="pref-self-hair-concerns-label">
+                        <span id="pref-self-hair-concerns-label" className="form-label">Hair / scalp goals or concerns</span>
+                        <div className="filter-chips">
+                          {HAIR_CONCERN_OPTIONS.map((option) => (
+                            <button key={option.id} type="button" className="chip" aria-pressed={(preferences.selfReportedHairConcerns || []).includes(option.id)} onClick={() => togglePreferenceSelection('selfReportedHairConcerns', option.id)}>
+                              {option.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </section>
 
                     <div className="profile-form-row">
                       <div className="form-field">
