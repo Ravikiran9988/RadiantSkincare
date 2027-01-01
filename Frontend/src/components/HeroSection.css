@@ -8,6 +8,16 @@
   overflow: hidden;
 }
 
+/* Keep the long landing page responsive without making the first viewport wait for
+   every lower section to be painted. The browser restores each section naturally
+   as it approaches the viewport, so this does not change the reading order. */
+.home-section,
+.home-band,
+.home-cta {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 620px;
+}
+
 /* Shared inline glyphs */
 .brand-sparkle {
   display: inline-block;
@@ -566,6 +576,44 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: var(--space-6);
+}
+
+.platform-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-7);
+}
+
+.platform-stat {
+  display: grid;
+  gap: 0.18rem;
+  min-width: 0;
+  padding: 1rem 1.1rem;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(253, 247, 255, 0.92));
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+.platform-stat strong {
+  color: var(--color-primary);
+  font-size: 1.5rem;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.platform-stat span {
+  color: var(--color-heading);
+  font-size: 0.82rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.25;
+}
+
+.platform-stat small {
+  color: var(--color-muted);
+  font-size: 0.7rem;
+  line-height: 1.35;
 }
 
 .feature-card {
@@ -1198,9 +1246,17 @@
     margin-inline: auto;
     text-align: left;
   }
+
+  .platform-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 760px) {
+  .steps-grid {
+    backdrop-filter: none;
+  }
+
   .steps-grid {
     grid-template-columns: 1fr;
     gap: var(--space-6);
@@ -1309,6 +1365,19 @@
   .feature-grid,
   .product-grid {
     grid-template-columns: 1fr;
+  }
+
+  .platform-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .platform-stat {
+    padding: 0.85rem;
+  }
+
+  .platform-stat strong {
+    font-size: 1.3rem;
   }
 
   .product-thumb {

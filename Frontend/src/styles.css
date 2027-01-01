@@ -1327,13 +1327,13 @@ button {
 }
 
 .footer-inner--user {
-  padding-block: var(--space-10) var(--space-6);
+  padding-block: var(--space-7) var(--space-4);
 }
 
 .footer-user-grid {
   display: grid;
   grid-template-columns: minmax(220px, 1.45fr) repeat(3, minmax(140px, 1fr));
-  gap: var(--space-8);
+  gap: var(--space-5);
 }
 
 .footer-user-brand {
@@ -1364,7 +1364,7 @@ button {
 
 .footer-title {
   position: relative;
-  margin: 0 0 var(--space-4);
+  margin: 0 0 var(--space-2);
   padding-bottom: var(--space-2);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
@@ -1387,7 +1387,7 @@ button {
 .footer-links {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 0;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -1459,8 +1459,8 @@ button {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--space-3);
-  margin-top: var(--space-8);
-  padding-top: var(--space-5);
+  margin-top: var(--space-5);
+  padding-top: var(--space-3);
   border-top: 1px solid rgba(203, 213, 224, 0.7);
   font-size: var(--font-size-xs);
   color: var(--color-muted);
@@ -1952,13 +1952,13 @@ button {
   }
 
   .footer-grid {
-    grid-template-columns: 1fr;
-    gap: var(--space-6);
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-5) var(--space-4);
   }
 
   .footer-user-grid {
     grid-template-columns: 1fr 1fr;
-    gap: var(--space-6) var(--space-5);
+    gap: var(--space-4) var(--space-3);
   }
 
   .footer-user-brand {
@@ -1966,7 +1966,15 @@ button {
   }
 
   .footer-inner--user {
-    padding-top: var(--space-8);
+    padding-top: var(--space-6);
+  }
+
+  .footer-inner {
+    padding-top: var(--space-6);
+  }
+
+  .footer-title {
+    margin-bottom: var(--space-1);
   }
 
   .footer-bottom {

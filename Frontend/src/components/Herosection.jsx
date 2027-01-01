@@ -58,42 +58,81 @@ const platformModules = [
     icon: "shield",
     tone: "pink",
     title: "Ingredient Intelligence",
-    text: "Look up 52+ cosmetic ingredients, compare formulations side by side, and check routine compatibility in plain language.",
+    text: "Explore 231 curated cosmetic ingredients, compare formulations side by side, and check routine compatibility in plain language.",
     link: "/ingredients",
     linkLabel: "Ingredients Guide",
   },
   {
     icon: "history",
     tone: "green",
-    title: "Routine Planner & Shelf",
-    text: "Create custom routines, mark daily completion, record patch tests, and monitor product opening and expiry dates.",
+    title: "Routine Studio",
+    text: "Create custom AM/PM or wash-day routines, mark daily completion, and keep every care step organized.",
     link: "/routines",
-    linkLabel: "My Routine & Shelf",
+    linkLabel: "Open Routine Studio",
+  },
+  {
+    icon: "calendar",
+    tone: "purple",
+    title: "Personal Care Planner",
+    text: "Review daily and weekly skincare or haircare steps, recurring schedules, and in-app reminders in one calendar.",
+    link: "/planner",
+    linkLabel: "Open Planner",
+  },
+  {
+    icon: "bottle",
+    tone: "pink",
+    title: "My Shelf & Product Tracking",
+    text: "Track owned products, patch tests, opening and expiry dates, irritation notes, finished items, and cost per use.",
+    link: "/shelf",
+    linkLabel: "Manage My Shelf",
   },
   {
     icon: "chart",
-    tone: "purple",
+    tone: "green",
     title: "Beauty Journal & Progress",
-    text: "Record private check-ins, personal goals, and product notes, with descriptive summaries and CSV/JSON export.",
+    text: "Record private check-ins, personal goals, product experiences, progress photos, and descriptive monthly summaries.",
     link: "/journal",
-    linkLabel: "Beauty Journal",
+    linkLabel: "Open Journal",
+  },
+  {
+    icon: "sun",
+    tone: "purple",
+    title: "Care Tools",
+    text: "Use barrier-reset and concern guides, sunscreen education, UV reminders, active pacing, hair trends, reports, and snapshots.",
+    link: "/care-tools",
+    linkLabel: "Explore Care Tools",
   },
   {
     icon: "sparkle",
     tone: "pink",
-    title: "AI Beauty Assistant",
-    text: "Ask everyday skincare and haircare questions grounded in our curated knowledge base — always non-medical.",
+    title: "Three AI Assistants",
+    text: "Choose Beauty, Skin, or Hair mode for everyday questions grounded in separate curated knowledge boundaries.",
     link: "/assistant",
-    linkLabel: "Ask the Assistant",
+    linkLabel: "Ask an Assistant",
   },
   {
     icon: "bulb",
     tone: "green",
-    title: "Discover & Learn",
-    text: "Read beginner guides, daily tips, ingredient spotlights, and optional self-care challenges with zero jargon.",
+    title: "Discover & Learning Hub",
+    text: "Read daily tips and guides, then continue into structured academies, lessons, quizzes, and ingredient spotlights.",
     link: "/discover",
     linkLabel: "Start Learning",
   },
+  {
+    icon: "user",
+    tone: "purple",
+    title: "Profile, Privacy & Data",
+    text: "Manage preferences, reminders, account security, exports, consent settings, and privacy controls from one place.",
+    link: "/profile",
+    linkLabel: "Open Profile",
+  },
+];
+
+const platformStats = [
+  { value: "318", label: "formulation references", detail: "Skincare, haircare & essentials" },
+  { value: "231", label: "curated ingredients", detail: "Cosmetic functions & notes" },
+  { value: "60", label: "skin profile combinations", detail: "Tips across types & concerns" },
+  { value: "3", label: "specialist assistants", detail: "Beauty, Skin & Hair modes" },
 ];
 
 const featuredProducts = [
@@ -291,9 +330,19 @@ const HeroSection = () => {
           <div className="section-intro">
             <h2 id="features-title">Everything you need for skincare &amp; haircare</h2>
             <p>
-              Nine connected tools built for beginners — pick the one you need today and grow at
-              your own pace.
+              Connected spaces for learning, planning, tracking, and personal guidance. Start with
+              one feature today and grow at your own pace.
             </p>
+          </div>
+
+          <div className="platform-stats" aria-label="RadiantSkincare platform overview">
+            {platformStats.map((stat) => (
+              <div key={stat.label} className="platform-stat">
+                <strong>{stat.value}</strong>
+                <span>{stat.label}</span>
+                <small>{stat.detail}</small>
+              </div>
+            ))}
           </div>
 
           <div className="feature-grid">
