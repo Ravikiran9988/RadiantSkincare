@@ -12,6 +12,40 @@ const FOCUS_OPTIONS = [
   { id: 'routines', label: 'Daily routines' },
 ];
 
+const SKIN_CONCERN_OPTIONS = [
+  { id: 'acne', label: 'Breakouts' },
+  { id: 'dryness', label: 'Dryness' },
+  { id: 'oiliness', label: 'Oiliness' },
+  { id: 'dark_spots', label: 'Dark spots' },
+  { id: 'dullness', label: 'Dullness' },
+  { id: 'redness', label: 'Redness' },
+  { id: 'uneven_tone', label: 'Uneven tone' },
+  { id: 'texture', label: 'Uneven texture' },
+  { id: 'fine_lines', label: 'Fine lines' },
+  { id: 'sensitivity', label: 'Sensitivity' },
+];
+
+const HAIR_CONCERN_OPTIONS = [
+  { id: 'dryness', label: 'Dryness' },
+  { id: 'frizz', label: 'Frizz' },
+  { id: 'breakage', label: 'Breakage' },
+  { id: 'damage', label: 'Damage' },
+  { id: 'tangles', label: 'Tangles' },
+  { id: 'oiliness', label: 'Oiliness' },
+  { id: 'buildup', label: 'Product buildup' },
+  { id: 'scalp_flaking', label: 'Scalp flaking' },
+  { id: 'scalp_itchiness', label: 'Scalp discomfort / itchiness' },
+  { id: 'shedding_appearance', label: 'Visible shedding' },
+];
+
+function toggleSelection(setter, value) {
+  setter((previous) =>
+    previous.includes(value)
+      ? previous.filter((item) => item !== value)
+      : [...previous, value]
+  );
+}
+
 const Onboarding = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
@@ -24,6 +58,12 @@ const Onboarding = () => {
   const [fragrancePreference, setFragrancePreference] = useState('no_preference');
   const [budgetRange, setBudgetRange] = useState('any');
   const [climatePreference, setClimatePreference] = useState('');
+  const [selfReportedSkinType, setSelfReportedSkinType] = useState('');
+  const [selfReportedSkinConcerns, setSelfReportedSkinConcerns] = useState([]);
+  const [selfReportedHairPattern, setSelfReportedHairPattern] = useState('');
+  const [selfReportedHairPorosity, setSelfReportedHairPorosity] = useState('');
+  const [selfReportedScalpType, setSelfReportedScalpType] = useState('');
+  const [selfReportedHairConcerns, setSelfReportedHairConcerns] = useState([]);
   const [aiConsentAcknowledged, setAiConsentAcknowledged] = useState(false);
 
   useEffect(() => {
@@ -40,6 +80,12 @@ const Onboarding = () => {
         setFragrancePreference(data.preferences?.fragrancePreference || 'no_preference');
         setBudgetRange(data.preferences?.budgetRange || 'any');
         setClimatePreference(data.preferences?.climatePreference || '');
+        setSelfReportedSkinType(data.preferences?.selfReportedSkinType || '');
+        setSelfReportedSkinConcerns(Array.isArray(data.preferences?.selfReportedSkinConcerns) ? data.preferences.selfReportedSkinConcerns : []);
+        setSelfReportedHairPattern(data.preferences?.selfReportedHairPattern || '');
+        setSelfReportedHairPorosity(data.preferences?.selfReportedHairPorosity || '');
+        setSelfReportedScalpType(data.preferences?.selfReportedScalpType || '');
+        setSelfReportedHairConcerns(Array.isArray(data.preferences?.selfReportedHairConcerns) ? data.preferences.selfReportedHairConcerns : []);
         setAiConsentAcknowledged(Boolean(data.privacy?.aiConsentAcknowledged));
       } catch {
         // Keep editable defaults if initial fetch fails
@@ -73,6 +119,12 @@ const Onboarding = () => {
           fragrancePreference,
           budgetRange,
           climatePreference,
+          selfReportedSkinType,
+          selfReportedSkinConcerns,
+          selfReportedHairPattern,
+          selfReportedHairPorosity,
+          selfReportedScalpType,
+          selfReportedHairConcerns,
         },
         privacy: { aiConsentAcknowledged },
       });
@@ -165,6 +217,86 @@ const Onboarding = () => {
               ))}
             </div>
           </div>
+
+          <section className="auth-form" aria-labelledby="onboarding-care-profile-title" style={{ marginTop: '0.35rem' }}>
+            <div className="form-field">
+              <h2 id="onboarding-care-profile-title" style={{ margin: 0, fontSize: '1.08rem' }}>Skin &amp; Hair Starting Point</h2>
+              <p className="form-hint" style={{ margin: '0.2rem 0 0' }}>
+                Optional self-reported details help tailor education and suggestions. They are not diagnoses or formal assessments.
+              </p>
+            </div>
+
+            <div className="form-field">
+              <label className="form-label" htmlFor="onboarding-skin-type">How would you describe your skin type?</label>
+              <select id="onboarding-skin-type" className="form-select" value={selfReportedSkinType} onChange={(e) => setSelfReportedSkinType(e.target.value)}>
+                <option value="">Prefer not to say</option>
+                <option value="not_sure">Not sure yet</option>
+                <option value="normal">Normal / balanced</option>
+                <option value="dry">Dry</option>
+                <option value="oily">Oily</option>
+                <option value="combination">Combination</option>
+                <option value="sensitive">Sensitive</option>
+              </select>
+            </div>
+
+            <div className="form-field" role="group" aria-labelledby="onboarding-skin-concerns-label">
+              <span id="onboarding-skin-concerns-label" className="form-label">What would you like to focus on? (Choose any)</span>
+              <div className="filter-chips">
+                {SKIN_CONCERN_OPTIONS.map((option) => (
+                  <button key={option.id} type="button" className="chip" aria-pressed={selfReportedSkinConcerns.includes(option.id)} onClick={() => toggleSelection(setSelfReportedSkinConcerns, option.id)}>
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="form-field">
+              <label className="form-label" htmlFor="onboarding-hair-pattern">Which best describes your hair pattern?</label>
+              <select id="onboarding-hair-pattern" className="form-select" value={selfReportedHairPattern} onChange={(e) => setSelfReportedHairPattern(e.target.value)}>
+                <option value="">Prefer not to say</option>
+                <option value="not_sure">Not sure yet</option>
+                <option value="straight">Straight</option>
+                <option value="wavy">Wavy</option>
+                <option value="curly">Curly</option>
+                <option value="coily">Coily</option>
+              </select>
+            </div>
+
+            <div className="form-field">
+              <label className="form-label" htmlFor="onboarding-hair-porosity">Do you know your hair porosity?</label>
+              <select id="onboarding-hair-porosity" className="form-select" value={selfReportedHairPorosity} onChange={(e) => setSelfReportedHairPorosity(e.target.value)}>
+                <option value="">Prefer not to say</option>
+                <option value="not_sure">Not sure yet</option>
+                <option value="low">Low</option>
+                <option value="medium">Medium / normal</option>
+                <option value="high">High</option>
+              </select>
+            </div>
+
+            <div className="form-field">
+              <label className="form-label" htmlFor="onboarding-scalp-type">How does your scalp usually feel?</label>
+              <select id="onboarding-scalp-type" className="form-select" value={selfReportedScalpType} onChange={(e) => setSelfReportedScalpType(e.target.value)}>
+                <option value="">Prefer not to say</option>
+                <option value="not_sure">Not sure yet</option>
+                <option value="normal">Balanced</option>
+                <option value="dry">Dry</option>
+                <option value="oily">Oily</option>
+                <option value="combination">Combination</option>
+                <option value="sensitive">Sensitive</option>
+              </select>
+            </div>
+
+            <div className="form-field" role="group" aria-labelledby="onboarding-hair-concerns-label">
+              <span id="onboarding-hair-concerns-label" className="form-label">What hair or scalp topics matter to you? (Choose any)</span>
+              <div className="filter-chips">
+                {HAIR_CONCERN_OPTIONS.map((option) => (
+                  <button key={option.id} type="button" className="chip" aria-pressed={selfReportedHairConcerns.includes(option.id)} onClick={() => toggleSelection(setSelfReportedHairConcerns, option.id)}>
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
 
           <div className="form-field">
             <label className="form-label" htmlFor="onboarding-complexity">
@@ -264,8 +396,8 @@ const Onboarding = () => {
 
         <div className="auth-footer">
           <p className="form-hint">
-            Public browsing (home, products, about) never requires an account. Detailed skin and hair
-            profiles will expand in upcoming updates.
+            Public browsing (home, products, about) never requires an account. You can refine these
+            starting preferences later in Profile settings or complete the separate skin and hair assessments.
           </p>
         </div>
       </div>
