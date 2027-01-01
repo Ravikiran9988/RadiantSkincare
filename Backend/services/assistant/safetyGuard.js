@@ -94,12 +94,16 @@ function classifyQueryDomain(message, assistantMode = 'beauty') {
   const mode = ['beauty', 'skin', 'hair'].includes(assistantMode) ? assistantMode : 'beauty';
 
   const hasHair = /\b(hair|scalp|porosity|shampoo|conditioner|leave[- ]?in|frizz|curl|coily|wavy|straight\s+hair|1a|2a|2b|2c|3a|3b|3c|4a|4b|4c|detangl\w*|heat\s+protect\w*|split\s+ends|breakage|buildup|clarify\w*|wash\s*day|braids?|protective\s+style|elasticity|density|strand|cuticle|silicone|dimethicone|amodimethicone|btms|behentrimonium|polyquaternium|cetrimonium|surfactant|sls|sles|hydrolyzed\s+protein|float\s*test|flakes?)\b/.test(q);
-  const hasSkin = /\b(skin|face|facial|sebum|pores?|t-?zone|cheeks|dehydrated|barrier|stratum\s+corneum|dark\s+circles?|under[- ]?eye|fine\s+lines?|wrinkles?|photoaging|hyperpigmentation|dark\s+spots?|bare[- ]?face|blotting|cleanser|moisturizer|serum|sunscreen|spf|uva|uvb|retinol|retinoid|niacinamide|salicylic|glycolic|lactic|mandelic|azelaic|benzoyl|ceramide|hyaluronic|squalane|petrolatum|vitamin\s*c|zinc\s+oxide|ferulic|tocopherol|aha|bha|pha)\b/.test(q);
-  const hasCompat = /\b(compatib\w*|mix|layer|together|pair|combine|stack|conflict)\b/.test(q);
-  const hasBeautyGeneral = /\b(pao|expir\w*|shelf\s*life|storage|lip\s+balm|chapped\s+lips|body\s+(lotion|wash|skin)|shower|hygiene|grooming|travel|flight|budget|minimalist|hypoallergenic|cosmeceutical|clean\s+beauty|inci|label|alcohol[- ]?free|marketing|patch\s*test|duplicat\w*|compare\s+products?)\b/.test(q);
+  const hasFaceOrSkin = /\b(skin|face|facial|sebum|pores?|t-?zone|cheeks|dehydrated|barrier|stratum\s+corneum|dark\s+circles?|under[- ]?eye|fine\s+lines?|wrinkles?|photoaging|hyperpigmentation|dark\s+spots?|bare[- ]?face|blotting|cleanser|moisturizer|serum|retinol|retinoid|niacinamide|salicylic|glycolic|lactic|mandelic|azelaic|benzoyl|ceramide|hyaluronic|squalane|petrolatum|vitamin\s*c|zinc\s+oxide|ferulic|tocopherol|aha|bha|pha)\b/.test(q);
+  const hasSkin = /\b(skin|facial|sebum|pores?|t-?zone|cheeks|dehydrated|barrier|stratum\s+corneum|dark\s+circles?|under[- ]?eye|fine\s+lines?|wrinkles?|photoaging|hyperpigmentation|dark\s+spots?|bare[- ]?face|blotting|cleanser|moisturizer|serum|retinol|retinoid|niacinamide|salicylic|glycolic|lactic|mandelic|azelaic|benzoyl|ceramide|hyaluronic|squalane|petrolatum|vitamin\s*c|zinc\s+oxide|ferulic|tocopherol|aha|bha|pha)\b/.test(q);
+  const hasExplicitCompat = /\b(compatib\w*|conflict|stack(ing)?)\b/.test(q);
+  const hasPairVerb = /\b(mix|layer|together|pair|combine)\b/.test(q);
+  const hasIngredientMention = /\b(niacinamide|salicylic|glycolic|lactic|mandelic|azelaic|benzoyl|retinol|retinoid|retinal|ceramide|hyaluronic|vitamin\s*c|ascorbic|ferulic|tocopherol|copper\s+peptides?|bakuchiol|urea|gluconolactone|dimethicone|amodimethicone|btms|behentrimonium|sls|sles|coco[- ]?glucoside|hydrolyzed|glycerin|panthenol|rosemary|peppermint|fragrance|alcohol\s+denat)\b/.test(q);
+  const hasBeautyGeneral = /\b(pao|expir\w*|shelf\s*life|storage|lip\s+balm|chapped\s+lips|body\s+(lotion|wash|skin)|shower|hygiene|grooming|towels?|pillowcase|uva|uvb|broad[- ]?spectrum|travel|flight|budget|minimalist|hypoallergenic|cosmeceutical|clean\s+beauty|inci|label|alcohol[- ]?free|marketing|patch\s*test|duplicat\w*|compare\s+products?)\b/.test(q);
 
-  if (hasCompat) return 'compatibility';
-  if (hasHair && hasSkin) return 'beauty_general';
+  if (hasExplicitCompat || (hasPairVerb && hasIngredientMention)) return 'compatibility';
+  if (hasHair && hasFaceOrSkin) return 'beauty_general';
+  if (hasBeautyGeneral && mode === 'beauty' && !hasHair) return 'beauty_general';
   if (hasHair) return 'haircare';
   if (hasSkin) return 'skincare';
   if (hasBeautyGeneral) return 'beauty_general';

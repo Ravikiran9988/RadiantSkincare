@@ -12,6 +12,8 @@ const STOP_WORDS = new Set([
   'which', 'who', 'why', 'not', 'but', 'just', 'very', 'too', 'also', 'some', 'more',
   'most', 'best', 'use', 'using', 'used', 'good', 'like', 'know', 'need', 'want',
   'make', 'give', 'explain', 'please', 'question', 'difference', 'between', 'versus',
+  'always', 'every', 'still', 'really', 'right', 'now', 'currently', 'exact', 'role',
+  'bad', 'mean', 'work', 'works', 'help', 'helps',
 ]);
 
 // Short domain-critical tokens that must NEVER be dropped by length >= 3 filtering
@@ -198,8 +200,8 @@ function findMatchedIngredients(queryLower, tokens) {
     }
     if (score === 0) {
       for (const tok of tokens) {
-        if (tok.length >= 4 && (ing.id === tok || ing.id.split('-').includes(tok))) {
-          score += 5;
+        if (tok.length >= 5 && ing.id === tok) {
+          score += 10;
         }
       }
     }
@@ -302,6 +304,24 @@ function domainAlignmentBoost(chunk, detectedDomain, assistantMode, intent) {
   return boost;
 }
 
+const OUT_OF_SCOPE_PATTERNS = [
+  /\b(retail\s+price|current\s+price|how\s+much\s+does|stock\s+ticker|share\s+price|sephora|amazon\s+price|in\s+stock|launched\s+yesterday|buy\s+link)\b/i,
+];
+
+function isOutOfScopeQuery(query) {
+  return OUT_OF_SCOPE_PATTERNS.some((re) => re.test(String(query || '')));
+}
+
+function getCoreQueryWords(query) {
+  return [...new Set(
+    String(query || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => !STOP_WORDS.has(w) && (SHORT_DOMAIN_TOKENS.has(w) || w.length >= 3))
+  )];
+}
+
 /**
  * Performs hybrid retrieval (BM25 + exact INCI/alias + compatibility pair +
  * optional PostgreSQL FTS + mode/domain reranking + per-record dedup).
@@ -318,9 +338,10 @@ async function retrieveHybridKnowledge({
   const resolvedQuery = resolveFollowUpQuery(query, history);
   const queryLower = resolvedQuery.toLowerCase();
   const tokens = tokenizeQuery(resolvedQuery);
+  const coreWords = getCoreQueryWords(resolvedQuery);
   const detectedDomain = classifyQueryDomain(resolvedQuery, safeMode);
 
-  if (tokens.length === 0) {
+  if (tokens.length === 0 || isOutOfScopeQuery(query)) {
     return {
       rankedChunks: [],
       matchedIngredients: [],
@@ -345,35 +366,37 @@ async function retrieveHybridKnowledge({
   const candidates = [];
   for (const doc of index.docs) {
     const ch = doc.chunk;
-    let score = scoreBm25(index, doc, tokens);
+    const bm25Score = scoreBm25(index, doc, tokens);
+    let exactBoost = 0;
 
     // Exact phrase & alias precision boosts
-    if (matchesPhrase(doc.lowerTitle, queryLower)) score += 10;
+    if (matchesPhrase(doc.lowerTitle, queryLower)) exactBoost += 10;
     for (const alias of doc.lowerAliases) {
       if (alias.length >= 2 && matchesPhrase(queryLower, alias)) {
-        score += alias.length >= 5 ? 9.5 : 5.5;
+        exactBoost += alias.length >= 5 ? 9.5 : 5.5;
         break;
       }
     }
 
     // Exact canonical compatibility-rule & ingredient boosts
-    if (matchedCompatIds.has(ch.knowledgeId)) score += 26;
-    if (matchedIngIds.has(ch.knowledgeId)) score += 15;
+    if (matchedCompatIds.has(ch.knowledgeId)) exactBoost += 26;
+    if (matchedIngIds.has(ch.knowledgeId)) exactBoost += 15;
 
     // Optional PG FTS rank fusion
     const ftsRank = pgResult.scores.get(ch.chunkId) || 0;
-    if (ftsRank > 0) score += Math.min(ftsRank * 18, 12);
+    const ftsBoost = ftsRank > 0 ? Math.min(ftsRank * 18, 12) : 0;
 
-    // Ignore chunks with no lexical/FTS/exact evidence at all
-    if (score < 2.2) continue;
+    const baseScore = bm25Score + exactBoost + ftsBoost;
 
-    // Domain alignment boost / cross-domain suppression
-    score += domainAlignmentBoost(ch, detectedDomain, safeMode, intent);
+    // Require genuine lexical, exact, or FTS evidence before adding domain boosts
+    if (baseScore < 3.5) continue;
 
-    // Re-filter if domain suppression pushed unrelated item below threshold
-    if (score < 2.2) continue;
+    // Domain alignment boost / cross-domain suppression (for ranking only, never faking confidence)
+    const domainBoost = domainAlignmentBoost(ch, detectedDomain, safeMode, intent);
+    const totalScore = baseScore + domainBoost;
+    if (totalScore < 2.2) continue;
 
-    candidates.push({ chunk: ch, score });
+    candidates.push({ chunk: ch, score: totalScore, baseScore, bm25Score, exactBoost });
   }
 
   candidates.sort((a, b) => b.score - a.score);
@@ -392,39 +415,41 @@ async function retrieveHybridKnowledge({
   if (matchedCompatibilityRules.length > 0 && !picked.some((p) => p.chunk.domain === 'compatibility')) {
     const ruleChunk = index.docs.find((d) => matchedCompatIds.has(d.chunk.knowledgeId))?.chunk;
     if (ruleChunk) {
-      picked.unshift({ chunk: ruleChunk, score: 40 });
+      picked.unshift({ chunk: ruleChunk, score: 40, baseScore: 26, bm25Score: 0, exactBoost: 26 });
       picked.splice(topK);
     }
   }
 
-  // Determine honest retrieval confidence & missing-knowledge signal
+  // Honest confidence based strictly on raw lexical/BM25/exact evidence (NOT domain boosts)
   const topScore = picked.length > 0 ? picked[0].score : 0;
-  let lexicalOverlap = 0;
+  const topBase = picked.length > 0 ? picked[0].baseScore : 0;
+  let coreOverlap = 0;
   if (picked.length > 0) {
     const topDocHay = `${picked[0].chunk.title} ${(picked[0].chunk.aliases || []).join(' ')} ${(picked[0].chunk.keywords || []).join(' ')} ${picked[0].chunk.text}`.toLowerCase();
-    for (const tok of tokens) {
-      if (topDocHay.includes(tok)) lexicalOverlap += 1;
+    for (const w of coreWords) {
+      const stem = stemToken(w);
+      if (topDocHay.includes(w) || (stem.length >= 3 && topDocHay.includes(stem))) coreOverlap += 1;
     }
   }
+  const coverage = coreWords.length > 0 ? coreOverlap / coreWords.length : 0;
+  const hasStrongExactMatch = matchedCompatibilityRules.length > 0 || (picked[0]?.exactBoost || 0) >= 9.5;
 
   let retrievalConfidence = 'none';
   let missingKnowledge = false;
-  if (picked.length === 0 || (topScore < 5.5 && lexicalOverlap === 0)) {
+  if (picked.length === 0 || (!hasStrongExactMatch && (topBase < 6.0 || coreOverlap === 0 || (coreWords.length >= 3 && coverage < 0.34)))) {
     retrievalConfidence = 'none';
     missingKnowledge = true;
-  } else if (topScore >= 16 || matchedCompatibilityRules.length > 0 || (matchedIngredients.length > 0 && lexicalOverlap >= 1)) {
+  } else if (hasStrongExactMatch || (topBase >= 14 && coverage >= 0.4)) {
     retrievalConfidence = 'high';
-  } else if (topScore >= 8.5 && lexicalOverlap >= 1) {
+  } else if (topBase >= 8.5 && coverage >= 0.34) {
     retrievalConfidence = 'medium';
-  } else if (lexicalOverlap >= 2) {
-    retrievalConfidence = 'low';
   } else {
     retrievalConfidence = 'low';
-    missingKnowledge = topScore < 7.0;
+    missingKnowledge = topBase < 7.0;
   }
 
   return {
-    rankedChunks: missingKnowledge && topScore < 5.5 ? [] : picked,
+    rankedChunks: missingKnowledge ? [] : picked,
     matchedIngredients,
     matchedCompatibilityRules,
     detectedDomain,

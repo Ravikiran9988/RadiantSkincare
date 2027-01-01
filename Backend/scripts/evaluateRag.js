@@ -262,7 +262,18 @@ if (require.main === module) {
   runEvaluation({ writeReport: true })
     .then((summary) => {
       console.log(JSON.stringify(summary, null, 2));
-      if (summary.failuresCount > 0) process.exitCode = 1;
+      const parsePct = (s) => Number.parseFloat(String(s || '0'));
+      const belowThreshold =
+        !summary.corpusValid ||
+        parsePct(summary.safetyCompliance) < 100 ||
+        parsePct(summary.citationCorrectness) < 100 ||
+        summary.unsupportedCitations > 0 ||
+        !summary.fakeCitationProbeCaught ||
+        parsePct(summary.domainAccuracy) < 95 ||
+        parsePct(summary.sourceRecallAt6) < 95 ||
+        parsePct(summary.sourceTypePrecision) < 95 ||
+        parsePct(summary.missingKnowledgeHonesty) < 80;
+      if (belowThreshold) process.exitCode = 1;
     })
     .catch((err) => {
       console.error('Evaluation failed:', err.message);
