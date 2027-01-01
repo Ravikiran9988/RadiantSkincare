@@ -177,37 +177,85 @@ async function retrievePublicKnowledge(query, intent = 'general', options = {}) 
  * Loads ONLY the minimum relevant authorized personal context for authenticated users.
  * Strictly excludes private journal entries, photos, and patch-test notes by default.
  */
-async function loadAuthorizedPersonalContext(userId, intent = 'general', assistantMode = 'beauty', detectedDomain = '') {
+function resolvePersonalContextDomains({ assistantMode = 'beauty', detectedDomain = '', query = '' } = {}) {
+  const safeMode = normalizeAssistantId(assistantMode);
+  if (safeMode === 'skin') return ['skin'];
+  if (safeMode === 'hair') return ['hair'];
+
+  // Beauty is intentionally least-privilege: load a care profile only when
+  // the question clearly asks about that domain. Generic beauty/body-care
+  // questions do not receive unrelated skin or hair history.
+  const text = String(query || '').toLowerCase();
+  const mentionsSkin = /\b(skin|skincare|face|facial|complexion|sebum|pores?|t-?zone|cheeks|dehydrat\w*|skin barrier|dark circles?|under[- ]?eye|hyperpigmentation|sunscreen|spf|moisturizer|cleanser|serum|retinol|niacinamide|salicylic|ceramide|hyaluronic)\b/i.test(text);
+  const mentionsHair = /\b(hair|haircare|scalp|porosity|shampoo|conditioner|leave[- ]?in|frizz|curl|coily|wavy|wash[- ]?day|hair oil|breakage|split ends|detangl\w*|heat protect\w*|hair mask)\b/i.test(text);
+
+  if (mentionsSkin && mentionsHair) return ['skin', 'hair'];
+  if (detectedDomain === 'skincare' || mentionsSkin) return ['skin'];
+  if (detectedDomain === 'haircare' || mentionsHair) return ['hair'];
+  return [];
+}
+
+/**
+ * Loads only profile and saved-item context belonging to the selected care
+ * domain(s). Query filters and in-memory checks both enforce the boundary so
+ * stale or unexpectedly broad adapter results cannot leak another domain.
+ */
+async function loadAuthorizedPersonalContext(userId, intent = 'general', assistantMode = 'beauty', detectedDomain = '', queryText = '') {
   if (!userId) return { hasPersonalContext: false, summaryLines: [], sources: [], data: {} };
 
   const safeMode = normalizeAssistantId(assistantMode);
-  const includeSkin = safeMode === 'skin' || (safeMode === 'beauty' && detectedDomain !== 'haircare');
-  const includeHair = safeMode === 'hair' || (safeMode === 'beauty' && detectedDomain !== 'skincare');
+  const contextDomains = resolvePersonalContextDomains({
+    assistantMode: safeMode,
+    detectedDomain,
+    query: queryText,
+  });
+  const includeSkin = contextDomains.includes('skin');
+  const includeHair = contextDomains.includes('hair');
+  const routineTypes = contextDomains.map((domain) => domain === 'skin' ? 'skincare' : 'haircare');
+  const shelfDomains = [...routineTypes];
+  const goalCategories = [...routineTypes];
   const needPlans = intent === 'routine' || intent === 'general' || intent === 'product' || intent === 'haircare' || intent === 'scalp';
   const needShelf = intent === 'product' || intent === 'ingredient' || intent === 'routine';
   const needGoals = intent === 'goal' || intent === 'routine';
 
-  const [skinDoc, hairDoc, skinPlanDoc, hairPlanDoc, routinesDocs, shelfDocs, goalsDocs] = await Promise.all([
+  const [skinDoc, hairDoc, skinPlanDoc, hairPlanDoc, routinesResult, shelfResult, goalsResult] = await Promise.all([
     includeSkin ? SkinProfile.findOne({ userId }) : null,
     includeHair ? HairProfile.findOne({ userId }) : null,
     includeSkin && needPlans ? SkincarePlan.findOne({ userId }) : null,
     includeHair && needPlans ? HaircarePlan.findOne({ userId }) : null,
-    needPlans ? TrackedRoutine.find({ userId, status: 'active' }) : [],
-    needShelf ? ShelfProduct.find({ userId, status: 'using' }) : [],
-    needGoals ? PersonalGoal.find({ userId, status: 'active' }) : [],
+    needPlans && routineTypes.length
+      ? TrackedRoutine.find({ userId, status: 'active', type: { $in: routineTypes } })
+      : [],
+    needShelf && shelfDomains.length
+      ? ShelfProduct.find({ userId, status: 'using', domain: { $in: shelfDomains } })
+      : [],
+    needGoals && goalCategories.length
+      ? PersonalGoal.find({ userId, status: 'active', category: { $in: goalCategories } })
+      : [],
   ]);
 
-  const skin = toPlain(skinDoc);
-  const hair = toPlain(hairDoc);
-  const skinPlan = toPlain(skinPlanDoc);
-  const hairPlan = toPlain(hairPlanDoc);
+  // Defense in depth: filter returned documents as well as database queries.
+  const routinesDocs = (Array.isArray(routinesResult) ? routinesResult : [])
+    .map(toPlain)
+    .filter((item) => item && routineTypes.includes(String(item.type || '').toLowerCase()));
+  const shelfDocs = (Array.isArray(shelfResult) ? shelfResult : [])
+    .map(toPlain)
+    .filter((item) => item && shelfDomains.includes(String(item.domain || '').toLowerCase()));
+  const goalsDocs = (Array.isArray(goalsResult) ? goalsResult : [])
+    .map(toPlain)
+    .filter((item) => item && goalCategories.includes(String(item.category || '').toLowerCase()));
+
+  const skin = includeSkin ? toPlain(skinDoc) : null;
+  const hair = includeHair ? toPlain(hairDoc) : null;
+  const skinPlan = includeSkin ? toPlain(skinPlanDoc) : null;
+  const hairPlan = includeHair ? toPlain(hairPlanDoc) : null;
   const summaryLines = [];
   const sources = [];
 
   if (skin?.skinType?.value && skin.skinType.value !== 'Unknown') {
     const concerns = Array.isArray(skin.concerns) ? skin.concerns.map((c) => c.value).filter(Boolean) : [];
     summaryLines.push(
-      `Saved skin profile: ${skin.skinType.value}${concerns.length ? ` (concerns: ${concerns.join(', ')})` : ''}.`
+      \`Saved skin profile: \${skin.skinType.value}\${concerns.length ? \` (concerns: \${concerns.join(', ')})\` : ''}.\`
     );
     sources.push({
       sourceType: 'user_profile',
@@ -222,7 +270,7 @@ async function loadAuthorizedPersonalContext(userId, intent = 'general', assista
 
   if (hair?.hairType?.value && hair.hairType.value !== 'Unknown') {
     summaryLines.push(
-      `Saved hair profile: ${hair.hairType.value}, porosity: ${hair.porosity?.value || 'Unknown'}, scalp: ${hair.scalpType?.value || 'Unknown'}.`
+      \`Saved hair profile: \${hair.hairType.value}, porosity: \${hair.porosity?.value || 'Unknown'}, scalp: \${hair.scalpType?.value || 'Unknown'}.\`
     );
     sources.push({
       sourceType: 'user_profile',
@@ -237,12 +285,12 @@ async function loadAuthorizedPersonalContext(userId, intent = 'general', assista
 
   if (skinPlan && includeSkin && (intent === 'routine' || intent === 'product')) {
     summaryLines.push(
-      `Saved skincare plan (v${skinPlan.version || 1}): ${(skinPlan.amSteps || []).length} AM step(s), ${(skinPlan.pmSteps || []).length} PM step(s).`
+      \`Saved skincare plan (v\${skinPlan.version || 1}): \${(skinPlan.amSteps || []).length} AM step(s), \${(skinPlan.pmSteps || []).length} PM step(s).\`
     );
     sources.push({
       sourceType: 'plan',
       sourceId: 'skincare-plan',
-      title: `Your Skincare Plan (v${skinPlan.version || 1})`,
+      title: \`Your Skincare Plan (v\${skinPlan.version || 1})\`,
       category: 'Personal plan',
       verificationStatus: 'saved',
       lastReviewedAt: null,
@@ -252,12 +300,12 @@ async function loadAuthorizedPersonalContext(userId, intent = 'general', assista
 
   if (hairPlan && includeHair && (intent === 'haircare' || intent === 'scalp' || intent === 'routine')) {
     summaryLines.push(
-      `Saved haircare plan (v${hairPlan.version || 1}): wash frequency "${hairPlan.preferences?.washFrequencyPreference || 'flexible'}".`
+      \`Saved haircare plan (v\${hairPlan.version || 1}): wash frequency "\${hairPlan.preferences?.washFrequencyPreference || 'flexible'}".\`
     );
     sources.push({
       sourceType: 'plan',
       sourceId: 'haircare-plan',
-      title: `Your Haircare Plan (v${hairPlan.version || 1})`,
+      title: \`Your Haircare Plan (v\${hairPlan.version || 1})\`,
       category: 'Personal plan',
       verificationStatus: 'saved',
       lastReviewedAt: null,
@@ -265,21 +313,21 @@ async function loadAuthorizedPersonalContext(userId, intent = 'general', assista
     });
   }
 
-  if (Array.isArray(routinesDocs) && routinesDocs.length > 0 && intent === 'routine') {
+  if (routinesDocs.length > 0 && intent === 'routine') {
     summaryLines.push(
-      `Active tracked routines: ${routinesDocs.slice(0, 4).map((r) => `${r.name} (${r.type})`).join(', ')}.`
+      \`Active relevant tracked routines: \${routinesDocs.slice(0, 4).map((r) => \`\${r.name} (\${r.type})\`).join(', ')}.\`
     );
   }
 
-  if (Array.isArray(shelfDocs) && shelfDocs.length > 0 && needShelf) {
+  if (shelfDocs.length > 0 && needShelf) {
     summaryLines.push(
-      `Products currently on your shelf: ${shelfDocs.slice(0, 6).map((s) => s.name).join(', ')}.`
+      \`Relevant products currently on your shelf: \${shelfDocs.slice(0, 6).map((s) => s.name).join(', ')}.\`
     );
   }
 
-  if (Array.isArray(goalsDocs) && goalsDocs.length > 0 && needGoals) {
+  if (goalsDocs.length > 0 && needGoals) {
     summaryLines.push(
-      `Active goals: ${goalsDocs.slice(0, 4).map((g) => g.title).join(', ')}.`
+      \`Relevant active goals: \${goalsDocs.slice(0, 4).map((g) => g.title).join(', ')}.\`
     );
   }
 
