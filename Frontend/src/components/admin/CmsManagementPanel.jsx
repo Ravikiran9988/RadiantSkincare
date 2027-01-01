@@ -70,6 +70,7 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
   const [auditItems, setAuditItems] = useState([]);
   const [auditFilter, setAuditFilter] = useState({ result: '', actorRole: '' });
   const [settings, setSettings] = useState(null);
+  const [providerReadiness, setProviderReadiness] = useState(null);
 
   // Version history state
   const [versionsTarget, setVersionsTarget] = useState(null);
@@ -190,6 +191,7 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
       } else if (mode === 'settings' && canManageSettings) {
         const { data } = await getPlatformSettings();
         setSettings(data?.settings || null);
+        setProviderReadiness(data?.providerReadiness || null);
       }
     } catch (err) {
       toast.error(err.response?.data?.message || `Unable to load ${mode}.`);
@@ -1371,13 +1373,14 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
           onSubmit={async (e) => {
             e.preventDefault();
             try {
-              await savePlatformSettings({
+              const { data } = await savePlatformSettings({
                 publicPlatformName: settings.publicPlatformName,
                 supportEmail: settings.supportEmail,
                 requireContentReview: settings.requireContentReview,
                 maintenanceBanner: settings.maintenanceBanner,
                 featureFlags: settings.featureFlags,
               });
+              if (data?.providerReadiness) setProviderReadiness(data.providerReadiness);
               toast.success('Platform settings saved and audited.');
             } catch (err) {
               toast.error(err.response?.data?.message || 'Failed to save settings.');
@@ -1402,6 +1405,48 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
             <input type="checkbox" checked={Boolean(settings.requireContentReview)} onChange={(e) => setSettings((p) => ({ ...p, requireContentReview: e.target.checked }))} />
             Require editorial review before publishing content
           </label>
+          <fieldset style={{ border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '0.85rem 1rem', margin: '0 0 1rem', display: 'grid', gap: '0.55rem' }}>
+            <legend style={{ fontWeight: 600, paddingInline: '0.35rem' }}>Feature Flags &amp; AI Emergency Controls</legend>
+            {[
+              ['enableAiSkinAnalysis', 'Enable AI Skin Analysis (uncheck to pause immediately and route users to manual assessment)'],
+              ['enableAiAssistant', 'Enable AI Beauty Assistant (uncheck to pause immediately)'],
+              ['enableChallenges', 'Enable Discover Challenges'],
+              ['enableIngredientSpotlights', 'Enable Ingredient Spotlights'],
+              ['enableProductComparison', 'Enable Product Comparison'],
+            ].map(([flagKey, label]) => (
+              <label key={flagKey} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.88rem' }}>
+                <input
+                  type="checkbox"
+                  checked={settings.featureFlags?.[flagKey] !== false}
+                  onChange={(e) =>
+                    setSettings((p) => ({
+                      ...p,
+                      featureFlags: { ...(p.featureFlags || {}), [flagKey]: e.target.checked },
+                    }))
+                  }
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </fieldset>
+          {providerReadiness && (
+            <div className="ui-subtile" style={{ padding: '0.85rem 1rem', marginBottom: '1rem', display: 'grid', gap: '0.45rem' }}>
+              <strong style={{ fontSize: '0.9rem' }}>External Integration Readiness (non-secret status only)</strong>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                {[
+                  ['Groq LLM', providerReadiness.groqConfigured],
+                  ['Hugging Face Token', providerReadiness.hfConfigured],
+                  ['HF Skin Type Model', providerReadiness.hfSkinTypeModelConfigured],
+                  ['OpenWeatherMap', providerReadiness.weatherConfigured],
+                  ['Email (Resend / SMTP)', providerReadiness.emailConfigured],
+                ].map(([label, ok]) => (
+                  <span key={label} className={`rh-badge ${ok ? 'rh-badge--success' : 'rh-badge--warning'}`}>
+                    {label}: {ok ? 'Configured' : 'Not configured'}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
           <div><button type="submit" className="btn btn-primary btn-sm">Save Settings</button></div>
         </form>
       </section>

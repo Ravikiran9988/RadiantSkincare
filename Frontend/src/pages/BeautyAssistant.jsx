@@ -99,6 +99,7 @@ function BeautyAssistant() {
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [lastFailedPrompt, setLastFailedPrompt] = useState('');
+  const [includePersonalContext, setIncludePersonalContext] = useState(true);
   const [renameOpen, setRenameOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
 
@@ -189,7 +190,7 @@ function BeautyAssistant() {
         }
       }
 
-      const { data } = await sendAssistantMessage(targetId, text, assistantMode);
+      const { data } = await sendAssistantMessage(targetId, text, assistantMode, includePersonalContext);
       // The reply belongs to targetId. Only append it when that conversation is still visible.
       if (activeConversationIdRef.current === targetId) {
         setActiveConv((prev) => ({
@@ -288,10 +289,16 @@ function BeautyAssistant() {
         />
 
         {statusInfo && (
-          <div className="rh-notice">
+          <div className={`rh-notice${statusInfo.enabled === false ? ' rh-notice--warn' : ''}`} role={statusInfo.enabled === false ? 'alert' : undefined}>
             <Icon name="shield" size={18} />
             <div>
-              <strong>{statusInfo.externalProviderConfigured ? 'External AI + Internal RAG' : 'Local Source-Grounded RAG Mode'}</strong>
+              <strong>
+                {statusInfo.enabled === false
+                  ? 'Assistant Temporarily Paused'
+                  : statusInfo.externalProviderConfigured
+                    ? 'External AI + Internal RAG'
+                    : 'Local Source-Grounded RAG Mode'}
+              </strong>
               <div className="rh-muted">{statusInfo.privacyNotice}</div>
             </div>
           </div>
@@ -450,26 +457,36 @@ function BeautyAssistant() {
               </div>
             )}
 
-            <form
-              onSubmit={(e) => { e.preventDefault(); handleSend(); }}
-              style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}
-            >
-              <label htmlFor="assistant-input" className="sr-only">Ask the {modeConfig.eyebrow}</label>
-              <input
-                id="assistant-input"
-                type="text"
-                className="form-input"
-                style={{ flex: 1, minWidth: '220px' }}
-                maxLength={1500}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask about ingredients, routines, hair porosity, or product references..."
-                disabled={sending}
-              />
-              <button type="submit" className="btn btn-primary" disabled={sending || !input.trim()}>
-                {sending ? 'Thinking…' : 'Send'}
-              </button>
-            </form>
+            <div style={{ display: 'grid', gap: '0.55rem' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.84rem', color: 'var(--color-muted)', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={includePersonalContext}
+                  onChange={(e) => setIncludePersonalContext(e.target.checked)}
+                />
+                <span>Include my saved skin/hair profile, plans, routine &amp; shelf context</span>
+              </label>
+              <form
+                onSubmit={(e) => { e.preventDefault(); handleSend(); }}
+                style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}
+              >
+                <label htmlFor="assistant-input" className="sr-only">Ask the {modeConfig.eyebrow}</label>
+                <input
+                  id="assistant-input"
+                  type="text"
+                  className="form-input"
+                  style={{ flex: 1, minWidth: '220px' }}
+                  maxLength={1500}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder={statusInfo?.enabled === false ? 'Assistant is temporarily paused by administrator' : 'Ask about ingredients, routines, hair porosity, or product references...'}
+                  disabled={sending || statusInfo?.enabled === false}
+                />
+                <button type="submit" className="btn btn-primary" disabled={sending || statusInfo?.enabled === false || !input.trim()}>
+                  {sending ? 'Thinking…' : 'Send'}
+                </button>
+              </form>
+            </div>
           </section>
         </div>
       </div>

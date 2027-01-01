@@ -234,6 +234,7 @@ export const duplicateTrackedRoutine = (id) =>
 export const deleteTrackedRoutine = (id) =>
   api.delete(`/routine-hub/routines/${encodeURIComponent(id)}`);
 export const getRoutineToday = (params) => api.get('/routine-hub/today', { params });
+export const getRoutineAudit = () => api.get('/routine-hub/audit');
 export const getRoutineCalendar = (params) => api.get('/routine-hub/calendar', { params });
 export const logRoutineStep = (payload) => api.post('/routine-hub/logs', payload);
 export const undoRoutineStepLog = (params) => api.delete('/routine-hub/logs', { params });
@@ -509,8 +510,12 @@ export const deleteAssistantConversation = (id) =>
   api.delete(`/assistant/conversations/${encodeURIComponent(id)}`);
 export const clearAssistantConversation = (id) =>
   api.post(`/assistant/conversations/${encodeURIComponent(id)}/clear`);
-export const sendAssistantMessage = (id, message, assistantMode = 'beauty') =>
-  api.post(`/assistant/conversations/${encodeURIComponent(id)}/messages`, { message, assistantMode });
+export const sendAssistantMessage = (id, message, assistantMode = 'beauty', includePersonalContext = true) =>
+  api.post(`/assistant/conversations/${encodeURIComponent(id)}/messages`, {
+    message,
+    assistantMode,
+    includePersonalContext,
+  });
 export const confirmAssistantAction = (id, messageId) =>
   api.post(`/assistant/conversations/${encodeURIComponent(id)}/actions/confirm`, {
     messageId,
@@ -518,12 +523,5 @@ export const confirmAssistantAction = (id, messageId) =>
   });
 export const submitAssistantFeedback = (id, payload) =>
   api.post(`/assistant/conversations/${encodeURIComponent(id)}/feedback`, payload);
-
-// Legacy unused helpers retained only to avoid breaking external imports during WS 1 transition
-export const getDoctors = () => api.get('/consultation/doctors');
-export const getMyConsultations = () => api.get('/consultation/my');
-export const scheduleConsultation = (data) => api.post('/consultation/book', data);
-export const getConsultationById = (id) => api.get(`/consultation/${id}`);
-export const fetchConsultationMessages = (id) => api.get(`/consultation/${id}/messages`);
 
 export default api;
