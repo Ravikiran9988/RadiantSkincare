@@ -51,40 +51,54 @@ const Footer = () => {
   if (variant === 'user') {
     return (
       <footer className="custom-footer" data-footer-variant="user">
-        <div className="footer-inner" style={{ paddingBlock: '1.75rem' }}>
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: '1rem',
-              marginBottom: '1rem',
-            }}
-          >
+        <div className="footer-inner footer-inner--user">
+          <div className="footer-user-grid">
+            <div className="footer-user-brand">
             <Link to="/dashboard" className="logo" aria-label="Radiant Skincare — Dashboard">
               <span className="logo-mark" aria-hidden="true">
                 <BrandSparkle size={18} />
               </span>
               Radiant<span className="logo-accent">Skincare</span>
             </Link>
-            <nav aria-label="Footer shortcuts" style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
-              <Link to="/skin/dashboard">Skin Care</Link>
-              <Link to="/haircare/dashboard">Hair Care</Link>
-              <Link to="/routines">Routine Studio</Link>
-              <Link to="/shelf">My Shelf</Link>
-              <Link to="/planner">Planner</Link>
-              <Link to="/progress">Progress</Link>
-              <Link to="/care-tools">Care Tools</Link>
-              <Link to="/learn">Learning Hub</Link>
-              <Link to="/profile">Privacy &amp; Profile</Link>
-              <Link to="/privacy">Privacy Policy</Link>
-              <Link to="/terms">Terms</Link>
+              <p className="footer-text">Your personal beauty workspace for routines, learning, products, and progress.</p>
+            </div>
+
+            <nav className="footer-link-group" aria-label="My care links">
+              <h2 className="footer-title">My Care</h2>
+              <ul className="footer-links">
+                <li><Link to="/skin/dashboard">Skin Care</Link></li>
+                <li><Link to="/haircare/dashboard">Hair Care</Link></li>
+                <li><Link to="/routines">Routine Studio</Link></li>
+                <li><Link to="/shelf">My Shelf</Link></li>
+                <li><Link to="/planner">Planner</Link></li>
+              </ul>
+            </nav>
+
+            <nav className="footer-link-group" aria-label="Explore links">
+              <h2 className="footer-title">Explore</h2>
+              <ul className="footer-links">
+                <li><Link to="/discover">Discover Guides</Link></li>
+                <li><Link to="/products">Products</Link></li>
+                <li><Link to="/ingredients">Ingredients</Link></li>
+                <li><Link to="/learn">Learning Hub</Link></li>
+                <li><Link to="/assistant">AI Assistant</Link></li>
+              </ul>
+            </nav>
+
+            <nav className="footer-link-group" aria-label="Account and progress links">
+              <h2 className="footer-title">Account</h2>
+              <ul className="footer-links">
+                <li><Link to="/progress">Progress</Link></li>
+                <li><Link to="/care-tools">Care Tools</Link></li>
+                <li><Link to="/profile">Privacy &amp; Profile</Link></li>
+                <li><Link to="/privacy">Privacy Policy</Link></li>
+                <li><Link to="/terms">Terms</Link></li>
+              </ul>
             </nav>
           </div>
           <div className="footer-bottom">
             <span>&copy; {year} RadiantSkincare. All rights reserved.</span>
-            <span>Non-clinical educational skincare &amp; haircare guidance — not medical advice.</span>
+            <span>Non-clinical educational beauty guidance — not medical advice.</span>
           </div>
         </div>
       </footer>
@@ -117,6 +131,7 @@ const Footer = () => {
               <li><Link to="/products">Products</Link></li>
               <li><Link to="/ingredients">Ingredients</Link></li>
               <li><Link to="/routines">Routine Studio</Link></li>
+              <li><Link to="/assistant">AI Assistant</Link></li>
               <li><Link to="/learn">Learning Hub</Link></li>
             </ul>
           </div>
@@ -127,6 +142,7 @@ const Footer = () => {
               <li><Link to="/login">Sign In</Link></li>
               <li><Link to="/register">Sign Up</Link></li>
               <li><Link to="/discover">Discover Guides</Link></li>
+              <li><Link to="/assistant">AI Assistant</Link></li>
               <li><Link to="/about">About &amp; Safety</Link></li>
               <li><Link to="/privacy">Privacy Policy</Link></li>
               <li><Link to="/terms">Terms of Use</Link></li>
