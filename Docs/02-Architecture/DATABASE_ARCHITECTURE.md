@@ -28,6 +28,15 @@ Other typed domain tables use `users.id` as their user foreign key where applica
 
 The canonical identity cutover migration backfills existing `User1` and unexpired `Otp` records. It deliberately stops if legacy User1 IDs are not UUIDs or if normalized email duplicates/missing credentials are detected; resolve those records before retrying rather than silently remapping account ownership.
 
+## Verified schema inventory (1 January 2027)
+
+- `Backend/db/schema/index.js` exports **65 Drizzle `pgTable` declarations**.
+- The connected Neon `radiantskincare` database reports **66 public base tables**.
+- The extra table is `public.app_records`, which is intentionally managed by `Backend/db/pgModel.js` as the generic persistence layer for compatibility models. It is not a missing Drizzle declaration or an untracked schema migration.
+- The other 65 public tables match the Drizzle declarations. The separate `drizzle.__drizzle_migrations` table is in the `drizzle` schema and is not part of the public-table count.
+
+The inventory is a read-only snapshot. Re-run the catalog query after future schema migrations; do not drop `app_records` or alter compatibility storage merely to make the two counts equal.
+
 ## Important data domains
 
 The PostgreSQL-backed application stores:
