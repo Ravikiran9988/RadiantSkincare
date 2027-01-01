@@ -318,6 +318,111 @@ function validateRoutineType(type) {
   return ROUTINE_TYPES.includes(type);
 }
 
+/**
+ * Deterministic, educational Routine Gap & Conflict Checker across a user's
+ * active tracked routines. Reuses Task 05 ingredient analysis & compatibility
+ * rules without fabricating safety scores or making clinical claims.
+ */
+async function buildRoutineAudit(routines = [], { userExclusions = [], isSensitive = false } = {}) {
+  const activeRoutines = (Array.isArray(routines) ? routines : []).filter(
+    (r) => r && r.status === 'active'
+  );
+  const allSteps = activeRoutines.flatMap((r) =>
+    (Array.isArray(r.steps) ? r.steps : []).map((s) => ({
+      ...s,
+      routineName: r.name || 'Routine',
+      routineType: r.type || 'custom',
+      timeOfDay: r.timeOfDay || 'flexible',
+    }))
+  );
+
+  const intelligence = allSteps.length > 0
+    ? await checkRoutineIntelligence(allSteps, { userExclusions, isSensitive })
+    : {
+        ingredientsInspected: 0,
+        exclusionAlerts: [],
+        compatibilitySummary: 'No active routines yet',
+        compatibilityWarnings: [],
+        usageNotes: [],
+        unverifiedSteps: [],
+        notice: 'Create or activate a routine to inspect baseline steps, ingredient exclusions, and compatibility warnings.',
+      };
+
+  const skinRoutines = activeRoutines.filter((r) => /skin|morning|evening|am|pm/i.test(`${r.type} ${r.timeOfDay} ${r.name}`));
+  const hairRoutines = activeRoutines.filter((r) => /hair|scalp|wash/i.test(`${r.type} ${r.name}`));
+
+  const stepText = (step) => `${step.category || ''} ${step.title || ''}`.toLowerCase();
+  const hasSkinMatch = (re) =>
+    skinRoutines.some((r) => (r.steps || []).some((s) => re.test(stepText(s))));
+  const hasHairMatch = (re) =>
+    hairRoutines.some((r) => (r.steps || []).some((s) => re.test(stepText(s))));
+
+  const skincareGaps = [];
+  if (skinRoutines.length > 0) {
+    if (!hasSkinMatch(/cleans|wash|balm|micellar/)) {
+      skincareGaps.push({
+        key: 'cleanser',
+        label: 'Gentle cleanser',
+        guidance: 'Consider adding a gentle cleanser to remove sunscreen, sweat, and everyday buildup.',
+      });
+    }
+    if (!hasSkinMatch(/moistur|cream|lotion|barrier|hydrat/)) {
+      skincareGaps.push({
+        key: 'moisturizer',
+        label: 'Moisturizer',
+        guidance: 'A basic moisturizer helps support hydration comfort alongside any targeted steps.',
+      });
+    }
+    if (!hasSkinMatch(/sunscreen|spf|uv/)) {
+      skincareGaps.push({
+        key: 'sunscreen',
+        label: 'Morning broad-spectrum sunscreen',
+        guidance: 'Daily daytime SPF is the standard final morning step—especially when using exfoliants or retinoids.',
+      });
+    }
+  }
+
+  const haircareGaps = [];
+  if (hairRoutines.length > 0) {
+    if (!hasHairMatch(/shampoo|cleans|scalp/)) {
+      haircareGaps.push({
+        key: 'scalp-cleanse',
+        label: 'Scalp cleansing step',
+        guidance: 'Include a scalp-focused cleanser on wash days to lift excess oil and product residue.',
+      });
+    }
+    if (!hasHairMatch(/condition|mask|leave-in|detangl/)) {
+      haircareGaps.push({
+        key: 'conditioning',
+        label: 'Conditioning step',
+        guidance: 'Conditioning mid-lengths and ends supports softness and reduces mechanical breakage.',
+      });
+    }
+  }
+
+  const strongActiveSteps = allSteps.filter((s) =>
+    /retinol|retinoid|retinal|aha|bha|glycolic|lactic|salicylic|exfoli|benzoyl|acid|peel/i.test(stepText(s))
+  );
+  const layeringNotes = [];
+  if (strongActiveSteps.length >= 2) {
+    layeringNotes.push(
+      `You have ${strongActiveSteps.length} active-style steps across active routines. Consider spacing stronger actives onto alternate nights and introducing changes one at a time.`
+    );
+  }
+  if (activeRoutines.length > 0 && skincareGaps.length === 0 && haircareGaps.length === 0 && intelligence.compatibilityWarnings.length === 0) {
+    layeringNotes.push('Your active routines cover core baseline steps with no flagged compatibility warnings from listed catalog ingredients.');
+  }
+
+  return {
+    activeRoutineCount: activeRoutines.length,
+    totalSteps: allSteps.length,
+    skincareGaps,
+    haircareGaps,
+    layeringNotes,
+    ...intelligence,
+  };
+}
+
 module.exports = {
   makeRoutineStepId,
   sanitizeSteps,
@@ -327,6 +432,7 @@ module.exports = {
   buildRoutineDraftFromHaircareContract,
   isRoutineSourceOutdated,
   checkRoutineIntelligence,
+  buildRoutineAudit,
   buildScheduleForDate,
   buildCalendarRange,
 };

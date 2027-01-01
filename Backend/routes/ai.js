@@ -19,6 +19,7 @@ const {
   sanitizeConfidence,
 } = require('../services/skin/skinAssessmentSerializer');
 const SkinAssessment = require('../models/SkinAssessment');
+const { getAiAvailabilityFlags } = require('../services/admin/aiAvailabilityService');
 const logger = require('../utils/logger');
 
 const router = express.Router();
@@ -59,6 +60,17 @@ router.post('/analyze-skin', auth, upload.single('image'), async (req, res) => {
   let createdAssessmentId = null;
 
   try {
+    const flags = await getAiAvailabilityFlags();
+    if (!flags.enableAiSkinAnalysis) {
+      return res.status(503).json({
+        success: false,
+        status: 'UNAVAILABLE',
+        code: 'AI_DISABLED_BY_ADMIN',
+        message:
+          'AI skin analysis is temporarily paused by the platform administrator. Please use the guided manual skin assessment instead.',
+      });
+    }
+
     if (!req.file) {
       return res.status(400).json({ success: false, status: 'FAILED', message: 'Image file is required (JPEG, PNG, or WebP, max 5 MB)' });
     }

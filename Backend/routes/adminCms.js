@@ -22,6 +22,10 @@ const {
   isValidContentTransition,
   pickAllowedPlatformSettings,
 } = require('../services/admin/cmsSecurityService');
+const {
+  getProviderReadiness,
+  invalidateAiAvailabilityCache,
+} = require('../services/admin/aiAvailabilityService');
 const { buildPlatformAnalytics } = require('../services/admin/analyticsService');
 const {
   getUnifiedCatalog,
@@ -1291,20 +1295,27 @@ router.get('/audit/export', requirePermission('admin.audit.export'), async (req,
 router.get('/settings', requireRole(ROLES.ADMIN), requirePermission('admin.settings.manage'), async (_req, res) => {
   try {
     const doc = await PlatformSetting.findOne({ key: 'global' });
+    const plain = toPlain(doc);
+    const defaultFlags = {
+      enableChallenges: true,
+      enableIngredientSpotlights: true,
+      enableProductComparison: true,
+      enableAiSkinAnalysis: true,
+      enableAiAssistant: true,
+    };
     return res.json({
       success: true,
-      settings: toPlain(doc) || {
-        key: 'global',
-        publicPlatformName: 'RadiantSkincare',
-        supportEmail: '',
-        requireContentReview: true,
-        maintenanceBanner: '',
-        featureFlags: {
-          enableChallenges: true,
-          enableIngredientSpotlights: true,
-          enableProductComparison: true,
-        },
-      },
+      settings: plain
+        ? { ...plain, featureFlags: { ...defaultFlags, ...(plain.featureFlags || {}) } }
+        : {
+            key: 'global',
+            publicPlatformName: 'RadiantSkincare',
+            supportEmail: '',
+            requireContentReview: true,
+            maintenanceBanner: '',
+            featureFlags: defaultFlags,
+          },
+      providerReadiness: getProviderReadiness(),
     });
   } catch (err) {
     logger.error('GET /api/admin/cms/settings failed', { message: err.message });
@@ -1325,6 +1336,7 @@ router.put('/settings', requireRole(ROLES.ADMIN), requirePermission('admin.setti
       { $set: { key: 'global', ...update, updatedBy: req.user.id } },
       { upsert: true, new: true, runValidators: true }
     );
+    invalidateAiAvailabilityCache();
     await recordAuditEvent({
       eventType: 'platform.settings.updated',
       actorId: req.user.id,
@@ -1334,7 +1346,11 @@ router.put('/settings', requireRole(ROLES.ADMIN), requirePermission('admin.setti
       result: 'success',
       metadata: { updatedKeys: Object.keys(update) },
     });
-    return res.json({ success: true, settings: toPlain(saved) });
+    return res.json({
+      success: true,
+      settings: toPlain(saved),
+      providerReadiness: getProviderReadiness(),
+    });
   } catch (err) {
     logger.error('PUT /api/admin/cms/settings failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to save platform settings.' });

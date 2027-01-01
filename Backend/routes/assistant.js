@@ -14,6 +14,7 @@ const {
   generateAssistantReply,
   executeConfirmedAction,
 } = require('../services/assistant/assistantOrchestrator');
+const { getAiAvailabilityFlags } = require('../services/admin/aiAvailabilityService');
 
 const router = express.Router();
 const MAX_MESSAGE_LENGTH = 1500;
@@ -43,21 +44,31 @@ function makeMessageId() {
 // PUBLIC READ-ONLY STATUS (No anonymous assistant chat — login required)
 // ===========================================================================
 
-router.get('/status', (_req, res) => {
+router.get('/status', async (_req, res) => {
+  const flags = await getAiAvailabilityFlags();
   const groqConfigured = Boolean(getGroqApiKey());
   const hfConfigured = Boolean(getHfToken());
   const configured = groqConfigured || hfConfigured;
   return res.json({
     success: true,
+    enabled: flags.enableAiAssistant,
     externalProviderConfigured: configured,
-    mode: groqConfigured ? 'groq_rag' : hfConfigured ? 'huggingface_rag' : 'grounded_local_rag',
+    mode: !flags.enableAiAssistant
+      ? 'disabled_by_admin'
+      : groqConfigured
+        ? 'groq_rag'
+        : hfConfigured
+          ? 'huggingface_rag'
+          : 'grounded_local_rag',
     model: groqConfigured ? (process.env.GROQ_MODEL || 'openai/gpt-oss-120b') : hfConfigured ? getModelForRole('llm') : null,
     streamingSupported: false,
-    privacyNotice: configured
-      ? groqConfigured
-        ? 'Messages and minimal relevant profile context may be sent to Groq to generate replies. Private journal notes and photos are never sent by default.'
-        : 'Messages and minimal relevant profile context may be sent to Hugging Face Inference Providers to generate replies. Private journal notes and photos are never sent by default.'
-      : 'Running in local source-grounded RAG mode using curated RadiantSkincare knowledge only (external LLM token not configured).',
+    privacyNotice: !flags.enableAiAssistant
+      ? 'The AI Beauty Assistant is temporarily paused by the platform administrator.'
+      : configured
+        ? groqConfigured
+          ? 'Messages and minimal relevant profile context may be sent to Groq to generate replies. Private journal notes and photos are never sent by default.'
+          : 'Messages and minimal relevant profile context may be sent to Hugging Face Inference Providers to generate replies. Private journal notes and photos are never sent by default.'
+        : 'Running in local source-grounded RAG mode using curated RadiantSkincare knowledge only (external LLM token not configured).',
     nonMedicalNotice:
       'The AI Beauty Assistant provides cosmetic education only—not medical diagnosis, prescriptions, or emergency care.',
   });
@@ -186,13 +197,29 @@ router.post('/conversations/:id/messages', assistantLimiter, async (req, res) =>
   }
 
   try {
+    const flags = await getAiAvailabilityFlags();
+    if (!flags.enableAiAssistant) {
+      return res.status(503).json({
+        success: false,
+        code: 'AI_DISABLED_BY_ADMIN',
+        message: 'The AI Beauty Assistant is temporarily paused by the platform administrator. Browse the Ingredients Guide or Learning Hub in the meantime.',
+      });
+    }
+
     const doc = await AssistantConversation.findOne({ _id: req.params.id, userId: req.user.id });
     if (!doc) return res.status(404).json({ message: 'Conversation not found.' });
 
     const history = Array.isArray(doc.messages) ? doc.messages.slice(-6) : [];
     const requestedMode = req.body?.assistantMode;
     const assistantMode = ['beauty', 'skin', 'hair'].includes(requestedMode) ? requestedMode : 'beauty';
-    const reply = await generateAssistantReply({ message: text, history, userId: req.user.id, assistantMode });
+    const includePersonalContext = req.body?.includePersonalContext !== false;
+    const reply = await generateAssistantReply({
+      message: text,
+      history,
+      userId: req.user.id,
+      assistantMode,
+      includePersonalContext,
+    });
 
     const userMsg = {
       messageId: makeMessageId(),
