@@ -16,8 +16,8 @@ const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [myCareOpen, setMyCareOpen] = useState(false);
+  const [ingredientsOpen, setIngredientsOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
-  const [detectionOpen, setDetectionOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [signingOut, setSigningOut] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState('');
@@ -25,8 +25,8 @@ const Navbar = () => {
 
   const headerRef = useRef(null);
   const myCareRef = useRef(null);
+  const ingredientsRef = useRef(null);
   const assistantRef = useRef(null);
-  const detectionRef = useRef(null);
   const menuToggleRef = useRef(null);
   const accountRef = useRef(null);
   const accountTriggerRef = useRef(null);
@@ -149,8 +149,9 @@ const Navbar = () => {
     setIsOpen(false);
     setAccountOpen(false);
     setMyCareOpen(false);
+    setIngredientsOpen(false);
     setAssistantOpen(false);
-    setDetectionOpen(false);
+    
     focusOnOpenRef.current = null;
   }, [location.pathname]);
 
@@ -159,7 +160,7 @@ const Navbar = () => {
     setAccountOpen(false);
     setMyCareOpen(false);
     setAssistantOpen(false);
-    setDetectionOpen(false);
+    
     focusOnOpenRef.current = null;
   };
 
@@ -277,7 +278,7 @@ const Navbar = () => {
 
   // Close dropdowns when clicking outside them.
   useEffect(() => {
-    if (!isOpen && !accountOpen && !myCareOpen && !assistantOpen && !detectionOpen) return undefined;
+    if (!isOpen && !accountOpen && !myCareOpen && !ingredientsOpen && !assistantOpen) return undefined;
     const handlePointerDown = (event) => {
       if (myCareOpen && myCareRef.current && !myCareRef.current.contains(event.target)) {
         setMyCareOpen(false);
@@ -285,9 +286,7 @@ const Navbar = () => {
       if (assistantOpen && assistantRef.current && !assistantRef.current.contains(event.target)) {
         setAssistantOpen(false);
       }
-      if (detectionOpen && detectionRef.current && !detectionRef.current.contains(event.target)) {
-        setDetectionOpen(false);
-      }
+      
       if (
         accountOpen &&
         accountRef.current &&
@@ -301,7 +300,7 @@ const Navbar = () => {
     };
     document.addEventListener('pointerdown', handlePointerDown);
     return () => document.removeEventListener('pointerdown', handlePointerDown);
-  }, [isOpen, accountOpen, myCareOpen, assistantOpen, detectionOpen]);
+  }, [isOpen, accountOpen, myCareOpen, ingredientsOpen, assistantOpen]);
 
   const handleLogout = async () => {
     if (signingOut) return;
@@ -374,6 +373,7 @@ const Navbar = () => {
                 <NavLink to="/dashboard" className={navLinkClass} onClick={closeMenus}>
                   Home
                 </NavLink>
+                <NavLink to="/discover" className={navLinkClass} onClick={closeMenus}>Discover</NavLink>
                 <NavLink to="/skin/dashboard" className={navLinkClass} onClick={closeMenus}>
                   Skin Care
                 </NavLink>
@@ -383,9 +383,15 @@ const Navbar = () => {
                 <NavLink to="/products" className={navLinkClass} onClick={closeMenus}>
                   Products
                 </NavLink>
-                <NavLink to="/ingredients" className={navLinkClass} onClick={closeMenus}>
-                  Ingredients
-                </NavLink>
+                <div className="nav-account nav-ingredients" ref={ingredientsRef}>
+                  <button type="button" className={`nav-link nav-ingredients-trigger${location.pathname.startsWith('/ingredients') ? ' active' : ''}`} aria-haspopup="menu" aria-expanded={ingredientsOpen} aria-controls="ingredients-menu" onClick={() => { setMyCareOpen(false); setAssistantOpen(false); setIngredientsOpen((v) => !v); }} onKeyDown={(event) => { if (event.key === 'Escape') setIngredientsOpen(false); }}>
+                    Ingredients <span aria-hidden="true">▾</span>
+                  </button>
+                  {ingredientsOpen && <div id="ingredients-menu" className="nav-account-menu" role="menu" aria-label="Ingredients">
+                    <NavLink to="/ingredients" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="leaf" size={16}/><span><strong>Ingredient Library</strong><small>Browse skincare and haircare ingredients</small></span></NavLink>
+                    <NavLink to="/discover" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="sparkle" size={16}/><span><strong>Ingredient Spotlights</strong><small>Featured ingredient discoveries</small></span></NavLink>
+                  </div>}
+                </div>
                 <div className="nav-account nav-my-care" ref={myCareRef}>
                   <button
                     type="button"
@@ -401,7 +407,7 @@ const Navbar = () => {
                     aria-controls="my-care-menu"
                     onClick={() => {
                       setAssistantOpen(false);
-                      setDetectionOpen(false);
+                      
                       setMyCareOpen((prev) => !prev);
                     }}
                     onKeyDown={(e) => {
@@ -448,7 +454,7 @@ const Navbar = () => {
                     aria-controls="ai-assistant-menu"
                     onClick={() => {
                       setMyCareOpen(false);
-                      setDetectionOpen(false);
+                      
                       setAssistantOpen((previous) => !previous);
                     }}
                     onKeyDown={(event) => {
@@ -471,29 +477,7 @@ const Navbar = () => {
                         <Icon name="sparkles" size={16} />
                         <span><strong>AI Hair Assistant</strong><small>Hair and scalp care guidance</small></span>
                       </NavLink>
-                    </div>
-                  )}
-                </div>
-                <div className="nav-account nav-ai-detection" ref={detectionRef}>
-                  <button
-                    type="button"
-                    className={`nav-link nav-ai-detection-trigger${['/ai-consultation', '/skin/assessment/ai'].includes(location.pathname) ? ' active' : ''}`}
-                    aria-haspopup="menu"
-                    aria-expanded={detectionOpen}
-                    aria-controls="ai-detection-menu"
-                    onClick={() => {
-                      setMyCareOpen(false);
-                      setAssistantOpen(false);
-                      setDetectionOpen((previous) => !previous);
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Escape') setDetectionOpen(false);
-                    }}
-                  >
-                    AI Detection <span aria-hidden="true">▾</span>
-                  </button>
-                  {detectionOpen && (
-                    <div id="ai-detection-menu" className="nav-account-menu" role="menu" aria-label="AI Detection">
+                      <div className="nav-menu-divider" role="separator" />
                       <NavLink to="/ai-consultation" role="menuitem" className={menuLinkClass} onClick={closeMenus}>
                         <Icon name="scan-face" size={16} />
                         <span><strong>AI Skin Detection</strong><small>Photo-based skin screening</small></span>
@@ -511,6 +495,7 @@ const Navbar = () => {
                 <NavLink to="/" end className={navLinkClass} onClick={closeMenus}>
                   Home
                 </NavLink>
+                <NavLink to="/discover" className={navLinkClass} onClick={closeMenus}>Discover</NavLink>
                 <NavLink to="/skin/dashboard" className={navLinkClass} onClick={closeMenus}>
                   Skin Care
                 </NavLink>
@@ -520,9 +505,15 @@ const Navbar = () => {
                 <NavLink to="/products" className={navLinkClass} onClick={closeMenus}>
                   Products
                 </NavLink>
-                <NavLink to="/ingredients" className={navLinkClass} onClick={closeMenus}>
-                  Ingredients
-                </NavLink>
+                <div className="nav-account nav-ingredients" ref={ingredientsRef}>
+                  <button type="button" className={`nav-link nav-ingredients-trigger${location.pathname.startsWith('/ingredients') ? ' active' : ''}`} aria-haspopup="menu" aria-expanded={ingredientsOpen} aria-controls="ingredients-menu" onClick={() => { setMyCareOpen(false); setAssistantOpen(false); setIngredientsOpen((v) => !v); }} onKeyDown={(event) => { if (event.key === 'Escape') setIngredientsOpen(false); }}>
+                    Ingredients <span aria-hidden="true">▾</span>
+                  </button>
+                  {ingredientsOpen && <div id="ingredients-menu" className="nav-account-menu" role="menu" aria-label="Ingredients">
+                    <NavLink to="/ingredients" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="leaf" size={16}/><span><strong>Ingredient Library</strong><small>Browse skincare and haircare ingredients</small></span></NavLink>
+                    <NavLink to="/discover" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="sparkle" size={16}/><span><strong>Ingredient Spotlights</strong><small>Featured ingredient discoveries</small></span></NavLink>
+                  </div>}
+                </div>
                 <NavLink to="/learn" className={navLinkClass} onClick={closeMenus}>
                   Learn
                 </NavLink>
