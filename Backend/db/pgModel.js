@@ -916,6 +916,8 @@ function createPgModel(modelName, options = {}) {
       const expiresAt = next.expiresAt ? new Date(next.expiresAt) : null;
       if (modelName === 'User1') {
         await persistCanonicalUser(next);
+      } else if (modelName === 'Otp') {
+        await persistOtpDocument(next);
       } else {
         await pool.query(
           `UPDATE app_records SET user_id = $3, data = $4::jsonb, expires_at = $5, updated_at = now()
