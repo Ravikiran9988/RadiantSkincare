@@ -9,7 +9,7 @@ This assessment separates implementation/CI evidence from external operational e
 
 | Domain | Status | Current evidence / remaining gate |
 |---|---|---|
-| **Code and CI baseline** | <span style="color:green">Passed</span> | Backend 206/206 including PostgreSQL 16 integration (0 skipped); frontend 19/19; lint, catalogue, recommendation checks, production build, and production dependency audits passed on `4b79aa4`. |
+| **Code and CI baseline** | **Passed** | Backend 206/206 including PostgreSQL 16 integration (0 skipped); frontend 19/19; lint, catalogue, recommendation checks, production build, and production dependency audits passed on `4b79aa4`. |
 | **Playwright E2E** | **Passed with flake** | 93 tests executed across desktop/tablet/mobile Chromium; 92 passed and one Admin CMS archive test passed on retry. Stabilize the flaky assertion. |
 | **Neon PostgreSQL** | **Verified** | Migration, pooled/direct connectivity, read-only schema inventory, and catalog verification were run. 66 public tables = 65 Drizzle declarations + the generic `app_records` adapter table. |
 | **Reference data** | **Verified** | 318 product references, 231 ingredients, 1,029 product/ingredient links, and the Learning Hub catalogue counts listed below. |
