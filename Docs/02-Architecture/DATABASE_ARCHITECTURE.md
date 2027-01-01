@@ -1,7 +1,7 @@
 # Database Architecture
 
 > **Status:** Current runtime uses Neon PostgreSQL and Drizzle ORM.  
-> **Last verified:** 30 December 2026.
+> **Last verified:** 1 January 2027.
 
 ## Database engine and connection
 
