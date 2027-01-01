@@ -185,7 +185,9 @@ router.post('/conversations/:id/messages', assistantLimiter, async (req, res) =>
     if (!doc) return res.status(404).json({ message: 'Conversation not found.' });
 
     const history = Array.isArray(doc.messages) ? doc.messages.slice(-6) : [];
-    const reply = await generateAssistantReply({ message: text, history, userId: req.user.id });
+    const requestedMode = req.body?.assistantMode;
+    const assistantMode = ['beauty', 'skin', 'hair'].includes(requestedMode) ? requestedMode : 'beauty';
+    const reply = await generateAssistantReply({ message: text, history, userId: req.user.id, assistantMode });
 
     const userMsg = {
       messageId: makeMessageId(),
