@@ -81,6 +81,7 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
     findOne: Otp.findOne,
     create: Otp.create,
     deleteMany: Otp.deleteMany,
+    deleteOne: Otp.deleteOne,
     findOneAndUpdate: Otp.findOneAndUpdate,
     consumeAttempt: Otp.consumeAttempt,
   };
@@ -177,6 +178,12 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
       }
     }
     return { deletedCount: 1 };
+  };
+
+  Otp.deleteOne = async (query) => {
+    const idx = otps.findIndex((o) => String(o._id) === String(query._id));
+    if (idx >= 0) otps.splice(idx, 1);
+    return { deletedCount: idx >= 0 ? 1 : 0 };
   };
   Otp.consumeAttempt = async ({ email, purpose, maxAttempts }) => {
     const latest = [...otps].filter((o) => o.email === email && o.purpose === purpose)
@@ -552,6 +559,37 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
     assert.equal(verifyChange.status, 200);
     assert.equal(verifyBody.email, 'alice.new@example.com');
     assert.ok(verifyBody.token);
+  });
+
+  await t.test('a valid OTP is single-use under concurrent verification requests', async () => {
+    const reg = await fetch(`${baseUrl}/api/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'ConcurrentOtp', email: 'concurrent-otp@example.com', password: 'password123' }),
+    });
+    assert.equal(reg.status, 201);
+    const user = users.find((u) => u.email === 'concurrent-otp@example.com');
+    const code = '654321';
+    otps.push({
+      _id: randomUUID(),
+      email: user.email,
+      purpose: 'email_verify',
+      userId: user._id,
+      otp: await bcrypt.hash(code, 10),
+      attempts: 0,
+      createdAt: new Date(),
+      lastSentAt: new Date(),
+      expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+    });
+
+    const responses = await Promise.all([1, 2].map(() => fetch(`${baseUrl}/api/verify-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: user.email, otp: code }),
+    })));
+    const statuses = responses.map((response) => response.status).sort();
+    assert.deepEqual(statuses, [200, 400], 'Exactly one concurrent request may consume a valid OTP');
+    assert.equal(user.isVerified, true);
   });
 
   await t.test('expired JWT token is rejected with 401', async () => {
