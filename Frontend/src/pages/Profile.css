@@ -259,6 +259,77 @@
   color: var(--color-heading);
 }
 
+/* ---------- Assessment History ---------- */
+.profile-history-section {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.profile-history-list {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.profile-history-item {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid rgba(107, 70, 193, 0.13);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, #ffffff 0%, #fbf9ff 100%);
+}
+
+.profile-history-item-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.profile-history-item-heading > div {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.profile-history-item-heading small {
+  color: var(--color-muted);
+  font-size: 0.76rem;
+}
+
+.profile-history-item p {
+  margin: 0;
+  color: var(--color-body);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.profile-history-item .profile-history-result {
+  color: var(--color-heading);
+  white-space: pre-wrap;
+}
+
+.profile-history-empty {
+  margin: 0;
+  padding: 1rem;
+  border: 1px dashed rgba(107, 70, 193, 0.24);
+  border-radius: var(--radius-md);
+  background: #fbfaff;
+  color: var(--color-muted);
+  font-size: 0.88rem;
+}
+
+.profile-self-reported-section {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid rgba(107, 70, 193, 0.14);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, #ffffff 0%, #faf7ff 70%, #fdf5fb 100%);
+}
+
 /* ---------- Checklist & Quick Links ---------- */
 .profile-checklist-grid {
   display: grid;
