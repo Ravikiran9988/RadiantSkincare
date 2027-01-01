@@ -11,6 +11,7 @@ const {
   jsonb,
   uniqueIndex,
   index,
+  check,
   primaryKey,
 } = require('drizzle-orm/pg-core');
 
@@ -59,6 +60,7 @@ const users = pgTable(
   (t) => [
     uniqueIndex('users_email_normalized_unique_idx').on(sql`lower(${t.email})`),
     index('users_role_idx').on(t.role),
+    check('users_role_user_admin_check', sql`${t.role} IN ('user', 'admin')`),
   ]
 );
 
