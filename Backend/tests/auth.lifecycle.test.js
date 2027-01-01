@@ -122,6 +122,12 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
         fragrancePreference: 'no_preference',
         budgetRange: 'any',
         climatePreference: '',
+        selfReportedSkinType: '',
+        selfReportedSkinConcerns: [],
+        selfReportedHairPattern: '',
+        selfReportedHairPorosity: '',
+        selfReportedScalpType: '',
+        selfReportedHairConcerns: [],
       },
       privacy: {
         aiConsentAcknowledged: false,
@@ -396,6 +402,12 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
           fragrancePreference: 'fragrance_free',
           budgetRange: 'budget',
           climatePreference: 'humid',
+          selfReportedSkinType: 'combination',
+          selfReportedSkinConcerns: ['dark_spots', 'sensitivity'],
+          selfReportedHairPattern: 'wavy',
+          selfReportedHairPorosity: 'medium',
+          selfReportedScalpType: 'oily',
+          selfReportedHairConcerns: ['frizz', 'breakage'],
         },
         privacy: { aiConsentAcknowledged: true },
       }),
@@ -404,6 +416,31 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
     assert.equal(onbRes.status, 200);
     assert.equal(onbBody.onboarding.completed, true);
     assert.equal(onbBody.preferences.budgetRange, 'budget');
+    assert.equal(onbBody.preferences.selfReportedSkinType, 'combination');
+    assert.deepEqual(onbBody.preferences.selfReportedSkinConcerns, ['dark_spots', 'sensitivity']);
+    assert.equal(onbBody.preferences.selfReportedHairPattern, 'wavy');
+    assert.equal(onbBody.preferences.selfReportedHairPorosity, 'medium');
+    assert.equal(onbBody.preferences.selfReportedScalpType, 'oily');
+    assert.deepEqual(onbBody.preferences.selfReportedHairConcerns, ['frizz', 'breakage']);
+
+    const meRes = await fetch(`${baseUrl}/api/user/me`, {
+      headers: { Authorization: `Bearer ${aliceToken}` },
+    });
+    const meBody = await meRes.json();
+    assert.equal(meRes.status, 200);
+    assert.equal(meBody.preferences.selfReportedSkinType, 'combination');
+    assert.deepEqual(meBody.preferences.selfReportedHairConcerns, ['frizz', 'breakage']);
+
+    const invalidPreferenceRes = await fetch(`${baseUrl}/api/user/update-profile`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${aliceToken}` },
+      body: JSON.stringify({
+        username: 'AliceUpdated',
+        preferences: { selfReportedSkinType: 'eczema' },
+      }),
+    });
+    assert.equal(invalidPreferenceRes.status, 400);
+    assert.equal(users.find((u) => u.email === 'alice@example.com').preferences.selfReportedSkinType, 'combination');
 
     // Attempted role escalation & direct email change blocked
     const escRes = await fetch(`${baseUrl}/api/user/update-profile`, {
