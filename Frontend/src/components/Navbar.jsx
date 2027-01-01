@@ -163,6 +163,7 @@ const Navbar = () => {
     setMyCareOpen(false);
     setIngredientsOpen(false);
     setAssistantOpen(false);
+    setDetectionOpen(false);
     focusOnOpenRef.current = null;
   };
 
@@ -336,7 +337,7 @@ const Navbar = () => {
 
   // Close dropdowns when clicking outside them.
   useEffect(() => {
-    if (!isOpen && !accountOpen && !myCareOpen && !ingredientsOpen && !assistantOpen) return undefined;
+    if (!isOpen && !accountOpen && !myCareOpen && !ingredientsOpen && !assistantOpen && !detectionOpen) return undefined;
     const handlePointerDown = (event) => {
       if (myCareOpen && myCareRef.current && !myCareRef.current.contains(event.target)) {
         setMyCareOpen(false);
