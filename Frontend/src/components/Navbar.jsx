@@ -398,6 +398,15 @@ const Navbar = () => {
   const navLinkClass = ({ isActive }) => `nav-link${isActive ? ' active' : ''}`;
   const menuLinkClass = ({ isActive }) =>
     `nav-menu-link${isActive ? ' active' : ''}`;
+  const assistantModeParam = new URLSearchParams(location.search).get('mode');
+  const activeAssistantMode =
+    location.pathname === '/assistant'
+      ? assistantModeParam === 'skin' || assistantModeParam === 'hair'
+        ? assistantModeParam
+        : 'beauty'
+      : null;
+  const assistantModeLinkClass = (mode) =>
+    `nav-menu-link${activeAssistantMode === mode ? ' active' : ''}`;
 
   const logoHomePath = user
     ? user.role === 'admin'
@@ -552,9 +561,9 @@ const Navbar = () => {
               </button>
               {assistantOpen && (
                 <div id="ai-assistant-menu" className="nav-account-menu" role="menu" aria-label="AI Tools" onKeyDown={handleDropdownMenuKeyDown}>
-                  <NavLink to="/assistant" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="sparkle" size={16}/><span><strong>AI Beauty Assistant</strong><small>All-round beauty guidance</small></span></NavLink>
-                  <NavLink to="/assistant?mode=skin" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="scan" size={16}/><span><strong>AI Skin Assistant</strong><small>Skin routines and ingredients</small></span></NavLink>
-                  <NavLink to="/assistant?mode=hair" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="leaf" size={16}/><span><strong>AI Hair Assistant</strong><small>Hair and scalp care guidance</small></span></NavLink>
+                  <Link to="/assistant" role="menuitem" className={assistantModeLinkClass('beauty')} aria-current={activeAssistantMode === 'beauty' ? 'page' : undefined} onClick={closeMenus}><Icon name="sparkle" size={16}/><span><strong>AI Beauty Assistant</strong><small>All-round beauty guidance</small></span></Link>
+                  <Link to="/assistant?mode=skin" role="menuitem" className={assistantModeLinkClass('skin')} aria-current={activeAssistantMode === 'skin' ? 'page' : undefined} onClick={closeMenus}><Icon name="scan" size={16}/><span><strong>AI Skin Assistant</strong><small>Skin routines and ingredients</small></span></Link>
+                  <Link to="/assistant?mode=hair" role="menuitem" className={assistantModeLinkClass('hair')} aria-current={activeAssistantMode === 'hair' ? 'page' : undefined} onClick={closeMenus}><Icon name="leaf" size={16}/><span><strong>AI Hair Assistant</strong><small>Hair and scalp care guidance</small></span></Link>
                   <div className="nav-menu-divider" role="separator" />
                   <NavLink to="/ai-consultation" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="scan" size={16}/><span><strong>AI Skin Detection</strong><small>Photo-based skin type screening</small></span></NavLink>
                   <div className="nav-menu-link nav-menu-link-disabled" role="menuitem" aria-disabled="true"><Icon name="leaf" size={16}/><span><strong>AI Hair Detection</strong><small>Coming soon · Model not connected yet</small></span></div>
