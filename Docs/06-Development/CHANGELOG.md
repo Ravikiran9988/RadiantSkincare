@@ -2,6 +2,13 @@
 
 > **Status:** `CURRENT` | **Last Verified:** 2026-12-31
 
+## [Unreleased] — Landing Page Feature Directory & Compact Footer (`2027-01-01`)
+- Replaced the landing-page feature summary with a complete directory for assessment, plans, routines, planner, shelf tracking, journal/progress, care tools, three AI assistants, learning, and privacy/profile controls.
+- Added verified platform counts for the `318` formulation references, `231` curated ingredients, `60` skincare profile combinations, and three specialist assistant modes.
+- Removed the em dash from the browser and Open Graph titles, added off-screen section rendering hints for faster landing-page paint, and disabled expensive backdrop blur on mobile.
+- Tightened public and signed-in footer spacing while preserving 44px footer-link touch targets; verified zero horizontal overflow at 390px and 1440px widths.
+- Verified: Frontend `19/19`, lint, production build, `validateProducts.js`, and `testRecommender.js` passed. Vite reports the existing large application chunk warning.
+
 ## [Unreleased] — Dashboard Feature Hub & Desktop Density (`2027-01-01`)
 - Added a complete Dashboard module directory covering daily care, discovery and learning, Product Intelligence, skincare/haircare plans, profiles, notifications, progress, and both care workspaces.
 - Replaced the split Plan & Manage / Explore & Learn lists with responsive grouped module cards so the Dashboard exposes the full app surface without duplicating deep-page workflows.
