@@ -143,11 +143,23 @@ function BeautyAssistant() {
     }
   }, [isAuthenticated, loadConversations]);
 
+  useEffect(() => {
+    if (activeConv?.assistantId && activeConv.assistantId !== assistantMode) {
+      activateConversation(null);
+      setActiveConv(null);
+      setLastFailedPrompt('');
+    }
+  }, [assistantMode, activeConv?.assistantId]);
+
   const openConversation = async (id) => {
     const requestId = ++conversationLoadRequestRef.current;
     try {
       const { data } = await getAssistantConversation(id);
       if (requestId !== conversationLoadRequestRef.current) return;
+      if (data?.conversation?.assistantId && data.conversation.assistantId !== assistantMode) {
+        toast.info('That conversation belongs to a different assistant. Start or open a chat in this assistant mode.');
+        return;
+      }
       activeConversationIdRef.current = id;
       setActiveId(id);
       setActiveConv(data?.conversation || null);
@@ -164,7 +176,7 @@ function BeautyAssistant() {
       return;
     }
     try {
-      const { data } = await createAssistantConversation('New Conversation');
+      const { data } = await createAssistantConversation('New Conversation', assistantMode);
       activateConversation(data.conversation.id);
       setActiveConv(data.conversation);
       loadConversations();
@@ -184,7 +196,7 @@ function BeautyAssistant() {
     const startingConversationId = targetId;
     try {
       if (!targetId) {
-        const { data: created } = await createAssistantConversation(text.slice(0, 60));
+        const { data: created } = await createAssistantConversation(text.slice(0, 60), assistantMode);
         targetId = created.conversation.id;
         // Do not steal focus if the user selected another chat while creation was in flight.
         if (activeConversationIdRef.current === startingConversationId) {
@@ -276,6 +288,9 @@ function BeautyAssistant() {
   };
 
   const messages = activeConv?.messages || [];
+  const visibleConversations = conversations.filter((conversation) => (
+    (conversation.assistantId || 'beauty') === assistantMode
+  ));
 
   return (
     <div className="dashboard-page rh-page">
@@ -337,11 +352,11 @@ function BeautyAssistant() {
                   + New
                 </button>
               </div>
-              {conversations.length === 0 ? (
-                <p className="rh-muted">No saved conversations yet.</p>
+              {visibleConversations.length === 0 ? (
+                <p className="rh-muted">No {modeConfig.eyebrow.replace('AI ', '')} conversations yet.</p>
               ) : (
                 <div className="rh-stack">
-                  {conversations.map((c) => (
+                  {visibleConversations.map((c) => (
                     <div key={c.id} className="rh-step-row" style={{ padding: '0.55rem 0.7rem', cursor: 'pointer', borderColor: c.id === activeId ? 'var(--color-primary)' : undefined }}>
                       <button
                         type="button"
@@ -373,6 +388,9 @@ function BeautyAssistant() {
             {isAuthenticated && activeConv && (
               <div className="rh-card-head" style={{ borderBottom: '1px solid var(--color-border)', paddingBottom: '0.6rem' }}>
                 <strong>{activeConv.title}</strong>
+                <span className={`rh-badge rh-badge--${assistantMode === 'skin' ? 'pink' : assistantMode === 'hair' ? 'info' : 'purple'}`}>
+                  {modeConfig.eyebrow}
+                </span>
                 <div className="rh-actions">
                   <button
                     type="button"

@@ -6,15 +6,16 @@ const MODE_INSTRUCTIONS = {
   hair:
     'You are RadiantSkincare’s Hair Assistant. Focus on hair characteristics, scalp care, hair-length care, wash-day routines, porosity, hair ingredients, and product-use guidance. Clearly distinguish: scalp condition vs hair-length condition, porosity vs density, strand thickness vs curl pattern, and cosmetic dryness vs symptoms needing medical review. Do not apply skincare rules blindly to haircare.',
 };
+const { normalizeAssistantId, getAssistantConfig } = require('./assistantRegistry');
 
 function normalizeAssistantMode(mode) {
-  return Object.prototype.hasOwnProperty.call(MODE_INSTRUCTIONS, mode) ? mode : 'beauty';
+  return normalizeAssistantId(mode);
 }
 
 function buildAssistantSystemPrompt(mode = 'beauty') {
   const modeInstruction = MODE_INSTRUCTIONS[normalizeAssistantMode(mode)];
   return [
-    '[RADIANTSKINCARE_RAG_PROMPT_V3]',
+    `[RADIANTSKINCARE_RAG_PROMPT_V4] assistantId=${normalizeAssistantMode(mode)}`,
     'IDENTITY AND SCOPE:',
     modeInstruction,
     'You are an educational cosmetic-care assistant, not a clinician. Help users understand routine choices, cosmetic ingredients, product labels, and practical skin/hair habits.',
@@ -56,7 +57,9 @@ function buildAssistantSystemPrompt(mode = 'beauty') {
   ].join('\n');
 }
 
-function buildAssistantContext({ retrieval = {}, personal = {} } = {}) {
+function buildAssistantContext({ retrieval = {}, personal = {}, assistantMode = 'beauty' } = {}) {
+  const assistantId = normalizeAssistantMode(assistantMode);
+  const assistantConfig = getAssistantConfig(assistantId);
   const snippets = Array.isArray(retrieval.snippets) ? retrieval.snippets : [];
   const retrievedSources = Array.isArray(retrieval.sources) ? retrieval.sources.slice(0, 6) : [];
   const publicReferences = retrievedSources.map((source, index) => ({
@@ -79,6 +82,11 @@ function buildAssistantContext({ retrieval = {}, personal = {} } = {}) {
     : [];
 
   const context = {
+    assistantIdentity: {
+      assistantId,
+      promptVersion: assistantConfig.promptVersion,
+      allowedPersonalContext: assistantConfig.personalContext,
+    },
     savedPersonalContext: {
       available: personal.hasPersonalContext === true && personalLines.length > 0,
       details: personalLines,

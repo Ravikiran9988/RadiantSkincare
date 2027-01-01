@@ -587,6 +587,7 @@ const aiConversations = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+    assistantId: varchar('assistant_id', { length: 24 }).notNull().default('beauty'),
     title: varchar('title', { length: 180 }).notNull().default('New Conversation'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
@@ -601,6 +602,7 @@ const aiMessages = pgTable(
     conversationId: uuid('conversation_id')
       .notNull()
       .references(() => aiConversations.id, { onDelete: 'cascade' }),
+    assistantId: varchar('assistant_id', { length: 24 }).notNull().default('beauty'),
     role: varchar('role', { length: 24 }).notNull(),
     content: text('content').notNull(),
     sources: jsonb('sources').notNull().default([]),

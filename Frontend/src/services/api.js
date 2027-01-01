@@ -539,8 +539,8 @@ export const getCmsOperationsOverview = () => api.get('/admin/cms/operations/ove
 // AI Beauty Assistant (Task 09 - Authenticated)
 export const getAssistantStatus = () => api.get('/assistant/status');
 export const listAssistantConversations = () => api.get('/assistant/conversations');
-export const createAssistantConversation = (title) =>
-  api.post('/assistant/conversations', { title });
+export const createAssistantConversation = (title, assistantId = 'beauty') =>
+  api.post('/assistant/conversations', { title, assistantId });
 export const getAssistantConversation = (id) =>
   api.get(`/assistant/conversations/${encodeURIComponent(id)}`);
 export const renameAssistantConversation = (id, title) =>

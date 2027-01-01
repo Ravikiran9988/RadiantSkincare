@@ -15,6 +15,11 @@ const {
   executeConfirmedAction,
 } = require('../services/assistant/assistantOrchestrator');
 const { getAiAvailabilityFlags } = require('../services/admin/aiAvailabilityService');
+const {
+  ASSISTANT_IDS,
+  isAssistantId,
+  normalizeAssistantId,
+} = require('../services/assistant/assistantRegistry');
 
 const router = express.Router();
 const MAX_MESSAGE_LENGTH = 1500;
@@ -38,6 +43,13 @@ function isValidObjectId(id) {
 
 function makeMessageId() {
   return `msg-${crypto.randomBytes(6).toString('hex')}`;
+}
+
+function readAssistantId(body) {
+  const raw = body?.assistantId ?? body?.assistantMode;
+  if (raw === undefined || raw === null || raw === '') return { provided: false, assistantId: 'beauty' };
+  if (!isAssistantId(raw)) return { provided: true, error: `assistantId must be one of: ${ASSISTANT_IDS.join(', ')}.` };
+  return { provided: true, assistantId: normalizeAssistantId(raw) };
 }
 
 // ===========================================================================
@@ -87,18 +99,24 @@ router.use(auth);
 router.get('/conversations', async (req, res) => {
   try {
     const docs = await AssistantConversation.find({ userId: req.user.id })
-      .select('title messages updatedAt createdAt')
+      .select('title messages updatedAt createdAt assistantId')
       .sort({ updatedAt: -1 });
     return res.json({
       success: true,
       items: (docs || []).slice(0, 40).map((d) => {
         const plain = toPlain(d);
+        const assistantId = normalizeAssistantId(plain.assistantId);
+        if (!plain.assistantId) {
+          d.assistantId = assistantId;
+          d.save().catch((err) => logger.warn('Legacy assistant conversation migration failed', { message: err.message }));
+        }
         return {
           id: String(plain._id || ''),
           title: plain.title,
           messageCount: Array.isArray(plain.messages) ? plain.messages.length : 0,
           updatedAt: plain.updatedAt || null,
           createdAt: plain.createdAt || null,
+          assistantId,
         };
       }),
     });
@@ -112,9 +130,12 @@ router.post('/conversations', async (req, res) => {
   try {
     const rawTitle = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
     const title = rawTitle ? rawTitle.slice(0, 140) : 'New Conversation';
+    const requested = readAssistantId(req.body);
+    if (requested.error) return res.status(400).json({ message: requested.error, code: 'INVALID_ASSISTANT_ID' });
     const created = await AssistantConversation.create({
       userId: req.user.id,
       title,
+      assistantId: requested.assistantId,
       messages: [],
     });
     const plain = toPlain(created);
@@ -134,6 +155,11 @@ router.get('/conversations/:id', async (req, res) => {
     const doc = await AssistantConversation.findOne({ _id: req.params.id, userId: req.user.id });
     if (!doc) return res.status(404).json({ message: 'Conversation not found.' });
     const plain = toPlain(doc);
+    if (!plain.assistantId) {
+      plain.assistantId = 'beauty';
+      doc.assistantId = 'beauty';
+      await doc.save();
+    }
     return res.json({
       success: true,
       conversation: { ...plain, id: String(plain._id || '') },
@@ -209,9 +235,35 @@ router.post('/conversations/:id/messages', assistantLimiter, async (req, res) =>
     const doc = await AssistantConversation.findOne({ _id: req.params.id, userId: req.user.id });
     if (!doc) return res.status(404).json({ message: 'Conversation not found.' });
 
+    if (!Array.isArray(doc.messages)) doc.messages = [];
+    const requested = readAssistantId(req.body);
+    if (requested.error) return res.status(400).json({ message: requested.error, code: 'INVALID_ASSISTANT_ID' });
+    let conversationAssistantId = doc.assistantId;
+    // Legacy conversations predate assistant identity. Empty legacy chats may
+    // safely adopt the explicitly selected assistant; non-empty ones remain
+    // beauty-compatible and can never silently switch modes.
+    if (!isAssistantId(conversationAssistantId)) {
+      conversationAssistantId = doc.messages.length === 0 && requested.provided
+        ? requested.assistantId
+        : 'beauty';
+      doc.assistantId = conversationAssistantId;
+      await doc.save();
+    } else {
+      conversationAssistantId = normalizeAssistantId(conversationAssistantId);
+    }
+
+    if (requested.provided && requested.assistantId !== conversationAssistantId) {
+      return res.status(409).json({
+        success: false,
+        code: 'ASSISTANT_CONVERSATION_MISMATCH',
+        message: 'This conversation belongs to a different assistant. Start a new conversation to change assistants.',
+        conversationAssistantId,
+        requestedAssistantId: requested.assistantId,
+      });
+    }
+
     const history = Array.isArray(doc.messages) ? doc.messages.slice(-6) : [];
-    const requestedMode = req.body?.assistantMode;
-    const assistantMode = ['beauty', 'skin', 'hair'].includes(requestedMode) ? requestedMode : 'beauty';
+    const assistantMode = conversationAssistantId;
     const includePersonalContext = req.body?.includePersonalContext !== false;
     const reply = await generateAssistantReply({
       message: text,
@@ -224,6 +276,7 @@ router.post('/conversations/:id/messages', assistantLimiter, async (req, res) =>
     const userMsg = {
       messageId: makeMessageId(),
       role: 'user',
+      assistantId: conversationAssistantId,
       content: text,
       sources: [],
       proposedAction: null,
@@ -249,6 +302,7 @@ router.post('/conversations/:id/messages', assistantLimiter, async (req, res) =>
     const assistantMsg = {
       messageId: makeMessageId(),
       role: 'assistant',
+      assistantId: conversationAssistantId,
       content: reply.content,
       sources: reply.sources || [],
       proposedAction: reply.proposedAction || null,

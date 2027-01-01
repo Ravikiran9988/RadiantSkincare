@@ -16,6 +16,7 @@ const {
   buildAssistantMessages,
   validateCitations,
 } = require('./assistantPrompt');
+const { normalizeAssistantId } = require('./assistantRegistry');
 
 function buildGroundedLocalAnswer({ query, intent, retrieval, personal, retrievedSources = [] }) {
   const parts = [];
@@ -176,14 +177,14 @@ async function generateAssistantReply({
     };
   }
 
-  const safeAssistantMode = ['beauty', 'skin', 'hair'].includes(assistantMode) ? assistantMode : 'beauty';
+  const safeAssistantMode = normalizeAssistantId(assistantMode);
   const intent = classifyQueryIntent(message);
   const retrieval = await retrievePublicKnowledge(message, intent, {
     assistantMode: safeAssistantMode,
     history,
   });
   const personal = userId && includePersonalContext !== false
-    ? await loadAuthorizedPersonalContext(userId, intent)
+    ? await loadAuthorizedPersonalContext(userId, intent, safeAssistantMode, retrieval.detectedDomain)
     : { hasPersonalContext: false, summaryLines: [], sources: [], data: {} };
 
   const proposedAction = maybeBuildProposedAction(intent, retrieval, Boolean(userId));
@@ -192,7 +193,11 @@ async function generateAssistantReply({
   const hfToken = getHfToken();
 
   const systemInstruction = buildAssistantSystemPrompt(safeAssistantMode);
-  const { contextJson, sources: retrievedSources } = buildAssistantContext({ retrieval, personal });
+  const { contextJson, sources: retrievedSources } = buildAssistantContext({
+    retrieval,
+    personal,
+    assistantMode: safeAssistantMode,
+  });
   const allSources = [
     ...(Array.isArray(personal.sources) ? personal.sources.slice(0, 2) : []),
     ...retrievedSources,

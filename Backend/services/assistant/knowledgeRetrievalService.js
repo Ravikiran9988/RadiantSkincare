@@ -1,6 +1,11 @@
 const { getPublishedContent } = require('../engagement/curatedContentCatalog');
 const { getUnifiedCatalog } = require('../productIntelligence/catalogSchema');
 const { tokenizeQuery, retrieveHybridKnowledge } = require('./hybridRetriever');
+const {
+  normalizeAssistantId,
+  isKnowledgeAllowedForAssistant,
+  isProductAllowedForAssistant,
+} = require('./assistantRegistry');
 
 const SkinProfile = require('../../models/SkinProfile');
 const HairProfile = require('../../models/HairProfile');
@@ -43,10 +48,11 @@ function formatChunkSnippet(chunk) {
  */
 async function retrievePublicKnowledge(query, intent = 'general', options = {}) {
   const { assistantMode = 'beauty', history = [] } = options || {};
+  const safeMode = normalizeAssistantId(assistantMode);
   const hybrid = await retrieveHybridKnowledge({
     query,
     intent,
-    assistantMode,
+    assistantMode: safeMode,
     history,
     topK: 6,
   });
@@ -68,6 +74,11 @@ async function retrievePublicKnowledge(query, intent = 'general', options = {}) 
   const published = getPublishedContent().filter((c) => c.publicationStatus === 'published');
   const matchedContent = published
     .map((item) => {
+      const mappedDomain = item.domain === 'self_care' ? 'beauty_general' : item.domain || 'published_education';
+      if (!isKnowledgeAllowedForAssistant({
+        domain: mappedDomain,
+        metadata: { contentDomain: item.domain },
+      }, safeMode, { detectedDomain: hybrid.detectedDomain })) return null;
       const hay = [item.title, item.summary, item.category, item.topic, ...(item.tags || [])]
         .join(' ')
         .toLowerCase();
@@ -80,6 +91,7 @@ async function retrievePublicKnowledge(query, intent = 'general', options = {}) 
       if (intent === 'patch_test' && item.topic === 'patch-testing') score += 3;
       return { item, score };
     })
+    .filter(Boolean)
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, 3)
@@ -113,6 +125,7 @@ async function retrievePublicKnowledge(query, intent = 'general', options = {}) 
   if ((intent === 'product' || intent === 'comparison' || intent === 'routine') && tokens.length > 0) {
     const catalog = await getUnifiedCatalog();
     matchedProducts = catalog
+      .filter((p) => isProductAllowedForAssistant(p, safeMode, { detectedDomain: hybrid.detectedDomain }))
       .map((p) => {
         const hay = [p.productName, p.category, p.description, ...(p.keyIngredients || [])]
           .join(' ')
@@ -164,21 +177,21 @@ async function retrievePublicKnowledge(query, intent = 'general', options = {}) 
  * Loads ONLY the minimum relevant authorized personal context for authenticated users.
  * Strictly excludes private journal entries, photos, and patch-test notes by default.
  */
-async function loadAuthorizedPersonalContext(userId, intent = 'general') {
+async function loadAuthorizedPersonalContext(userId, intent = 'general', assistantMode = 'beauty', detectedDomain = '') {
   if (!userId) return { hasPersonalContext: false, summaryLines: [], sources: [], data: {} };
 
-  const tasks = [
-    SkinProfile.findOne({ userId }),
-    HairProfile.findOne({ userId }),
-  ];
+  const safeMode = normalizeAssistantId(assistantMode);
+  const includeSkin = safeMode === 'skin' || (safeMode === 'beauty' && detectedDomain !== 'haircare');
+  const includeHair = safeMode === 'hair' || (safeMode === 'beauty' && detectedDomain !== 'skincare');
   const needPlans = intent === 'routine' || intent === 'general' || intent === 'product' || intent === 'haircare' || intent === 'scalp';
   const needShelf = intent === 'product' || intent === 'ingredient' || intent === 'routine';
   const needGoals = intent === 'goal' || intent === 'routine';
 
   const [skinDoc, hairDoc, skinPlanDoc, hairPlanDoc, routinesDocs, shelfDocs, goalsDocs] = await Promise.all([
-    ...tasks,
-    needPlans ? SkincarePlan.findOne({ userId }) : null,
-    needPlans ? HaircarePlan.findOne({ userId }) : null,
+    includeSkin ? SkinProfile.findOne({ userId }) : null,
+    includeHair ? HairProfile.findOne({ userId }) : null,
+    includeSkin && needPlans ? SkincarePlan.findOne({ userId }) : null,
+    includeHair && needPlans ? HaircarePlan.findOne({ userId }) : null,
     needPlans ? TrackedRoutine.find({ userId, status: 'active' }) : [],
     needShelf ? ShelfProduct.find({ userId, status: 'using' }) : [],
     needGoals ? PersonalGoal.find({ userId, status: 'active' }) : [],
@@ -222,7 +235,7 @@ async function loadAuthorizedPersonalContext(userId, intent = 'general') {
     });
   }
 
-  if (skinPlan && (intent === 'routine' || intent === 'product')) {
+  if (skinPlan && includeSkin && (intent === 'routine' || intent === 'product')) {
     summaryLines.push(
       `Saved skincare plan (v${skinPlan.version || 1}): ${(skinPlan.amSteps || []).length} AM step(s), ${(skinPlan.pmSteps || []).length} PM step(s).`
     );
@@ -237,7 +250,7 @@ async function loadAuthorizedPersonalContext(userId, intent = 'general') {
     });
   }
 
-  if (hairPlan && (intent === 'haircare' || intent === 'scalp' || intent === 'routine')) {
+  if (hairPlan && includeHair && (intent === 'haircare' || intent === 'scalp' || intent === 'routine')) {
     summaryLines.push(
       `Saved haircare plan (v${hairPlan.version || 1}): wash frequency "${hairPlan.preferences?.washFrequencyPreference || 'flexible'}".`
     );

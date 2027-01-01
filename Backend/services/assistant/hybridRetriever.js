@@ -258,10 +258,11 @@ async function queryPostgresFts(rawQuery, limit = 12, assistantMode = 'beauty', 
       `SELECT chunk_id, ts_rank_cd(search_tsv, websearch_to_tsquery('english', $1)) AS rank
        FROM rag_knowledge_chunks
        WHERE verification_status = 'approved'
+         AND assistant_scopes ? $2
          AND search_tsv @@ websearch_to_tsquery('english', $1)
        ORDER BY rank DESC
-       LIMIT $2`,
-      [String(rawQuery || '').slice(0, 300), Math.max(limit * 3, limit)]
+       LIMIT $3`,
+      [String(rawQuery || '').slice(0, 300), normalizeAssistantId(assistantMode), Math.max(limit * 3, limit)]
     );
     if (result && Array.isArray(result.rows) && result.rows.length > 0) {
       const corpus = buildKnowledgeCorpus({ includeLearningLessons: true });

@@ -66,12 +66,12 @@ async function ingestRagKnowledge({ client = null, triggeredBy = 'script', dryRu
           knowledge_id, domain, category, topic, title, aliases, summary, content,
           keywords, tags, source_name, source_url, source_type, internal_link,
           evidence_level, verification_status, published_at, last_reviewed_at,
-          version, content_hash, metadata, updated_at
+          version, content_hash, metadata, assistant_scopes, updated_at
         ) VALUES (
           $1,$2,$3,$4,$5,$6::jsonb,$7,$8,
           $9::jsonb,$10::jsonb,$11,$12,$13,$14,
           $15,$16,$17,$18,
-          $19,$20,$21::jsonb,now()
+          $19,$20,$21::jsonb,$22::jsonb,now()
         )
         ON CONFLICT (knowledge_id) DO UPDATE SET
           domain = EXCLUDED.domain,
@@ -94,6 +94,7 @@ async function ingestRagKnowledge({ client = null, triggeredBy = 'script', dryRu
           version = EXCLUDED.version,
           content_hash = EXCLUDED.content_hash,
           metadata = EXCLUDED.metadata,
+          assistant_scopes = EXCLUDED.assistant_scopes,
           updated_at = now()`,
         [
           rec.knowledgeId,
@@ -117,6 +118,7 @@ async function ingestRagKnowledge({ client = null, triggeredBy = 'script', dryRu
           rec.version || 1,
           rec.contentHash,
           JSON.stringify(rec.metadata || {}),
+          JSON.stringify(rec.assistantScopes || []),
         ]
       );
 
@@ -135,14 +137,14 @@ async function ingestRagKnowledge({ client = null, triggeredBy = 'script', dryRu
         await pgClient.query(
           `INSERT INTO rag_knowledge_chunks (
             chunk_id, knowledge_id, chunk_index, domain, verification_status,
-            section_title, chunk_text, search_tsv, metadata, updated_at
+            section_title, chunk_text, search_tsv, metadata, assistant_scopes, updated_at
           ) VALUES (
             $1,$2,$3,$4,$5,
             $6,$7,
             setweight(to_tsvector('english', $8), 'A') ||
             setweight(to_tsvector('english', $9), 'B') ||
             setweight(to_tsvector('english', $10), 'C'),
-            $11::jsonb,now()
+            $11::jsonb,$12::jsonb,now()
           )`,
           [
             ch.chunkId.slice(0, 140),
@@ -162,6 +164,7 @@ async function ingestRagKnowledge({ client = null, triggeredBy = 'script', dryRu
               evidenceLevel: rec.evidenceLevel,
               lastReviewedAt: rec.lastReviewedAt,
             }),
+            JSON.stringify(ch.assistantScopes || rec.assistantScopes || []),
           ]
         );
         chunksWritten += 1;
