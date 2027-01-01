@@ -559,6 +559,8 @@ function createPgModel(modelName, options = {}) {
       id: row.id,
       email: row.email,
       purpose: row.purpose,
+      // Legacy routes read doc.otp; normalized repositories read otpHash.
+      otp: row.otp_hash,
       otpHash: row.otp_hash,
       attempts: Number(row.attempts) || 0,
       expiresAt: new Date(row.expires_at).toISOString(),
@@ -574,7 +576,7 @@ function createPgModel(modelName, options = {}) {
     if (!UUID_RE.test(id)) throw new Error('OTP record ID must be a PostgreSQL UUID.');
     const email = String(doc.email || '').trim().toLowerCase();
     const purpose = String(doc.purpose || 'register').trim();
-    const otpHash = String(doc.otpHash || '');
+    const otpHash = String(doc.otpHash || doc.otp || '');
     const expiresAt = new Date(doc.expiresAt);
     if (!email || !purpose || !otpHash || Number.isNaN(expiresAt.getTime())) {
       throw new Error('OTP record requires email, purpose, hash, and valid expiry.');
