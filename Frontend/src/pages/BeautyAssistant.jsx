@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
 import ActionDialogModal from '../components/ui/ActionDialogModal.jsx';
@@ -18,14 +18,26 @@ import {
 } from '../services/api.js';
 import './RoutineHub.css';
 
-const STARTERS = [
-  'Help me understand my skin type.',
-  'Build a simple skincare routine.',
-  'What should I know about my hair porosity?',
-  'Explain Niacinamide and Salicylic Acid compatibility.',
-  'Suggest a beginner-friendly haircare routine.',
-  'How should I introduce a new product safely?',
-];
+const ASSISTANT_MODES = {
+  beauty: {
+    eyebrow: 'AI Beauty Assistant',
+    title: 'Your Personal Skincare & Haircare Companion',
+    subtitle: 'Ask about skin and hair profiles, cosmetic ingredients, compatibility rules, routines, or product references.',
+    starters: ['Help me build a balanced skincare and haircare routine.', 'Explain ingredient compatibility.', 'How should I introduce a new product safely?', 'Compare skincare and haircare routine basics.'],
+  },
+  skin: {
+    eyebrow: 'AI Skin Assistant',
+    title: 'Your Personal Skin-Care Guide',
+    subtitle: 'Get focused guidance on skin types, skincare routines, ingredients, product compatibility and everyday skin-care habits.',
+    starters: ['Help me understand my skin type.', 'Build a simple morning and evening skincare routine.', 'Explain Niacinamide and Salicylic Acid compatibility.', 'How can I introduce a new skincare product safely?'],
+  },
+  hair: {
+    eyebrow: 'AI Hair Assistant',
+    title: 'Your Personal Hair-Care Guide',
+    subtitle: 'Get focused guidance on hair characteristics, scalp care, hair routines, ingredients and product-use habits.',
+    starters: ['Help me understand hair porosity.', 'Build a simple haircare routine.', 'How should I care for an oily scalp and dry lengths?', 'How can I reduce breakage from everyday habits?'],
+  },
+};
 
 function readAuth() {
   return localStorage.getItem('isLoggedIn') === 'true' && Boolean(localStorage.getItem('token'));
@@ -67,6 +79,10 @@ function FormattedAssistantMessage({ content }) {
 }
 
 function BeautyAssistant() {
+  const [searchParams] = useSearchParams();
+  const requestedMode = searchParams.get('mode');
+  const assistantMode = requestedMode === 'skin' || requestedMode === 'hair' ? requestedMode : 'beauty';
+  const modeConfig = ASSISTANT_MODES[assistantMode];
   const [isAuthenticated, setIsAuthenticated] = useState(readAuth);
   const [statusInfo, setStatusInfo] = useState(null);
   const [conversations, setConversations] = useState([]);
@@ -173,7 +189,7 @@ function BeautyAssistant() {
         }
       }
 
-      const { data } = await sendAssistantMessage(targetId, text);
+      const { data } = await sendAssistantMessage(targetId, text, assistantMode);
       // The reply belongs to targetId. Only append it when that conversation is still visible.
       if (activeConversationIdRef.current === targetId) {
         setActiveConv((prev) => ({
@@ -266,9 +282,9 @@ function BeautyAssistant() {
             { label: 'Home', to: '/dashboard' },
             { label: 'AI Assistant' },
           ]}
-          eyebrow="AI Beauty Assistant"
-          title="Your Personal Skincare & Haircare Companion"
-          subtitle="Ask about skin and hair profiles, cosmetic ingredients, compatibility rules, routines, or product references — grounded in curated RadiantSkincare knowledge."
+          eyebrow={modeConfig.eyebrow}
+          title={modeConfig.title}
+          subtitle={`${modeConfig.subtitle} Responses are grounded in RadiantSkincare knowledge.`}
         />
 
         {statusInfo && (
@@ -350,7 +366,7 @@ function BeautyAssistant() {
                 <h3>Ask anything about skincare or haircare</h3>
                 <p className="rh-muted">Pick a starter below or write your own question.</p>
                 <div className="rh-days-row" style={{ justifyContent: 'center', marginTop: '0.85rem' }}>
-                  {STARTERS.map((s) => (
+                  {modeConfig.starters.map((s) => (
                     <button key={s} type="button" className="chip" onClick={() => handleSend(s)}>
                       {s}
                     </button>
@@ -370,7 +386,7 @@ function BeautyAssistant() {
                     }}
                   >
                     <div className="rh-card-head">
-                      <span className="rh-badge rh-badge--muted">{m.role === 'user' ? 'You' : 'AI Beauty Assistant'}</span>
+                      <span className="rh-badge rh-badge--muted">{m.role === 'user' ? 'You' : '{modeConfig.eyebrow}</span>
                       {m.safetyFlag && <span className="rh-badge rh-badge--warning">Safety guidance</span>}
                       {m.personalized && <span className="rh-badge rh-badge--purple">Profile-aware</span>}
                     </div>
@@ -438,7 +454,7 @@ function BeautyAssistant() {
               onSubmit={(e) => { e.preventDefault(); handleSend(); }}
               style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}
             >
-              <label htmlFor="assistant-input" className="sr-only">Ask the AI Beauty Assistant</label>
+              <label htmlFor="assistant-input" className="sr-only">Ask the {modeConfig.eyebrow}</label>
               <input
                 id="assistant-input"
                 type="text"
