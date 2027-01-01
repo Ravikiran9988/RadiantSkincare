@@ -3,6 +3,8 @@
 > **Evaluated:** Deterministic offline retrieval, domain routing, safety guard, follow-up resolution, missing-knowledge honesty, and citation-validation harness (`Backend/scripts/evaluateRag.js`).  
 > **Note:** External LLM (Groq / Hugging Face) answer faithfulness and live PostgreSQL `tsvector` fusion latency require live API credentials / migrated DB execution and are clearly separated from offline deterministic metrics below.
 
+> **Version/scope note:** This is the RAG V3 shared retrieval baseline (108 offline queries). It is not the RAG V4 acceptance report for three separate specialist experiences. RAG V4 requires independent Skin, Hair, and Beauty evaluation datasets plus strict retrieval-boundary, conversation-identity, and personal-context isolation tests. See [RAG V4 — Three Specialist Assistants](../04-AI-Intelligence/RAG_V4_ARCHITECTURE.md).
+
 ## 1. Corpus Coverage
 
 - **Total validated unique records:** 676
