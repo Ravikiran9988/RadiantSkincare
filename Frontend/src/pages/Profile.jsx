@@ -1094,7 +1094,7 @@ function Profile() {
                               <button type="button" className="btn btn-soft btn-sm" onClick={() => handleDownloadAnalysisSummary(item)}>
                                 Download .TXT
                               </button>
-                              <button type="button" className="btn btn-ghost btn-sm" disabled={!canDelete || historyActionId === id || clearingAnalysisHistory} onClick={() => handleDeleteAnalysisHistoryItem(item)}>
+                              <button type="button" className="btn btn-ghost btn-sm" disabled={!canDelete || Boolean(historyActionId) || clearingAnalysisHistory} onClick={() => handleDeleteAnalysisHistoryItem(item)}>
                                 {historyActionId === id ? 'Deleting…' : 'Delete'}
                               </button>
                             </div>
@@ -1235,7 +1235,7 @@ function Profile() {
                     <section className="profile-self-reported-section" aria-labelledby="profile-self-reported-title">
                       <div>
                         <h3 id="profile-self-reported-title" className="card-title" style={{ marginBottom: '0.2rem' }}>Skin &amp; Hair Starting Point</h3>
-                        <p className="form-hint" style={{ margin: 0 }}>Optional self-reported preferences for personalization. These do not replace the separate skin or hair assessments.</p>
+                        <p className="form-hint" style={{ margin: 0 }}>Optional self-reported preferences for personalization. These are saved as your own starting notes and do not replace the separate skin or hair assessments.</p>
                       </div>
 
                       <div className="profile-form-row">
