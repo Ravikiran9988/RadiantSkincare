@@ -1161,6 +1161,17 @@ button {
   outline-offset: -2px;
 }
 
+.nav-menu-link-disabled {
+  color: var(--color-muted);
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.nav-menu-link-disabled:hover {
+  color: var(--color-muted);
+  background: transparent;
+}
+
 .nav-menu-divider {
   height: 1px;
   margin: 0.25rem 0.4rem;
@@ -1651,7 +1662,8 @@ button {
   /* Keep the My Care disclosure in the main navigation flow. The account
      avatar in .nav-actions intentionally remains right-aligned. */
   .nav-main-links > .nav-my-care,
-  .nav-main-links > .nav-ai-assistant {
+  .nav-main-links > .nav-ai-assistant,
+  .nav-main-links > .nav-ai-detection {
     align-self: stretch;
     align-items: stretch;
     flex-direction: column;
@@ -1660,7 +1672,8 @@ button {
   }
 
   .nav-main-links > .nav-my-care > .nav-my-care-trigger,
-  .nav-main-links > .nav-ai-assistant > .nav-ai-assistant-trigger {
+  .nav-main-links > .nav-ai-assistant > .nav-ai-assistant-trigger,
+  .nav-main-links > .nav-ai-detection > .nav-ai-detection-trigger {
     justify-content: flex-start;
     text-align: left;
     font-family: inherit;
@@ -1670,7 +1683,8 @@ button {
   }
 
   .nav-main-links > .nav-my-care > .nav-account-menu,
-  .nav-main-links > .nav-ai-assistant > .nav-account-menu {
+  .nav-main-links > .nav-ai-assistant > .nav-account-menu,
+  .nav-main-links > .nav-ai-detection > .nav-account-menu {
     position: static;
     top: auto;
     right: auto;
