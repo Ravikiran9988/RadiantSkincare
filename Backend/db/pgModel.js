@@ -447,7 +447,7 @@ function createPgModel(modelName, options = {}) {
     };
   }
 
-  async function persistCanonicalUser(doc, { insertOnly = false } = {}) {
+  async function persistCanonicalUser(doc, { insertOnly = false, unsetFields = [] } = {}) {
     const pool = getPostgresPool();
     const id = String(doc._id || doc.id || '');
     if (!UUID_RE.test(id)) {
@@ -462,6 +462,7 @@ function createPgModel(modelName, options = {}) {
     const existing = existingResult.rows[0] ? mapCanonicalUserRow(existingResult.rows[0]) : {};
     const incoming = Object.fromEntries(Object.entries(clone(doc) || {}).filter(([, value]) => value !== undefined));
     const merged = { ...existing, ...incoming };
+    for (const field of unsetFields) deleteByPath(merged, field);
     const email = String(merged.email || '').trim().toLowerCase();
     const username = String(merged.username || '').trim().slice(0, 80);
     const passwordHash = merged.password || merged.passwordHash || existing.password;
@@ -883,7 +884,7 @@ function createPgModel(modelName, options = {}) {
       const userId = next.userId ? String(next.userId) : null;
       const expiresAt = next.expiresAt ? new Date(next.expiresAt) : null;
       if (modelName === 'User1') {
-        await persistCanonicalUser(next);
+        await persistCanonicalUser(next, { unsetFields: Object.keys(update?.$unset || {}) });
       } else if (modelName === 'Otp') {
         await persistOtpDocument(next);
       } else {
@@ -915,7 +916,7 @@ function createPgModel(modelName, options = {}) {
       const userId = next.userId ? String(next.userId) : null;
       const expiresAt = next.expiresAt ? new Date(next.expiresAt) : null;
       if (modelName === 'User1') {
-        await persistCanonicalUser(next);
+        await persistCanonicalUser(next, { unsetFields: Object.keys(update?.$unset || {}) });
       } else if (modelName === 'Otp') {
         await persistOtpDocument(next);
       } else {
