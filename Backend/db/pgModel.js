@@ -485,7 +485,7 @@ function createPgModel(modelName, options = {}) {
       '_id','id','username','email','password','passwordHash','role','adminPermissions',
       'isVerified','tokenVersion','pendingEmail','isSuspended','suspendedAt',
       'suspensionReason','lastLoginAt','onboarding','preferences','privacy',
-      'createdAt','updatedAt','legacyProfile',
+      'createdAt','updatedAt','legacyProfile','otp',
     ]);
     const legacyProfile = {};
     for (const [key, value] of Object.entries(merged)) {
