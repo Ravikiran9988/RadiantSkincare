@@ -198,7 +198,8 @@ async function verifyAndConsumeOtp(email, purpose, cleanOtp) {
   });
   if (!incremented) {
     const latest = await Otp.findOne({ email, purpose });
-    if (!latest) {
+    if (!latest || new Date(latest.expiresAt || new Date(new Date(latest.createdAt).getTime() + 5 * 60 * 1000)) <= new Date()) {
+      await Otp.deleteMany({ email, purpose });
       return { ok: false, status: 400, message: 'OTP expired or not found. Please request a new code.' };
     }
     await Otp.deleteMany({ email, purpose });
