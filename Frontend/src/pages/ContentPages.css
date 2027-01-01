@@ -27,7 +27,7 @@
   isolation: isolate;
   background:
     radial-gradient(110% 140% at 10% 0%, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 46%),
-    radial-gradient(90% 120% at 100% 100%, rgba(236, 73, 153, 0.5) 0%, rgba(236, 73, 153, 0) 58%),
+    radial-gradient(90% 120% at 100% 100%, rgba(236, 72, 153, 0.5) 0%, rgba(236, 72, 153, 0) 58%),
     var(--gradient-brand);
   border-radius: 28px;
   box-shadow: 0 24px 48px -18px rgba(107, 70, 193, 0.5);

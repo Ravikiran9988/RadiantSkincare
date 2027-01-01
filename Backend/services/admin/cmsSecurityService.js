@@ -57,6 +57,8 @@ function pickAllowedPlatformSettings(rawBody = {}) {
         enableChallenges: value.enableChallenges !== false,
         enableIngredientSpotlights: value.enableIngredientSpotlights !== false,
         enableProductComparison: value.enableProductComparison !== false,
+        enableAiSkinAnalysis: value.enableAiSkinAnalysis !== false,
+        enableAiAssistant: value.enableAiAssistant !== false,
       };
     }
   }

@@ -126,7 +126,7 @@
 .dashboard-page .stat-icon--pink {
   background: var(--color-pink-soft);
   color: var(--color-pink-hover);
-  box-shadow: inset 0 0 0 1px rgba(236, 73, 153, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(236, 72, 153, 0.1);
 }
 
 .dashboard-page .stat-icon--green {
@@ -451,7 +451,7 @@
   margin: 0 0 var(--space-4);
   padding: var(--space-4);
   background: linear-gradient(135deg, var(--color-soft-pink) 0%, var(--color-blush-pink) 100%);
-  border: 1px solid rgba(236, 73, 153, 0.12);
+  border: 1px solid rgba(236, 72, 153, 0.12);
   border-radius: var(--radius-md);
   color: var(--color-heading);
   font-size: var(--font-size-sm);

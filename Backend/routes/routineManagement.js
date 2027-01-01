@@ -41,6 +41,7 @@ const {
   buildRoutineDraftFromHaircareContract,
   isRoutineSourceOutdated,
   checkRoutineIntelligence,
+  buildRoutineAudit,
   buildScheduleForDate,
   buildCalendarRange,
 } = require('../services/routineManagement/routineService');
@@ -406,6 +407,23 @@ router.delete('/routines/:id', async (req, res) => {
 // ===========================================================================
 // 3. DAILY SCHEDULE, COMPLETION, CALENDAR & HISTORY
 // ===========================================================================
+
+router.get('/audit', async (req, res) => {
+  try {
+    const [routines, ctx] = await Promise.all([
+      TrackedRoutine.find({ userId: req.user.id, status: 'active' }),
+      loadUserExclusions(req.user.id),
+    ]);
+    const audit = await buildRoutineAudit(routines.map(toPlain), {
+      userExclusions: ctx.exclusions,
+      isSensitive: ctx.isSensitive,
+    });
+    return res.json({ success: true, audit });
+  } catch (err) {
+    logger.error('GET /routine-hub/audit failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to run routine audit' });
+  }
+});
 
 router.get('/today', async (req, res) => {
   try {

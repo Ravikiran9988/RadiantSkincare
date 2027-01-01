@@ -112,7 +112,13 @@ function maybeBuildProposedAction(intent, retrieval, isAuthenticated) {
  * Reuses existing HF_TOKEN / HF_LLM_MODEL when configured; never fabricates an
  * answer to disguise an external provider failure.
  */
-async function generateAssistantReply({ message, history = [], userId = null, assistantMode = 'beauty' }) {
+async function generateAssistantReply({
+  message,
+  history = [],
+  userId = null,
+  assistantMode = 'beauty',
+  includePersonalContext = true,
+}) {
   const safety = evaluateMessageSafety(message);
   if (safety.blocked) {
     return {
@@ -128,7 +134,7 @@ async function generateAssistantReply({ message, history = [], userId = null, as
 
   const intent = classifyQueryIntent(message);
   const retrieval = await retrievePublicKnowledge(message, intent);
-  const personal = userId
+  const personal = userId && includePersonalContext !== false
     ? await loadAuthorizedPersonalContext(userId, intent)
     : { hasPersonalContext: false, summaryLines: [], sources: [], data: {} };
 

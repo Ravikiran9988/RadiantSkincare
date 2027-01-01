@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'react-toastify';
 import { Icon } from '../GlowIcon.jsx';
 import {
+  getRoutineAudit,
   getRoutineToday,
   logRoutineStep,
   undoRoutineStepLog,
@@ -9,6 +10,7 @@ import {
 
 function TodayTab({ onGoBuilder, onGoReminders }) {
   const [data, setData] = useState(null);
+  const [audit, setAudit] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busyKey, setBusyKey] = useState('');
@@ -18,8 +20,12 @@ function TodayTab({ onGoBuilder, onGoReminders }) {
     setLoading(true);
     setError('');
     try {
-      const res = await getRoutineToday();
+      const [res, auditRes] = await Promise.all([
+        getRoutineToday(),
+        getRoutineAudit().catch(() => null),
+      ]);
       setData(res.data || null);
+      setAudit(auditRes?.data?.audit || null);
     } catch (err) {
       setError(err.response?.data?.message || 'Unable to load today\'s schedule.');
     } finally {
@@ -259,6 +265,48 @@ function TodayTab({ onGoBuilder, onGoReminders }) {
           <span>
             Paused for {data?.weekday}: {pausedRoutines.map((r) => r.name).join(', ')}. Resume in the Builder tab whenever ready.
           </span>
+        </div>
+      )}
+
+      {audit && audit.activeRoutineCount > 0 && (
+        <div className="ui-subtile" style={{ marginTop: '1.1rem', padding: '1rem', display: 'grid', gap: '0.6rem' }} aria-label="Routine gap and conflict check">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+              <Icon name="shield" size={16} /> Routine Gap &amp; Layering Check
+            </strong>
+            <span className={`rh-badge ${(audit.exclusionAlerts?.length || audit.compatibilityWarnings?.length) ? 'rh-badge--warning' : 'rh-badge--info'}`}>
+              {audit.ingredientsInspected} ingredient(s) inspected
+            </span>
+          </div>
+          {(audit.skincareGaps?.length > 0 || audit.haircareGaps?.length > 0) && (
+            <ul style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.86rem', display: 'grid', gap: '0.25rem' }}>
+              {[...(audit.skincareGaps || []), ...(audit.haircareGaps || [])].map((g) => (
+                <li key={g.key}><strong>Possible gap — {g.label}:</strong> {g.guidance}</li>
+              ))}
+            </ul>
+          )}
+          {audit.exclusionAlerts?.length > 0 && (
+            <div className="rh-notice rh-notice--warn" style={{ margin: 0 }}>
+              <Icon name="alert" size={16} />
+              <span>
+                <strong>Exclusion match:</strong>{' '}
+                {audit.exclusionAlerts.map((a) => `${a.stepTitle} (${a.excluded})`).join(', ')}
+              </span>
+            </div>
+          )}
+          {audit.compatibilityWarnings?.length > 0 && (
+            <ul style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.86rem', display: 'grid', gap: '0.25rem' }}>
+              {audit.compatibilityWarnings.slice(0, 4).map((w, idx) => (
+                <li key={w.ruleId || idx}>
+                  <strong>{w.classification}:</strong> {(w.pair || []).join(' + ')} — {w.usageGuidance || w.explanation}
+                </li>
+              ))}
+            </ul>
+          )}
+          {audit.layeringNotes?.map((note, idx) => (
+            <p key={idx} className="rh-muted" style={{ margin: 0, fontSize: '0.84rem' }}>{note}</p>
+          ))}
+          <p className="rh-muted" style={{ margin: 0, fontSize: '0.78rem' }}>{audit.notice}</p>
         </div>
       )}
     </section>

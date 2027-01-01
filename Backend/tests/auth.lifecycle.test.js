@@ -589,7 +589,8 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
     })));
     const statuses = responses.map((response) => response.status).sort();
     assert.deepEqual(statuses, [200, 400], 'Exactly one concurrent request may consume a valid OTP');
-    assert.equal(user.isVerified, true);
+    const updatedUser = users.find((u) => u.email === 'concurrent-otp@example.com');
+    assert.equal(updatedUser?.isVerified, true);
   });
 
   await t.test('expired JWT token is rejected with 401', async () => {
