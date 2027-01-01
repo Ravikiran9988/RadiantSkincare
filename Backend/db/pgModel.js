@@ -705,7 +705,7 @@ function createPgModel(modelName, options = {}) {
       const fields = Array.isArray(fieldSpec) ? fieldSpec : [fieldSpec];
       const values = fields.map((field) => {
         const value = getByPath(candidate, field);
-        return modelName === 'User1' && field === 'email' ? String(value || '').trim().toLowerCase() : value;
+        return ['User1', 'Otp'].includes(modelName) && field === 'email' ? String(value || '').trim().toLowerCase() : value;
       });
       if (values.some((v) => v === undefined || v === null || v === '')) continue;
       const lookup = Object.fromEntries(fields.map((field, idx) => [field, values[idx]]));
@@ -714,7 +714,7 @@ function createPgModel(modelName, options = {}) {
         if (excludeId && String(r._id) === String(excludeId)) return false;
         return fields.every((field, idx) => {
           const actual = getByPath(r, field);
-          const comparable = modelName === 'User1' && field === 'email' ? String(actual || '').trim().toLowerCase() : actual;
+          const comparable = ['User1', 'Otp'].includes(modelName) && field === 'email' ? String(actual || '').trim().toLowerCase() : actual;
           return String(comparable) === String(values[idx]);
         });
       });
