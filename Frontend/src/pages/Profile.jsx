@@ -1203,21 +1203,39 @@ function Profile() {
                         </div>
                       </div>
 
-                      <div className="form-field">
-                        <label className="form-label" htmlFor="learn-goal-minutes">
-                          Daily study minutes goal
-                        </label>
-                        <input
-                          id="learn-goal-minutes"
-                          type="number"
-                          min={5}
-                          max={180}
-                          className="form-input"
-                          value={learningPrefs.dailyGoalMinutes}
-                          onChange={(e) =>
-                            setLearningPrefs({ ...learningPrefs, dailyGoalMinutes: e.target.value })
-                          }
-                        />
+                      <div className="profile-form-row">
+                        <div className="form-field">
+                          <label className="form-label" htmlFor="learn-goal-minutes">
+                            Daily study minutes goal
+                          </label>
+                          <input
+                            id="learn-goal-minutes"
+                            type="number"
+                            min={5}
+                            max={180}
+                            className="form-input"
+                            value={learningPrefs.dailyGoalMinutes}
+                            onChange={(e) =>
+                              setLearningPrefs({ ...learningPrefs, dailyGoalMinutes: e.target.value })
+                            }
+                          />
+                        </div>
+
+                        <div className="form-field">
+                          <label className="form-label" htmlFor="learn-timezone">
+                            Study timezone
+                          </label>
+                          <input
+                            id="learn-timezone"
+                            type="text"
+                            className="form-input"
+                            placeholder="Asia/Kolkata"
+                            value={learningPrefs.studyTimezone}
+                            onChange={(e) =>
+                              setLearningPrefs({ ...learningPrefs, studyTimezone: e.target.value })
+                            }
+                          />
+                        </div>
                       </div>
 
                       <button type="submit" className="btn btn-secondary" disabled={savingLearning}>
