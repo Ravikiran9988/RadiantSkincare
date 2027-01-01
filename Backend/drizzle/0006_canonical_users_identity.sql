@@ -1,3 +1,4 @@
+BEGIN;
 -- Canonical PostgreSQL identity cutover.
 -- The users table is the single account/identity source of truth. Legacy User1 profile fields
 -- are retained in users.legacy_profile so existing route contracts can be migrated safely.
@@ -107,6 +108,7 @@ DROP INDEX IF EXISTS app_records_users_email_unique_idx;
 DROP INDEX IF EXISTS app_records_users_role_status_idx;
 DROP INDEX IF EXISTS app_records_otp_lookup_idx;
 DROP INDEX IF EXISTS app_records_otp_email_purpose_unique_idx;
+DROP INDEX IF EXISTS users_email_unique_idx;
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_normalized_unique_idx ON users (lower(email));
 DO $$
 BEGIN
@@ -114,3 +116,5 @@ BEGIN
     ALTER TABLE users ADD CONSTRAINT users_role_user_admin_check CHECK (role IN ('user', 'admin'));
   END IF;
 END $$;
+
+COMMIT;
