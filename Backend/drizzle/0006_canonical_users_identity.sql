@@ -6,7 +6,20 @@
 ALTER TABLE users
   ADD COLUMN IF NOT EXISTS legacy_profile jsonb NOT NULL DEFAULT '{}'::jsonb;
 
-DO $$
+-- Normalize any pre-existing rows in the relational identity table before
+-- importing compatibility records and enforce case-insensitive email uniqueness.
+UPDATE users SET email = lower(trim(email));
+
+DO $
+BEGIN
+  IF EXISTS (
+    SELECT lower(email) FROM users GROUP BY lower(email) HAVING count(*) > 1
+  ) THEN
+    RAISE EXCEPTION 'Canonical user migration stopped: duplicate normalized emails already exist in users.';
+  END IF;
+END $;
+
+DO $
 BEGIN
   IF EXISTS (
     SELECT 1
@@ -114,7 +127,8 @@ BEGIN
   END IF;
 END $$;
 
-CREATE INDEX IF NOT EXISTS users_email_lower_idx ON users (lower(email));
+DROP INDEX IF EXISTS users_email_lower_idx;
+CREATE UNIQUE INDEX IF NOT EXISTS users_email_normalized_unique_idx ON users (lower(email));
 
   ) THEN
     RAISE EXCEPTION 'Canonical OTP migration stopped: Otp contains non-UUID IDs.';
