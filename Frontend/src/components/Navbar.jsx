@@ -489,7 +489,7 @@ const Navbar = () => {
               <button
                 type="button"
                 className={`nav-link nav-my-care-trigger${
-                  ['/routines', '/shelf', '/planner', '/journal', '/progress'].some((p) =>
+                  ['/routines', '/shelf', '/planner', '/journal', '/progress', '/care-tools'].some((p) =>
                     location.pathname.startsWith(p)
                   )
                     ? ' active'
@@ -532,6 +532,10 @@ const Navbar = () => {
                   <NavLink to="/journal" role="menuitem" className={menuLinkClass} onClick={closeMenus}>
                     <Icon name="chart" size={16} />
                     <span>Journal &amp; Progress</span>
+                  </NavLink>
+                  <NavLink to="/care-tools" role="menuitem" className={menuLinkClass} onClick={closeMenus}>
+                    <Icon name="sparkle" size={16} />
+                    <span>Care Tools</span>
                   </NavLink>
                 </div>
               )}
