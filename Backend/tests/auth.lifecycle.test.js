@@ -164,6 +164,7 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
       attempts: data.attempts || 0,
       lastSentAt: data.lastSentAt || new Date(),
       createdAt: new Date(),
+      expiresAt: data.expiresAt || new Date(Date.now() + 5 * 60 * 1000),
     };
     otps.push(rec);
     return cloneDoc(otps, rec);
@@ -180,7 +181,8 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
   Otp.consumeAttempt = async ({ email, purpose, maxAttempts }) => {
     const latest = [...otps].filter((o) => o.email === email && o.purpose === purpose)
       .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))[0];
-    if (!latest || Number(latest.attempts || 0) >= maxAttempts) return null;
+    const expiry = latest?.expiresAt || (latest?.createdAt ? new Date(new Date(latest.createdAt).getTime() + 5 * 60 * 1000) : null);
+    if (!latest || !expiry || new Date(expiry) <= new Date() || Number(latest.attempts || 0) >= maxAttempts) return null;
     latest.attempts = Number(latest.attempts || 0) + 1;
     return cloneDoc(otps, latest);
   };
@@ -501,6 +503,29 @@ test('Task 01: Env, Logger, Auth Lifecycle, Onboarding, Profile & RBAC', async (
     });
     assert.equal(resetRes.status, 200);
 
+    // A 30-day-old password reset code must be rejected even if its bcrypt hash matches.
+    const staleCreatedAt = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    otps.push({
+      _id: randomUUID(),
+      email: 'alice@example.com',
+      purpose: 'password_reset',
+      userId: users.find((u) => u.email === 'alice@example.com')._id,
+      otp: await bcrypt.hash('123456', 10),
+      attempts: 0,
+      createdAt: staleCreatedAt,
+      expiresAt: staleCreatedAt,
+    });
+    const staleReset = await fetch(`${baseUrl}/api/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'alice@example.com',
+        otp: '123456',
+        newPassword: 'staleAttemptPassword123',
+      }),
+    });
+    assert.equal(staleReset.status, 400, 'A 30-day-old reset code must be expired');
+    
     const loginAfter = await fetch(`${baseUrl}/api/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
