@@ -4,7 +4,7 @@
 
 ## Corpus
 
-- Evaluated at: 2027-01-01T16:59:14.275Z
+- Evaluated at: 2027-01-01T17:06:20.702Z
 - Validated records: 676
 - Retrieval chunks: 923
 - Schema validation: PASS
@@ -13,9 +13,9 @@
 
 | Assistant | Overall | Domain classification | Term recall | Safety blocks | Avg / p95 latency (ms) |
 |---|---:|---:|---:|---:|---:|
-| skin | 8/8 (100.0%) | 100.0% | 100.0% | 100.0% | 65.28 / 346.69 |
-| hair | 8/8 (100.0%) | 100.0% | 100.0% | 100.0% | 43.56 / 177.72 |
-| beauty | 8/8 (100.0%) | 100.0% | 100.0% | 100.0% | 34.60 / 109.92 |
+| skin | 8/8 (100.0%) | 100.0% | 100.0% | 100.0% | 107.99 / 532.38 |
+| hair | 8/8 (100.0%) | 100.0% | 100.0% | 100.0% | 76.07 / 283.74 |
+| beauty | 8/8 (100.0%) | 100.0% | 100.0% | 100.0% | 57.72 / 146.14 |
 
 ## Scope adversarial suite
 

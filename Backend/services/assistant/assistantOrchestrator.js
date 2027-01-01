@@ -33,7 +33,7 @@ function buildGroundedLocalAnswer({ query, intent, retrieval, personal, retrieve
   if (retrieval.missingKnowledge || retrieval.snippets.length === 0) {
     parts.push(
       'RadiantSkincare’s verified knowledge base does not contain sufficient information for that exact question. ' +
-        'As general, low-risk cosmetic education: keep routines simple (gentle cleansing, comfortable hydration, and daytime sun protection for skincare; scalp-focused cleansing and length conditioning for haircare) and introduce unfamiliar products one at a time.'
+        'As general, low-risk cosmetic education: keep personal-care routines simple, use comfortable cleansing and hydration appropriate to the area, follow daytime sun-protection guidance where relevant, and introduce unfamiliar products one at a time.'
     );
   } else if (intent === 'compatibility' && retrieval.matchedCompatibilityRules?.length > 0) {
     const lines = retrieval.matchedCompatibilityRules.map((rule) => {

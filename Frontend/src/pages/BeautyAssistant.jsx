@@ -22,15 +22,17 @@ const ASSISTANT_MODES = {
   beauty: {
     icon: 'sparkle',
     eyebrow: 'AI Beauty Assistant',
-    title: 'Your Personal Skincare & Haircare Companion',
-    subtitle: 'Ask about skin and hair profiles, cosmetic ingredients, compatibility rules, routines, or product references.',
-    starters: ['Help me build a balanced skincare and haircare routine.', 'Explain ingredient compatibility.', 'How should I introduce a new product safely?', 'Compare skincare and haircare routine basics.'],
+    title: 'Your Personal Beauty & Care Companion',
+    subtitle: 'Ask about skincare, haircare, body care, grooming, cosmetic labels, ingredients, routines, and product references.',
+    emptyTitle: 'Ask anything about beauty and personal care',
+    starters: ['What are simple everyday body-care and hygiene habits?', 'How do I read a cosmetic ingredient label?', 'How should I introduce a new beauty product safely?', 'Compare skincare and haircare routine basics.'],
   },
   skin: {
     icon: 'scan',
     eyebrow: 'AI Skin Assistant',
     title: 'Your Personal Skin-Care Guide',
     subtitle: 'Get focused guidance on skin types, skincare routines, ingredients, product compatibility and everyday skin-care habits.',
+    emptyTitle: 'Ask anything about skincare',
     starters: ['Help me understand my skin type.', 'Build a simple morning and evening skincare routine.', 'Explain Niacinamide and Salicylic Acid compatibility.', 'How can I introduce a new skincare product safely?'],
   },
   hair: {
@@ -38,6 +40,7 @@ const ASSISTANT_MODES = {
     eyebrow: 'AI Hair Assistant',
     title: 'Your Personal Hair-Care Guide',
     subtitle: 'Get focused guidance on hair characteristics, scalp care, hair routines, ingredients and product-use habits.',
+    emptyTitle: 'Ask anything about haircare',
     starters: ['Help me understand hair porosity.', 'Build a simple haircare routine.', 'How should I care for an oily scalp and dry lengths?', 'How can I reduce breakage from everyday habits?'],
   },
 };
@@ -413,7 +416,7 @@ function BeautyAssistant() {
             {messages.length === 0 ? (
               <div className="rh-empty">
                 <BrandSparkle size={26} />
-                <h3>Ask anything about skincare or haircare</h3>
+                <h3>{modeConfig.emptyTitle}</h3>
                 <p className="rh-muted">Pick a starter below or write your own question.</p>
                 <div className="rh-days-row" style={{ justifyContent: 'center', marginTop: '0.85rem' }}>
                   {modeConfig.starters.map((s) => (
