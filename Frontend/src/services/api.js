@@ -509,8 +509,8 @@ export const deleteAssistantConversation = (id) =>
   api.delete(`/assistant/conversations/${encodeURIComponent(id)}`);
 export const clearAssistantConversation = (id) =>
   api.post(`/assistant/conversations/${encodeURIComponent(id)}/clear`);
-export const sendAssistantMessage = (id, message) =>
-  api.post(`/assistant/conversations/${encodeURIComponent(id)}/messages`, { message });
+export const sendAssistantMessage = (id, message, assistantMode = 'beauty') =>
+  api.post(`/assistant/conversations/${encodeURIComponent(id)}/messages`, { message, assistantMode });
 export const confirmAssistantAction = (id, messageId) =>
   api.post(`/assistant/conversations/${encodeURIComponent(id)}/actions/confirm`, {
     messageId,
