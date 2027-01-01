@@ -1,4 +1,8 @@
 /**
+ * LEGACY SCRIPT — Prefer `Backend/scripts/bootstrapFirstAdmin.js` (`npm run admin:bootstrap`),
+ * which promotes an existing registered account via INITIAL_ADMIN_EMAIL without requiring
+ * a password environment variable and seals a one-time bootstrap lock.
+ *
  * Controlled, idempotent CLI bootstrap for the initial Admin account on Neon PostgreSQL
  * (`User1` / `app_records` store used by runtime auth/admin middleware)
  * with full operational and governance permissions under the strict two-role model (user | admin).
