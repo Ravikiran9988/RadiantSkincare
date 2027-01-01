@@ -482,6 +482,26 @@
   box-shadow: var(--shadow-xs);
 }
 
+.assistant-mode-link--beauty:not(.is-active) {
+  color: var(--color-primary);
+}
+
+.assistant-mode-link--skin:not(.is-active) {
+  color: var(--color-pink-hover);
+}
+
+.assistant-mode-link--hair:not(.is-active) {
+  color: var(--color-success);
+}
+
+.assistant-mode-link--skin.is-active {
+  background: linear-gradient(135deg, #ec4899 0%, #a63b8f 100%);
+}
+
+.assistant-mode-link--hair.is-active {
+  background: linear-gradient(135deg, #276749 0%, #319795 100%);
+}
+
 .assistant-detection-link {
   margin-left: auto;
   border-color: rgba(107, 70, 193, 0.2);

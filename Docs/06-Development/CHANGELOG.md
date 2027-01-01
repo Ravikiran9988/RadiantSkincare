@@ -10,6 +10,7 @@
 
 ## [Unreleased] — AI Assistant Mode Navigation (`2027-01-01`)
 - Added an in-page Beauty / Skin / Hair assistant mode switcher with active-state styling, plus a direct AI Skin Detection shortcut.
+- Differentiated the modes with Beauty purple, Skin pink, and Hair green accents while keeping one shared assistant engine and interaction model.
 - Replaced the conversation-history delete text glyph with the shared close icon and retained accessible labels/tooltips.
 - Verified: Frontend `19/19`, lint, and production build pass.
 

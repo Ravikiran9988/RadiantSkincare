@@ -281,7 +281,7 @@ function BeautyAssistant() {
     <div className="dashboard-page rh-page">
       <div className="dashboard-container">
         <WorkspaceHeader
-          variant="lavender"
+          variant={assistantMode === 'skin' ? 'skin' : assistantMode === 'hair' ? 'hair' : 'lavender'}
           breadcrumbs={[
             { label: 'Home', to: '/dashboard' },
             { label: 'AI Assistant' },
@@ -298,7 +298,7 @@ function BeautyAssistant() {
               <Link
                 key={mode}
                 to={mode === 'beauty' ? '/assistant' : `/assistant?mode=${mode}`}
-                className={`assistant-mode-link${assistantMode === mode ? ' is-active' : ''}`}
+                className={`assistant-mode-link assistant-mode-link--${mode}${assistantMode === mode ? ' is-active' : ''}`}
                 aria-current={assistantMode === mode ? 'page' : undefined}
               >
                 <Icon name={config.icon} size={16} />
