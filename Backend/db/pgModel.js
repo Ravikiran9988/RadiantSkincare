@@ -423,11 +423,11 @@ function createPgModel(modelName, options = {}) {
     if (filter && typeof filter === 'object') {
       if (typeof filter.userId === 'string') {
         params.push(String(filter.userId));
-        whereSql += ` AND user_id = ${params.length}`;
+        whereSql += ` AND user_id = $${params.length}`;
       }
       if (typeof (filter._id || filter.id) === 'string') {
         params.push(String(filter._id || filter.id));
-        whereSql += ` AND record_id = ${params.length}`;
+        whereSql += ` AND record_id = $${params.length}`;
       }
       // Push common scalar filters into PostgreSQL instead of loading every
       // record for a model and filtering in application memory.
@@ -435,7 +435,7 @@ function createPgModel(modelName, options = {}) {
         if (['userId', '_id', 'id'].includes(field) || !/^[A-Za-z][A-Za-z0-9_]*$/.test(field)) continue;
         if (value !== null && ['string', 'number', 'boolean'].includes(typeof value)) {
           params.push(String(value));
-          whereSql += ` AND data->>'${field}' = ${params.length}`;
+          whereSql += ` AND data->>'${field}' = $${params.length}`;
         } else if (value && typeof value === 'object' && !Array.isArray(value)) {
           if (Object.keys(value).length === 1 && Object.prototype.hasOwnProperty.call(value, '$ne')) {
             params.push(String(value.$ne));
