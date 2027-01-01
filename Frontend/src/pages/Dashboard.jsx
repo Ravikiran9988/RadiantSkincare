@@ -6,7 +6,7 @@ import {
   fetchDashboardData,
   getDashboardActivity,
   getDashboardTodayOverview,
-  getEngagementDailyTip,
+  getDailyTip,
   getHairProfile,
   getLearningProgress,
   getRoutineToday,
@@ -50,7 +50,7 @@ function Dashboard() {
       getLearningProgress(),
       getDashboardActivity({ limit: 20 }),
       getDashboardTodayOverview(),
-      getEngagementDailyTip(),
+      getDailyTip(),
     ])
       .then(([dashRes, hairRes, todayRes, learnRes, activityRes, overviewRes, tipRes]) => {
         if (dashRes.status === 'fulfilled' && dashRes.value?.data) {

@@ -29,6 +29,7 @@ import {
   verifyCmsProduct,
 } from '../../services/api.js';
 import LearningCmsPanel from './LearningCmsPanel.jsx';
+import { AdminCollectionsPanel, AdminOperationsHealthPanel } from './AdminCollectionsAndOpsPanel.jsx';
 import Modal from '../Modal.jsx';
 
 function triggerDownload(blob, filename) {
@@ -1286,8 +1287,13 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
     );
   }
 
+  if (mode === 'collections') {
+    return <AdminCollectionsPanel />;
+  }
+
   if (mode === 'analytics' && analytics) {
     return (
+      <>
       <section className="rh-panel">
         <div className="rh-header">
           <div>
@@ -1318,6 +1324,8 @@ function CmsManagementPanel({ mode = 'content', canManageSettings = false }) {
           <div className="rh-stat"><div className="rh-stat-val">{analytics.content.curatedPublished}</div><div className="rh-stat-label">Published Guides</div></div>
         </div>
       </section>
+      <AdminOperationsHealthPanel />
+      </>
     );
   }
 

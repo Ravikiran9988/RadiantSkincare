@@ -1,9 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import { BrandSparkle, Icon } from '../components/GlowIcon.jsx';
 import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
+import ActionDialogModal from '../components/ui/ActionDialogModal.jsx';
+import Modal from '../components/Modal.jsx';
 import { flattenTodayRoutines } from '../utils/routineSchedule.js';
 import {
+  clearAnalysisHistory,
+  deleteHistoryItem,
+  exportAnalysisHistory,
   fetchDashboardData,
   getRoutineToday,
   getSkincarePlan,
@@ -11,6 +17,30 @@ import {
 } from '../services/api.js';
 import '../components/ui/BeginnerUI.css';
 import './Dashboard.css';
+
+function buildAssessmentSummaryText(item) {
+  return [
+    'RadiantSkincare — Personal Skin Screening Summary (Non-Diagnostic)',
+    `Date: ${item?.date ? new Date(item.date).toLocaleString() : 'Not recorded'}`,
+    `Observed Result: ${item?.result || 'Skin Screening'}`,
+    item?.skinType ? `Skin Type Pattern: ${item.skinType}` : null,
+    item?.skinIssues ? `Notes / Focus: ${item.skinIssues}` : null,
+    typeof item?.confidence === 'number' ? `Model Confidence: ${item.confidence}% (not a medical measure)` : null,
+    item?.source ? `Source: ${item.source}` : null,
+    '',
+    'Disclaimer: Educational cosmetic screening only — not medical advice or diagnosis.',
+  ].filter(Boolean).join('\n');
+}
+
+function downloadTextFile(text, filename, mime = 'text/plain;charset=utf-8') {
+  const blob = new Blob([text], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 const SKIN_TOOLS = [
   { to: '/skincare-plan', icon: 'sparkle', title: 'AM/PM Skincare Plan', desc: 'Review morning and evening care suggestions.' },
@@ -28,18 +58,21 @@ function SkinDashboard() {
   const [todayItems, setTodayItems] = useState([]);
   const [plan, setPlan] = useState(null);
   const [skinGoals, setSkinGoals] = useState([]);
+  const [selectedEntry, setSelectedEntry] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
+  const [historyBusy, setHistoryBusy] = useState(false);
 
-  useEffect(() => {
-    let active = true;
+  const loadWorkspace = useCallback(() => {
     setLoading(true);
-    Promise.allSettled([
+    setError('');
+    return Promise.allSettled([
       fetchDashboardData(),
       getSkincarePlan(),
       getRoutineToday(),
       listPersonalGoals(),
     ])
       .then(([dashRes, planRes, todayRes, goalsRes]) => {
-        if (!active) return;
         if (dashRes.status === 'fulfilled') {
           setHistory(
             Array.isArray(dashRes.value?.data?.analysisHistory)
@@ -66,12 +99,68 @@ function SkinDashboard() {
         }
       })
       .finally(() => {
-        if (active) setLoading(false);
+        setLoading(false);
       });
-    return () => {
-      active = false;
-    };
   }, []);
+
+  useEffect(() => {
+    loadWorkspace();
+  }, [loadWorkspace]);
+
+  const handleDeleteEntry = async () => {
+    const entryId = deleteTarget?._id || deleteTarget?.id;
+    if (!entryId) return;
+    setHistoryBusy(true);
+    try {
+      const { data } = await deleteHistoryItem(entryId);
+      setHistory(Array.isArray(data?.analysisHistory) ? data.analysisHistory : history.filter((h) => (h._id || h.id) !== entryId));
+      if (selectedEntry && (selectedEntry._id || selectedEntry.id) === entryId) setSelectedEntry(null);
+      setDeleteTarget(null);
+      toast.success('Screening record deleted.');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Unable to delete screening record.');
+    } finally {
+      setHistoryBusy(false);
+    }
+  };
+
+  const handleClearHistory = async () => {
+    setHistoryBusy(true);
+    try {
+      await clearAnalysisHistory();
+      setHistory([]);
+      setSelectedEntry(null);
+      setClearConfirmOpen(false);
+      toast.success('Assessment history cleared.');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Unable to clear assessment history.');
+    } finally {
+      setHistoryBusy(false);
+    }
+  };
+
+  const handleExportBulk = async (format) => {
+    try {
+      const res = await exportAnalysisHistory(format);
+      downloadTextFile(
+        res.data,
+        `radiant-skincare-history.${format}`,
+        format === 'csv' ? 'text/csv;charset=utf-8' : 'application/json;charset=utf-8'
+      );
+      toast.success(`Exported screening history (${format.toUpperCase()}).`);
+    } catch {
+      toast.error('Unable to export screening history right now.');
+    }
+  };
+
+  const handleCopySummary = async (item) => {
+    try {
+      await navigator.clipboard.writeText(buildAssessmentSummaryText(item));
+      toast.success('Assessment summary copied.');
+    } catch {
+      toast.error('Could not copy automatically — use Download TXT instead.');
+    }
+  };
 
   const latest = history[0] || null;
   const doneToday = todayItems.filter((item) => item?.completed).length;
@@ -110,8 +199,11 @@ function SkinDashboard() {
         </header>
 
         {error && (
-          <div className="alert alert-error" role="alert">
+          <div className="alert alert-error" role="alert" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
             <span>{error}</span>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={loadWorkspace}>
+              Retry
+            </button>
           </div>
         )}
 
@@ -261,30 +353,128 @@ function SkinDashboard() {
           </div>
         </section>
 
-        {/* 5. Screening History */}
-        <section className="card" aria-labelledby="skin-history-title">
-          <h2 id="skin-history-title" className="card-title" style={{ marginBottom: '0.5rem' }}>
-            Your Screening History
-          </h2>
+        {/* 5. Screening History (RS-023 individual summary + RS-024 delete/clear + bulk export) */}
+        <section className="card" aria-labelledby="skin-history-title" style={{ display: 'grid', gap: '0.85rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem' }}>
+            <h2 id="skin-history-title" className="card-title" style={{ margin: 0 }}>
+              Your Screening History ({history.length})
+            </h2>
+            {history.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleExportBulk('json')}>
+                  Export JSON
+                </button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleExportBulk('csv')}>
+                  Export CSV
+                </button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setClearConfirmOpen(true)} disabled={historyBusy}>
+                  Clear All
+                </button>
+              </div>
+            )}
+          </div>
           {history.length === 0 ? (
             <p className="card-subtitle" style={{ margin: 0 }}>
               No past assessments yet. Choose either <strong>AI Skin Assessment</strong> or{' '}
               <strong>Manual Skin Assessment</strong> above to get started.
             </p>
           ) : (
-            <ul style={{ margin: 0, paddingLeft: '1.15rem', lineHeight: 1.8 }}>
-              {history.slice(0, 6).map((item, idx) => (
-                <li key={item._id || item.id || idx}>
-                  <strong>{item.result || 'Skin Screening'}</strong>
-                  {item.skinType ? ` · ${item.skinType}` : ''}
-                  {typeof item.confidence === 'number' ? ` · Confidence: ${item.confidence}%` : ''}
-                  {item.date ? ` · ${new Date(item.date).toLocaleDateString()}` : ''}
-                </li>
-              ))}
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '0.65rem' }}>
+              {history.map((item, idx) => {
+                const entryId = item._id || item.id;
+                return (
+                  <li key={entryId || idx} className="ui-subtile" style={{ padding: '0.8rem 0.95rem', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem' }}>
+                    <div style={{ minWidth: '200px', flex: 1 }}>
+                      <strong>{item.result || 'Skin Screening'}</strong>
+                      {item.skinType ? ` · ${item.skinType}` : ''}
+                      <div style={{ fontSize: '0.82rem', color: 'var(--color-muted)' }}>
+                        {item.date ? new Date(item.date).toLocaleString() : 'Date unavailable'}
+                        {typeof item.confidence === 'number' ? ` · Confidence: ${item.confidence}%` : ''}
+                        {item.source ? ` · Source: ${item.source}` : ''}
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSelectedEntry(item)}>
+                        Details
+                      </button>
+                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleCopySummary(item)}>
+                        Copy
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => downloadTextFile(buildAssessmentSummaryText(item), `skin-assessment-${entryId || idx}.txt`)}
+                      >
+                        Download
+                      </button>
+                      {entryId && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => setDeleteTarget(item)}
+                          disabled={historyBusy}
+                        >
+                          Delete
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>
       </div>
+
+      <Modal
+        isOpen={Boolean(selectedEntry)}
+        onClose={() => setSelectedEntry(null)}
+        title="Assessment Result Summary"
+      >
+        {selectedEntry && (
+          <div style={{ display: 'grid', gap: '0.75rem' }}>
+            <pre style={{ whiteSpace: 'pre-wrap', fontFamily: 'inherit', margin: 0, background: 'var(--color-surface-subtle)', padding: '0.9rem', borderRadius: '10px', fontSize: '0.88rem' }}>
+              {buildAssessmentSummaryText(selectedEntry)}
+            </pre>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', justifyContent: 'flex-end' }}>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleCopySummary(selectedEntry)}>
+                Copy Summary
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => downloadTextFile(buildAssessmentSummaryText(selectedEntry), `skin-assessment-${selectedEntry._id || selectedEntry.id || 'summary'}.txt`)}
+              >
+                Download TXT
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <ActionDialogModal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        mode="confirm"
+        title="Delete assessment record?"
+        message="This permanently removes this screening record from your account history."
+        confirmLabel="Delete"
+        danger
+        busy={historyBusy}
+        onConfirm={handleDeleteEntry}
+      />
+
+      <ActionDialogModal
+        isOpen={clearConfirmOpen}
+        onClose={() => setClearConfirmOpen(false)}
+        mode="confirm"
+        title="Clear all screening history?"
+        message="This permanently removes all saved skin screening history entries from your account. Export a copy first if you want to keep one."
+        confirmLabel="Clear All"
+        danger
+        busy={historyBusy}
+        onConfirm={handleClearHistory}
+      />
     </div>
   );
 }
