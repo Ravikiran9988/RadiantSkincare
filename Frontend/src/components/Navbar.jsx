@@ -451,11 +451,11 @@ const Navbar = () => {
                         <Icon name="sparkle" size={16} />
                         <span><strong>AI Beauty Assistant</strong><small>All-round beauty guidance</small></span>
                       </NavLink>
-                      <NavLink to="/assistant/skin" role="menuitem" className={menuLinkClass} onClick={closeMenus}>
+                      <NavLink to="/assistant?mode=skin" role="menuitem" className={menuLinkClass} onClick={closeMenus}>
                         <Icon name="scan-face" size={16} />
                         <span><strong>AI Skin Assistant</strong><small>Skin routines and ingredients</small></span>
                       </NavLink>
-                      <NavLink to="/assistant/hair" role="menuitem" className={menuLinkClass} onClick={closeMenus}>
+                      <NavLink to="/assistant?mode=hair" role="menuitem" className={menuLinkClass} onClick={closeMenus}>
                         <Icon name="sparkles" size={16} />
                         <span><strong>AI Hair Assistant</strong><small>Hair and scalp care guidance</small></span>
                       </NavLink>
