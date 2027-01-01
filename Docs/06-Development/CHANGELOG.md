@@ -2,6 +2,12 @@
 
 > **Status:** `CURRENT` | **Last Verified:** 2026-12-31
 
+## [Unreleased] — Dashboard Feature Hub & Desktop Density (`2027-01-01`)
+- Added a complete Dashboard module directory covering daily care, discovery and learning, Product Intelligence, skincare/haircare plans, profiles, notifications, progress, and both care workspaces.
+- Replaced the split Plan & Manage / Explore & Learn lists with responsive grouped module cards so the Dashboard exposes the full app surface without duplicating deep-page workflows.
+- Reduced desktop shell density through compact navigation, card, button, and Dashboard spacing while preserving the existing visual identity and mobile layouts.
+- Verified: Backend `200/201` passed with `1` PostgreSQL integration test skipped without explicit integration configuration; Frontend `19/19`, lint, build, `validateProducts.js`, and `testRecommender.js` passed.
+
 ## [Unreleased] — Ingredients Dashboard & 231-Ingredient Encyclopedia Expansion (`2026-12-31`)
 - Expanded canonical ingredient KB from `52` → **`231`** distinct records (`200` skincare-relevant, `161` haircare/scalp-relevant, `130` dual-domain across `14` categories) with modular data files (`ingredientSchemaHelpers.js`, `skincareIngredients.js`, `haircareIngredients.js`, `additionalCosmeticIngredients.js`), collision-free aliases, institutional source links (`EU CosIng`, `CIR`, `FDA`, `PubMed/NCBI`, `AAD`, `EU Fragrance Allergens`), `40` compatibility rules, and `Backend/scripts/validateIngredients.js`.
 - Updated `seedReferenceData.js` to store enriched metadata and clear stale M:N rows per product; seeded live Neon PostgreSQL 16 (`231` `ingredients`, `318` `catalog_products`, **`1029`** `product_ingredients` links, `0` duplicates).
