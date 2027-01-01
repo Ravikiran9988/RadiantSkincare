@@ -97,7 +97,7 @@ test('Phase 1 AI Reliability: missing/unserved HF models return UNAVAILABLE with
     assert.equal(result.skinType, null);
     assert.deepEqual(result.screeningConcerns, []);
     assert.equal(result.confidence, null);
-    assert.ok(result.warnings.some((w) => /no validated cosmetic model is configured/i.test(w)));
+    assert.ok(result.warnings.some((w) => /no skin type classification model is configured/i.test(w)));
   } finally {
     hfService.inferImage = origInfer;
     if (prevToken === undefined) delete process.env.HF_TOKEN;
