@@ -5,6 +5,7 @@ const rateLimit = require('express-rate-limit');
 const auth = require('../middleware/auth');
 const logger = require('../utils/logger');
 const { getHfToken } = require('../services/hfService');
+const { getGroqApiKey } = require('../services/ai/groqService');
 const { getModelForRole } = require('../services/ai/modelRegistry');
 const AssistantConversation = require('../models/AssistantConversation');
 const AssistantFeedback = require('../models/AssistantFeedback');
@@ -43,15 +44,19 @@ function makeMessageId() {
 // ===========================================================================
 
 router.get('/status', (_req, res) => {
-  const configured = Boolean(getHfToken());
+  const groqConfigured = Boolean(getGroqApiKey());
+  const hfConfigured = Boolean(getHfToken());
+  const configured = groqConfigured || hfConfigured;
   return res.json({
     success: true,
     externalProviderConfigured: configured,
-    mode: configured ? 'huggingface_rag' : 'grounded_local_rag',
-    model: configured ? getModelForRole('llm') : null,
+    mode: groqConfigured ? 'groq_rag' : hfConfigured ? 'huggingface_rag' : 'grounded_local_rag',
+    model: groqConfigured ? (process.env.GROQ_MODEL || 'openai/gpt-oss-120b') : hfConfigured ? getModelForRole('llm') : null,
     streamingSupported: false,
     privacyNotice: configured
-      ? 'Messages and minimal relevant profile context may be sent to Hugging Face Inference Providers to generate replies. Private journal notes and photos are never sent by default.'
+      ? groqConfigured
+        ? 'Messages and minimal relevant profile context may be sent to Groq to generate replies. Private journal notes and photos are never sent by default.'
+        : 'Messages and minimal relevant profile context may be sent to Hugging Face Inference Providers to generate replies. Private journal notes and photos are never sent by default.'
       : 'Running in local source-grounded RAG mode using curated RadiantSkincare knowledge only (external LLM token not configured).',
     nonMedicalNotice:
       'The AI Beauty Assistant provides cosmetic education only—not medical diagnosis, prescriptions, or emergency care.',
@@ -185,7 +190,9 @@ router.post('/conversations/:id/messages', assistantLimiter, async (req, res) =>
     if (!doc) return res.status(404).json({ message: 'Conversation not found.' });
 
     const history = Array.isArray(doc.messages) ? doc.messages.slice(-6) : [];
-    const reply = await generateAssistantReply({ message: text, history, userId: req.user.id });
+    const requestedMode = req.body?.assistantMode;
+    const assistantMode = ['beauty', 'skin', 'hair'].includes(requestedMode) ? requestedMode : 'beauty';
+    const reply = await generateAssistantReply({ message: text, history, userId: req.user.id, assistantMode });
 
     const userMsg = {
       messageId: makeMessageId(),

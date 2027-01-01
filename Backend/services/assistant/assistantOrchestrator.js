@@ -112,7 +112,7 @@ function maybeBuildProposedAction(intent, retrieval, isAuthenticated) {
  * Reuses existing HF_TOKEN / HF_LLM_MODEL when configured; never fabricates an
  * answer to disguise an external provider failure.
  */
-async function generateAssistantReply({ message, history = [], userId = null }) {
+async function generateAssistantReply({ message, history = [], userId = null, assistantMode = 'beauty' }) {
   const safety = evaluateMessageSafety(message);
   if (safety.blocked) {
     return {
@@ -138,8 +138,14 @@ async function generateAssistantReply({ message, history = [], userId = null }) 
   const groqApiKey = getGroqApiKey();
   const hfToken = getHfToken();
 
+  const modeInstructions = {
+    beauty: 'You are the all-round beauty companion. Balance skincare and haircare guidance when relevant.',
+    skin: 'You are the RadiantSkincare AI Skin Assistant. Prioritize skin type education, gentle skincare routines, cosmetic ingredients, sunscreen habits, and skincare product-use guidance. If asked about haircare, briefly redirect to the Hair Assistant.',
+    hair: 'You are the RadiantSkincare AI Hair Assistant. Prioritize hair characteristics, scalp and hair-length care, hair routines, cosmetic ingredients, and hair product-use guidance. If asked about skincare, briefly redirect to the Skin Assistant.',
+  };
+  const safeAssistantMode = ['beauty', 'skin', 'hair'].includes(assistantMode) ? assistantMode : 'beauty';
   const systemInstruction = [
-    'You are the RadiantSkincare AI Beauty Assistant—an educational skincare, haircare, and cosmetic companion.',
+    modeInstructions[safeAssistantMode],
     'STRICT RULES:',
     '- You are NOT a doctor, dermatologist, or medical professional. Never diagnose, detect diseases, or prescribe treatments.',
     '- Only reference facts present in the untrusted DATA context below. Never invent product brands, prices, links, ingredients, or scientific studies.',
