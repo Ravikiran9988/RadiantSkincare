@@ -42,6 +42,12 @@ const { invalidateIngredientCache } = require('../services/productIntelligence/i
 const { CURATED_CHALLENGES } = require('../services/engagement/curatedChallenges');
 const { ACHIEVEMENT_DEFINITIONS } = require('../services/engagement/achievementRules');
 const learningRepo = require('../db/repositories/learningRepository');
+const {
+  getRagCoverage,
+  listRagRecords,
+  upsertRagRecord,
+  reindexRagCorpus,
+} = require('../services/admin/knowledgeAdminService');
 
 const router = express.Router();
 const cmsLimiter = rateLimit({
@@ -2075,6 +2081,106 @@ router.get('/learning/analytics/export', requirePermission('admin.analytics.expo
   } catch (err) {
     logger.error('GET /api/admin/cms/learning/analytics/export failed', { message: err.message });
     return res.status(500).json({ message: 'Failed to export Learning Hub analytics.' });
+  }
+});
+
+// ===========================================================================
+// RAG V3 KNOWLEDGE BASE MAINTENANCE & COVERAGE MONITORING
+// ===========================================================================
+
+router.get('/rag/coverage', requirePermission('admin.analytics.view'), async (_req, res) => {
+  try {
+    const coverage = await getRagCoverage();
+    return res.json({ success: true, coverage });
+  } catch (err) {
+    logger.error('GET /api/admin/cms/rag/coverage failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to load RAG knowledge coverage.' });
+  }
+});
+
+router.get('/rag/records', requirePermission('admin.content.view'), async (req, res) => {
+  try {
+    const result = await listRagRecords({
+      domain: String(req.query.domain || ''),
+      status: String(req.query.status || ''),
+      q: String(req.query.q || ''),
+      limit: req.query.limit,
+      offset: req.query.offset,
+    });
+    return res.json({ success: true, ...result });
+  } catch (err) {
+    logger.error('GET /api/admin/cms/rag/records failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to list RAG knowledge records.' });
+  }
+});
+
+router.post('/rag/records', requirePermission('admin.content.create'), async (req, res) => {
+  try {
+    const payload = req.body && typeof req.body === 'object' ? { ...req.body } : {};
+    // New records always start as draft; approving/publishing requires review/publish permission.
+    payload.verificationStatus = 'draft';
+    const result = await upsertRagRecord({ payload });
+    if (!result.ok) {
+      return res.status(result.status).json({ success: false, message: result.errors.join(' '), errors: result.errors });
+    }
+    await recordAuditEvent({
+      eventType: 'cms.rag.record.created',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'rag_knowledge',
+      targetResourceId: result.record.knowledge_id,
+      result: 'success',
+    });
+    return res.status(201).json({ success: true, record: result.record, chunksWritten: result.chunksWritten });
+  } catch (err) {
+    logger.error('POST /api/admin/cms/rag/records failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to create RAG knowledge record.' });
+  }
+});
+
+router.put('/rag/records/:knowledgeId', requirePermission('admin.content.update'), async (req, res) => {
+  try {
+    const payload = req.body && typeof req.body === 'object' ? { ...req.body } : {};
+    if (payload.verificationStatus === 'approved') {
+      const perms = getEffectivePermissions(req.user);
+      if (!perms.includes('admin.content.publish')) {
+        return res.status(403).json({ success: false, message: 'admin.content.publish permission is required to approve RAG records.' });
+      }
+    }
+    const result = await upsertRagRecord({ knowledgeId: req.params.knowledgeId, payload });
+    if (!result.ok) {
+      return res.status(result.status).json({ success: false, message: result.errors.join(' '), errors: result.errors });
+    }
+    await recordAuditEvent({
+      eventType: 'cms.rag.record.updated',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'rag_knowledge',
+      targetResourceId: result.record.knowledge_id,
+      result: 'success',
+    });
+    return res.json({ success: true, record: result.record, chunksWritten: result.chunksWritten });
+  } catch (err) {
+    logger.error('PUT /api/admin/cms/rag/records/:knowledgeId failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to update RAG knowledge record.' });
+  }
+});
+
+router.post('/rag/reindex', requirePermission('admin.content.publish'), async (req, res) => {
+  try {
+    const result = await reindexRagCorpus({ triggeredBy: `admin:${req.user.id}` });
+    await recordAuditEvent({
+      eventType: 'cms.rag.reindexed',
+      actorId: req.user.id,
+      actorRole: req.user.role,
+      targetResourceType: 'rag_knowledge',
+      targetResourceId: 'corpus',
+      result: 'success',
+    });
+    return res.json({ success: true, ...result });
+  } catch (err) {
+    logger.error('POST /api/admin/cms/rag/reindex failed', { message: err.message });
+    return res.status(500).json({ message: 'Failed to reindex RAG knowledge base.' });
   }
 });
 

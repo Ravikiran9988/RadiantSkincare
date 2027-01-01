@@ -1272,6 +1272,83 @@ const migrationAuditRecords = pgTable(
   (t) => [index('migration_audit_run_idx').on(t.runId)]
 );
 
+const ragKnowledgeRecords = pgTable(
+  'rag_knowledge_records',
+  {
+    knowledgeId: varchar('knowledge_id', { length: 120 }).primaryKey(),
+    domain: varchar('domain', { length: 48 }).notNull(),
+    category: varchar('category', { length: 160 }).notNull().default('General'),
+    topic: varchar('topic', { length: 120 }).notNull().default('general'),
+    title: varchar('title', { length: 260 }).notNull(),
+    aliases: jsonb('aliases').notNull().default([]),
+    summary: text('summary').notNull().default(''),
+    content: text('content').notNull(),
+    keywords: jsonb('keywords').notNull().default([]),
+    tags: jsonb('tags').notNull().default([]),
+    sourceName: varchar('source_name', { length: 320 }).notNull().default('RadiantSkincare Curated Library'),
+    sourceUrl: text('source_url').notNull().default(''),
+    sourceType: varchar('source_type', { length: 48 }).notNull().default('curated_library'),
+    internalLink: varchar('internal_link', { length: 240 }).notNull().default('/learn'),
+    evidenceLevel: varchar('evidence_level', { length: 48 }).notNull().default('common_practice'),
+    verificationStatus: varchar('verification_status', { length: 32 }).notNull().default('draft'),
+    publishedAt: varchar('published_at', { length: 32 }),
+    lastReviewedAt: varchar('last_reviewed_at', { length: 32 }),
+    version: integer('version').notNull().default(1),
+    contentHash: varchar('content_hash', { length: 64 }).notNull(),
+    metadata: jsonb('metadata').notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index('rag_records_domain_status_idx').on(t.domain, t.verificationStatus),
+    index('rag_records_status_updated_idx').on(t.verificationStatus, t.updatedAt),
+  ]
+);
+
+const ragKnowledgeChunks = pgTable(
+  'rag_knowledge_chunks',
+  {
+    chunkId: varchar('chunk_id', { length: 140 }).primaryKey(),
+    knowledgeId: varchar('knowledge_id', { length: 120 })
+      .notNull()
+      .references(() => ragKnowledgeRecords.knowledgeId, { onDelete: 'cascade' }),
+    chunkIndex: integer('chunk_index').notNull().default(0),
+    domain: varchar('domain', { length: 48 }).notNull(),
+    verificationStatus: varchar('verification_status', { length: 32 }).notNull().default('draft'),
+    sectionTitle: varchar('section_title', { length: 300 }).notNull().default(''),
+    chunkText: text('chunk_text').notNull(),
+    embeddingModel: varchar('embedding_model', { length: 120 }),
+    embeddingVersion: varchar('embedding_version', { length: 40 }),
+    embeddingJson: jsonb('embedding_json'),
+    metadata: jsonb('metadata').notNull().default({}),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index('rag_chunks_knowledge_idx').on(t.knowledgeId),
+    index('rag_chunks_domain_status_idx').on(t.domain, t.verificationStatus),
+  ]
+);
+
+const ragIngestionJobs = pgTable(
+  'rag_ingestion_jobs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    jobType: varchar('job_type', { length: 48 }).notNull().default('full_reindex'),
+    status: varchar('status', { length: 24 }).notNull().default('running'),
+    recordsProcessed: integer('records_processed').notNull().default(0),
+    recordsUpserted: integer('records_upserted').notNull().default(0),
+    recordsSkipped: integer('records_skipped').notNull().default(0),
+    chunksWritten: integer('chunks_written').notNull().default(0),
+    errorSummary: text('error_summary'),
+    triggeredBy: varchar('triggered_by', { length: 120 }).default('script'),
+    metadata: jsonb('metadata').notNull().default({}),
+    startedAt: timestamp('started_at', { withTimezone: true }).defaultNow().notNull(),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+  },
+  (t) => [index('rag_ingestion_jobs_started_idx').on(t.startedAt)]
+);
+
 module.exports = {
   users,
   otpVerifications,
@@ -1335,4 +1412,7 @@ module.exports = {
   learningActivityEvents,
   featureFlags,
   migrationAuditRecords,
+  ragKnowledgeRecords,
+  ragKnowledgeChunks,
+  ragIngestionJobs,
 };

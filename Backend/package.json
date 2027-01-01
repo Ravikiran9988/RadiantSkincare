@@ -10,6 +10,8 @@
     "db:seed": "node scripts/seedReferenceData.js && node scripts/seedLearningHub.js",
     "db:verify": "node scripts/verifyNeon.js",
     "db:verify-catalog": "node scripts/verifyCatalogCounts.js",
+    "rag:ingest": "node scripts/ingestRagKnowledge.js",
+    "rag:eval": "node scripts/evaluateRag.js",
     "db:release": "node scripts/migratePostgres.js && node scripts/seedReferenceData.js && node scripts/seedRoutineTemplates.js && node scripts/seedLearningHub.js && node scripts/verifyCatalogCounts.js"
   },
   "keywords": [],

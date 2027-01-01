@@ -1,7 +1,6 @@
 const { getPublishedContent } = require('../engagement/curatedContentCatalog');
 const { getUnifiedCatalog } = require('../productIntelligence/catalogSchema');
-const { INGREDIENT_KB } = require('../productIntelligence/ingredientKnowledgeBase');
-const { COMPATIBILITY_RULES } = require('../productIntelligence/compatibilityRulesEngine');
+const { tokenizeQuery, retrieveHybridKnowledge } = require('./hybridRetriever');
 
 const SkinProfile = require('../../models/SkinProfile');
 const HairProfile = require('../../models/HairProfile');
@@ -16,23 +15,43 @@ function toPlain(doc) {
   return typeof doc.toObject === 'function' ? doc.toObject({ depopulate: true }) : doc;
 }
 
-function tokenizeQuery(query) {
-  return [...new Set(
-    String(query || '')
-      .toLowerCase()
-      .replace(/[^a-z0-9\s-]/g, ' ')
-      .split(/\s+/)
-      .filter((w) => w.length >= 3 && !['the', 'and', 'for', 'with', 'that', 'this', 'what', 'how', 'can', 'you', 'your', 'should', 'about', 'from', 'help', 'tell', 'have', 'does'].includes(w))
-  )].slice(0, 10);
+function mapChunkSourceType(chunk) {
+  if (chunk.domain === 'compatibility') return 'compatibility_rule';
+  if (chunk.knowledgeId.startsWith('ing:')) return 'ingredient';
+  if (chunk.knowledgeId.startsWith('curated:')) return 'content';
+  if (chunk.knowledgeId.startsWith('lesson:')) return 'learning_lesson';
+  return 'knowledge_guide';
+}
+
+function formatChunkSnippet(chunk) {
+  if (chunk.domain === 'compatibility') return chunk.text.slice(0, 700);
+  if (chunk.knowledgeId.startsWith('ing:')) return `[Ingredient: ${chunk.title}] ${chunk.text.slice(0, 700)}`;
+  if (chunk.knowledgeId.startsWith('lesson:')) return `[Lesson: ${chunk.title}] ${chunk.text.slice(0, 700)}`;
+  return `[Guide: ${chunk.title}] ${chunk.text.slice(0, 700)}`;
 }
 
 /**
- * Retrieves grounded, published internal knowledge across curated content,
- * Task 05 ingredients, Task 05 compatibility rules, and the unified catalog.
+ * Retrieves grounded, approved-only internal knowledge across:
+ * - Structured Beauty, Skin & Hair guides (RAG V3)
+ * - 231 curated cosmetic ingredients (exact INCI & alias matching)
+ * - 40 ingredient compatibility rules
+ * - 15 published Discover curated guides
+ * - 280 published Learning Hub lessons
+ * - Non-branded unified catalog references (when product/comparison/routine intent)
+ *
  * NEVER returns draft, review_needed, or archived content.
  */
-async function retrievePublicKnowledge(query, intent = 'general') {
-  const tokens = tokenizeQuery(query);
+async function retrievePublicKnowledge(query, intent = 'general', options = {}) {
+  const { assistantMode = 'beauty', history = [] } = options || {};
+  const hybrid = await retrieveHybridKnowledge({
+    query,
+    intent,
+    assistantMode,
+    history,
+    topK: 6,
+  });
+
+  const tokens = tokenizeQuery(hybrid.resolvedQuery || query);
   const sources = [];
   const knowledgeSnippets = [];
   const seenKeys = new Set();
@@ -45,9 +64,9 @@ async function retrievePublicKnowledge(query, intent = 'general') {
     if (snippet) knowledgeSnippets.push(snippet);
   };
 
-  // 1. Published educational content only
-  const published = getPublishedContent();
-  const scoredContent = published
+  // 1. Always collect matching published Discover curated guides for action proposals
+  const published = getPublishedContent().filter((c) => c.publicationStatus === 'published');
+  const matchedContent = published
     .map((item) => {
       const hay = [item.title, item.summary, item.category, item.topic, ...(item.tags || [])]
         .join(' ')
@@ -63,70 +82,35 @@ async function retrievePublicKnowledge(query, intent = 'general') {
     })
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score)
-    .slice(0, 3);
+    .slice(0, 3)
+    .map((x) => x.item);
 
-  for (const { item } of scoredContent) {
+  // 2. Push hybrid-ranked verified chunks first (exact compatibility rules, ingredients, guides, lessons)
+  for (const { chunk } of hybrid.rankedChunks) {
+    const sourceType = mapChunkSourceType(chunk);
+    const sourceId = chunk.knowledgeId.includes(':')
+      ? chunk.knowledgeId.split(':').slice(1).join(':')
+      : chunk.knowledgeId;
     pushSource(
       {
-        sourceType: 'content',
-        sourceId: item.contentId,
-        title: item.title,
-        category: item.category,
-        verificationStatus: item.evidenceLevel,
-        lastReviewedAt: item.lastReviewedAt || null,
-        link: '/discover',
+        sourceType,
+        sourceId,
+        title: chunk.title,
+        category: chunk.category,
+        domain: chunk.domain,
+        verificationStatus: chunk.evidenceLevel || chunk.verificationStatus,
+        lastReviewedAt: chunk.lastReviewedAt || null,
+        link: chunk.internalLink || '/learn',
+        sourceUrl: chunk.sourceUrl || null,
+        sourceName: chunk.sourceName || null,
       },
-      `[Guide: ${item.title}] ${item.summary} ${item.body.slice(0, 260)}`
+      formatChunkSnippet(chunk)
     );
   }
 
-  // 2. Curated ingredient knowledge base (Task 05)
-  const matchedIngredients = INGREDIENT_KB.filter((ing) => {
-    const names = [ing.name, ...(ing.aliases || [])].map((n) => n.toLowerCase());
-    return names.some((n) => String(query || '').toLowerCase().includes(n)) ||
-      tokens.some((tok) => ing.id.includes(tok) || ing.name.toLowerCase().includes(tok));
-  }).slice(0, 3);
-
-  for (const ing of matchedIngredients) {
-    pushSource(
-      {
-        sourceType: 'ingredient',
-        sourceId: ing.id,
-        title: ing.name,
-        category: ing.category,
-        verificationStatus: ing.evidenceLevel,
-        lastReviewedAt: ing.lastReviewedAt || null,
-        link: '/ingredients',
-      },
-      `[Ingredient: ${ing.name} (${ing.category})] Function: ${ing.generalFunction}. Precautions: ${ing.precautions || 'Follow label directions and patch test.'}`
-    );
-  }
-
-  // 3. Compatibility rules when relevant
-  if (intent === 'compatibility' || matchedIngredients.length >= 2) {
-    const matchedIds = new Set(matchedIngredients.map((i) => i.id));
-    const matchedRules = COMPATIBILITY_RULES.filter(
-      (r) => matchedIds.has(r.pair[0]) && matchedIds.has(r.pair[1])
-    ).slice(0, 2);
-    for (const rule of matchedRules) {
-      pushSource(
-        {
-          sourceType: 'compatibility_rule',
-          sourceId: rule.id,
-          title: `${rule.pair[0]} + ${rule.pair[1]} (${rule.classification})`,
-          category: 'Ingredient compatibility',
-          verificationStatus: rule.evidenceLevel,
-          lastReviewedAt: rule.lastReviewedAt || null,
-          link: '/intelligence?tab=compatibility',
-        },
-        `[Compatibility: ${rule.pair.join(' + ')}] ${rule.classification} — ${rule.explanation} Guidance: ${rule.usageGuidance}`
-      );
-    }
-  }
-
-  // 4. Unified catalog (non-branded formulation references — never invents prices/brands)
+  // 3. Unified catalog formulation references (non-branded — never invents prices/brands)
   let matchedProducts = [];
-  if (intent === 'product' || intent === 'comparison' || intent === 'routine') {
+  if ((intent === 'product' || intent === 'comparison' || intent === 'routine') && tokens.length > 0) {
     const catalog = await getUnifiedCatalog();
     matchedProducts = catalog
       .map((p) => {
@@ -151,6 +135,7 @@ async function retrievePublicKnowledge(query, intent = 'general') {
           sourceId: prod.productId,
           title: prod.productName,
           category: prod.category,
+          domain: prod.domain || 'skincare',
           verificationStatus: prod.verificationStatus,
           lastReviewedAt: null,
           link: `/products/${encodeURIComponent(prod.productId)}`,
@@ -163,9 +148,15 @@ async function retrievePublicKnowledge(query, intent = 'general') {
   return {
     sources: sources.slice(0, 6),
     snippets: knowledgeSnippets.slice(0, 6),
-    matchedContent: scoredContent.map((x) => x.item),
-    matchedIngredients,
+    matchedContent,
+    matchedIngredients: hybrid.matchedIngredients,
+    matchedCompatibilityRules: hybrid.matchedCompatibilityRules,
     matchedProducts,
+    detectedDomain: hybrid.detectedDomain,
+    resolvedQuery: hybrid.resolvedQuery,
+    usedPgFts: hybrid.usedPgFts,
+    retrievalConfidence: hybrid.retrievalConfidence,
+    missingKnowledge: hybrid.missingKnowledge,
   };
 }
 
@@ -180,7 +171,7 @@ async function loadAuthorizedPersonalContext(userId, intent = 'general') {
     SkinProfile.findOne({ userId }),
     HairProfile.findOne({ userId }),
   ];
-  const needPlans = intent === 'routine' || intent === 'general' || intent === 'product' || intent === 'haircare';
+  const needPlans = intent === 'routine' || intent === 'general' || intent === 'product' || intent === 'haircare' || intent === 'scalp';
   const needShelf = intent === 'product' || intent === 'ingredient' || intent === 'routine';
   const needGoals = intent === 'goal' || intent === 'routine';
 
@@ -246,7 +237,7 @@ async function loadAuthorizedPersonalContext(userId, intent = 'general') {
     });
   }
 
-  if (hairPlan && (intent === 'haircare' || intent === 'routine')) {
+  if (hairPlan && (intent === 'haircare' || intent === 'scalp' || intent === 'routine')) {
     summaryLines.push(
       `Saved haircare plan (v${hairPlan.version || 1}): wash frequency "${hairPlan.preferences?.washFrequencyPreference || 'flexible'}".`
     );
