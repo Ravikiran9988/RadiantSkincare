@@ -399,7 +399,11 @@ const Navbar = () => {
                     aria-haspopup="menu"
                     aria-expanded={myCareOpen}
                     aria-controls="my-care-menu"
-                    onClick={() => setMyCareOpen((prev) => !prev)}
+                    onClick={() => {
+                      setAssistantOpen(false);
+                      setDetectionOpen(false);
+                      setMyCareOpen((prev) => !prev);
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === 'Escape') setMyCareOpen(false);
                     }}
@@ -444,6 +448,7 @@ const Navbar = () => {
                     aria-controls="ai-assistant-menu"
                     onClick={() => {
                       setMyCareOpen(false);
+                      setDetectionOpen(false);
                       setAssistantOpen((previous) => !previous);
                     }}
                     onKeyDown={(event) => {
