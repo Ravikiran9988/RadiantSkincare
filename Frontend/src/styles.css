@@ -1663,7 +1663,8 @@ button {
      avatar in .nav-actions intentionally remains right-aligned. */
   .nav-main-links > .nav-ingredients,
   .nav-main-links > .nav-my-care,
-  .nav-main-links > .nav-ai-assistant {
+  .nav-main-links > .nav-ai-assistant,
+  .nav-main-links > .nav-ai-detection-mobile {
     position: relative;
     display: flex;
     align-self: stretch;
@@ -1677,7 +1678,8 @@ button {
 
   .nav-main-links > .nav-ingredients > .nav-ingredients-trigger,
   .nav-main-links > .nav-my-care > .nav-my-care-trigger,
-  .nav-main-links > .nav-ai-assistant > .nav-ai-assistant-trigger {
+  .nav-main-links > .nav-ai-assistant > .nav-ai-assistant-trigger,
+  .nav-main-links > .nav-ai-detection-mobile > .nav-ai-detection-trigger {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1694,7 +1696,8 @@ button {
 
   .nav-main-links > .nav-ingredients > .nav-account-menu,
   .nav-main-links > .nav-my-care > .nav-account-menu,
-  .nav-main-links > .nav-ai-assistant > .nav-account-menu {
+  .nav-main-links > .nav-ai-assistant > .nav-account-menu,
+  .nav-main-links > .nav-ai-detection-mobile > .nav-account-menu {
     box-sizing: border-box;
     align-self: stretch;
     width: 100%;
@@ -1706,7 +1709,8 @@ button {
 
   .nav-main-links > .nav-ingredients > .nav-account-menu,
   .nav-main-links > .nav-my-care > .nav-account-menu,
-  .nav-main-links > .nav-ai-assistant > .nav-account-menu {
+  .nav-main-links > .nav-ai-assistant > .nav-account-menu,
+  .nav-main-links > .nav-ai-detection-mobile > .nav-account-menu {
     position: static;
     top: auto;
     right: auto;
