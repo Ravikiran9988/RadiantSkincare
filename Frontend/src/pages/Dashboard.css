@@ -990,3 +990,65 @@
   background: linear-gradient(90deg, var(--color-primary), #ec4899);
   transition: width 220ms ease;
 }
+
+
+/* Compact sizing for the main dashboard and Skin / Hair workspaces. */
+.dashboard-page--compact-workspaces .workspace-hero-card {
+  padding: 1.05rem 1.25rem;
+  gap: 0.9rem;
+}
+
+.dashboard-page--compact-workspaces .workspace-hero-card h1 {
+  font-size: clamp(1.45rem, 2.4vw, 1.9rem) !important;
+  line-height: 1.18;
+}
+
+.dashboard-page--compact-workspaces .workspace-hero-card p {
+  max-width: 66ch;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.dashboard-page--compact-workspaces .dashboard-workspace-card {
+  gap: 0.65rem;
+  padding: 1rem;
+}
+
+.dashboard-page--compact-workspaces .dashboard-module-group {
+  padding: 0.8rem;
+}
+
+.dashboard-page--compact-workspaces .dashboard-module-link {
+  min-height: 54px;
+  padding: 0.5rem 0.6rem;
+}
+
+.dashboard-page--compact-workspaces .quick-start-card {
+  gap: 0.45rem;
+  padding: 0.85rem;
+}
+
+.dashboard-page--compact-workspaces .stats-grid {
+  gap: 0.75rem;
+  margin-bottom: 1.1rem;
+}
+
+.dashboard-page--compact-workspaces .stat-card {
+  gap: 0.7rem;
+  padding: 0.8rem 0.9rem;
+}
+
+.dashboard-page--compact-workspaces .card {
+  padding: 1rem;
+}
+
+@media (max-width: 640px) {
+  .dashboard-page--compact-workspaces .workspace-hero-card {
+    padding: 0.95rem;
+  }
+
+  .dashboard-page--compact-workspaces .dashboard-workspace-card,
+  .dashboard-page--compact-workspaces .card {
+    padding: 0.85rem;
+  }
+}
