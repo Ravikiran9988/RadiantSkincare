@@ -296,7 +296,7 @@ function BeautyAssistant() {
   ));
 
   return (
-    <div className="dashboard-page rh-page">
+    <div className="dashboard-page rh-page rh-page--compact-cards assistant-page">
       <div className="dashboard-container">
         <WorkspaceHeader
           variant={assistantMode === 'skin' ? 'skin' : assistantMode === 'hair' ? 'hair' : 'lavender'}
