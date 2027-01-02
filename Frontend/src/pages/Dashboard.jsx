@@ -23,9 +23,15 @@ const PLAN_MANAGE = [
 
 const EXPLORE_LEARN = [
   { to: '/products', icon: 'search', title: 'Product Explorer', desc: 'Search & compare formulations' },
-  { to: '/ingredients', icon: 'shield', title: 'Ingredients', desc: 'Cosmetic functions & notes' },
-  { to: '/learn', icon: 'bulb', title: 'Learning Hub', desc: 'Courses, lessons & quizzes' },
-  { to: '/assistant', icon: 'sparkle', title: 'AI Assistant', desc: 'Non-medical guidance' },
+  { to: '/ingredients', icon: 'leaf', title: 'Ingredient Library', desc: 'Browse skin and hair ingredients' },
+  { to: '/discover?tab=ingredients', icon: 'sparkle', title: 'Ingredient Spotlights', desc: 'Featured ingredient discoveries' },
+  { to: '/intelligence', icon: 'copy', title: 'Product Intelligence', desc: 'Analyze, compare and check compatibility' },
+  { to: '/discover', icon: 'compass', title: 'Discover', desc: 'Tips, guides and curated collections' },
+  { to: '/learn', icon: 'bulb', title: 'Learning Hub', desc: 'Courses, lessons and quizzes' },
+  { to: '/assistant', icon: 'sparkle', title: 'AI Beauty Assistant', desc: 'All-round beauty guidance' },
+  { to: '/assistant?mode=skin', icon: 'scan', title: 'AI Skin Assistant', desc: 'Skin routines and ingredient guidance' },
+  { to: '/assistant?mode=hair', icon: 'leaf', title: 'AI Hair Assistant', desc: 'Hair and scalp care guidance' },
+  { to: '/ai-consultation', icon: 'scan', title: 'AI Skin Detection', desc: 'Photo-based skin type screening' },
 ];
 
 const DASHBOARD_MODULE_GROUPS = [
@@ -50,11 +56,14 @@ const DASHBOARD_MODULE_GROUPS = [
     title: 'Plans & profiles',
     description: 'Open your personalised care workspaces.',
     items: [
-      { to: '/skincare-plan', icon: 'sparkle', title: 'Skincare Plan', desc: 'AM/PM plan & active steps' },
-      { to: '/haircare-plan', icon: 'leaf', title: 'Haircare Plan', desc: 'Wash-day plan & care steps' },
-      { to: '/skin/dashboard', icon: 'scan', title: 'Skin Dashboard', desc: 'Assessment & skin profile' },
-      { to: '/haircare/dashboard', icon: 'leaf', title: 'Hair Dashboard', desc: 'Progress, notes & assessments' },
-      { to: '/profile', icon: 'user', title: 'Profile & privacy', desc: 'Account, preferences & data' },
+      { to: '/skincare-plan', icon: 'sparkle', title: 'Skincare Plan', desc: 'AM/PM plan and active steps' },
+      { to: '/skin/assessment', icon: 'scan', title: 'Skin Assessment Hub', desc: 'Choose a guided skin assessment' },
+      { to: '/skin/dashboard', icon: 'scan', title: 'Skin Dashboard', desc: 'Skin profile, history and care tools' },
+      { to: '/haircare', icon: 'bookOpen', title: 'Hair Intelligence Hub', desc: 'Hair education and recommendations' },
+      { to: '/haircare/assessment', icon: 'clipboard', title: 'Hair Assessment Hub', desc: 'Guided multi-attribute self-check' },
+      { to: '/haircare/dashboard', icon: 'leaf', title: 'Hair Dashboard', desc: 'Hair profile, history and care tools' },
+      { to: '/haircare-plan', icon: 'leaf', title: 'Haircare Plan', desc: 'Wash-day plan and care steps' },
+      { to: '/profile', icon: 'user', title: 'Profile & privacy', desc: 'Account, preferences and data' },
     ],
   },
 ];
