@@ -1052,3 +1052,187 @@
     padding: 0.85rem;
   }
 }
+
+
+/* Dashboard-specific hierarchy: smaller greeting, clearer sections and less scroll. */
+.dashboard-page--compact-workspaces .dashboard-welcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.85rem 1.25rem;
+  min-width: 0;
+}
+
+.dashboard-page--compact-workspaces .dashboard-welcome-copy {
+  min-width: 0;
+  flex: 1 1 420px;
+}
+
+.dashboard-page--compact-workspaces .dashboard-welcome-eyebrow {
+  margin: 0 0 0.45rem;
+  padding: 0.28rem 0.68rem;
+  font-size: 0.68rem;
+}
+
+.dashboard-page--compact-workspaces .dashboard-welcome-title {
+  display: block;
+  margin: 0 0 0.28rem;
+  color: var(--color-heading);
+  font-size: clamp(1.45rem, 2.15vw, 1.85rem);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-page--compact-workspaces .dashboard-welcome-prefix {
+  font-weight: 500;
+}
+
+.dashboard-page--compact-workspaces .dashboard-welcome-name {
+  font-weight: 750;
+}
+
+.dashboard-page--compact-workspaces .dashboard-welcome-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.12rem 0.35rem;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.83rem;
+  line-height: 1.45;
+}
+
+.dashboard-page--compact-workspaces .dashboard-header-actions {
+  gap: 0.5rem;
+}
+
+.dashboard-page--compact-workspaces .dashboard-primary-workspaces {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.dashboard-page--compact-workspaces .dashboard-workspace-card h2 {
+  font-size: 1.2rem !important;
+  line-height: 1.25;
+}
+
+.dashboard-page--compact-workspaces .dashboard-day-panel,
+.dashboard-page--compact-workspaces .dashboard-activity-panel {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.dashboard-page--compact-workspaces .dashboard-status-pill {
+  padding: 0.75rem 0.85rem;
+}
+
+.dashboard-page--compact-workspaces .dashboard-module-hub {
+  gap: 0.8rem;
+}
+
+.dashboard-page--compact-workspaces .dashboard-module-groups {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 0.7rem;
+}
+
+.dashboard-page--compact-workspaces .dashboard-module-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.dashboard-page--compact-workspaces .dashboard-module-group {
+  padding: 0.72rem;
+}
+
+.dashboard-page--compact-workspaces .dashboard-module-group h3 {
+  font-size: 0.98rem;
+}
+
+.dashboard-page--compact-workspaces .dashboard-module-group > p {
+  min-height: 2.35em;
+  margin-bottom: 0.55rem;
+}
+
+.dashboard-page--compact-workspaces .dashboard-module-link {
+  min-height: 62px;
+  gap: 0.38rem;
+  padding: 0.48rem;
+}
+
+.dashboard-page--compact-workspaces .dashboard-module-link .dashboard-link-row-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.dashboard-page--compact-workspaces .dashboard-module-link .dashboard-link-row-title {
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-page--compact-workspaces .dashboard-module-link .dashboard-link-row-desc {
+  font-size: 0.69rem;
+}
+
+.dashboard-page--compact-workspaces .dashboard-activity-link {
+  padding: 0.62rem 0.8rem;
+}
+
+@media (max-width: 1099px) {
+  .dashboard-page--compact-workspaces .dashboard-module-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .dashboard-page--compact-workspaces .dashboard-primary-workspaces {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-page--compact-workspaces .dashboard-module-groups {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-page--compact-workspaces .dashboard-module-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-page--compact-workspaces .dashboard-welcome {
+    align-items: flex-start;
+  }
+
+  .dashboard-page--compact-workspaces .dashboard-welcome-copy {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .dashboard-page--compact-workspaces .dashboard-welcome-title {
+    font-size: 1.38rem;
+  }
+
+  .dashboard-page--compact-workspaces .dashboard-welcome-meta {
+    font-size: 0.78rem;
+  }
+
+  .dashboard-page--compact-workspaces .dashboard-header-actions {
+    width: 100%;
+  }
+
+  .dashboard-page--compact-workspaces .dashboard-header-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .dashboard-page--compact-workspaces .dashboard-module-list {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-page--compact-workspaces .dashboard-module-link {
+    min-height: 54px;
+  }
+}
