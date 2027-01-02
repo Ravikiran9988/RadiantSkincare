@@ -959,3 +959,27 @@
   .products-stat-card { min-height: 74px; padding: 0.65rem 0.7rem; }
   .catalog-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
 }
+
+
+/* Final catalog header alignment: match compact workspace headers. */
+.workspace-hero-card--catalog-compact {
+  gap: 0.85rem;
+  padding: 1.05rem 1.25rem;
+}
+
+.workspace-hero-card--catalog-compact h1 {
+  font-size: clamp(1.45rem, 2.35vw, 1.9rem) !important;
+  line-height: 1.18;
+}
+
+.workspace-hero-card--catalog-compact p {
+  max-width: 68ch;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .workspace-hero-card--catalog-compact {
+    padding: 0.95rem;
+  }
+}
