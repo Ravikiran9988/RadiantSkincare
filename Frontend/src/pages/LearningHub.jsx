@@ -413,7 +413,7 @@ function LearningHub({ initialTab = null }) {
   };
 
   return (
-    <div className="rh-page">
+    <div className="rh-page learning-page--compact">
       <section className="rh-hero">
         <div className="rh-hero-inner">
           <WorkspaceHeader
