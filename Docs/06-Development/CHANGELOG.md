@@ -1,3 +1,10 @@
+## [Unreleased] — Complete Dashboard Feature Directory (`2027-01-02`)
+- Expanded the dashboard directory into eight groups and added direct deep links for all distinct user-facing modules and supported subviews: Skin Care, Hair Care, AI tools, ingredient/product intelligence, Discover, Learning Hub, Routine Studio, Journal, Progress, Planner, Shelf, Care Tools, Notifications, Profile and onboarding.
+- Added URL deep-link support for Hair Intelligence sections (Education Hub, Guided Assessment, Hair Profile and Recommendations) so dashboard links can open each section directly.
+- Kept AI Hair Detection visible as a disabled “Coming soon” item until a validated model is connected; exposed Admin Console only when the authenticated account role is admin.
+- Added authenticated Playwright coverage asserting the complete set of 57 regular-user dashboard destinations, no duplicate links, the disabled roadmap item and Hair Intelligence deep-link behavior.
+- Kept authentication, legal pages, route aliases and dynamic product/ingredient/course/share detail URLs out of the feature directory; those are reached through their owning flows or the public footer.
+
 ## [Unreleased] — Dashboard Feature Directory Completeness (`2027-01-02`)
 - Expanded the Dashboard directory to list Ingredient Library and Ingredient Spotlights separately, plus AI Beauty, Skin and Hair Assistants and AI Skin Detection, matching the available navbar submenu destinations.
 - Added direct links to the Skin Assessment Hub, Hair Intelligence Hub and Hair Assessment Hub; excluded AI Hair Detection while it remains unavailable.
