@@ -73,7 +73,11 @@ function formatLabel(value) {
 
 function DiscoverHub() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState('for-you');
+  const validTabs = TABS.map((tab) => tab.id);
+  const [activeTab, setActiveTab] = useState(() => {
+    const requested = new URLSearchParams(window.location.search).get('tab');
+    return validTabs.includes(requested) ? requested : 'for-you';
+  });
   const [isAuthenticated, setIsAuthenticated] = useState(readAuth);
 
   // For You / Feed
@@ -156,6 +160,22 @@ function DiscoverHub() {
       toast.error('Unable to open that article.');
     }
   }, []);
+
+  // Keep the selected Discover workspace shareable and restorable from the URL.
+  useEffect(() => {
+    const requested = searchParams.get('tab');
+    const nextTab = validTabs.includes(requested) ? requested : 'for-you';
+    setActiveTab((current) => current === nextTab ? current : nextTab);
+  }, [searchParams]);
+
+  const handleTabChange = (tabId) => {
+    if (!validTabs.includes(tabId)) return;
+    setActiveTab(tabId);
+    const next = new URLSearchParams(searchParams);
+    if (tabId === 'for-you') next.delete('tab');
+    else next.set('tab', tabId);
+    setSearchParams(next, { replace: true });
+  };
 
   // Support deep link ?article=<contentId> from Ingredient Detail pages
   useEffect(() => {
@@ -440,7 +460,7 @@ function DiscoverHub() {
               role="tab"
               aria-selected={activeTab === t.id}
               className={`rh-tab-btn${activeTab === t.id ? ' is-active' : ''}`}
-              onClick={() => setActiveTab(t.id)}
+              onClick={() => handleTabChange(t.id)}
             >
               <Icon name={t.icon} size={16} />
               <span>{t.label}</span>
