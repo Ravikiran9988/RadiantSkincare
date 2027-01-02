@@ -1200,11 +1200,19 @@
   }
 
   .assistant-message-list {
-    height: min(46dvh, 430px);
-    min-height: 220px;
-    max-height: min(52dvh, 500px);
+    height: auto;
+    min-height: 0;
+    max-height: none;
     gap: 0.6rem;
-    padding-right: 0.1rem;
+    padding: 0.2rem 0.1rem 0.5rem 0;
+    overflow: visible;
+    overscroll-behavior: auto;
+    scrollbar-gutter: auto;
+    -webkit-overflow-scrolling: auto;
+  }
+
+  .assistant-page .assistant-message:last-child {
+    scroll-margin-bottom: 180px;
   }
 
   .assistant-page .assistant-message--user {
