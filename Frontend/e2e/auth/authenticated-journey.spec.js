@@ -112,6 +112,7 @@ test.describe('Authenticated user end-to-end journey', () => {
         })
       );
       expect(new Set(actualDashboardLinks).size).toBe(actualDashboardLinks.length);
+      expect(actualDashboardLinks).toHaveLength(expectedDashboardLinks.length);
       for (const href of expectedDashboardLinks) {
         expect(actualDashboardLinks).toContain(href);
       }
