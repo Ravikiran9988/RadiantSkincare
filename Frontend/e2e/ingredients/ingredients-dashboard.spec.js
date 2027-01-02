@@ -8,7 +8,7 @@ test.describe('Ingredients Encyclopedia & Intelligence Dashboard', () => {
   test('displays live ingredient stats, category chips, domain filter, search, advanced filters, URL sync & sorting', async ({ page, request }) => {
     const metadataResponse = await request.get(`${API_BASE}/product-intelligence/ingredients/metadata`);
     expect(metadataResponse.ok()).toBeTruthy();
-    const { stats } = await metadataResponse.json();
+    const { stats, productLinkStats } = await metadataResponse.json();
 
     await page.goto('/ingredients');
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/Ingredient Encyclopedia/i);
@@ -17,6 +17,14 @@ test.describe('Ingredients Encyclopedia & Intelligence Dashboard', () => {
     await expect(page.getByRole('button', { name: new RegExp(`^All Ingredients\\s+${stats.totalIngredients}\\b`, 'i') })).toBeVisible();
     await expect(page.getByRole('button', { name: new RegExp(`^Skincare-Relevant\\s+${stats.skincareCount}\\b`, 'i') })).toBeVisible();
     await expect(page.getByRole('button', { name: new RegExp(`^Haircare & Scalp\\s+${stats.haircareCount}\\b`, 'i') })).toBeVisible();
+    await expect(page.getByRole('button', { name: new RegExp(`^Shared Skin & Hair\\s+${stats.bothCount}\\b`, 'i') })).toBeVisible();
+    await expect(
+      page.getByText(new RegExp(`${productLinkStats.totalMatchedKeyLinks} matched ingredient links across ${productLinkStats.productsCovered} products`, 'i'))
+    ).toBeVisible();
+
+    // Shared-domain metric must select the dual-domain records, not the catalogue-link count.
+    await page.getByRole('button', { name: new RegExp(`^Shared Skin & Hair\\s+${stats.bothCount}\\b`, 'i') }).click();
+    await expect(page).toHaveURL(/domain=both/);
 
     // Filter to Haircare & Scalp and search for amodimethicone
     await page.getByLabel(/^Domain$/i).selectOption('haircare');
