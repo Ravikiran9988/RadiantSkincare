@@ -1,3 +1,4 @@
+- Hardened desktop/mobile scroll-follow state by settling only after scroll events become idle, rather than releasing the programmatic-scroll lock after a fixed 850 ms; added a desktop regression journey that sends again after moving away from the latest message.
 ## [Unreleased] — AI Assistant Desktop & Mobile Chat UX (`2027-01-02`)
 - Added optimistic user-message rendering and an immediate assistant pending/typing row before the message API completes; replace temporary rows with persisted messages on success and clean them up on failure.
 - Redesigned desktop chat as a viewport-aware workspace with a height-managed transcript, an anchored composer, smooth follow-to-latest while the reader is at the bottom, and a floating “Latest message” control when the reader scrolls upward.
