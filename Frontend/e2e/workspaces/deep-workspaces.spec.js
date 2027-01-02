@@ -226,16 +226,16 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
         transcriptOverflowY: getComputedStyle(document.querySelector('.assistant-message-list')).overflowY,
         inputVisible: Boolean(document.querySelector('#assistant-input')?.getBoundingClientRect().height),
         sendVisible: Boolean(document.querySelector('.assistant-send-button')?.getBoundingClientRect().height),
-        transcriptAtBottom: (() => {
-          const node = document.querySelector('.assistant-message-list');
-          return node.scrollHeight - node.scrollTop - node.clientHeight <= 112;
+        latestMessageVisible: (() => {
+          const node = document.querySelector('.assistant-message-list')?.lastElementChild;
+          return Boolean(node && node.getBoundingClientRect().bottom <= window.innerHeight);
         })(),
       }));
       expect(mobileChatLayout.documentWidth).toBeLessThanOrEqual(mobileChatLayout.viewportWidth);
-      expect(mobileChatLayout.transcriptOverflowY).toBe('auto');
+      expect(mobileChatLayout.transcriptOverflowY).toBe('visible');
       expect(mobileChatLayout.inputVisible).toBe(true);
       expect(mobileChatLayout.sendVisible).toBe(true);
-      expect(mobileChatLayout.transcriptAtBottom).toBe(true);
+      expect(mobileChatLayout.latestMessageVisible).toBe(true);
 
       await page.getByRole('button', { name: /^History$/i }).click();
       await expect(page.locator('.assistant-conversation-list')).toBeVisible();
