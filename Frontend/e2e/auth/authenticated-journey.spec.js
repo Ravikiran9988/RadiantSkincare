@@ -43,6 +43,27 @@ test.describe('Authenticated user end-to-end journey', () => {
 
       await expect(page).toHaveURL(/\/dashboard$/, { timeout: 15000 });
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.locator('.dashboard-welcome-title')).toContainText(fullName);
+
+      // Dashboard welcome typography and module layout stay compact at desktop and mobile sizes.
+      await page.setViewportSize({ width: 1440, height: 900 });
+      const desktopDashboardLayout = await page.evaluate(() => ({
+        welcomeFontSize: parseFloat(getComputedStyle(document.querySelector('.dashboard-welcome-title')).fontSize),
+        moduleColumns: getComputedStyle(document.querySelector('.dashboard-module-groups')).gridTemplateColumns.split(' ').length,
+      }));
+      expect(desktopDashboardLayout.welcomeFontSize).toBeLessThanOrEqual(30);
+      expect(desktopDashboardLayout.moduleColumns).toBe(3);
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      const mobileDashboardLayout = await page.evaluate(() => ({
+        welcomeFontSize: parseFloat(getComputedStyle(document.querySelector('.dashboard-welcome-title')).fontSize),
+        moduleColumns: getComputedStyle(document.querySelector('.dashboard-module-groups')).gridTemplateColumns.split(' ').length,
+        primaryColumns: getComputedStyle(document.querySelector('.dashboard-primary-workspaces')).gridTemplateColumns.split(' ').length,
+      }));
+      expect(mobileDashboardLayout.welcomeFontSize).toBeLessThanOrEqual(23);
+      expect(mobileDashboardLayout.moduleColumns).toBe(1);
+      expect(mobileDashboardLayout.primaryColumns).toBe(1);
+      await page.setViewportSize({ width: 1440, height: 900 });
 
       capturedToken = await page.evaluate(() => localStorage.getItem('token') || '');
       expect(capturedToken.length).toBeGreaterThan(20);
