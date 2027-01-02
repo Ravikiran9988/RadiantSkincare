@@ -269,6 +269,7 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
       });
 
       await page.setViewportSize({ width: 390, height: 844 });
+      await page.locator('.assistant-message--assistant').last().scrollIntoViewIfNeeded();
       await expect(page.locator('.assistant-conversation-list')).toBeHidden();
 
       const mobileChatLayout = await page.evaluate(() => ({
