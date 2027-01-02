@@ -45,6 +45,21 @@ test.describe('Authenticated user end-to-end journey', () => {
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expect(page.locator('.dashboard-welcome-title')).toContainText(fullName);
 
+      // The dashboard feature directory mirrors the real submenu destinations.
+      for (const href of [
+        '/ingredients',
+        '/discover?tab=ingredients',
+        '/assistant',
+        '/assistant?mode=skin',
+        '/assistant?mode=hair',
+        '/ai-consultation',
+        '/haircare',
+        '/haircare/assessment',
+        '/skin/assessment',
+      ]) {
+        await expect(page.locator(`.dashboard-module-link[href="${href}"]`)).toHaveCount(1);
+      }
+
       // Dashboard welcome typography and module layout stay compact at desktop and mobile sizes.
       await page.setViewportSize({ width: 1440, height: 900 });
       const desktopDashboardLayout = await page.evaluate(() => ({
