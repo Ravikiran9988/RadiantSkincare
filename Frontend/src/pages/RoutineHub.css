@@ -556,6 +556,10 @@
   outline: none;
 }
 
+.assistant-jump-to-latest svg {
+  transform: rotate(90deg);
+}
+
 @media (max-width: 820px) {
   .assistant-layout--with-sidebar {
     grid-template-columns: 1fr;
@@ -1207,6 +1211,12 @@
 }
 
 @media (max-width: 640px) {
+  .assistant-page .assistant-jump-to-latest {
+    position: fixed;
+    right: 0.9rem;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 118px);
+  }
+
   .assistant-page .dashboard-container {
     gap: 0.7rem;
   }
