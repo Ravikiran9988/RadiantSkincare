@@ -230,14 +230,16 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
           panelHeight: panel.getBoundingClientRect().height,
           transcriptOverflowY: getComputedStyle(transcript).overflowY,
           composerVisible: composer.getBoundingClientRect().height > 0,
-          latestMessageInPane: transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight <= 112,
         };
       });
       expect(desktopChatLayout.documentWidth).toBeLessThanOrEqual(desktopChatLayout.viewportWidth);
       expect(desktopChatLayout.panelHeight).toBeGreaterThan(400);
       expect(desktopChatLayout.transcriptOverflowY).toBe('auto');
       expect(desktopChatLayout.composerVisible).toBe(true);
-      expect(desktopChatLayout.latestMessageInPane).toBe(true);
+      const desktopTranscript = page.locator('.assistant-message-list');
+      await expect.poll(() => desktopTranscript.evaluate((node) => (
+        node.scrollHeight - node.scrollTop - node.clientHeight
+      ))).toBeLessThanOrEqual(112);
 
       // Force transcript overflow in-browser to verify the desktop "Latest message" control.
       const transcript = page.locator('.assistant-message-list');
@@ -250,6 +252,7 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
           clone.setAttribute('data-e2e-scroll-clone', 'true');
           node.appendChild(clone);
         }
+        node.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: -120 }));
         node.scrollTop = 0;
         node.dispatchEvent(new Event('scroll', { bubbles: true }));
       });
@@ -283,7 +286,10 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
       expect(mobileChatLayout.transcriptOverflowY).toBe('visible');
       expect(mobileChatLayout.inputVisible).toBe(true);
       expect(mobileChatLayout.sendVisible).toBe(true);
-      expect(mobileChatLayout.latestMessageVisible).toBe(true);
+      await expect.poll(() => page.evaluate(() => {
+        const node = document.querySelector('.assistant-message-list')?.lastElementChild;
+        return Boolean(node && node.getBoundingClientRect().bottom <= window.innerHeight);
+      })).toBe(true);
 
       await page.getByRole('button', { name: /^History$/i }).click();
       await expect(page.locator('.assistant-conversation-list')).toBeVisible();
