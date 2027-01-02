@@ -695,7 +695,7 @@ function BeautyAssistant() {
               </div>
               {showScrollToLatest && (
                 <button type="button" className="assistant-jump-to-latest" onClick={scrollToLatest}>
-                  <Icon name="arrowDown" size={15} />
+                  <Icon name="arrowRight" size={15} />
                   <span>Latest message</span>
                 </button>
               )}
