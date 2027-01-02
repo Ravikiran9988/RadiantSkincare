@@ -47,11 +47,16 @@ const ASSISTANT_MODES = {
 
 function getMobileAssistantScrollBoundary() {
   const composer = document.querySelector('.assistant-composer');
-  const composerTop = composer?.getBoundingClientRect().top;
-  if (Number.isFinite(composerTop) && composerTop > 0) {
-    return Math.max(64, Math.min(window.innerHeight - 12, composerTop - 16));
-  }
-  return window.innerHeight - 180;
+  const composerRect = composer?.getBoundingClientRect();
+  if (!composerRect) return window.innerHeight - 180;
+
+  // When the sticky composer has not entered the viewport yet, reserve its
+  // measured height so the latest message does not scroll underneath it.
+  const composerIsVisible = composerRect.top < window.innerHeight && composerRect.bottom > 0;
+  const boundary = composerIsVisible
+    ? composerRect.top - 16
+    : window.innerHeight - Math.min(composerRect.height, window.innerHeight * 0.45) - 16;
+  return Math.max(64, Math.min(window.innerHeight - 12, boundary));
 }
 
 function scrollMobileAssistantToLatest(list) {
