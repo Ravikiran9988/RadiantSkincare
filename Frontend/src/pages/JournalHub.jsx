@@ -305,7 +305,7 @@ function JournalHub({ defaultTab = 'journal' }) {
       : null;
 
   return (
-    <div className="dashboard-page rh-page">
+    <div className="dashboard-page rh-page rh-page--compact-cards">
       <div className="dashboard-container">
         <WorkspaceHeader
           variant="lavender"
