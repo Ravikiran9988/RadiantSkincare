@@ -297,7 +297,7 @@ function IngredientsDashboard() {
         />
 
         {/* Hero Overview */}
-        <header className="workspace-hero-card workspace-hero-card--lavender">
+        <header className="workspace-hero-card workspace-hero-card--lavender workspace-hero-card--catalog-compact">
           <div style={{ maxWidth: '680px' }}>
             <span className="eyebrow" style={{ marginBottom: '0.45rem', display: 'inline-flex' }}>
               <BrandSparkle size={13} /> Glow with AI · Ingredient Intelligence Dashboard
