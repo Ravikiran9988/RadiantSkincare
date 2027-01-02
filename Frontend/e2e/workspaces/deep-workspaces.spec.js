@@ -329,6 +329,7 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
         return Boolean(node && composer
           && node.getBoundingClientRect().bottom <= composer.getBoundingClientRect().top);
       })).toBe(true);
+      await expect(page.locator('.assistant-typing-indicator')).toHaveCount(0, { timeout: 20000 });
       await expect.poll(() => page.evaluate(() => {
         const node = document.querySelector('.assistant-message-list')?.lastElementChild;
         const composer = document.querySelector('.assistant-composer');
