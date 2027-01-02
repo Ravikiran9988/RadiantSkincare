@@ -1,3 +1,8 @@
+## [Unreleased] — Dashboard Welcome & Layout Refinement (`2027-01-02`)
+- Reduced the dashboard welcome heading and separated the greeting prefix from the emphasized username; tightened the eyebrow/date metadata and added long-name wrapping.
+- Standardized the primary Skin Care / Hair Care workspace grid, compacted the Your Day status tiles and Recent Activity rows, and changed the module directory to a three-column desktop layout with responsive tablet/mobile stacking.
+- Added authenticated Playwright checks for dashboard welcome typography and desktop/mobile grid behavior.
+
 ## [Unreleased] — Application-wide Compact Workspace UI (`2027-01-02`)
 - Standardized compact, responsive header and card sizing across Discover, Ingredient Spotlights and the Ingredient Library, Products, AI Beauty/Skin/Hair Assistants, AI Skin Detection, Dashboard, Skin Care, Hair Care, Routine Studio, My Shelf, Journal, Care Tools, Learning Hub, and skincare/haircare plans.
 - Added opt-in page-scoped density rules to avoid shrinking unrelated forms, long-form learning content, or other workspaces; tightened grid widths, panel spacing, and card padding while preserving readable text and touch targets.
