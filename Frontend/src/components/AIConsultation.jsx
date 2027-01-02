@@ -112,7 +112,7 @@ function AIConsultation() {
   };
 
   return (
-    <section id="aiConsultation" className="dashboard-page consultation-page">
+    <section id="aiConsultation" className="dashboard-page consultation-page consultation-page--compact">
       <div className="dashboard-container">
         <WorkspaceHeader
           variant="skin"
