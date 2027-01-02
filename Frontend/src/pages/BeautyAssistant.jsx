@@ -100,12 +100,16 @@ function BeautyAssistant() {
     conversationLoadRequestRef.current += 1;
     activeConversationIdRef.current = id;
     shouldStickToBottomRef.current = true;
+    setShowScrollToLatest(false);
     setActiveId(id);
   };
   const [activeConv, setActiveConv] = useState(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [showScrollToLatest, setShowScrollToLatest] = useState(false);
   const messageListRef = useRef(null);
   const shouldStickToBottomRef = useRef(true);
+  const autoScrollInProgressRef = useRef(false);
+  const autoScrollTimerRef = useRef(null);
   const pendingMessageSequenceRef = useRef(0);
   const inputRef = useRef(null);
   const [input, setInput] = useState('');
@@ -221,6 +225,7 @@ function BeautyAssistant() {
     };
 
     shouldStickToBottomRef.current = true;
+    setShowScrollToLatest(false);
     setActiveConv((prev) => {
       const current = prev?.id === startingConversationId ? prev : null;
       return {
@@ -365,31 +370,75 @@ function BeautyAssistant() {
     (conversation.assistantId || 'beauty') === assistantMode
   ));
 
+  const beginProgrammaticScroll = () => {
+    autoScrollInProgressRef.current = true;
+    window.clearTimeout(autoScrollTimerRef.current);
+    autoScrollTimerRef.current = window.setTimeout(() => {
+      autoScrollInProgressRef.current = false;
+      const list = messageListRef.current;
+      if (!list) return;
+      const isMobile = window.matchMedia('(max-width: 640px)').matches;
+      const distance = isMobile
+        ? Math.abs((list.lastElementChild?.getBoundingClientRect().bottom || 0) - (window.innerHeight - 180))
+        : list.scrollHeight - list.scrollTop - list.clientHeight;
+      const atLatest = distance <= (isMobile ? 240 : 112);
+      shouldStickToBottomRef.current = atLatest;
+      setShowScrollToLatest(!atLatest);
+    }, 850);
+  };
+
+  const handleTranscriptUserIntent = () => {
+    autoScrollInProgressRef.current = false;
+    window.clearTimeout(autoScrollTimerRef.current);
+  };
+
+  const scrollToLatest = () => {
+    const list = messageListRef.current;
+    if (!list?.lastElementChild) return;
+    shouldStickToBottomRef.current = true;
+    setShowScrollToLatest(false);
+    beginProgrammaticScroll();
+
+    if (window.matchMedia('(max-width: 640px)').matches) {
+      list.lastElementChild.scrollIntoView({ block: 'end', behavior: 'smooth' });
+    } else {
+      list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
+    }
+  };
+
   useEffect(() => {
     const messageList = messageListRef.current;
     if (!messageList || !messages.length || !shouldStickToBottomRef.current) return undefined;
 
+    beginProgrammaticScroll();
     const frame = window.requestAnimationFrame(() => {
       const currentList = messageListRef.current;
       if (!currentList || !shouldStickToBottomRef.current) return;
 
       if (window.matchMedia('(max-width: 640px)').matches) {
-        currentList.lastElementChild?.scrollIntoView({ block: 'end', behavior: 'auto' });
+        currentList.lastElementChild?.scrollIntoView({ block: 'end', behavior: 'smooth' });
       } else {
-        currentList.scrollTo({ top: currentList.scrollHeight, behavior: 'auto' });
+        currentList.scrollTo({ top: currentList.scrollHeight, behavior: 'smooth' });
       }
     });
     return () => window.cancelAnimationFrame(frame);
   }, [messages.length, lastMessageId, sending, activeId]);
 
+  useEffect(() => () => {
+    window.clearTimeout(autoScrollTimerRef.current);
+  }, []);
+
   useEffect(() => {
     const updateMobileScrollIntent = () => {
       if (!window.matchMedia('(max-width: 640px)').matches) return;
+      if (autoScrollInProgressRef.current) return;
       const latestMessage = messageListRef.current?.lastElementChild;
       if (!latestMessage) return;
       const latestMessageBottom = latestMessage.getBoundingClientRect().bottom;
       const composerSafeBottom = window.innerHeight - 180;
-      shouldStickToBottomRef.current = Math.abs(composerSafeBottom - latestMessageBottom) <= 240;
+      const atLatest = Math.abs(composerSafeBottom - latestMessageBottom) <= 240;
+      shouldStickToBottomRef.current = atLatest;
+      setShowScrollToLatest(!atLatest);
     };
 
     window.addEventListener('scroll', updateMobileScrollIntent, { passive: true });
@@ -404,10 +453,13 @@ function BeautyAssistant() {
   }, [input]);
 
   const handleMessageListScroll = (event) => {
+    if (autoScrollInProgressRef.current) return;
     const element = event.currentTarget;
-    shouldStickToBottomRef.current = (
+    const atLatest = (
       element.scrollHeight - element.scrollTop - element.clientHeight
     ) <= 112;
+    shouldStickToBottomRef.current = atLatest;
+    setShowScrollToLatest(!atLatest);
   };
 
   return (
@@ -553,6 +605,9 @@ function BeautyAssistant() {
                 aria-live="polite"
                 aria-relevant="additions text"
                 onScroll={handleMessageListScroll}
+                onWheel={handleTranscriptUserIntent}
+                onTouchStart={handleTranscriptUserIntent}
+                onPointerDown={handleTranscriptUserIntent}
               >
                 {messages.map((m) => (
                   <article
@@ -637,6 +692,13 @@ function BeautyAssistant() {
                   </article>
                 ))}
               </div>
+              {showScrollToLatest && (
+                <button type="button" className="assistant-jump-to-latest" onClick={scrollToLatest}>
+                  <Icon name="arrowDown" size={15} />
+                  <span>Latest message</span>
+                </button>
+              )}
+            </div>
             )}
 
             {lastFailedPrompt && (
