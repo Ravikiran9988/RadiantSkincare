@@ -129,7 +129,7 @@ function ProductIntelligence({ defaultTab = 'compatibility' }) {
   }
 
   return (
-    <div className="dashboard-page pi-page">
+    <div className="dashboard-page pi-page pi-page--compact">
       <div className="dashboard-container">
         <WorkspaceHeader
           variant="lavender"
