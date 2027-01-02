@@ -17,6 +17,7 @@ import './Dashboard.css';
 const DASHBOARD_MODULE_GROUPS = [
   {
     title: 'Skin Care',
+    icon: 'scan',
     description: 'Your skin profile, assessments and daily care plan.',
     items: [
       { to: '/skin/dashboard', icon: 'scan', title: 'Skin Dashboard', desc: 'Profile, screening history and care tools' },
@@ -27,6 +28,7 @@ const DASHBOARD_MODULE_GROUPS = [
   },
   {
     title: 'Hair Care',
+    icon: 'leaf',
     description: 'Hair education, profile, assessments and care plan.',
     items: [
       { to: '/haircare', icon: 'bulb', title: 'Hair Education Hub', desc: 'Hair and scalp learning guides' },
@@ -41,6 +43,7 @@ const DASHBOARD_MODULE_GROUPS = [
   },
   {
     title: 'AI Tools',
+    icon: 'sparkle',
     description: 'Open each specialist assistant and available detection tool.',
     items: [
       { to: '/assistant', icon: 'sparkle', title: 'AI Beauty Assistant', desc: 'All-round beauty guidance' },
@@ -52,6 +55,7 @@ const DASHBOARD_MODULE_GROUPS = [
   },
   {
     title: 'Products & Ingredients',
+    icon: 'bottle',
     description: 'Explore products and open every ingredient or formulation tool.',
     items: [
       { to: '/products', icon: 'search', title: 'Product Explorer', desc: 'Browse and filter skincare and haircare products' },
@@ -69,6 +73,7 @@ const DASHBOARD_MODULE_GROUPS = [
   },
   {
     title: 'Discover',
+    icon: 'search',
     description: 'Explore curated guidance, engagement and saved content.',
     items: [
       { to: '/discover', icon: 'sparkle', title: 'For You', desc: 'Personalized beauty and care feed' },
@@ -81,6 +86,7 @@ const DASHBOARD_MODULE_GROUPS = [
   },
   {
     title: 'Learning Hub',
+    icon: 'bulb',
     description: 'All learning views, from academies to revision and progress.',
     items: [
       { to: '/learn', icon: 'bulb', title: 'Overview & Academies', desc: 'Explore personal-care academies' },
@@ -94,6 +100,7 @@ const DASHBOARD_MODULE_GROUPS = [
   },
   {
     title: 'My Care',
+    icon: 'clipboard',
     description: 'Manage routines, check-ins, goals, reminders and personal records.',
     items: [
       { to: '/routines', icon: 'clipboard', title: 'Routine Studio', desc: 'Overview of your daily routines' },
@@ -115,6 +122,7 @@ const DASHBOARD_MODULE_GROUPS = [
   },
   {
     title: 'Account & Setup',
+    icon: 'user',
     description: 'Manage your account and revisit initial setup.',
     items: [
       { to: '/profile', icon: 'user', title: 'Profile & Privacy', desc: 'Preferences, security and data exports' },
@@ -137,6 +145,7 @@ function Dashboard() {
   const [activityCategory, setActivityCategory] = useState('all');
   const [loadError, setLoadError] = useState('');
   const [viewerRole, setViewerRole] = useState('user');
+  const [activeModuleCategory, setActiveModuleCategory] = useState(DASHBOARD_MODULE_GROUPS[0].title);
 
   const loadDashboard = React.useCallback(() => {
     setLoading(true);
@@ -238,6 +247,10 @@ function Dashboard() {
       ? allTimelineItems
       : allTimelineItems.filter((item) => item.category === activityCategory)
   ).slice(0, 8);
+
+  const activeModuleGroup = DASHBOARD_MODULE_GROUPS.find((group) => group.title === activeModuleCategory)
+    || DASHBOARD_MODULE_GROUPS[0];
+  const visibleModuleItems = activeModuleGroup.items.filter((item) => !item.adminOnly || viewerRole === 'admin');
 
   return (
     <div className="dashboard-page dashboard-page--compact-workspaces">
@@ -466,60 +479,94 @@ function Dashboard() {
           )}
         </section>
 
-        {/* 4. Complete module directory */}
+        {/* 4. Category-based feature directory */}
         <section className="card dashboard-module-hub" aria-labelledby="module-hub-heading">
           <div className="dashboard-module-hub-heading">
             <div>
+              <span className="dashboard-module-kicker">
+                <Icon name="sparkle" size={13} /> YOUR RADIANT WORKSPACE
+              </span>
               <h2 id="module-hub-heading" className="card-title">Everything in RadiantSkincare</h2>
-              <p className="card-subtitle">Every workspace, tool and learning area is one click away.</p>
+              <p className="card-subtitle">Choose a category to open its workspaces, tools and learning areas.</p>
             </div>
             <Link to="/progress" className="btn btn-secondary btn-sm">Open Progress</Link>
           </div>
-          <div className="dashboard-module-groups">
-            {DASHBOARD_MODULE_GROUPS.map((group) => (
-              <div key={group.title} className="dashboard-module-group">
-                <h3>{group.title}</h3>
-                <p>{group.description}</p>
-                <div className="dashboard-module-list">
-                  {group.items
-                    .filter((item) => !item.adminOnly || viewerRole === 'admin')
-                    .map((item) => {
-                      const content = (
-                        <>
-                          <span className="dashboard-link-row-icon" aria-hidden="true">
-                            <Icon name={item.icon} size={17} />
-                          </span>
-                          <span className="dashboard-link-row-body">
-                            <strong className="dashboard-link-row-title">{item.title}</strong>
-                            <span className="dashboard-link-row-desc">{item.desc}</span>
-                          </span>
-                          {item.disabled ? (
-                            <span className="dashboard-module-link-status">Coming soon</span>
-                          ) : (
-                            <span className="dashboard-link-row-arrow" aria-hidden="true">
-                              <Icon name="arrowRight" size={13} />
-                            </span>
-                          )}
-                        </>
-                      );
 
-                      return item.disabled ? (
-                        <div
-                          key={item.title}
-                          className="dashboard-module-link dashboard-module-link--disabled"
-                          aria-disabled="true"
-                        >
-                          {content}
-                        </div>
-                      ) : (
-                        <Link key={item.to} to={item.to} className="dashboard-module-link">
-                          {content}
-                        </Link>
-                      );
-                    })}
+          <div className="dashboard-module-tabs" role="group" aria-label="Choose a feature category">
+            {DASHBOARD_MODULE_GROUPS.map((group) => {
+              const visibleCount = group.items.filter((item) => !item.adminOnly || viewerRole === 'admin').length;
+              const isActive = activeModuleCategory === group.title;
+              return (
+                <button
+                  key={group.title}
+                  type="button"
+                  className={`dashboard-module-tab${isActive ? ' is-active' : ''}`}
+                  data-module-tab={group.title}
+                  aria-pressed={isActive}
+                  onClick={() => setActiveModuleCategory(group.title)}
+                >
+                  <span className="dashboard-module-tab-icon" aria-hidden="true">
+                    <Icon name={group.icon} size={15} />
+                  </span>
+                  <span className="dashboard-module-tab-label">{group.title}</span>
+                  <span className="dashboard-module-tab-count">{visibleCount}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="dashboard-module-groups">
+            <section
+              className="dashboard-module-group dashboard-module-group--active"
+              aria-label={`${activeModuleGroup.title} features`}
+            >
+              <div className="dashboard-module-panel-heading">
+                <div>
+                  <span className="dashboard-module-panel-eyebrow">SELECTED CATEGORY</span>
+                  <h3>{activeModuleGroup.title}</h3>
+                  <p>{activeModuleGroup.description}</p>
                 </div>
+                <span className="dashboard-module-panel-count">
+                  {visibleModuleItems.length} {visibleModuleItems.length === 1 ? 'destination' : 'destinations'}
+                </span>
               </div>
-            ))}
+              <div className="dashboard-module-list">
+                {visibleModuleItems.map((item) => {
+                  const content = (
+                    <>
+                      <span className="dashboard-link-row-icon" aria-hidden="true">
+                        <Icon name={item.icon} size={17} />
+                      </span>
+                      <span className="dashboard-link-row-body">
+                        <strong className="dashboard-link-row-title">{item.title}</strong>
+                        <span className="dashboard-link-row-desc">{item.desc}</span>
+                      </span>
+                      {item.disabled ? (
+                        <span className="dashboard-module-link-status">Coming soon</span>
+                      ) : (
+                        <span className="dashboard-link-row-arrow" aria-hidden="true">
+                          <Icon name="arrowRight" size={13} />
+                        </span>
+                      )}
+                    </>
+                  );
+
+                  return item.disabled ? (
+                    <div
+                      key={item.title}
+                      className="dashboard-module-link dashboard-module-link--disabled"
+                      aria-disabled="true"
+                    >
+                      {content}
+                    </div>
+                  ) : (
+                    <Link key={item.to} to={item.to} className="dashboard-module-link">
+                      {content}
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
           </div>
         </section>
 
