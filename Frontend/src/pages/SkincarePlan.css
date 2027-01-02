@@ -490,3 +490,49 @@
     padding: var(--space-4) var(--space-4) var(--space-12);
   }
 }
+
+
+/* Shared compact card sizing for Skincare Plan and Haircare Plan. */
+.plan-page--compact .workspace-hero-card {
+  padding: 1.05rem 1.25rem;
+  gap: 0.9rem;
+}
+
+.plan-page--compact .workspace-hero-card h1 {
+  font-size: clamp(1.45rem, 2.4vw, 1.9rem);
+  line-height: 1.18;
+}
+
+.plan-page--compact .workspace-hero-card p {
+  max-width: 68ch;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.plan-page--compact .plan-overview-grid {
+  gap: 0.75rem;
+}
+
+.plan-page--compact .plan-stat-card {
+  padding: 0.8rem;
+}
+
+.plan-page--compact .plan-step-card {
+  padding: 1rem;
+  gap: 0.7rem;
+}
+
+.plan-page--compact .plan-edu-card {
+  padding: 0.85rem;
+}
+
+@media (max-width: 640px) {
+  .plan-page--compact .workspace-hero-card {
+    padding: 0.95rem;
+  }
+
+  .plan-page--compact .plan-step-card,
+  .plan-page--compact .plan-stat-card {
+    padding: 0.85rem;
+  }
+}
