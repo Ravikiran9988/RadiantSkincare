@@ -528,14 +528,14 @@ function IngredientsDashboard() {
                       <p className="card-subtitle" style={{ margin: 0 }}>Popular skincare and haircare ingredients beginners often encounter on labels.</p>
                     </div>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem' }}>
+                  <div className="ingredients-spotlight-grid">
                     {spotlights.slice(0, 6).map((sp) => {
                       const ev = formatEvidenceBadge(sp.evidenceLevel);
                       return (
                         <Link
                           key={sp.id}
                           to={`/ingredients/${encodeURIComponent(sp.id)}`}
-                          className="pi-card"
+                          className="pi-card pi-card--spotlight"
                           style={{ textDecoration: 'none', display: 'grid', gap: '0.35rem' }}
                         >
                           <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.4rem', alignItems: 'flex-start' }}>
