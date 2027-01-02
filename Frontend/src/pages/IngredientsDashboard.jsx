@@ -375,16 +375,25 @@ function IngredientsDashboard() {
           <button
             type="button"
             className={`products-stat-card${filters.domain === 'both' && filters.tab === 'browse' ? ' is-active' : ''}`}
-            onClick={() => updateFilters({ tab: 'browse', domain: 'both' })}
+            onClick={() => updateFilters({ tab: 'browse', domain: 'both', skinType: '', hairType: '', scalpType: '' })}
           >
             <span className="products-stat-icon" aria-hidden="true"><Icon name="checkCircle" size={20} /></span>
             <div>
-              <div className="products-stat-label">Catalog Links</div>
-              <div className="products-stat-value">{meta?.productLinkStats?.totalMatchedKeyLinks ?? '—'}</div>
-              <div className="products-stat-sub">Across {meta?.productLinkStats?.productsCovered ?? '—'} products</div>
+              <div className="products-stat-label">Shared Skin &amp; Hair</div>
+              <div className="products-stat-value">{stats?.bothCount ?? '—'}</div>
+              <div className="products-stat-sub">Relevant to both care areas</div>
             </div>
           </button>
         </section>
+
+        {meta?.productLinkStats && (
+          <p className="pi-muted" style={{ margin: '-0.7rem 0 0.15rem', textAlign: 'right', fontSize: '0.8rem' }}>
+            Catalog coverage: {meta.productLinkStats.totalMatchedKeyLinks ?? '—'} matched ingredient links across {meta.productLinkStats.productsCovered ?? '—'} products
+            {meta.productLinkStats.ingredientsLinkedToProducts != null && (
+              <> · {meta.productLinkStats.ingredientsLinkedToProducts} distinct ingredients linked</>
+            )}.
+          </p>
+        )}
 
         {/* Beginner 3-Step Guide */}
         <section className="card" aria-label="Beginner guide to reading cosmetic ingredients">
