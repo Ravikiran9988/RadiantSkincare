@@ -1,3 +1,8 @@
+## [Unreleased] — Dashboard Feature Directory Completeness (`2027-01-02`)
+- Expanded the Dashboard directory to list Ingredient Library and Ingredient Spotlights separately, plus AI Beauty, Skin and Hair Assistants and AI Skin Detection, matching the available navbar submenu destinations.
+- Added direct links to the Skin Assessment Hub, Hair Intelligence Hub and Hair Assessment Hub; excluded AI Hair Detection while it remains unavailable.
+- Added authenticated Playwright assertions for the feature-directory destinations and removed duplicate Product Intelligence / Discover entries.
+
 ## [Unreleased] — Dashboard Welcome & Layout Refinement (`2027-01-02`)
 - Reduced the dashboard welcome heading and separated the greeting prefix from the emphasized username; tightened the eyebrow/date metadata and added long-name wrapping.
 - Standardized the primary Skin Care / Hair Care workspace grid, compacted the Your Day status tiles and Recent Activity rows, and changed the module directory to a three-column desktop layout with responsive tablet/mobile stacking.
