@@ -443,8 +443,8 @@ function DiscoverHub() {
             { label: 'Discover & Guides' },
           ]}
           eyebrow="Discover & Education"
-          title="Daily Tips, Personalized Feed, Collections & Milestones"
-          subtitle="Published directly through the canonical RadiantSkincare CMS pipeline — trustworthy skincare, haircare, and ingredient guidance with zero fake metrics."
+          title="Discover Beauty & Care"
+          subtitle="Explore daily tips, ingredient insights, curated guides and better care habits."
           actions={
             <Link to="/learn" className="btn btn-secondary btn-sm">
               Structured Courses →
