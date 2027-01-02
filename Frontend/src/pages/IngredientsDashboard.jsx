@@ -287,7 +287,7 @@ function IngredientsDashboard() {
   const spotlights = meta?.featuredSpotlights || [];
 
   return (
-    <div className="dashboard-page">
+    <div className="dashboard-page ingredients-dashboard-page">
       <div className="dashboard-container" style={{ display: 'grid', gap: '1.5rem' }}>
         <Breadcrumbs
           items={[
