@@ -1309,6 +1309,10 @@
   }
 
   .assistant-page .assistant-composer {
+    position: sticky;
+    bottom: 0;
+    flex: 0 0 auto;
+    z-index: 5;
     gap: 0.42rem;
     margin-inline: -0.1rem;
     padding-top: 0.65rem;
