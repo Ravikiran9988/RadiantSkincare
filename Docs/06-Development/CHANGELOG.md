@@ -1,3 +1,9 @@
+## [Unreleased] — Application-wide Compact Workspace UI (`2027-01-02`)
+- Standardized compact, responsive header and card sizing across Discover, Ingredient Spotlights and the Ingredient Library, Products, AI Beauty/Skin/Hair Assistants, AI Skin Detection, Dashboard, Skin Care, Hair Care, Routine Studio, My Shelf, Journal, Care Tools, Learning Hub, and skincare/haircare plans.
+- Added opt-in page-scoped density rules to avoid shrinking unrelated forms, long-form learning content, or other workspaces; tightened grid widths, panel spacing, and card padding while preserving readable text and touch targets.
+- Simplified the Discover hero copy and made Featured Ingredient Spotlights use a dedicated grid/card style rather than sharing the general ingredient card layout.
+- Added Playwright coverage for compact card dimensions across the key workspaces.
+
 ## [Unreleased] — Discover Navigation & Compact Catalog UX (`2027-01-02`)
 - Added URL-synced Discover workspace tabs (`/discover?tab=ingredients`) so Ingredient Spotlights opens directly and the selected workspace survives refresh/share links; updated the Ingredients dropdown destination.
 - Improved Discover mobile navigation with a compact horizontally scrollable tab strip and consistent touch targets.
