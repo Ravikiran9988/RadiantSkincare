@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — Ingredient Hub Navigation & Catalog Coverage Clarity (`2027-01-02`)
+- Corrected the fourth Ingredients overview tile to show the number of ingredients relevant to both skincare and haircare; selecting it now filters to dual-domain records.
+- Preserved catalogue coverage as a separate, non-interactive summary showing matched ingredient links, covered products, and distinct linked ingredients.
+- Extended the Ingredients dashboard Playwright coverage for the shared-domain metric, URL filter, and catalogue coverage summary.
+
+
 > **Status:** `CURRENT` | **Last Verified:** 2026-12-31
 
 ## [Unreleased] — Landing Page Feature Directory & Compact Footer (`2027-01-01`)
