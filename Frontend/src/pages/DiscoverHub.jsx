@@ -434,7 +434,7 @@ function DiscoverHub() {
   };
 
   return (
-    <div className="dashboard-page rh-page">
+    <div className="dashboard-page rh-page rh-page--compact-cards rh-page--discover">
       <div className="dashboard-container">
         <WorkspaceHeader
           variant="lavender"
