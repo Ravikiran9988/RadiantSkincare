@@ -216,8 +216,6 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
       const userMessage = page.locator('.assistant-message--user').filter({ hasText: question });
       await expect(userMessage).toBeVisible({ timeout: 1000 });
       await expect(page.getByRole('status', { name: /Generating response/i })).toBeVisible();
-      await page.unroute('**/assistant/conversations/*/messages');
-
       const assistantReply = page.locator('article.rh-card').filter({ hasText: 'AI Beauty Assistant' }).last();
       await expect(assistantReply).toContainText(/Glycerin/i, { timeout: 20000 });
       await expect(assistantReply).toContainText(/cosmetic education only/i);
@@ -247,6 +245,8 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
 
       await page.getByRole('button', { name: /^Clear$/i }).click();
       await expect(page.getByRole('heading', { name: /Ask anything about beauty and personal care/i })).toBeVisible();
+      await page.getByRole('button', { name: /^History$/i }).click();
+      await expect(page.locator('.assistant-conversation-list')).toBeVisible();
       const conversationsResponse = await request.get(`${API_BASE}/api/assistant/conversations`, { headers: authHeaders });
       expect(conversationsResponse.status()).toBe(200);
       const conversations = await conversationsResponse.json();
