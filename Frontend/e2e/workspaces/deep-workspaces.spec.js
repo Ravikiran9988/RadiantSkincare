@@ -198,11 +198,11 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
     const session = await registerAndSeedSession(page, request, 'e2e.deep.assistant');
     const authHeaders = { Authorization: `Bearer ${session.token}` };
     try {
-      await page.setViewportSize({ width: 390, height: 844 });
+      await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto('/assistant');
       await expect(page.getByRole('heading', { level: 1 })).toContainText(/Your Personal Beauty & Care Companion/i);
       await expect(page.locator('.assistant-history-panel')).toBeVisible();
-      await expect(page.locator('.assistant-conversation-list')).toBeHidden();
+      await expect(page.locator('.assistant-conversation-list')).toBeVisible();
 
       const question = 'What does glycerin do in skincare?';
       await page.route('**/assistant/conversations/*/messages', async (route) => {
@@ -219,6 +219,54 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
       const assistantReply = page.locator('article.rh-card').filter({ hasText: 'AI Beauty Assistant' }).last();
       await expect(assistantReply).toContainText(/Glycerin/i, { timeout: 20000 });
       await expect(assistantReply).toContainText(/cosmetic education only/i);
+
+      const desktopChatLayout = await page.evaluate(() => {
+        const panel = document.querySelector('.assistant-chat-panel');
+        const transcript = document.querySelector('.assistant-message-list');
+        const composer = document.querySelector('.assistant-composer');
+        return {
+          viewportWidth: window.innerWidth,
+          documentWidth: document.documentElement.scrollWidth,
+          panelHeight: panel.getBoundingClientRect().height,
+          transcriptOverflowY: getComputedStyle(transcript).overflowY,
+          composerVisible: composer.getBoundingClientRect().height > 0,
+          latestMessageInPane: transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight <= 112,
+        };
+      });
+      expect(desktopChatLayout.documentWidth).toBeLessThanOrEqual(desktopChatLayout.viewportWidth);
+      expect(desktopChatLayout.panelHeight).toBeGreaterThan(400);
+      expect(desktopChatLayout.transcriptOverflowY).toBe('auto');
+      expect(desktopChatLayout.composerVisible).toBe(true);
+      expect(desktopChatLayout.latestMessageInPane).toBe(true);
+
+      // Force transcript overflow in-browser to verify the desktop "Latest message" control.
+      const transcript = page.locator('.assistant-message-list');
+      await transcript.evaluate((node) => {
+        node.style.flex = '0 0 180px';
+        node.style.height = '180px';
+        const sample = node.lastElementChild;
+        for (let index = 0; index < 4; index += 1) {
+          const clone = sample.cloneNode(true);
+          clone.setAttribute('data-e2e-scroll-clone', 'true');
+          node.appendChild(clone);
+        }
+        node.scrollTop = 0;
+        node.dispatchEvent(new Event('scroll', { bubbles: true }));
+      });
+      await expect(page.getByRole('button', { name: /Latest message/i })).toBeVisible();
+      await page.getByRole('button', { name: /Latest message/i }).click();
+      await expect.poll(() => transcript.evaluate((node) => (
+        node.scrollHeight - node.scrollTop - node.clientHeight
+      ))).toBeLessThan(24);
+      await transcript.evaluate((node) => {
+        node.querySelectorAll('[data-e2e-scroll-clone]').forEach((clone) => clone.remove());
+        node.style.flex = '';
+        node.style.height = '';
+        node.dispatchEvent(new Event('scroll', { bubbles: true }));
+      });
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(page.locator('.assistant-conversation-list')).toBeHidden();
 
       const mobileChatLayout = await page.evaluate(() => ({
         viewportWidth: window.innerWidth,
