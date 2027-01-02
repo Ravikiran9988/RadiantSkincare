@@ -191,23 +191,62 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
     }
   });
 
-  test('AI Assistant answers from local RAG, clears and deletes a conversation; Notifications sync and update', async ({
+  test('AI Assistant responds immediately, keeps mobile chat usable, clears and deletes a conversation; Notifications sync and update', async ({
     page,
     request,
   }) => {
     const session = await registerAndSeedSession(page, request, 'e2e.deep.assistant');
     const authHeaders = { Authorization: `Bearer ${session.token}` };
     try {
+      await page.setViewportSize({ width: 390, height: 844 });
       await page.goto('/assistant');
-      await expect(page.getByRole('heading', { level: 1 })).toContainText(/Your Personal Skincare & Haircare Companion/i);
-      await page.getByLabel('Ask the AI Beauty Assistant').fill('What does glycerin do in skincare?');
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(/Your Personal Beauty & Care Companion/i);
+      await expect(page.locator('.assistant-history-panel')).toBeVisible();
+      await expect(page.locator('.assistant-conversation-list')).toBeHidden();
+
+      const question = 'What does glycerin do in skincare?';
+      await page.route('**/assistant/conversations/*/messages', async (route) => {
+        await page.waitForTimeout(1200);
+        await route.continue();
+      });
+      await page.getByLabel('Ask the AI Beauty Assistant').fill(question);
       await page.getByRole('button', { name: /^Send$/i }).click();
+
+      // The question and an assistant pending state render before the delayed message API responds.
+      const userMessage = page.locator('.assistant-message--user').filter({ hasText: question });
+      await expect(userMessage).toBeVisible({ timeout: 1000 });
+      await expect(page.getByRole('status', { name: /Generating response/i })).toBeVisible();
+      await page.unroute('**/assistant/conversations/*/messages');
+
       const assistantReply = page.locator('article.rh-card').filter({ hasText: 'AI Beauty Assistant' }).last();
       await expect(assistantReply).toContainText(/Glycerin/i, { timeout: 20000 });
       await expect(assistantReply).toContainText(/cosmetic education only/i);
 
+      const mobileChatLayout = await page.evaluate(() => ({
+        viewportWidth: window.innerWidth,
+        documentWidth: document.documentElement.scrollWidth,
+        transcriptOverflowY: getComputedStyle(document.querySelector('.assistant-message-list')).overflowY,
+        inputVisible: Boolean(document.querySelector('#assistant-input')?.getBoundingClientRect().height),
+        sendVisible: Boolean(document.querySelector('.assistant-send-button')?.getBoundingClientRect().height),
+        transcriptAtBottom: (() => {
+          const node = document.querySelector('.assistant-message-list');
+          return node.scrollHeight - node.scrollTop - node.clientHeight <= 112;
+        })(),
+      }));
+      expect(mobileChatLayout.documentWidth).toBeLessThanOrEqual(mobileChatLayout.viewportWidth);
+      expect(mobileChatLayout.transcriptOverflowY).toBe('auto');
+      expect(mobileChatLayout.inputVisible).toBe(true);
+      expect(mobileChatLayout.sendVisible).toBe(true);
+      expect(mobileChatLayout.transcriptAtBottom).toBe(true);
+
+      await page.getByRole('button', { name: /^History$/i }).click();
+      await expect(page.locator('.assistant-conversation-list')).toBeVisible();
+      await expect(page.locator('.assistant-conversation-list')).toContainText(/glycerin/i);
+      await page.getByRole('button', { name: /Hide history/i }).click();
+      await expect(page.locator('.assistant-conversation-list')).toBeHidden();
+
       await page.getByRole('button', { name: /^Clear$/i }).click();
-      await expect(page.getByRole('heading', { name: /Ask anything about skincare or haircare/i })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /Ask anything about beauty and personal care/i })).toBeVisible();
       const conversationsResponse = await request.get(`${API_BASE}/api/assistant/conversations`, { headers: authHeaders });
       expect(conversationsResponse.status()).toBe(200);
       const conversations = await conversationsResponse.json();
