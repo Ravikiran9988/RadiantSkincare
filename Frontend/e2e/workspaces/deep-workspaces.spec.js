@@ -295,6 +295,7 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
         viewportWidth: window.innerWidth,
         documentWidth: document.documentElement.scrollWidth,
         transcriptOverflowY: getComputedStyle(document.querySelector('.assistant-message-list')).overflowY,
+        chatPanelHeight: document.querySelector('.assistant-chat-panel')?.getBoundingClientRect().height || 0,
         inputVisible: Boolean(document.querySelector('#assistant-input')?.getBoundingClientRect().height),
         sendVisible: Boolean(document.querySelector('.assistant-send-button')?.getBoundingClientRect().height),
         latestMessageVisible: (() => {
@@ -303,7 +304,8 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
         })(),
       }));
       expect(mobileChatLayout.documentWidth).toBeLessThanOrEqual(mobileChatLayout.viewportWidth);
-      expect(mobileChatLayout.transcriptOverflowY).toBe('visible');
+      expect(mobileChatLayout.transcriptOverflowY).toBe('auto');
+      expect(mobileChatLayout.chatPanelHeight).toBeGreaterThan(360);
       expect(mobileChatLayout.inputVisible).toBe(true);
       expect(mobileChatLayout.sendVisible).toBe(true);
       await expect.poll(() => page.evaluate(() => {
@@ -313,9 +315,12 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
           && node.getBoundingClientRect().bottom <= composer.getBoundingClientRect().top);
       })).toBe(true);
 
-      // On mobile the page itself scrolls. Sending from an older page position
-      // must put the new pending row above the sticky composer again.
-      await page.evaluate(() => window.scrollTo(0, 0));
+      // Mobile keeps the document stationary and scrolls only the transcript.
+      // Sending from an older transcript position must restore follow-to-latest.
+      await transcript.evaluate((node) => {
+        node.scrollTop = 0;
+        node.dispatchEvent(new Event('scroll', { bubbles: true }));
+      });
       const mobileFollowUp = 'Can I use a moisturizer after applying glycerin?';
       await page.getByLabel('Ask the AI Beauty Assistant').fill(mobileFollowUp);
       await page.getByRole('button', { name: /^Send$/i }).click();
