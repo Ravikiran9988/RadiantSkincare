@@ -1,3 +1,8 @@
+## [Unreleased] — Dashboard Category Navigation Redesign (`2027-01-02`)
+- Replaced the tall, simultaneously expanded feature directory with eight horizontally scrollable category controls and one selected feature panel at a time.
+- Added responsive feature cards (three desktop columns, two tablet columns, one mobile column), category counts, clear selected states, and reduced-motion handling.
+- Preserved all existing module destinations, admin-only visibility and the disabled AI Hair Detection roadmap item; expanded authenticated Playwright coverage to visit every category, verify all destinations, and check mobile overflow behavior.
+
 ## [Unreleased] — Complete Dashboard Feature Directory (`2027-01-02`)
 - Expanded the dashboard directory into eight groups and added direct deep links for all distinct user-facing modules and supported subviews: Skin Care, Hair Care, AI tools, ingredient/product intelligence, Discover, Learning Hub, Routine Studio, Journal, Progress, Planner, Shelf, Care Tools, Notifications, Profile and onboarding.
 - Added URL deep-link support for Hair Intelligence sections (Education Hub, Guided Assessment, Hair Profile and Recommendations) so dashboard links can open each section directly.
