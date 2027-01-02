@@ -6,6 +6,7 @@
 - Redesigned mobile as a viewport-height chat workspace with one dedicated transcript scroller, a composer that stays visible inside the chat panel, collapsible history, and safe-area-aware spacing. Auto-follow now scrolls the transcript itself instead of moving the whole document.
 - Added responsive auto-growing input with Enter-to-send / Shift+Enter for new lines, plus Playwright coverage for delayed-send visibility, desktop auto-follow/jump navigation, and mobile overflow/history behavior.
 - Tightened mobile mode controls, message density, header actions, empty-state starters and narrow-screen spacing; kept desktop layout and API behavior unchanged.
+- Updated the authenticated mobile Playwright journey to verify the dedicated transcript scroller and send-from-history auto-follow behavior.
 - No token-streaming or API contract changes; the existing assistant status still advertises streaming as unsupported.
 
 ## [Unreleased] — Dashboard Category Navigation Redesign (`2027-01-02`)
