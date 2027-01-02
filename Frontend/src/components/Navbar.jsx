@@ -512,7 +512,7 @@ const Navbar = () => {
               {ingredientsOpen && (
                 <div id="ingredients-menu" className="nav-account-menu nav-dropdown-left" role="menu" aria-label="Ingredients" onKeyDown={handleDropdownMenuKeyDown}>
                   <NavLink to="/ingredients" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="leaf" size={16}/><span><strong>Ingredient Library</strong><small>Browse skincare and haircare ingredients</small></span></NavLink>
-                  <NavLink to="/discover" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="sparkle" size={16}/><span><strong>Ingredient Spotlights</strong><small>Featured ingredient discoveries</small></span></NavLink>
+                  <NavLink to="/discover?tab=ingredients" role="menuitem" className={menuLinkClass} onClick={closeMenus}><Icon name="sparkle" size={16}/><span><strong>Ingredient Spotlights</strong><small>Featured ingredient discoveries</small></span></NavLink>
                 </div>
               )}
             </div>
