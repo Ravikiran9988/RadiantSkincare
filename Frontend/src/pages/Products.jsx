@@ -722,7 +722,7 @@ function Products() {
         />
 
         {/* A. Dashboard Overview Hero */}
-        <header className="workspace-hero-card workspace-hero-card--skin">
+        <header className="workspace-hero-card workspace-hero-card--skin workspace-hero-card--catalog-compact">
           <div style={{ maxWidth: '660px' }}>
             <span className="eyebrow" style={{ marginBottom: '0.45rem', display: 'inline-flex' }}>
               <BrandSparkle size={13} /> Glow with AI · Products Discovery Dashboard
