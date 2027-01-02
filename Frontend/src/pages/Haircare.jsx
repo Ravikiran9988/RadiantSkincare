@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import WorkspaceHeader from '../components/ui/WorkspaceHeader.jsx';
 import { Icon } from '../components/GlowIcon.jsx';
@@ -19,12 +19,36 @@ import {
 } from '../services/api.js';
 import './Haircare.css';
 
+const HAIRCARE_TABS = [
+  { id: 'education', label: 'Education Hub' },
+  { id: 'assessment', label: 'Guided Assessment' },
+  { id: 'profile', label: 'Hair Profile' },
+  { id: 'recommendations', label: 'Recommendations' },
+];
+const VALID_HAIRCARE_TABS = new Set(HAIRCARE_TABS.map((tab) => tab.id));
+
 function Haircare() {
   const isAuthenticated =
     localStorage.getItem('isLoggedIn') === 'true' &&
     Boolean(localStorage.getItem('token'));
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  const initialTab = VALID_HAIRCARE_TABS.has(requestedTab) ? requestedTab : 'education';
+  const [activeTab, setActiveTab] = useState(initialTab);
 
-  const [activeTab, setActiveTab] = useState('education');
+  useEffect(() => {
+    const requested = searchParams.get('tab');
+    setActiveTab(VALID_HAIRCARE_TABS.has(requested) ? requested : 'education');
+  }, [searchParams]);
+
+  const handleTabChange = (tabId) => {
+    if (!VALID_HAIRCARE_TABS.has(tabId)) return;
+    setActiveTab(tabId);
+    const next = new URLSearchParams(searchParams);
+    if (tabId === 'education') next.delete('tab');
+    else next.set('tab', tabId);
+    setSearchParams(next, { replace: true });
+  };
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [education, setEducation] = useState(null);
@@ -139,18 +163,13 @@ function Haircare() {
         )}
 
         <nav className="hair-tabs" aria-label="Haircare sections">
-          {[
-            { id: 'education', label: 'Education Hub' },
-            { id: 'assessment', label: 'Guided Assessment' },
-            { id: 'profile', label: 'Hair Profile' },
-            { id: 'recommendations', label: 'Recommendations' },
-          ].map((tab) => (
+          {HAIRCARE_TABS.map((tab) => (
             <button
               key={tab.id}
               type="button"
               className="chip"
               aria-pressed={activeTab === tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleTabChange(tab.id)}
             >
               {tab.label}
             </button>
