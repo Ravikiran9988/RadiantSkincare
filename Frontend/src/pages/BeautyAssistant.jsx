@@ -370,8 +370,9 @@ function BeautyAssistant() {
     (conversation.assistantId || 'beauty') === assistantMode
   ));
 
-  const beginProgrammaticScroll = useCallback(() => {
-    autoScrollInProgressRef.current = true;
+  const settleProgrammaticScroll = useCallback(() => {
+    // Wait until scroll events stop instead of assuming smooth scrolling finishes
+    // within a fixed duration. Long desktop transcripts can take over 850ms.
     window.clearTimeout(autoScrollTimerRef.current);
     autoScrollTimerRef.current = window.setTimeout(() => {
       autoScrollInProgressRef.current = false;
@@ -384,7 +385,12 @@ function BeautyAssistant() {
       const atLatest = distance <= (isMobile ? 240 : 112);
       shouldStickToBottomRef.current = atLatest;
       setShowScrollToLatest(!atLatest);
-    }, 850);
+    }, 180);
+  }, []);
+
+  const beginProgrammaticScroll = useCallback(() => {
+    autoScrollInProgressRef.current = true;
+    window.clearTimeout(autoScrollTimerRef.current);
   }, []);
 
   const handleTranscriptUserIntent = () => {
@@ -431,7 +437,10 @@ function BeautyAssistant() {
   useEffect(() => {
     const updateMobileScrollIntent = () => {
       if (!window.matchMedia('(max-width: 640px)').matches) return;
-      if (autoScrollInProgressRef.current) return;
+      if (autoScrollInProgressRef.current) {
+        settleProgrammaticScroll();
+        return;
+      }
       const latestMessage = messageListRef.current?.lastElementChild;
       if (!latestMessage) return;
       const latestMessageBottom = latestMessage.getBoundingClientRect().bottom;
@@ -443,7 +452,7 @@ function BeautyAssistant() {
 
     window.addEventListener('scroll', updateMobileScrollIntent, { passive: true });
     return () => window.removeEventListener('scroll', updateMobileScrollIntent);
-  }, []);
+  }, [settleProgrammaticScroll]);
 
   useEffect(() => {
     const textarea = inputRef.current;
@@ -453,7 +462,10 @@ function BeautyAssistant() {
   }, [input]);
 
   const handleMessageListScroll = (event) => {
-    if (autoScrollInProgressRef.current) return;
+    if (autoScrollInProgressRef.current) {
+      settleProgrammaticScroll();
+      return;
+    }
     const element = event.currentTarget;
     const atLatest = (
       element.scrollHeight - element.scrollTop - element.clientHeight
