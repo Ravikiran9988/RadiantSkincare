@@ -173,24 +173,19 @@ function Dashboard() {
     <div className="dashboard-page dashboard-page--compact-workspaces">
       <div className="dashboard-container dashboard-shell">
         {/* 1. Welcome Header */}
-        <header
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'flex-end',
-            justifyContent: 'space-between',
-            gap: '1rem',
-          }}
-        >
-          <div>
-            <span className="eyebrow" style={{ marginBottom: '0.45rem', display: 'inline-flex' }}>
+        <header className="dashboard-welcome">
+          <div className="dashboard-welcome-copy">
+            <span className="eyebrow dashboard-welcome-eyebrow">
               <BrandSparkle size={13} /> RadiantSkincare · Your Personal Space
             </span>
-            <h1 style={{ margin: '0 0 0.25rem', fontSize: 'clamp(1.75rem, 3.2vw, 2.3rem)' }}>
-              Welcome back, {username}
+            <h1 className="dashboard-welcome-title">
+              <span className="dashboard-welcome-prefix">Welcome back,</span>{' '}
+              <span className="dashboard-welcome-name">{username}</span>
             </h1>
-            <p style={{ margin: 0, color: 'var(--color-muted)' }}>
-              Your personal-care journey, organised in one place · {todayLabel}
+            <p className="dashboard-welcome-meta">
+              Your personal-care journey, organised in one place
+              <span aria-hidden="true"> · </span>
+              <time>{todayLabel}</time>
             </p>
           </div>
           <div className="dashboard-header-actions">
