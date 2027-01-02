@@ -45,27 +45,11 @@ const ASSISTANT_MODES = {
   },
 };
 
-function getMobileAssistantScrollBoundary() {
-  const composer = document.querySelector('.assistant-composer');
-  const composerRect = composer?.getBoundingClientRect();
-  if (!composerRect) return window.innerHeight - 180;
-
-  // When the sticky composer has not entered the viewport yet, reserve its
-  // measured height so the latest message does not scroll underneath it.
-  const composerIsVisible = composerRect.top < window.innerHeight && composerRect.bottom > 0;
-  const boundary = composerIsVisible
-    ? composerRect.top - 16
-    : window.innerHeight - Math.min(composerRect.height, window.innerHeight * 0.45) - 16;
-  return Math.max(64, Math.min(window.innerHeight - 12, boundary));
-}
-
 function scrollMobileAssistantToLatest(list) {
-  const latestMessage = list?.lastElementChild;
-  if (!latestMessage) return;
-  const delta = latestMessage.getBoundingClientRect().bottom - getMobileAssistantScrollBoundary();
-  if (Math.abs(delta) > 2) {
-    window.scrollBy({ top: delta, behavior: 'smooth' });
-  }
+  if (!list) return;
+  // Mobile uses one dedicated transcript scroller inside a viewport-sized chat.
+  // Keep the document itself stationary so the composer and chat header do not jump.
+  list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
 }
 
 function readAuth() {
@@ -401,11 +385,8 @@ function BeautyAssistant() {
       autoScrollInProgressRef.current = false;
       const list = messageListRef.current;
       if (!list) return;
-      const isMobile = window.matchMedia('(max-width: 640px)').matches;
-      const distance = isMobile
-        ? Math.abs((list.lastElementChild?.getBoundingClientRect().bottom || 0) - getMobileAssistantScrollBoundary())
-        : list.scrollHeight - list.scrollTop - list.clientHeight;
-      const atLatest = distance <= (isMobile ? 128 : 112);
+      const distance = list.scrollHeight - list.scrollTop - list.clientHeight;
+      const atLatest = distance <= 112;
       shouldStickToBottomRef.current = atLatest;
       setShowScrollToLatest(!atLatest);
     }, 180);
@@ -464,11 +445,10 @@ function BeautyAssistant() {
         settleProgrammaticScroll();
         return;
       }
-      const latestMessage = messageListRef.current?.lastElementChild;
-      if (!latestMessage) return;
-      const latestMessageBottom = latestMessage.getBoundingClientRect().bottom;
-      const composerSafeBottom = getMobileAssistantScrollBoundary();
-      const atLatest = Math.abs(composerSafeBottom - latestMessageBottom) <= 128;
+      const list = messageListRef.current;
+      if (!list) return;
+      const distance = list.scrollHeight - list.scrollTop - list.clientHeight;
+      const atLatest = distance <= 112;
       shouldStickToBottomRef.current = atLatest;
       setShowScrollToLatest(!atLatest);
     };
