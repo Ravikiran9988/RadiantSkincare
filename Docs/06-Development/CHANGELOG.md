@@ -1,6 +1,7 @@
 ## [Unreleased] — Dashboard Category Navigation Redesign (`2027-01-02`)
 - Replaced the tall, simultaneously expanded feature directory with eight horizontally scrollable category controls and one selected feature panel at a time.
 - Added responsive feature cards (three desktop columns, two tablet columns, one mobile column), category counts, clear selected states, and reduced-motion handling.
+- Refined category navigation so desktop and tablet show all eight categories in a two-row grid without horizontal scrolling; only compact mobile widths use swipeable tabs.
 - Preserved all existing module destinations, admin-only visibility and the disabled AI Hair Detection roadmap item; expanded authenticated Playwright coverage to visit every category, verify all destinations, and check mobile overflow behavior.
 
 ## [Unreleased] — Complete Dashboard Feature Directory (`2027-01-02`)
