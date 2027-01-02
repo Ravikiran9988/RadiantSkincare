@@ -45,80 +45,37 @@ test.describe('Authenticated user end-to-end journey', () => {
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expect(page.locator('.dashboard-welcome-title')).toContainText(fullName);
 
-      // Every distinct user-facing module and supported subview has a direct dashboard link.
-      const expectedDashboardLinks = [
-        '/skin/dashboard',
-        '/skin/assessment',
-        '/skin/assessment/manual',
-        '/skincare-plan',
-        '/haircare',
-        '/haircare?tab=assessment',
-        '/haircare?tab=profile',
-        '/haircare?tab=recommendations',
-        '/haircare/assessment',
-        '/haircare/assessment/manual',
-        '/haircare/dashboard',
-        '/haircare-plan',
-        '/assistant',
-        '/assistant?mode=skin',
-        '/assistant?mode=hair',
-        '/ai-consultation',
-        '/products',
-        '/ingredients',
-        '/ingredients?tab=analyzer',
-        '/ingredients?tab=compatibility',
-        '/ingredients?tab=compare',
-        '/ingredients?tab=saved',
-        '/discover?tab=ingredients',
-        '/intelligence?tab=compatibility',
-        '/intelligence?tab=analyzer',
-        '/intelligence?tab=compare',
-        '/intelligence?tab=saved',
-        '/discover',
-        '/discover?tab=tips',
-        '/discover?tab=collections',
-        '/discover?tab=challenges',
-        '/discover?tab=achievements',
-        '/discover?tab=saved',
-        '/learn',
-        '/learn?tab=paths',
-        '/learn?tab=browse',
-        '/learn?tab=flashcards',
-        '/learn?tab=revision',
-        '/learn?tab=quizzes',
-        '/learn/dashboard',
-        '/routines',
-        '/routines?tab=builder',
-        '/routines?tab=templates',
-        '/routines?tab=calendar',
-        '/routines?tab=patch',
-        '/routines?tab=reminders',
-        '/shelf',
-        '/planner',
-        '/journal',
-        '/journal?tab=checkin',
-        '/journal?tab=goals',
-        '/journal?tab=experiences',
-        '/progress',
-        '/care-tools',
-        '/notifications',
-        '/profile',
-        '/onboarding',
-      ];
-      const actualDashboardLinks = await page.locator('.dashboard-module-link[href]').evaluateAll((links) =>
-        links.map((link) => {
-          const url = new URL(link.href);
-          return url.pathname + url.search;
-        })
-      );
+      // Each feature category is selectable; walking the categories exposes every user destination exactly once.
+      const moduleTabs = page.locator('.dashboard-module-tab');
+      await expect(moduleTabs).toHaveCount(8);
+      const actualDashboardLinks = [];
+      for (let index = 0; index < await moduleTabs.count(); index += 1) {
+        const tab = moduleTabs.nth(index);
+        const category = await tab.getAttribute('data-module-tab');
+        await tab.click();
+        await expect(tab).toHaveAttribute('aria-pressed', 'true');
+        const categoryLinks = await page.locator('.dashboard-module-link[href]').evaluateAll((links) =>
+          links.map((link) => {
+            const url = new URL(link.href);
+            return url.pathname + url.search;
+          })
+        );
+        actualDashboardLinks.push(...categoryLinks);
+
+        if (category === 'AI Tools') {
+          await expect(page.locator('.dashboard-module-link--disabled')).toContainText(/AI Hair Detection/);
+          await expect(page.locator('.dashboard-module-link--disabled')).toContainText(/Coming soon/i);
+        }
+        if (category === 'Account & Setup') {
+          await expect(page.locator('.dashboard-module-link[href="/admin"]')).toHaveCount(0);
+        }
+      }
       expect(new Set(actualDashboardLinks).size).toBe(actualDashboardLinks.length);
       expect(actualDashboardLinks).toHaveLength(expectedDashboardLinks.length);
       for (const href of expectedDashboardLinks) {
         expect(actualDashboardLinks).toContain(href);
       }
-      await expect(page.locator('.dashboard-module-link--disabled')).toContainText(/AI Hair Detection/);
-      await expect(page.locator('.dashboard-module-link--disabled')).toContainText(/Coming soon/i);
-      await expect(page.locator('.dashboard-module-link[href="/admin"]')).toHaveCount(0);
+      await page.locator('.dashboard-module-tab[data-module-tab="Skin Care"]').click();
 
       // Hair Intelligence exposes directly linkable education, assessment, profile and recommendation views.
       await page.goto('/haircare?tab=recommendations');
@@ -129,19 +86,28 @@ test.describe('Authenticated user end-to-end journey', () => {
       await page.setViewportSize({ width: 1440, height: 900 });
       const desktopDashboardLayout = await page.evaluate(() => ({
         welcomeFontSize: parseFloat(getComputedStyle(document.querySelector('.dashboard-welcome-title')).fontSize),
-        moduleColumns: getComputedStyle(document.querySelector('.dashboard-module-groups')).gridTemplateColumns.split(' ').length,
+        moduleColumns: getComputedStyle(document.querySelector('.dashboard-module-list')).gridTemplateColumns.split(' ').length,
+        categoryCount: document.querySelectorAll('.dashboard-module-tab').length,
       }));
       expect(desktopDashboardLayout.welcomeFontSize).toBeLessThanOrEqual(30);
       expect(desktopDashboardLayout.moduleColumns).toBe(3);
+      expect(desktopDashboardLayout.categoryCount).toBe(8);
 
       await page.setViewportSize({ width: 390, height: 844 });
-      const mobileDashboardLayout = await page.evaluate(() => ({
-        welcomeFontSize: parseFloat(getComputedStyle(document.querySelector('.dashboard-welcome-title')).fontSize),
-        moduleColumns: getComputedStyle(document.querySelector('.dashboard-module-groups')).gridTemplateColumns.split(' ').length,
-        primaryColumns: getComputedStyle(document.querySelector('.dashboard-primary-workspaces')).gridTemplateColumns.split(' ').length,
-      }));
+      const mobileDashboardLayout = await page.evaluate(() => {
+        const tabs = document.querySelector('.dashboard-module-tabs');
+        return {
+          welcomeFontSize: parseFloat(getComputedStyle(document.querySelector('.dashboard-welcome-title')).fontSize),
+          moduleColumns: getComputedStyle(document.querySelector('.dashboard-module-list')).gridTemplateColumns.split(' ').length,
+          categoryTabsScrollable: tabs.scrollWidth > tabs.clientWidth,
+          pageOverflow: document.documentElement.scrollWidth > window.innerWidth,
+          primaryColumns: getComputedStyle(document.querySelector('.dashboard-primary-workspaces')).gridTemplateColumns.split(' ').length,
+        };
+      });
       expect(mobileDashboardLayout.welcomeFontSize).toBeLessThanOrEqual(23);
       expect(mobileDashboardLayout.moduleColumns).toBe(1);
+      expect(mobileDashboardLayout.categoryTabsScrollable).toBe(true);
+      expect(mobileDashboardLayout.pageOverflow).toBe(false);
       expect(mobileDashboardLayout.primaryColumns).toBe(1);
       await page.setViewportSize({ width: 1440, height: 900 });
 
