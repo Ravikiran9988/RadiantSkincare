@@ -1,3 +1,8 @@
+## [Unreleased] — Discover Navigation & Compact Catalog UX (`2027-01-02`)
+- Added URL-synced Discover workspace tabs (`/discover?tab=ingredients`) so Ingredient Spotlights opens directly and the selected workspace survives refresh/share links; updated the Ingredients dropdown destination.
+- Improved Discover mobile navigation with a compact horizontally scrollable tab strip and consistent touch targets.
+- Reduced Products and Ingredients workspace hero, stat tile, and catalogue-card spacing; tightened product glyphs and ingredient card grids while preserving readable content and responsive single-column mobile layouts.
+
 # Changelog
 
 ## [Unreleased] — Ingredient Hub Navigation & Catalog Coverage Clarity (`2027-01-02`)
