@@ -385,9 +385,11 @@ function BeautyAssistant() {
   useEffect(() => {
     const updateMobileScrollIntent = () => {
       if (!window.matchMedia('(max-width: 640px)').matches) return;
-      const documentBottom = document.documentElement.scrollHeight;
-      const viewportBottom = window.scrollY + window.innerHeight;
-      shouldStickToBottomRef.current = documentBottom - viewportBottom <= 240;
+      const latestMessage = messageListRef.current?.lastElementChild;
+      if (!latestMessage) return;
+      const latestMessageBottom = latestMessage.getBoundingClientRect().bottom;
+      const composerSafeBottom = window.innerHeight - 180;
+      shouldStickToBottomRef.current = Math.abs(composerSafeBottom - latestMessageBottom) <= 240;
     };
 
     window.addEventListener('scroll', updateMobileScrollIntent, { passive: true });
