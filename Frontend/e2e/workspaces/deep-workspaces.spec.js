@@ -308,7 +308,32 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
       expect(mobileChatLayout.sendVisible).toBe(true);
       await expect.poll(() => page.evaluate(() => {
         const node = document.querySelector('.assistant-message-list')?.lastElementChild;
-        return Boolean(node && node.getBoundingClientRect().bottom <= window.innerHeight);
+        const composer = document.querySelector('.assistant-composer');
+        return Boolean(node && composer
+          && node.getBoundingClientRect().bottom <= composer.getBoundingClientRect().top);
+      })).toBe(true);
+
+      // On mobile the page itself scrolls. Sending from an older page position
+      // must put the new pending row above the sticky composer again.
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const mobileFollowUp = 'Can I use a moisturizer after applying glycerin?';
+      await page.getByLabel('Ask the AI Beauty Assistant').fill(mobileFollowUp);
+      await page.getByRole('button', { name: /^Send$/i }).click();
+      await expect(
+        page.locator('.assistant-message--user').filter({ hasText: mobileFollowUp }),
+      ).toBeVisible();
+      await expect(page.locator('.assistant-typing-indicator')).toBeVisible();
+      await expect.poll(() => page.evaluate(() => {
+        const node = document.querySelector('.assistant-message-list')?.lastElementChild;
+        const composer = document.querySelector('.assistant-composer');
+        return Boolean(node && composer
+          && node.getBoundingClientRect().bottom <= composer.getBoundingClientRect().top);
+      })).toBe(true);
+      await expect.poll(() => page.evaluate(() => {
+        const node = document.querySelector('.assistant-message-list')?.lastElementChild;
+        const composer = document.querySelector('.assistant-composer');
+        return Boolean(node && composer
+          && node.getBoundingClientRect().bottom <= composer.getBoundingClientRect().top);
       })).toBe(true);
 
       await page.getByRole('button', { name: /^History$/i }).click();
