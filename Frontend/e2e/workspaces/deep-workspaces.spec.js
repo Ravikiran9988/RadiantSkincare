@@ -247,7 +247,7 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
         node.style.flex = '0 0 180px';
         node.style.height = '180px';
         const sample = node.lastElementChild;
-        for (let index = 0; index < 4; index += 1) {
+        for (let index = 0; index < 10; index += 1) {
           const clone = sample.cloneNode(true);
           clone.setAttribute('data-e2e-scroll-clone', 'true');
           node.appendChild(clone);
@@ -261,6 +261,25 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
       await expect.poll(() => transcript.evaluate((node) => (
         node.scrollHeight - node.scrollTop - node.clientHeight
       ))).toBeLessThan(24);
+
+      // Sending another message from an older scroll position must re-enable
+      // follow-to-latest on desktop and keep the pending row in view.
+      await transcript.evaluate((node) => {
+        node.scrollTop = 0;
+        node.dispatchEvent(new Event('scroll', { bubbles: true }));
+      });
+      await expect(page.getByRole('button', { name: /Latest message/i })).toBeVisible();
+      const followUpQuestion = 'How should I layer a moisturizer after glycerin?';
+      await page.getByLabel('Ask the AI Beauty Assistant').fill(followUpQuestion);
+      await page.getByRole('button', { name: /^Send$/i }).click();
+      await expect(
+        page.locator('.assistant-message--user').filter({ hasText: followUpQuestion }),
+      ).toBeVisible();
+      await expect(page.locator('.assistant-typing-indicator')).toBeVisible();
+      await expect.poll(() => transcript.evaluate((node) => (
+        node.scrollHeight - node.scrollTop - node.clientHeight
+      ))).toBeLessThanOrEqual(112);
+
       await transcript.evaluate((node) => {
         node.querySelectorAll('[data-e2e-scroll-clone]').forEach((clone) => clone.remove());
         node.style.flex = '';
