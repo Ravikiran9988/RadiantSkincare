@@ -680,3 +680,29 @@
     justify-content: center;
   }
 }
+
+
+/* Discover navigation: compact, horizontally scrollable tabs on narrow screens. */
+.rh-page .rh-tabs {
+  gap: 0.4rem;
+  padding: 0.45rem;
+  margin-bottom: 1rem;
+}
+
+.rh-page .rh-tab-btn {
+  min-height: 40px;
+  padding: 0.55rem 0.8rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .rh-page .rh-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+  .rh-page .rh-tab-btn { flex: 0 0 auto; }
+}
