@@ -170,7 +170,7 @@ function Dashboard() {
   ).slice(0, 8);
 
   return (
-    <div className="dashboard-page">
+    <div className="dashboard-page dashboard-page--compact-workspaces">
       <div className="dashboard-container dashboard-shell">
         {/* 1. Welcome Header */}
         <header
