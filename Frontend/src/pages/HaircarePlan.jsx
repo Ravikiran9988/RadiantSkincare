@@ -428,7 +428,7 @@ function HaircarePlan() {
   };
 
   return (
-    <div className="dashboard-page plan-page">
+    <div className="dashboard-page plan-page plan-page--compact">
       <div className="dashboard-container">
         <WorkspaceHeader
           variant="hair"
