@@ -6,6 +6,7 @@ import {
   fetchDashboardData,
   getDashboardActivity,
   getDashboardTodayOverview,
+  getCurrentUser,
   getDailyTip,
   getHairProfile,
   getLearningProgress,
@@ -46,6 +47,7 @@ const DASHBOARD_MODULE_GROUPS = [
       { to: '/assistant?mode=skin', icon: 'scan', title: 'AI Skin Assistant', desc: 'Skin routines and ingredient guidance' },
       { to: '/assistant?mode=hair', icon: 'leaf', title: 'AI Hair Assistant', desc: 'Hair and scalp care guidance' },
       { to: '/ai-consultation', icon: 'scan', title: 'AI Skin Detection', desc: 'Photo-based skin type screening' },
+      { disabled: true, icon: 'leaf', title: 'AI Hair Detection', desc: 'A validated hair-vision model is not connected yet' },
     ],
   },
   {
@@ -117,6 +119,7 @@ const DASHBOARD_MODULE_GROUPS = [
     items: [
       { to: '/profile', icon: 'user', title: 'Profile & Privacy', desc: 'Preferences, security and data exports' },
       { to: '/onboarding', icon: 'checkCircle', title: 'Personalization Setup', desc: 'Review your initial care preferences' },
+      { to: '/admin', icon: 'shield', title: 'Admin Console', desc: 'Role-restricted administration and CMS', adminOnly: true },
     ],
   },
 ];
@@ -133,6 +136,7 @@ function Dashboard() {
   const [timeline, setTimeline] = useState({ items: [], counts: { all: 0 } });
   const [activityCategory, setActivityCategory] = useState('all');
   const [loadError, setLoadError] = useState('');
+  const [viewerRole, setViewerRole] = useState('user');
 
   const loadDashboard = React.useCallback(() => {
     setLoading(true);
@@ -145,8 +149,9 @@ function Dashboard() {
       getDashboardActivity({ limit: 20 }),
       getDashboardTodayOverview(),
       getDailyTip(),
+      getCurrentUser(),
     ])
-      .then(([dashRes, hairRes, todayRes, learnRes, activityRes, overviewRes, tipRes]) => {
+      .then(([dashRes, hairRes, todayRes, learnRes, activityRes, overviewRes, tipRes, userRes]) => {
         if (dashRes.status === 'fulfilled' && dashRes.value?.data) {
           const d = dashRes.value.data;
           if (d.username) {
@@ -177,6 +182,9 @@ function Dashboard() {
         }
         if (tipRes.status === 'fulfilled' && tipRes.value?.data) {
           setDailyTips(tipRes.value.data);
+        }
+        if (userRes.status === 'fulfilled') {
+          setViewerRole(userRes.value?.data?.role === 'admin' ? 'admin' : 'user');
         }
       })
       .finally(() => {
@@ -473,20 +481,42 @@ function Dashboard() {
                 <h3>{group.title}</h3>
                 <p>{group.description}</p>
                 <div className="dashboard-module-list">
-                  {group.items.map((item) => (
-                    <Link key={item.to} to={item.to} className="dashboard-module-link">
-                      <span className="dashboard-link-row-icon" aria-hidden="true">
-                        <Icon name={item.icon} size={17} />
-                      </span>
-                      <span className="dashboard-link-row-body">
-                        <strong className="dashboard-link-row-title">{item.title}</strong>
-                        <span className="dashboard-link-row-desc">{item.desc}</span>
-                      </span>
-                      <span className="dashboard-link-row-arrow" aria-hidden="true">
-                        <Icon name="arrowRight" size={13} />
-                      </span>
-                    </Link>
-                  ))}
+                  {group.items
+                    .filter((item) => !item.adminOnly || viewerRole === 'admin')
+                    .map((item) => {
+                      const content = (
+                        <>
+                          <span className="dashboard-link-row-icon" aria-hidden="true">
+                            <Icon name={item.icon} size={17} />
+                          </span>
+                          <span className="dashboard-link-row-body">
+                            <strong className="dashboard-link-row-title">{item.title}</strong>
+                            <span className="dashboard-link-row-desc">{item.desc}</span>
+                          </span>
+                          {item.disabled ? (
+                            <span className="dashboard-module-link-status">Coming soon</span>
+                          ) : (
+                            <span className="dashboard-link-row-arrow" aria-hidden="true">
+                              <Icon name="arrowRight" size={13} />
+                            </span>
+                          )}
+                        </>
+                      );
+
+                      return item.disabled ? (
+                        <div
+                          key={item.title}
+                          className="dashboard-module-link dashboard-module-link--disabled"
+                          aria-disabled="true"
+                        >
+                          {content}
+                        </div>
+                      ) : (
+                        <Link key={item.to} to={item.to} className="dashboard-module-link">
+                          {content}
+                        </Link>
+                      );
+                    })}
                 </div>
               </div>
             ))}
