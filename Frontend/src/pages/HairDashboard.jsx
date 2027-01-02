@@ -133,7 +133,7 @@ function HairDashboard() {
   const washSchedule = plan?.washSchedule || plan?.weeklySchedule || null;
 
   return (
-    <div className="dashboard-page">
+    <div className="dashboard-page dashboard-page--compact-workspaces">
       <div className="dashboard-container" style={{ display: 'grid', gap: '1.5rem' }}>
         <Breadcrumbs
           items={[
