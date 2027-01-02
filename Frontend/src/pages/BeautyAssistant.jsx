@@ -370,7 +370,7 @@ function BeautyAssistant() {
     (conversation.assistantId || 'beauty') === assistantMode
   ));
 
-  const beginProgrammaticScroll = () => {
+  const beginProgrammaticScroll = useCallback(() => {
     autoScrollInProgressRef.current = true;
     window.clearTimeout(autoScrollTimerRef.current);
     autoScrollTimerRef.current = window.setTimeout(() => {
@@ -385,7 +385,7 @@ function BeautyAssistant() {
       shouldStickToBottomRef.current = atLatest;
       setShowScrollToLatest(!atLatest);
     }, 850);
-  };
+  }, []);
 
   const handleTranscriptUserIntent = () => {
     autoScrollInProgressRef.current = false;
@@ -422,7 +422,7 @@ function BeautyAssistant() {
       }
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [messages.length, lastMessageId, sending, activeId]);
+  }, [messages.length, lastMessageId, sending, activeId, beginProgrammaticScroll]);
 
   useEffect(() => () => {
     window.clearTimeout(autoScrollTimerRef.current);
@@ -597,7 +597,8 @@ function BeautyAssistant() {
                 </div>
               </div>
             ) : (
-              <div
+              <div className="assistant-message-stage">
+                <div
                 ref={messageListRef}
                 className="rh-stack assistant-message-list"
                 role="log"
