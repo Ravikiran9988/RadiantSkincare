@@ -360,6 +360,7 @@ function BeautyAssistant() {
   };
 
   const messages = activeConv?.messages || [];
+  const lastMessageId = messages[messages.length - 1]?.messageId || null;
   const visibleConversations = conversations.filter((conversation) => (
     (conversation.assistantId || 'beauty') === assistantMode
   ));
@@ -375,7 +376,7 @@ function BeautyAssistant() {
       }
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [messages.length, sending, activeId]);
+  }, [messages.length, lastMessageId, sending, activeId]);
 
   useEffect(() => {
     const textarea = inputRef.current;
