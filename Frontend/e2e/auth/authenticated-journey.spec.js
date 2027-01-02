@@ -45,20 +45,84 @@ test.describe('Authenticated user end-to-end journey', () => {
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await expect(page.locator('.dashboard-welcome-title')).toContainText(fullName);
 
-      // The dashboard feature directory mirrors the real submenu destinations.
-      for (const href of [
-        '/ingredients',
-        '/discover?tab=ingredients',
+      // Every distinct user-facing module and supported subview has a direct dashboard link.
+      const expectedDashboardLinks = [
+        '/skin/dashboard',
+        '/skin/assessment',
+        '/skin/assessment/manual',
+        '/skincare-plan',
+        '/haircare',
+        '/haircare?tab=assessment',
+        '/haircare?tab=profile',
+        '/haircare?tab=recommendations',
+        '/haircare/assessment',
+        '/haircare/assessment/manual',
+        '/haircare/dashboard',
+        '/haircare-plan',
         '/assistant',
         '/assistant?mode=skin',
         '/assistant?mode=hair',
         '/ai-consultation',
-        '/haircare',
-        '/haircare/assessment',
-        '/skin/assessment',
-      ]) {
-        await expect(page.locator(`.dashboard-module-link[href="${href}"]`)).toHaveCount(1);
+        '/products',
+        '/ingredients',
+        '/ingredients?tab=analyzer',
+        '/ingredients?tab=compatibility',
+        '/ingredients?tab=compare',
+        '/ingredients?tab=saved',
+        '/discover?tab=ingredients',
+        '/intelligence?tab=compatibility',
+        '/intelligence?tab=analyzer',
+        '/intelligence?tab=compare',
+        '/intelligence?tab=saved',
+        '/discover',
+        '/discover?tab=tips',
+        '/discover?tab=collections',
+        '/discover?tab=challenges',
+        '/discover?tab=achievements',
+        '/discover?tab=saved',
+        '/learn',
+        '/learn?tab=paths',
+        '/learn?tab=browse',
+        '/learn?tab=flashcards',
+        '/learn?tab=revision',
+        '/learn?tab=quizzes',
+        '/learn/dashboard',
+        '/routines',
+        '/routines?tab=builder',
+        '/routines?tab=templates',
+        '/routines?tab=calendar',
+        '/routines?tab=patch',
+        '/routines?tab=reminders',
+        '/shelf',
+        '/planner',
+        '/journal',
+        '/journal?tab=checkin',
+        '/journal?tab=goals',
+        '/journal?tab=experiences',
+        '/progress',
+        '/care-tools',
+        '/notifications',
+        '/profile',
+        '/onboarding',
+      ];
+      const actualDashboardLinks = await page.locator('.dashboard-module-link[href]').evaluateAll((links) =>
+        links.map((link) => {
+          const url = new URL(link.href);
+          return url.pathname + url.search;
+        })
+      );
+      expect(new Set(actualDashboardLinks).size).toBe(actualDashboardLinks.length);
+      for (const href of expectedDashboardLinks) {
+        expect(actualDashboardLinks).toContain(href);
       }
+      await expect(page.locator('.dashboard-module-link--disabled')).toContainText(/AI Hair Detection/);
+      await expect(page.locator('.dashboard-module-link--disabled')).toContainText(/Coming soon/i);
+      await expect(page.locator('.dashboard-module-link[href="/admin"]')).toHaveCount(0);
+
+      // Hair Intelligence exposes directly linkable education, assessment, profile and recommendation views.
+      await page.goto('/haircare?tab=recommendations');
+      await expect(page.getByRole('button', { name: 'Recommendations' })).toHaveAttribute('aria-pressed', 'true');
+      await page.goto('/dashboard');
 
       // Dashboard welcome typography and module layout stay compact at desktop and mobile sizes.
       await page.setViewportSize({ width: 1440, height: 900 });
