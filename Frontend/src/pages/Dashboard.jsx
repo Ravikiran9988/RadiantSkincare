@@ -13,55 +13,110 @@ import {
 } from '../services/api.js';
 import './Dashboard.css';
 
-const PLAN_MANAGE = [
-  { to: '/routines', icon: 'clipboard', title: 'Routine Studio', desc: 'Build and track routines' },
-  { to: '/shelf', icon: 'bottle', title: 'My Shelf', desc: 'Manage owned products' },
-  { to: '/planner', icon: 'calendar', title: 'Personal Care Planner', desc: 'Daily & weekly schedule' },
-  { to: '/journal', icon: 'chart', title: 'Journal & Progress', desc: 'Notes, goals & history' },
-  { to: '/care-tools', icon: 'sparkle', title: 'Care Tools', desc: 'Sun, education & planning tools' },
-];
-
-const EXPLORE_LEARN = [
-  { to: '/products', icon: 'search', title: 'Product Explorer', desc: 'Search & compare formulations' },
-  { to: '/ingredients', icon: 'leaf', title: 'Ingredient Library', desc: 'Browse skin and hair ingredients' },
-  { to: '/discover?tab=ingredients', icon: 'sparkle', title: 'Ingredient Spotlights', desc: 'Featured ingredient discoveries' },
-  { to: '/intelligence', icon: 'copy', title: 'Product Intelligence', desc: 'Analyze, compare and check compatibility' },
-  { to: '/discover', icon: 'sparkle', title: 'Discover', desc: 'Tips, guides and curated collections' },
-  { to: '/learn', icon: 'bulb', title: 'Learning Hub', desc: 'Courses, lessons and quizzes' },
-  { to: '/assistant', icon: 'sparkle', title: 'AI Beauty Assistant', desc: 'All-round beauty guidance' },
-  { to: '/assistant?mode=skin', icon: 'scan', title: 'AI Skin Assistant', desc: 'Skin routines and ingredient guidance' },
-  { to: '/assistant?mode=hair', icon: 'leaf', title: 'AI Hair Assistant', desc: 'Hair and scalp care guidance' },
-  { to: '/ai-consultation', icon: 'scan', title: 'AI Skin Detection', desc: 'Photo-based skin type screening' },
-];
-
 const DASHBOARD_MODULE_GROUPS = [
   {
-    title: 'Daily care',
-    description: 'Build, schedule and review your routines.',
+    title: 'Skin Care',
+    description: 'Your skin profile, assessments and daily care plan.',
     items: [
-      ...PLAN_MANAGE,
-      { to: '/notifications', icon: 'alert', title: 'Notifications', desc: 'Reminders & routine updates' },
-    ],
-  },
-  {
-    title: 'Explore & learn',
-    description: 'Understand products, ingredients and care guidance.',
-    items: [
-      ...EXPLORE_LEARN,
-    ],
-  },
-  {
-    title: 'Plans & profiles',
-    description: 'Open your personalised care workspaces.',
-    items: [
+      { to: '/skin/dashboard', icon: 'scan', title: 'Skin Dashboard', desc: 'Profile, screening history and care tools' },
+      { to: '/skin/assessment', icon: 'clipboard', title: 'Skin Assessment Hub', desc: 'Choose a skin self-assessment method' },
+      { to: '/skin/assessment/manual', icon: 'checkCircle', title: 'Manual Skin Assessment', desc: 'Guided wash-and-wait questionnaire' },
       { to: '/skincare-plan', icon: 'sparkle', title: 'Skincare Plan', desc: 'AM/PM plan and active steps' },
-      { to: '/skin/assessment', icon: 'scan', title: 'Skin Assessment Hub', desc: 'Choose a guided skin assessment' },
-      { to: '/skin/dashboard', icon: 'scan', title: 'Skin Dashboard', desc: 'Skin profile, history and care tools' },
-      { to: '/haircare', icon: 'bulb', title: 'Hair Intelligence Hub', desc: 'Hair education and recommendations' },
-      { to: '/haircare/assessment', icon: 'clipboard', title: 'Hair Assessment Hub', desc: 'Guided multi-attribute self-check' },
-      { to: '/haircare/dashboard', icon: 'leaf', title: 'Hair Dashboard', desc: 'Hair profile, history and care tools' },
+    ],
+  },
+  {
+    title: 'Hair Care',
+    description: 'Hair education, profile, assessments and care plan.',
+    items: [
+      { to: '/haircare', icon: 'bulb', title: 'Hair Education Hub', desc: 'Hair and scalp learning guides' },
+      { to: '/haircare?tab=assessment', icon: 'clipboard', title: 'Guided Hair Assessment', desc: 'Preview or complete a six-attribute check' },
+      { to: '/haircare?tab=profile', icon: 'user', title: 'Hair Profile', desc: 'Review or update your hair characteristics' },
+      { to: '/haircare?tab=recommendations', icon: 'sparkle', title: 'Hair Recommendations', desc: 'Personalized category guidance' },
+      { to: '/haircare/assessment', icon: 'scan', title: 'Hair Assessment Centre', desc: 'Update six independent hair attributes' },
+      { to: '/haircare/assessment/manual', icon: 'checkCircle', title: 'Guided Manual Hair Assessment', desc: 'Step-by-step hair self-assessment' },
+      { to: '/haircare/dashboard', icon: 'leaf', title: 'Hair Dashboard', desc: 'Profile, history and care tools' },
       { to: '/haircare-plan', icon: 'leaf', title: 'Haircare Plan', desc: 'Wash-day plan and care steps' },
-      { to: '/profile', icon: 'user', title: 'Profile & privacy', desc: 'Account, preferences and data' },
+    ],
+  },
+  {
+    title: 'AI Tools',
+    description: 'Open each specialist assistant and available detection tool.',
+    items: [
+      { to: '/assistant', icon: 'sparkle', title: 'AI Beauty Assistant', desc: 'All-round beauty guidance' },
+      { to: '/assistant?mode=skin', icon: 'scan', title: 'AI Skin Assistant', desc: 'Skin routines and ingredient guidance' },
+      { to: '/assistant?mode=hair', icon: 'leaf', title: 'AI Hair Assistant', desc: 'Hair and scalp care guidance' },
+      { to: '/ai-consultation', icon: 'scan', title: 'AI Skin Detection', desc: 'Photo-based skin type screening' },
+    ],
+  },
+  {
+    title: 'Products & Ingredients',
+    description: 'Explore products and open every ingredient or formulation tool.',
+    items: [
+      { to: '/products', icon: 'search', title: 'Product Explorer', desc: 'Browse and filter skincare and haircare products' },
+      { to: '/ingredients', icon: 'leaf', title: 'Ingredient Encyclopedia', desc: 'Browse cosmetic functions and ingredient notes' },
+      { to: '/ingredients?tab=analyzer', icon: 'search', title: 'INCI Analyzer', desc: 'Decode ingredient lists by cosmetic function' },
+      { to: '/ingredients?tab=compatibility', icon: 'shield', title: 'Ingredient Compatibility', desc: 'Review ingredient pairing guidance' },
+      { to: '/ingredients?tab=compare', icon: 'copy', title: 'Ingredient Comparison', desc: 'Compare two to four ingredients' },
+      { to: '/ingredients?tab=saved', icon: 'heart', title: 'Saved Ingredients', desc: 'Revisit saved ingredients and comparisons' },
+      { to: '/discover?tab=ingredients', icon: 'sparkle', title: 'Ingredient Spotlights', desc: 'Featured ingredient discoveries' },
+      { to: '/intelligence?tab=compatibility', icon: 'shield', title: 'Product Compatibility Checker', desc: 'Check active pairings before layering' },
+      { to: '/intelligence?tab=analyzer', icon: 'search', title: 'Product Ingredient Analyzer', desc: 'Analyze product INCI formulations' },
+      { to: '/intelligence?tab=compare', icon: 'copy', title: 'Product Comparison', desc: 'Compare formulations side by side' },
+      { to: '/intelligence?tab=saved', icon: 'heart', title: 'Saved Product Intelligence', desc: 'Review saved analyses and comparisons' },
+    ],
+  },
+  {
+    title: 'Discover',
+    description: 'Explore curated guidance, engagement and saved content.',
+    items: [
+      { to: '/discover', icon: 'sparkle', title: 'For You', desc: 'Personalized beauty and care feed' },
+      { to: '/discover?tab=tips', icon: 'bulb', title: 'Daily Tips', desc: 'Skincare and haircare tips' },
+      { to: '/discover?tab=collections', icon: 'layers', title: 'Collections', desc: 'Curated beauty and care collections' },
+      { to: '/discover?tab=challenges', icon: 'target', title: 'Challenges', desc: 'Participate in care habit challenges' },
+      { to: '/discover?tab=achievements', icon: 'award', title: 'Achievements', desc: 'Review earned engagement milestones' },
+      { to: '/discover?tab=saved', icon: 'heart', title: 'Saved & Interests', desc: 'Manage saved content and interests' },
+    ],
+  },
+  {
+    title: 'Learning Hub',
+    description: 'All learning views, from academies to revision and progress.',
+    items: [
+      { to: '/learn', icon: 'bulb', title: 'Overview & Academies', desc: 'Explore personal-care academies' },
+      { to: '/learn?tab=paths', icon: 'target', title: 'Learning Paths', desc: 'Follow structured learning journeys' },
+      { to: '/learn?tab=browse', icon: 'search', title: 'Browse Courses', desc: 'Search the course catalogue' },
+      { to: '/learn?tab=flashcards', icon: 'layers', title: 'Flashcards', desc: 'Review key concepts' },
+      { to: '/learn?tab=revision', icon: 'refresh', title: 'Revision Mode', desc: 'Revisit previously studied topics' },
+      { to: '/learn?tab=quizzes', icon: 'checkCircle', title: 'Knowledge Checks', desc: 'Practice with quizzes' },
+      { to: '/learn/dashboard', icon: 'award', title: 'My Learning', desc: 'Your saved learning and progress' },
+    ],
+  },
+  {
+    title: 'My Care',
+    description: 'Manage routines, check-ins, goals, reminders and personal records.',
+    items: [
+      { to: '/routines', icon: 'clipboard', title: 'Routine Studio', desc: 'Overview of your daily routines' },
+      { to: '/routines?tab=builder', icon: 'copy', title: 'Routine Builder', desc: 'Create and organize routines' },
+      { to: '/routines?tab=templates', icon: 'layers', title: 'Routine Templates', desc: 'Start from a guided routine template' },
+      { to: '/routines?tab=calendar', icon: 'calendar', title: 'Routine Calendar', desc: 'View scheduled routine activity' },
+      { to: '/routines?tab=patch', icon: 'shield', title: 'Patch Tests', desc: 'Record personal patch-test observations' },
+      { to: '/routines?tab=reminders', icon: 'clock', title: 'History & Reminders', desc: 'Review routine history and reminders' },
+      { to: '/shelf', icon: 'bottle', title: 'My Shelf', desc: 'Track owned products and expiry dates' },
+      { to: '/planner', icon: 'calendar', title: 'Personal Care Planner', desc: 'Daily and weekly schedule' },
+      { to: '/journal', icon: 'chart', title: 'Beauty Journal', desc: 'Private skincare and haircare entries' },
+      { to: '/journal?tab=checkin', icon: 'checkCircle', title: 'Daily Check-in', desc: 'Record daily skin and hair observations' },
+      { to: '/journal?tab=goals', icon: 'target', title: 'My Goals', desc: 'Track personal care goals' },
+      { to: '/journal?tab=experiences', icon: 'bottle', title: 'Product Experiences', desc: 'Record product use and observations' },
+      { to: '/progress', icon: 'chart', title: 'Progress Insights', desc: 'Review personal progress summaries' },
+      { to: '/care-tools', icon: 'sparkle', title: 'Care Tools', desc: 'Sun protection and educational tools' },
+      { to: '/notifications', icon: 'alert', title: 'Notifications', desc: 'Reminders and routine updates' },
+    ],
+  },
+  {
+    title: 'Account & Setup',
+    description: 'Manage your account and revisit initial setup.',
+    items: [
+      { to: '/profile', icon: 'user', title: 'Profile & Privacy', desc: 'Preferences, security and data exports' },
+      { to: '/onboarding', icon: 'checkCircle', title: 'Personalization Setup', desc: 'Review your initial care preferences' },
     ],
   },
 ];
