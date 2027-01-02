@@ -371,12 +371,28 @@ function BeautyAssistant() {
 
     const frame = window.requestAnimationFrame(() => {
       const currentList = messageListRef.current;
-      if (currentList && shouldStickToBottomRef.current) {
+      if (!currentList || !shouldStickToBottomRef.current) return;
+
+      if (window.matchMedia('(max-width: 640px)').matches) {
+        currentList.lastElementChild?.scrollIntoView({ block: 'end', behavior: 'auto' });
+      } else {
         currentList.scrollTo({ top: currentList.scrollHeight, behavior: 'auto' });
       }
     });
     return () => window.cancelAnimationFrame(frame);
   }, [messages.length, lastMessageId, sending, activeId]);
+
+  useEffect(() => {
+    const updateMobileScrollIntent = () => {
+      if (!window.matchMedia('(max-width: 640px)').matches) return;
+      const documentBottom = document.documentElement.scrollHeight;
+      const viewportBottom = window.scrollY + window.innerHeight;
+      shouldStickToBottomRef.current = documentBottom - viewportBottom <= 240;
+    };
+
+    window.addEventListener('scroll', updateMobileScrollIntent, { passive: true });
+    return () => window.removeEventListener('scroll', updateMobileScrollIntent);
+  }, []);
 
   useEffect(() => {
     const textarea = inputRef.current;
