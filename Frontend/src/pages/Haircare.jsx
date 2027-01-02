@@ -255,7 +255,7 @@ function Haircare() {
                   </p>
                   <div className="hair-chip-row">
                     <Link to="/login" className="btn btn-primary">Sign In</Link>
-                    <button type="button" className="btn btn-secondary" onClick={() => setActiveTab('assessment')}>
+                    <button type="button" className="btn btn-secondary" onClick={() => handleTabChange('assessment')}>
                       Preview Self-Check
                     </button>
                   </div>
@@ -296,7 +296,7 @@ function Haircare() {
                     Run the self-check preview for instant educational category guidance, or sign in to save your hair profile and revisit recommendations anytime.
                   </p>
                   <div className="hair-chip-row">
-                    <button type="button" className="btn btn-secondary" onClick={() => setActiveTab('assessment')}>
+                    <button type="button" className="btn btn-secondary" onClick={() => handleTabChange('assessment')}>
                       Try Self-Check Preview
                     </button>
                     <Link to="/login" className="btn btn-primary">Sign In</Link>
