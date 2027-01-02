@@ -247,7 +247,7 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
         node.style.flex = '0 0 180px';
         node.style.height = '180px';
         const sample = node.lastElementChild;
-        for (let index = 0; index < 4; index += 1) {
+        for (let index = 0; index < 10; index += 1) {
           const clone = sample.cloneNode(true);
           clone.setAttribute('data-e2e-scroll-clone', 'true');
           node.appendChild(clone);
@@ -261,6 +261,25 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
       await expect.poll(() => transcript.evaluate((node) => (
         node.scrollHeight - node.scrollTop - node.clientHeight
       ))).toBeLessThan(24);
+
+      // Sending another message from an older scroll position must re-enable
+      // follow-to-latest on desktop and keep the pending row in view.
+      await transcript.evaluate((node) => {
+        node.scrollTop = 0;
+        node.dispatchEvent(new Event('scroll', { bubbles: true }));
+      });
+      await expect(page.getByRole('button', { name: /Latest message/i })).toBeVisible();
+      const followUpQuestion = 'How should I layer a moisturizer after glycerin?';
+      await page.getByLabel('Ask the AI Beauty Assistant').fill(followUpQuestion);
+      await page.getByRole('button', { name: /^Send$/i }).click();
+      await expect(
+        page.locator('.assistant-message--user').filter({ hasText: followUpQuestion }),
+      ).toBeVisible();
+      await expect(page.locator('.assistant-typing-indicator')).toBeVisible();
+      await expect.poll(() => transcript.evaluate((node) => (
+        node.scrollHeight - node.scrollTop - node.clientHeight
+      ))).toBeLessThanOrEqual(112);
+
       await transcript.evaluate((node) => {
         node.querySelectorAll('[data-e2e-scroll-clone]').forEach((clone) => clone.remove());
         node.style.flex = '';
@@ -289,7 +308,33 @@ test.describe('Deep workspace journeys: Discover, plans, Progress, Assistant, No
       expect(mobileChatLayout.sendVisible).toBe(true);
       await expect.poll(() => page.evaluate(() => {
         const node = document.querySelector('.assistant-message-list')?.lastElementChild;
-        return Boolean(node && node.getBoundingClientRect().bottom <= window.innerHeight);
+        const composer = document.querySelector('.assistant-composer');
+        return Boolean(node && composer
+          && node.getBoundingClientRect().bottom <= composer.getBoundingClientRect().top);
+      })).toBe(true);
+
+      // On mobile the page itself scrolls. Sending from an older page position
+      // must put the new pending row above the sticky composer again.
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const mobileFollowUp = 'Can I use a moisturizer after applying glycerin?';
+      await page.getByLabel('Ask the AI Beauty Assistant').fill(mobileFollowUp);
+      await page.getByRole('button', { name: /^Send$/i }).click();
+      await expect(
+        page.locator('.assistant-message--user').filter({ hasText: mobileFollowUp }),
+      ).toBeVisible();
+      await expect(page.locator('.assistant-typing-indicator')).toBeVisible();
+      await expect.poll(() => page.evaluate(() => {
+        const node = document.querySelector('.assistant-message-list')?.lastElementChild;
+        const composer = document.querySelector('.assistant-composer');
+        return Boolean(node && composer
+          && node.getBoundingClientRect().bottom <= composer.getBoundingClientRect().top);
+      })).toBe(true);
+      await expect(page.locator('.assistant-typing-indicator')).toHaveCount(0, { timeout: 20000 });
+      await expect.poll(() => page.evaluate(() => {
+        const node = document.querySelector('.assistant-message-list')?.lastElementChild;
+        const composer = document.querySelector('.assistant-composer');
+        return Boolean(node && composer
+          && node.getBoundingClientRect().bottom <= composer.getBoundingClientRect().top);
       })).toBe(true);
 
       await page.getByRole('button', { name: /^History$/i }).click();
