@@ -692,8 +692,15 @@ function DiscoverHub() {
                 onChange={(e) => setSpotQuery(e.target.value)}
               />
             </div>
-            <div className="rh-grid">
-              {spotlights.map((ing) => (
+            {spotlights.length === 0 ? (
+              <div className="rh-empty" role="status">
+                <h3>No ingredient spotlights available</h3>
+                <p className="rh-muted">Try another search, or browse the full Ingredient Library for the complete knowledge base.</p>
+                <Link to="/ingredients" className="btn btn-secondary btn-sm">Open Ingredient Library</Link>
+              </div>
+            ) : (
+              <div className="rh-grid">
+                {spotlights.map((ing) => (
                 <article key={ing.ingredientId} className="rh-card">
                   <div className="rh-card-head">
                     <h3 style={{ margin: 0 }}>{ing.name}</h3>
@@ -719,8 +726,9 @@ function DiscoverHub() {
                     </button>
                   </div>
                 </article>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </section>
         )}
 
@@ -728,8 +736,15 @@ function DiscoverHub() {
           <section className="rh-panel">
             <h2 style={{ marginTop: 0 }}>Optional Habit Challenges</h2>
             <p className="rh-muted">Joining a challenge never modifies your tracked routine, and completing it never guarantees cosmetic outcomes. No public leaderboards.</p>
-            <div className="rh-grid">
-              {challenges.map((ch) => {
+            {challenges.length === 0 ? (
+              <div className="rh-empty" role="status">
+                <h3>No active challenges right now</h3>
+                <p className="rh-muted">New optional habit challenges will appear here when they are published. You can still explore tips, collections and ingredient guidance.</p>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleTabChange('tips')}>Explore Daily Tips</button>
+              </div>
+            ) : (
+              <div className="rh-grid">
+                {challenges.map((ch) => {
                 const part = ch.participation;
                 const doneCount = (part?.activityLogs || []).filter((l) => l.status === 'completed').length;
                 return (
@@ -795,8 +810,9 @@ function DiscoverHub() {
                     </div>
                   </article>
                 );
-              })}
-            </div>
+                })}
+              </div>
+            )}
           </section>
         )}
 
