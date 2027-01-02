@@ -1,3 +1,10 @@
+## [Unreleased] — AI Assistant Desktop & Mobile Chat UX (`2027-01-02`)
+- Added optimistic user-message rendering and an immediate assistant pending/typing row before the message API completes; replace temporary rows with persisted messages on success and clean them up on failure.
+- Redesigned desktop chat as a viewport-aware workspace with a height-managed transcript, an anchored composer, smooth follow-to-latest while the reader is at the bottom, and a floating “Latest message” control when the reader scrolls upward.
+- Kept mobile conversation history collapsible, the composer sticky above the safe area, and the transcript on natural page scrolling without a nested fixed-height scroller.
+- Added responsive auto-growing input with Enter-to-send / Shift+Enter for new lines, plus Playwright coverage for delayed-send visibility, desktop auto-follow/jump navigation, and mobile overflow/history behavior.
+- No token-streaming or API contract changes; the existing assistant status still advertises streaming as unsupported.
+
 ## [Unreleased] — Dashboard Category Navigation Redesign (`2027-01-02`)
 - Replaced the tall, simultaneously expanded feature directory with eight horizontally scrollable category controls and one selected feature panel at a time.
 - Added responsive feature cards (three desktop columns, two tablet columns, one mobile column), category counts, clear selected states, and reduced-motion handling.

@@ -99,9 +99,19 @@ function BeautyAssistant() {
     // Invalidate any conversation fetch that was started before this selection.
     conversationLoadRequestRef.current += 1;
     activeConversationIdRef.current = id;
+    shouldStickToBottomRef.current = true;
+    setShowScrollToLatest(false);
     setActiveId(id);
   };
   const [activeConv, setActiveConv] = useState(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [showScrollToLatest, setShowScrollToLatest] = useState(false);
+  const messageListRef = useRef(null);
+  const shouldStickToBottomRef = useRef(true);
+  const autoScrollInProgressRef = useRef(false);
+  const autoScrollTimerRef = useRef(null);
+  const pendingMessageSequenceRef = useRef(0);
+  const inputRef = useRef(null);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [lastFailedPrompt, setLastFailedPrompt] = useState('');
@@ -164,9 +174,11 @@ function BeautyAssistant() {
         return;
       }
       activeConversationIdRef.current = id;
+      shouldStickToBottomRef.current = true;
       setActiveId(id);
       setActiveConv(data?.conversation || null);
       setLastFailedPrompt('');
+      setHistoryOpen(false);
     } catch {
       if (requestId === conversationLoadRequestRef.current) {
         toast.error('Could not load conversation.');
@@ -182,6 +194,7 @@ function BeautyAssistant() {
       const { data } = await createAssistantConversation('New Conversation', assistantMode);
       activateConversation(data.conversation.id);
       setActiveConv(data.conversation);
+      setHistoryOpen(false);
       loadConversations();
     } catch {
       toast.error('Could not start a new conversation.');
@@ -191,35 +204,96 @@ function BeautyAssistant() {
   const handleSend = async (rawPrompt) => {
     const text = (rawPrompt !== undefined ? rawPrompt : input).trim();
     if (!text || sending || !isAuthenticated) return;
+
+    const startingConversationId = activeConversationIdRef.current || activeId;
+    const pendingKey = `pending-${Date.now()}-${++pendingMessageSequenceRef.current}`;
+    const pendingUserId = `${pendingKey}-user`;
+    const pendingAssistantId = `${pendingKey}-assistant`;
+    const pendingUserMessage = {
+      messageId: pendingUserId,
+      role: 'user',
+      content: text,
+      pending: true,
+      createdAt: new Date().toISOString(),
+    };
+    const pendingAssistantMessage = {
+      messageId: pendingAssistantId,
+      role: 'assistant',
+      content: '',
+      pending: true,
+      createdAt: new Date().toISOString(),
+    };
+
+    shouldStickToBottomRef.current = true;
+    setShowScrollToLatest(false);
+    setActiveConv((prev) => {
+      const current = prev?.id === startingConversationId ? prev : null;
+      return {
+        ...(current || {
+          id: startingConversationId || null,
+          assistantId: assistantMode,
+          title: text.slice(0, 60),
+        }),
+        assistantId: assistantMode,
+        title: current?.title || text.slice(0, 60),
+        messages: [
+          ...(current?.messages || []),
+          pendingUserMessage,
+          pendingAssistantMessage,
+        ],
+      };
+    });
     setSending(true);
     setLastFailedPrompt('');
     setInput('');
 
-    let targetId = activeConversationIdRef.current || activeId;
-    const startingConversationId = targetId;
+    let targetId = startingConversationId;
     try {
       if (!targetId) {
         const { data: created } = await createAssistantConversation(text.slice(0, 60), assistantMode);
         targetId = created.conversation.id;
+
         // Do not steal focus if the user selected another chat while creation was in flight.
         if (activeConversationIdRef.current === startingConversationId) {
           activateConversation(targetId);
-          setActiveConv(created.conversation);
+          setActiveConv((prev) => ({
+            ...(prev || created.conversation),
+            ...created.conversation,
+            messages: prev?.messages?.some((message) => message.messageId === pendingUserId)
+              ? prev.messages
+              : [pendingUserMessage, pendingAssistantMessage],
+          }));
         }
       }
 
       const { data } = await sendAssistantMessage(targetId, text, assistantMode, includePersonalContext);
-      // The reply belongs to targetId. Only append it when that conversation is still visible.
+      // The reply belongs to targetId. Only replace its optimistic messages when that chat is visible.
       if (activeConversationIdRef.current === targetId) {
-        setActiveConv((prev) => ({
-          ...(prev?.id === targetId ? prev : { id: targetId, messages: [] }),
-          title: data.conversationTitle || (prev?.id === targetId ? prev.title : '') || 'Conversation',
-          messages: [...(prev?.id === targetId ? prev.messages || [] : []), data.userMessage, data.assistantMessage],
-        }));
+        setActiveConv((prev) => {
+          const current = prev?.id === targetId ? prev : { id: targetId, assistantId: assistantMode, messages: [] };
+          const keptMessages = (current.messages || []).filter(
+            (message) => message.messageId !== pendingUserId && message.messageId !== pendingAssistantId
+          );
+          return {
+            ...current,
+            title: data.conversationTitle || current.title || 'Conversation',
+            messages: [...keptMessages, data.userMessage, data.assistantMessage],
+          };
+        });
       }
       await loadConversations();
     } catch (err) {
-      if (!targetId || activeConversationIdRef.current === targetId) {
+      const visibleConversationId = targetId || startingConversationId;
+      if (!visibleConversationId || activeConversationIdRef.current === visibleConversationId) {
+        setActiveConv((prev) => {
+          if (visibleConversationId && prev?.id !== visibleConversationId) return prev;
+          return {
+            ...(prev || {}),
+            messages: (prev?.messages || []).filter(
+              (message) => message.messageId !== pendingUserId && message.messageId !== pendingAssistantId
+            ),
+          };
+        });
         setLastFailedPrompt(text);
       }
       toast.error(err.response?.data?.message || 'Unable to generate a response right now.');
@@ -291,9 +365,102 @@ function BeautyAssistant() {
   };
 
   const messages = activeConv?.messages || [];
+  const lastMessageId = messages[messages.length - 1]?.messageId || null;
   const visibleConversations = conversations.filter((conversation) => (
     (conversation.assistantId || 'beauty') === assistantMode
   ));
+
+  const beginProgrammaticScroll = useCallback(() => {
+    autoScrollInProgressRef.current = true;
+    window.clearTimeout(autoScrollTimerRef.current);
+    autoScrollTimerRef.current = window.setTimeout(() => {
+      autoScrollInProgressRef.current = false;
+      const list = messageListRef.current;
+      if (!list) return;
+      const isMobile = window.matchMedia('(max-width: 640px)').matches;
+      const distance = isMobile
+        ? Math.abs((list.lastElementChild?.getBoundingClientRect().bottom || 0) - (window.innerHeight - 180))
+        : list.scrollHeight - list.scrollTop - list.clientHeight;
+      const atLatest = distance <= (isMobile ? 240 : 112);
+      shouldStickToBottomRef.current = atLatest;
+      setShowScrollToLatest(!atLatest);
+    }, 850);
+  }, []);
+
+  const handleTranscriptUserIntent = () => {
+    autoScrollInProgressRef.current = false;
+    window.clearTimeout(autoScrollTimerRef.current);
+  };
+
+  const scrollToLatest = () => {
+    const list = messageListRef.current;
+    if (!list?.lastElementChild) return;
+    shouldStickToBottomRef.current = true;
+    setShowScrollToLatest(false);
+    beginProgrammaticScroll();
+
+    if (window.matchMedia('(max-width: 640px)').matches) {
+      list.lastElementChild.scrollIntoView({ block: 'end', behavior: 'smooth' });
+    } else {
+      list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
+    }
+  };
+
+  useEffect(() => {
+    const messageList = messageListRef.current;
+    if (!messageList || !messages.length || !shouldStickToBottomRef.current) return undefined;
+
+    beginProgrammaticScroll();
+    const frame = window.requestAnimationFrame(() => {
+      const currentList = messageListRef.current;
+      if (!currentList || !shouldStickToBottomRef.current) return;
+
+      if (window.matchMedia('(max-width: 640px)').matches) {
+        currentList.lastElementChild?.scrollIntoView({ block: 'end', behavior: 'smooth' });
+      } else {
+        currentList.scrollTo({ top: currentList.scrollHeight, behavior: 'smooth' });
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [messages.length, lastMessageId, sending, activeId, beginProgrammaticScroll]);
+
+  useEffect(() => () => {
+    window.clearTimeout(autoScrollTimerRef.current);
+  }, []);
+
+  useEffect(() => {
+    const updateMobileScrollIntent = () => {
+      if (!window.matchMedia('(max-width: 640px)').matches) return;
+      if (autoScrollInProgressRef.current) return;
+      const latestMessage = messageListRef.current?.lastElementChild;
+      if (!latestMessage) return;
+      const latestMessageBottom = latestMessage.getBoundingClientRect().bottom;
+      const composerSafeBottom = window.innerHeight - 180;
+      const atLatest = Math.abs(composerSafeBottom - latestMessageBottom) <= 240;
+      shouldStickToBottomRef.current = atLatest;
+      setShowScrollToLatest(!atLatest);
+    };
+
+    window.addEventListener('scroll', updateMobileScrollIntent, { passive: true });
+    return () => window.removeEventListener('scroll', updateMobileScrollIntent);
+  }, []);
+
+  useEffect(() => {
+    const textarea = inputRef.current;
+    if (!textarea) return;
+    textarea.style.height = 'auto';
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 144)}px`;
+  }, [input]);
+
+  const handleMessageListScroll = (event) => {
+    if (autoScrollInProgressRef.current) return;
+    const element = event.currentTarget;
+    const atLatest = (
+      element.scrollHeight - element.scrollTop - element.clientHeight
+    ) <= 112;
+    shouldStickToBottomRef.current = atLatest;
+    setShowScrollToLatest(!atLatest);
+  };
 
   return (
     <div className="dashboard-page rh-page rh-page--compact-cards assistant-page">
@@ -348,67 +515,70 @@ function BeautyAssistant() {
 
         <div className={`assistant-layout${isAuthenticated ? ' assistant-layout--with-sidebar' : ''}`}>
           {isAuthenticated && (
-            <aside className="rh-panel" aria-label="Conversation history">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
-                <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Chats</h2>
-                <button type="button" className="btn btn-primary btn-sm" onClick={handleNewChat}>
-                  + New
-                </button>
-              </div>
-              {visibleConversations.length === 0 ? (
-                <p className="rh-muted">No {modeConfig.eyebrow.replace('AI ', '')} conversations yet.</p>
-              ) : (
-                <div className="rh-stack">
-                  {visibleConversations.map((c) => (
-                    <div key={c.id} className="rh-step-row" style={{ padding: '0.55rem 0.7rem', cursor: 'pointer', borderColor: c.id === activeId ? 'var(--color-primary)' : undefined }}>
-                      <button
-                        type="button"
-                        className="assistant-sidebar-btn"
-                        style={{ fontWeight: c.id === activeId ? 600 : 400 }}
-                        onClick={() => openConversation(c.id)}
-                      >
-                        <span className="assistant-sidebar-title">{c.title}</span>
-                        <div className="rh-muted">{c.messageCount} msg</div>
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        style={{ padding: '0.2rem 0.45rem' }}
-                        aria-label={`Delete ${c.title}`}
-                        title="Delete conversation"
-                        onClick={() => handleDeleteConversation(c.id, c.title)}
-                      >
-                        <Icon name="close" size={14} />
-                      </button>
-                    </div>
-                  ))}
+            <aside className={`rh-panel assistant-history-panel${historyOpen ? ' is-open' : ''}`} aria-label="Conversation history">
+              <div className="assistant-history-heading">
+                <h2>Chats</h2>
+                <div className="assistant-history-actions">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm assistant-history-toggle"
+                    aria-expanded={historyOpen}
+                    aria-controls="assistant-conversation-list"
+                    onClick={() => setHistoryOpen((open) => !open)}
+                  >
+                    <Icon name="clock" size={14} />
+                    {historyOpen ? 'Hide history' : 'History'}
+                  </button>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={handleNewChat}>
+                    + New
+                  </button>
                 </div>
-              )}
+              </div>
+              <div className="assistant-conversation-list" id="assistant-conversation-list">
+                {visibleConversations.length === 0 ? (
+                  <p className="rh-muted assistant-history-empty">No {modeConfig.eyebrow.replace('AI ', '')} conversations yet.</p>
+                ) : (
+                  <div className="rh-stack">
+                    {visibleConversations.map((c) => (
+                      <div key={c.id} className="rh-step-row assistant-history-row" style={{ padding: '0.55rem 0.7rem', cursor: 'pointer', borderColor: c.id === activeId ? 'var(--color-primary)' : undefined }}>
+                        <button
+                          type="button"
+                          className="assistant-sidebar-btn"
+                          style={{ fontWeight: c.id === activeId ? 600 : 400 }}
+                          onClick={() => openConversation(c.id)}
+                        >
+                          <span className="assistant-sidebar-title">{c.title}</span>
+                          <span className="rh-muted">{c.messageCount} msg</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm assistant-history-delete"
+                          aria-label={`Delete ${c.title}`}
+                          title="Delete conversation"
+                          onClick={() => handleDeleteConversation(c.id, c.title)}
+                        >
+                          <Icon name="close" size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </aside>
           )}
 
-          <section className="rh-panel" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            {isAuthenticated && activeConv && (
-              <div className="rh-card-head" style={{ borderBottom: '1px solid var(--color-border)', paddingBottom: '0.6rem' }}>
-                <strong>{activeConv.title}</strong>
-                <span className={`rh-badge rh-badge--${assistantMode === 'skin' ? 'pink' : assistantMode === 'hair' ? 'info' : 'purple'}`}>
-                  {modeConfig.eyebrow}
-                </span>
-                <div className="rh-actions">
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => setRenameOpen(true)}
-                  >
-                    Rename
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={handleClearConversation}
-                  >
-                    Clear
-                  </button>
+          <section className="rh-panel assistant-chat-panel">
+            {isAuthenticated && activeConv?.id && (
+              <div className="rh-card-head assistant-chat-header">
+                <div className="assistant-chat-heading-copy">
+                  <strong>{activeConv.title}</strong>
+                  <span className={`rh-badge rh-badge--${assistantMode === 'skin' ? 'pink' : assistantMode === 'hair' ? 'info' : 'purple'}`}>
+                    {modeConfig.eyebrow}
+                  </span>
+                </div>
+                <div className="rh-actions assistant-chat-header-actions">
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => setRenameOpen(true)}>Rename</button>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={handleClearConversation}>Clear</button>
                 </div>
               </div>
             )}
@@ -418,7 +588,7 @@ function BeautyAssistant() {
                 <BrandSparkle size={26} />
                 <h3>{modeConfig.emptyTitle}</h3>
                 <p className="rh-muted">Pick a starter below or write your own question.</p>
-                <div className="rh-days-row" style={{ justifyContent: 'center', marginTop: '0.85rem' }}>
+                <div className="rh-days-row assistant-starter-list" style={{ justifyContent: 'center', marginTop: '0.85rem' }}>
                   {modeConfig.starters.map((s) => (
                     <button key={s} type="button" className="chip" onClick={() => handleSend(s)}>
                       {s}
@@ -427,25 +597,40 @@ function BeautyAssistant() {
                 </div>
               </div>
             ) : (
-              <div className="rh-stack" style={{ maxHeight: '520px', overflowY: 'auto', paddingRight: '0.25rem' }}>
+              <div className="assistant-message-stage">
+                <div
+                ref={messageListRef}
+                className="rh-stack assistant-message-list"
+                role="log"
+                aria-label="Conversation messages"
+                aria-live="polite"
+                aria-relevant="additions text"
+                onScroll={handleMessageListScroll}
+                onWheel={handleTranscriptUserIntent}
+                onTouchStart={handleTranscriptUserIntent}
+                onPointerDown={handleTranscriptUserIntent}
+              >
                 {messages.map((m) => (
                   <article
                     key={m.messageId}
-                    className="rh-card"
-                    style={{
-                      background: m.role === 'user' ? 'var(--color-primary-soft)' : 'var(--color-surface-subtle)',
-                      alignSelf: m.role === 'user' ? 'flex-end' : 'stretch',
-                      maxWidth: m.role === 'user' ? '85%' : '100%',
-                    }}
+                    className={`rh-card assistant-message assistant-message--${m.role === 'user' ? 'user' : 'assistant'}${m.pending ? ' assistant-message--pending' : ''}`}
                   >
                     <div className="rh-card-head">
                       <span className="rh-badge rh-badge--muted">{m.role === 'user' ? 'You' : modeConfig.eyebrow}</span>
+                      {m.pending && m.role === 'user' && <span className="assistant-message-delivery">Sending</span>}
                       {m.safetyFlag && <span className="rh-badge rh-badge--warning">Safety guidance</span>}
                       {m.personalized && <span className="rh-badge rh-badge--purple">Profile-aware</span>}
                     </div>
-                    <FormattedAssistantMessage content={m.content} />
+                    {m.pending && m.role === 'assistant' ? (
+                      <div className="assistant-typing-indicator" role="status" aria-label="Generating response">
+                        <span>Thinking through your question</span>
+                        <span className="assistant-typing-dots" aria-hidden="true"><i /><i /><i /></span>
+                      </div>
+                    ) : (
+                      <FormattedAssistantMessage content={m.content} />
+                    )}
 
-                    {m.role === 'assistant' && m.sources?.length > 0 && (
+                    {m.role === 'assistant' && !m.pending && m.sources?.length > 0 && (
                       <div className="rh-days-row" aria-label="Sources">
                         {m.sources.map((src, idx) => (
                           <Link key={`${src.sourceId}-${idx}`} to={src.link || '/discover'} className="rh-badge rh-badge--info" style={{ textDecoration: 'none' }}>
@@ -455,7 +640,7 @@ function BeautyAssistant() {
                       </div>
                     )}
 
-                    {m.role === 'assistant' && m.proposedAction && (
+                    {m.role === 'assistant' && !m.pending && m.proposedAction && (
                       <div className="rh-notice" style={{ marginBottom: 0 }}>
                         <Icon name="checkCircle" size={16} />
                         <div style={{ flex: 1 }}>
@@ -472,7 +657,7 @@ function BeautyAssistant() {
                       </div>
                     )}
 
-                    {m.role === 'assistant' && m.suggestedFollowUps?.length > 0 && (
+                    {m.role === 'assistant' && !m.pending && m.suggestedFollowUps?.length > 0 && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.5rem' }} aria-label="Suggested follow-up questions">
                         {m.suggestedFollowUps.map((q) => (
                           <button
@@ -488,7 +673,7 @@ function BeautyAssistant() {
                       </div>
                     )}
 
-                    {m.role === 'assistant' && (
+                    {m.role === 'assistant' && !m.pending && (
                       <div className="rh-actions">
                         <button
                           type="button"
@@ -508,6 +693,13 @@ function BeautyAssistant() {
                   </article>
                 ))}
               </div>
+              {showScrollToLatest && (
+                <button type="button" className="assistant-jump-to-latest" onClick={scrollToLatest}>
+                  <Icon name="arrowRight" size={15} />
+                  <span>Latest message</span>
+                </button>
+              )}
+            </div>
             )}
 
             {lastFailedPrompt && (
@@ -519,8 +711,8 @@ function BeautyAssistant() {
               </div>
             )}
 
-            <div style={{ display: 'grid', gap: '0.55rem' }}>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.84rem', color: 'var(--color-muted)', cursor: 'pointer' }}>
+            <div className="assistant-composer">
+              <label className="assistant-context-toggle">
                 <input
                   type="checkbox"
                   checked={includePersonalContext}
@@ -534,31 +726,43 @@ function BeautyAssistant() {
                       : 'Include only saved care profiles and routines relevant to this question'}
                 </span>
               </label>
-              <div style={{ fontSize: '0.78rem', color: 'var(--color-muted)' }}>
-                {statusInfo?.streamingSupported === false
-                  ? 'Replies load as complete verified responses with validated citations (token streaming not enabled).'
-                  : null}
-              </div>
+              {statusInfo?.streamingSupported === false && (
+                <p className="assistant-composer-note">
+                  Replies appear as verified responses with citations. Token streaming is not enabled.
+                </p>
+              )}
               <form
+                className="assistant-composer-form"
                 onSubmit={(e) => { e.preventDefault(); handleSend(); }}
-                style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}
               >
                 <label htmlFor="assistant-input" className="sr-only">Ask the {modeConfig.eyebrow}</label>
-                <input
+                <textarea
+                  ref={inputRef}
                   id="assistant-input"
-                  type="text"
-                  className="form-input"
-                  style={{ flex: 1, minWidth: '220px' }}
+                  className="form-input assistant-composer-input"
+                  rows={1}
                   maxLength={1500}
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  placeholder={statusInfo?.enabled === false ? 'Assistant is temporarily paused by administrator' : 'Ask about ingredients, routines, hair porosity, or product references...'}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      e.currentTarget.form?.requestSubmit();
+                    }
+                  }}
+                  placeholder={statusInfo?.enabled === false ? 'Assistant is temporarily paused by administrator' : 'Message your assistant…'}
                   disabled={sending || statusInfo?.enabled === false}
                 />
-                <button type="submit" className="btn btn-primary" disabled={sending || statusInfo?.enabled === false || !input.trim()}>
-                  {sending ? 'Thinking…' : 'Send'}
+                <button
+                  type="submit"
+                  className="btn btn-primary assistant-send-button"
+                  disabled={sending || statusInfo?.enabled === false || !input.trim()}
+                >
+                  <Icon name="arrowRight" size={16} />
+                  <span>{sending ? 'Thinking…' : 'Send'}</span>
                 </button>
               </form>
+              <p className="assistant-composer-hint">Enter to send · Shift + Enter for a new line</p>
             </div>
           </section>
         </div>
