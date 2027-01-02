@@ -143,14 +143,34 @@ test.describe('Authenticated user end-to-end journey', () => {
 
       // Dashboard welcome typography and module layout stay compact at desktop and mobile sizes.
       await page.setViewportSize({ width: 1440, height: 900 });
-      const desktopDashboardLayout = await page.evaluate(() => ({
-        welcomeFontSize: parseFloat(getComputedStyle(document.querySelector('.dashboard-welcome-title')).fontSize),
-        moduleColumns: getComputedStyle(document.querySelector('.dashboard-module-list')).gridTemplateColumns.split(' ').length,
-        categoryCount: document.querySelectorAll('.dashboard-module-tab').length,
-      }));
+      const desktopDashboardLayout = await page.evaluate(() => {
+        const tabs = document.querySelector('.dashboard-module-tabs');
+        return {
+          welcomeFontSize: parseFloat(getComputedStyle(document.querySelector('.dashboard-welcome-title')).fontSize),
+          moduleColumns: getComputedStyle(document.querySelector('.dashboard-module-list')).gridTemplateColumns.split(' ').length,
+          categoryCount: document.querySelectorAll('.dashboard-module-tab').length,
+          categoryColumns: getComputedStyle(tabs).gridTemplateColumns.split(' ').length,
+          categoryTabsScrollable: tabs.scrollWidth > tabs.clientWidth,
+        };
+      });
       expect(desktopDashboardLayout.welcomeFontSize).toBeLessThanOrEqual(30);
       expect(desktopDashboardLayout.moduleColumns).toBe(3);
       expect(desktopDashboardLayout.categoryCount).toBe(8);
+      expect(desktopDashboardLayout.categoryColumns).toBe(4);
+      expect(desktopDashboardLayout.categoryTabsScrollable).toBe(false);
+
+      await page.setViewportSize({ width: 820, height: 900 });
+      const tabletDashboardLayout = await page.evaluate(() => {
+        const tabs = document.querySelector('.dashboard-module-tabs');
+        return {
+          columns: getComputedStyle(tabs).gridTemplateColumns.split(' ').length,
+          rows: getComputedStyle(tabs).gridTemplateRows.split(' ').length,
+          horizontallyScrollable: tabs.scrollWidth > tabs.clientWidth,
+        };
+      });
+      expect(tabletDashboardLayout.columns).toBe(4);
+      expect(tabletDashboardLayout.rows).toBe(2);
+      expect(tabletDashboardLayout.horizontallyScrollable).toBe(false);
 
       await page.setViewportSize({ width: 390, height: 844 });
       const mobileDashboardLayout = await page.evaluate(() => {
