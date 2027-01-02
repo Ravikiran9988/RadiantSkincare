@@ -45,6 +45,24 @@ const ASSISTANT_MODES = {
   },
 };
 
+function getMobileAssistantScrollBoundary() {
+  const composer = document.querySelector('.assistant-composer');
+  const composerTop = composer?.getBoundingClientRect().top;
+  if (Number.isFinite(composerTop) && composerTop > 0) {
+    return Math.max(64, Math.min(window.innerHeight - 12, composerTop - 16));
+  }
+  return window.innerHeight - 180;
+}
+
+function scrollMobileAssistantToLatest(list) {
+  const latestMessage = list?.lastElementChild;
+  if (!latestMessage) return;
+  const delta = latestMessage.getBoundingClientRect().bottom - getMobileAssistantScrollBoundary();
+  if (Math.abs(delta) > 2) {
+    window.scrollBy({ top: delta, behavior: 'smooth' });
+  }
+}
+
 function readAuth() {
   return localStorage.getItem('isLoggedIn') === 'true' && Boolean(localStorage.getItem('token'));
 }
@@ -380,9 +398,9 @@ function BeautyAssistant() {
       if (!list) return;
       const isMobile = window.matchMedia('(max-width: 640px)').matches;
       const distance = isMobile
-        ? Math.abs((list.lastElementChild?.getBoundingClientRect().bottom || 0) - (window.innerHeight - 180))
+        ? Math.abs((list.lastElementChild?.getBoundingClientRect().bottom || 0) - getMobileAssistantScrollBoundary())
         : list.scrollHeight - list.scrollTop - list.clientHeight;
-      const atLatest = distance <= (isMobile ? 240 : 112);
+      const atLatest = distance <= (isMobile ? 128 : 112);
       shouldStickToBottomRef.current = atLatest;
       setShowScrollToLatest(!atLatest);
     }, 180);
@@ -406,7 +424,7 @@ function BeautyAssistant() {
     beginProgrammaticScroll();
 
     if (window.matchMedia('(max-width: 640px)').matches) {
-      list.lastElementChild.scrollIntoView({ block: 'end', behavior: 'smooth' });
+      scrollMobileAssistantToLatest(list);
     } else {
       list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
     }
@@ -422,7 +440,7 @@ function BeautyAssistant() {
       if (!currentList || !shouldStickToBottomRef.current) return;
 
       if (window.matchMedia('(max-width: 640px)').matches) {
-        currentList.lastElementChild?.scrollIntoView({ block: 'end', behavior: 'smooth' });
+        scrollMobileAssistantToLatest(currentList);
       } else {
         currentList.scrollTo({ top: currentList.scrollHeight, behavior: 'smooth' });
       }
@@ -444,8 +462,8 @@ function BeautyAssistant() {
       const latestMessage = messageListRef.current?.lastElementChild;
       if (!latestMessage) return;
       const latestMessageBottom = latestMessage.getBoundingClientRect().bottom;
-      const composerSafeBottom = window.innerHeight - 180;
-      const atLatest = Math.abs(composerSafeBottom - latestMessageBottom) <= 240;
+      const composerSafeBottom = getMobileAssistantScrollBoundary();
+      const atLatest = Math.abs(composerSafeBottom - latestMessageBottom) <= 128;
       shouldStickToBottomRef.current = atLatest;
       setShowScrollToLatest(!atLatest);
     };
