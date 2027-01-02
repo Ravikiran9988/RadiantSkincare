@@ -208,14 +208,7 @@ function Dashboard() {
         )}
 
         {/* 2. Two Primary Personal-Care Workspaces */}
-        <section
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
-            gap: '1.15rem',
-          }}
-          aria-label="Primary personal care workspaces"
-        >
+        <section className="dashboard-primary-workspaces" aria-label="Primary personal care workspaces">
           <article className="card dashboard-workspace-card workspace-hero-card--skin">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
               <h2 style={{ margin: 0, fontSize: '1.35rem', color: 'var(--color-heading)' }}>Skin Care</h2>
@@ -275,7 +268,7 @@ function Dashboard() {
         </section>
 
         {/* 3. Your Day */}
-        <section className="card" aria-labelledby="your-day-heading" style={{ display: 'grid', gap: '0.9rem' }}>
+        <section className="card dashboard-day-panel" aria-labelledby="your-day-heading">
           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
             <h2 id="your-day-heading" className="card-title" style={{ margin: 0 }}>
               Your Day
@@ -439,7 +432,7 @@ function Dashboard() {
         </section>
 
         {/* 5. Unified Recent Activity Timeline */}
-        <section className="card" aria-labelledby="recent-activity-heading" style={{ display: 'grid', gap: '0.85rem' }}>
+        <section className="card dashboard-activity-panel" aria-labelledby="recent-activity-heading">
           <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center' }}>
             <h2 id="recent-activity-heading" className="card-title" style={{ margin: 0 }}>
               Your Recent Activity
